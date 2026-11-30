@@ -751,7 +751,7 @@ Binary.fromBytes([255]).to(String)  # => None
 
 Printing a binary shows only its length. It never shows the bytes, so it cannot leak them, and it cannot fail on bytes that are not text. Use `hex`, `base64` or `to(String)` to see the contents.
 
-Implements [`Showable`](kex.md#trait-showable), [`Inspectable`](kex.md#trait-inspectable).
+Implements [`Showable`](kex.md#trait-showable), [`Inspectable`](kex.md#trait-inspectable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 
@@ -918,6 +918,41 @@ data.drop(1).bytes                    # => [105]
 (data.take(1) + data.drop(1)) == data # => true
 ```
 
+#### `slice`
+
+```kex
+slice(start: Integer, length: Integer) -> Binary
+```
+
+Returns the `length` bytes starting at `start`, counting from zero.
+
+Out-of-range values are clamped, as in `take` and `drop`: a start past the end or a negative length gives the empty binary, and a length running past the end stops there. A negative start counts back from the end, so `-1` is the last byte; a start that is still before the beginning gives the empty binary. On BEAM the slice shares the original's storage.
+
+This is where byte offsets belong: a `String` is always whole UTF-8 text, so cut its bytes as a binary and decode the result with `to(String)`.
+
+**Parameters**
+
+  - `start` — the offset of the first byte
+  - `length` — how many bytes to keep
+
+**Returns**: the bytes in that window
+
+**Examples**
+
+```kex
+let data = Binary.fromBytes([1, 2, 3, 4])
+data.slice(1, 2).bytes    # => [2, 3]
+data.slice(2, 99).bytes   # => [3, 4]
+data.slice(-1, 1).bytes   # => [4]
+data.slice(9, 1).bytes    # => []
+```
+
+_Skipping a 4-byte length header_
+
+```kex
+payload.slice(4, payload.length - 4)
+```
+
 #### `+`
 
 ```kex
@@ -1018,6 +1053,20 @@ match response.body.to(String) do
   None       => IO.printLine("received ${response.body.length} bytes")
 end
 ```
+
+### From [`Comparable`](comparable.md#trait-comparable)
+
+  - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
+  - [`min`](comparable.md#comparable-min) — Returns the smaller of this value and `other`, or this value when they are equal.
+  - [`clamp`](comparable.md#comparable-clamp) — Returns this value limited to `low`..`high`: `low` when it is below, `high` when it is above, and the value itself otherwise.
+  - [`<`](comparable.md#comparable-op-lt) — Returns `true` when this value orders before `other`.
+  - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
+  - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
+  - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
+
+### Defined in other modules
+
+  - [Comparable](comparable.md#make-binary): [`compare`](comparable.md#binary-compare)
 
 ## module `Binary`
 
@@ -1691,6 +1740,7 @@ entities:
   - { kind: trait, name: "Comparable" }
   - { kind: make, name: "Number" }
   - { kind: make, name: "String" }
+  - { kind: make, name: "Binary" }
   - { kind: make, name: "Ordering" }
 ---
 
@@ -1832,7 +1882,7 @@ Types that have a total order.
 
 `Number` (both `Integer` and `Float`), `String` and `Measure` implement it. A type that implements `compare` gets `max`, `min`, `clamp` and the operators `<`, `>`, `<=` and `>=`.
 
-Implemented by [`Number`](#make-number), [`String`](#make-string), [`Version`](kex.md#make-version), [`Measure<D>`](units.md#make-measure).
+Implemented by [`Number`](#make-number), [`String`](#make-string), [`Binary`](#make-binary), [`Version`](kex.md#make-version), [`Measure<D>`](units.md#make-measure).
 
 ### Required functions
 
@@ -2070,6 +2120,36 @@ Compares this string with `other` character by character, by codepoint, the orde
 "apple".compare("banana")   # => Less
 "kex".compare("kex")        # => Equal
 "cherry".compare("apple")   # => Greater
+```
+
+## extends `Binary`
+
+More functions for [`Binary`](binary.md#type-binary), added by this module.
+
+Implements [`Comparable`](#trait-comparable).
+
+Binaries order byte by byte, and a binary orders before any longer one it starts.
+
+### `compare` (from Comparable)
+
+```kex
+compare(other: Binary) -> Ordering
+```
+
+Compares this binary with `other` byte by byte, the order `<` and `>` use.
+
+**Parameters**
+
+  - `other` — the binary to compare against
+
+**Returns**: how this binary orders against `other`
+
+**Examples**
+
+```kex
+Binary.fromBytes([1, 2]).compare(Binary.fromBytes([1, 3]))   # => Less
+Binary.fromBytes([1, 2]).compare(Binary.fromBytes([1]))      # => Greater
+Binary.fromBytes([9]) < Binary.fromBytes([10, 0])             # => true
 ```
 
 
@@ -9120,44 +9200,51 @@ end
 ### `fields`
 
 ```kex
-fields(value: Any) -> {String: Any}
+fields(value: Any) -> {String: Any}?
 ```
 
-Returns the fields of a parsed object, or `{}` for any other value.
+Returns the fields of a parsed object, or `None` for any other value.
 
-`parse` returns `Any`; use this to read it as an object.
+`parse` returns `Any`; use this to read it as an object, and to tell an object from something else.
 
 **Parameters**
 
   - `value` — a parsed value
 
-**Returns**: its fields, or `{}` when it is no object
+**Returns**: its fields, or `None` when it is no object
 
 **Examples**
 
 ```kex
-JSON.fields(JSON.parse("{\"a\": 1}").or({}))["a"]   # => Just(1)
-JSON.fields(JSON.parse("[1]").or({}))                # => {}
+JSON.fields(JSON.parse("{\"a\": 1}").or({}))   # => Just({ "a": 1 })
+JSON.fields(JSON.parse("[1]").or({}))          # => None
+```
+
+_Reading a field of a value that may not be an object_
+
+```kex
+let name = JSON.fields(value).into { |object| object["name"] }
 ```
 
 ### `items`
 
 ```kex
-items(value: Any) -> [Any]
+items(value: Any) -> [Any]?
 ```
 
-Returns the elements of a parsed array, or `[]` for any other value.
+Returns the elements of a parsed array, or `None` for any other value.
 
 **Parameters**
 
   - `value` — a parsed value
 
-**Returns**: its elements, or `[]` when it is no array
+**Returns**: its elements, or `None` when it is no array
 
 **Examples**
 
 ```kex
-JSON.items(JSON.parse("[1, 2]").or([]))   # => [1, 2]
+JSON.items(JSON.parse("[1, 2]").or([]))   # => Just([1, 2])
+JSON.items(JSON.parse("{}").or([]))       # => None
 ```
 
 ### `stringify`
@@ -9292,12 +9379,13 @@ Writes the value structurally, with ANSI colors when `colors` is true.
 
 Types with a short text form for users.
 
-Interpolation, printing and `to(String)` use `Showable`. A string shows without quotes, `Just(x)` shows as `x`, and `None` shows as an empty string. Use `Inspectable` to see a value's structure.
+Interpolation, printing and `to(String)` use `Showable`. A string on its own shows without quotes, `Just(x)` and `Ok(x)` as `x`, and `None` as nothing. What a value holds (the elements of a list, tuple or map, a record's fields, a constructor's payload) is written as it inspects, strings in quotes. Use `Inspectable` to see a value's whole structure.
 
 ```kex
-"hello".showValue          # => "hello"
-Just("hello").showValue    # => "hello"
-None.showValue             # => ""
+"hello".showValue            # => "hello"
+Just("hello").showValue      # => "hello"
+Error("no").showValue        # => "Error(\"no\")"
+["a", "b"].showValue         # => "[\"a\", \"b\"]"
 ```
 
 Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Period`](period.md#make-period), [`Regex`](regex.md#make-regex), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`UnorderedSet<A>`](data/set.md#make-unorderedset), [`Stack<A>`](data/stack.md#make-stack), [`Headers`](net/http.md#make-headers).
@@ -9330,6 +9418,8 @@ More functions for [`Optional`](optional.md#type-optional), added by this module
 
 Implements [`Showable`](#trait-showable).
 
+An `Optional` on its own shows what it holds, and `None` shows as nothing: `Just("a")` shows as `a`. Inside another value it is written as it inspects, `[Just("a")]`.
+
 ### `showValue` (from Showable)
 
 ```kex
@@ -9342,9 +9432,7 @@ More functions for [`Result`](optional.md#type-result), added by this module.
 
 Implements [`Showable`](#trait-showable).
 
-Showing a `Result` shows what it carries, so `Ok(42)` shows as `42`, but an `Error` keeps its marker: `Error(bad)`. Without it a failure and a success would print alike.
-
-The marker matches how an error appears inside a collection, `[1, Error(Bad(no))]`, since elements are written structurally. Inspecting a result, or matching on it, is unaffected.
+Showing a `Result` shows what it carries, so `Ok(42)` shows as `42`, but an `Error` keeps its marker: `Error(Bad("x"))`. Without it a failure and a success would print alike. Its payload is written as it inspects, as everything a value holds is, so a String in it keeps its quotes.
 
 ### `showValue` (from Showable)
 
@@ -16322,18 +16410,33 @@ An immutable cursor over a string: the text and a position in it.
 
 Create one with `Input { input: text }` and pass it to a parser. Every function that consumes input returns a new cursor and leaves this one where it was.
 
+Reading at the cursor takes the same time wherever it is, on both backends: the cursor also keeps the byte offset of `pos`, so it never counts its way in from the start of the text.
+
 **Fields**
 
   - `input` : [String](string.md#make-string)
   - `pos` : [Integer](number.md#make-integer) (optional)
+  - `offset` : [Integer](number.md#make-integer) (optional)
 
 ### Functions
 
+#### `byteOffset`
+
+```kex
+byteOffset -> Integer
+```
+
+The byte offset of `pos`, worked out from `pos` when the cursor was built by hand rather than moved there.
+
 #### `peek`
+
+```kex
+peek -> Char?
+```
 
 Returns the character at the cursor without consuming it, or `None` at the end of the input.
 
-**Returns**: `Char?` — the current character, or `None`
+**Returns**: the current character, or `None`
 
 **Examples**
 
@@ -16365,9 +16468,13 @@ Input { input: "abc" }.peekAt(9)   # => None
 
 #### `atEnd?`
 
+```kex
+atEnd? -> Bool
+```
+
 Returns `true` when the cursor has consumed the whole input. A top-level parser checks it to be sure nothing is left over.
 
-**Returns**: `Bool` — `true` at the end of the input
+**Returns**: `true` at the end of the input
 
 **Examples**
 
@@ -16378,9 +16485,13 @@ Input { input: "abc", pos: 3 }.atEnd?   # => true
 
 #### `advance`
 
+```kex
+advance -> Input
+```
+
 Returns a cursor one character further on.
 
-**Returns**: `Input` — the advanced cursor
+**Returns**: the advanced cursor
 
 **Examples**
 
@@ -16410,9 +16521,13 @@ Input { input: "abc 123" }.advanceBy(4).peek   # => Just('1')
 
 #### `remaining`
 
+```kex
+remaining -> String
+```
+
 Returns the text from the cursor to the end of the input, for an error message or for code that does not take an `Input`.
 
-**Returns**: `String` — the unconsumed remainder
+**Returns**: the unconsumed remainder
 
 **Examples**
 
@@ -16440,7 +16555,7 @@ Otherwise returns an `Unexpected` error with the character found, or `"EOF"` at 
 
 ```kex
 Input { input: "abc" }.charWhen(~alpha?)
-# => Ok(('a', Parsing.Input { pos: 1, input: "abc" }))
+# => Ok(('a', Parsing.Input { pos: 1, input: "abc", offset: 1 }))
 Input { input: "123" }.charWhen(~alpha?)   # => Error(Unexpected("1", 0))
 ```
 
@@ -16468,7 +16583,7 @@ Reads one specific character.
 
 ```kex
 Input { input: "abc" }.char('a')
-# => Ok(('a', Parsing.Input { pos: 1, input: "abc" }))
+# => Ok(('a', Parsing.Input { pos: 1, input: "abc", offset: 1 }))
 Input { input: "abc" }.char('z')   # => Error(Unexpected("a", 0))
 ```
 
@@ -16520,14 +16635,14 @@ It cannot fail: no match gives an empty list. It also stops when `f` succeeds wi
 
 ```kex
 Input { input: "abc 1" }.many { |p| p.charWhen(~alpha?) }
-# => (['a', 'b', 'c'], Parsing.Input { pos: 3, input: "abc 1" })
+# => (['a', 'b', 'c'], Parsing.Input { pos: 3, input: "abc 1", offset: 3 })
 ```
 
 _No match is not an error_
 
 ```kex
 Input { input: "123" }.many { |p| p.charWhen(~alpha?) }
-# => ([], Parsing.Input { pos: 0, input: "123" })
+# => ([], Parsing.Input { pos: 0, input: "123", offset: -1 })
 ```
 
 #### `some`
@@ -16550,7 +16665,7 @@ Unlike `many`, it fails when the first attempt fails. Use it where the grammar n
 
 ```kex
 Input { input: "abc" }.some { |p| p.charWhen(~alpha?) }
-# => Ok((['a', 'b', 'c'], Parsing.Input { pos: 3, input: "abc" }))
+# => Ok((['a', 'b', 'c'], Parsing.Input { pos: 3, input: "abc", offset: 3 }))
 Input { input: "123" }.some { |p| p.charWhen(~alpha?) }
 # => Error(Unexpected("1", 0))
 ```
@@ -16575,7 +16690,7 @@ On a mismatch the `Expected` error names the whole literal and points at its sta
 
 ```kex
 Input { input: "abc" }.string("abc")
-# => Ok(("abc", Parsing.Input { pos: 3, input: "abc" }))
+# => Ok(("abc", Parsing.Input { pos: 3, input: "abc", offset: 3 }))
 Input { input: "abc" }.string("abd")   # => Error(Expected("abd", 0))
 ```
 
@@ -16605,9 +16720,9 @@ It cannot fail: when the first character does not match, the text is empty. `man
 
 ```kex
 Input { input: "abc 123" }.takeWhile(~alpha?)
-# => ("abc", Parsing.Input { pos: 3, input: "abc 123" })
+# => ("abc", Parsing.Input { pos: 3, input: "abc 123", offset: 3 })
 Input { input: "123" }.takeWhile(~alpha?)
-# => ("", Parsing.Input { pos: 0, input: "123" })
+# => ("", Parsing.Input { pos: 0, input: "123", offset: 0 })
 ```
 
 _Reading an identifier_
@@ -16639,7 +16754,7 @@ cursor.choice([
   { |p| p.charWhen(~digit?) },
   { |p| p.charWhen(~alpha?) }
 ])
-# => Ok(('x', Parsing.Input { pos: 1, input: "x1" })) for input "x1"
+# => Ok(('x', Parsing.Input { pos: 1, input: "x1", offset: 1 })) for input "x1"
 ```
 
 
@@ -19502,7 +19617,7 @@ Splits `s` on `re`, with a limit on the fields.
 
 A positive `limit` is the most fields to return, and the last one holds the rest of the string unsplit. A negative `limit` keeps trailing empty fields, which are dropped otherwise.
 
-Without a limit, use `s.split(re)`. It follows Ruby: trailing empty fields are dropped, leading ones kept, and the text of capture groups is included between the fields.
+`s.split(re, limit)` is the same call, and takes a String separator too. Without a limit, use `s.split(re)`. It follows Ruby: trailing empty fields are dropped, leading ones kept, and the text of capture groups is included between the fields.
 
 **Parameters**
 
@@ -19959,6 +20074,8 @@ Text. A `String` is an immutable sequence of Unicode characters; functions that 
 
 A `String` is its own type, not a list of characters. It is `Enumerable`, so `each`, `reduce` and `find` walk it one `Char` at a time. Sequence functions return whichever type is more useful: `take`, `drop` and `sort` return a `String`, while `first` and `last` return a `Char`. Use `chars` to get a `[Char]`.
 
+Every String function works on codepoints, on both backends: `count`, `at`, `indexOf`, `contains?`, `split` and `replace` all see an `e` followed by a combining accent as two characters. Only `graphemeCount` counts what a reader sees as one character.
+
 ```kex
 let line = "  Hello, World  "
 line.trim.lowerCase.split(", ")   # => ["hello", "world"]
@@ -20107,8 +20224,6 @@ Returns the string with repeated characters removed, keeping the first occurrenc
 ```kex
 first -> Char?
 ```
-
-A String is its own type, not a [Char], so the sequence functions below are declared here instead of coming from List: `take`/`drop`/`sort` return a String, `first`/`last` a Char. The List intrinsics they call understand the String representation.
 
 Returns the first character, or `None` when the string is empty.
 
@@ -20696,6 +20811,14 @@ Returns the string's UTF-8 encoding, one `Byte` per byte.
 
 `chars` and `bytes` differ outside ASCII: `"é"` is one `Char` and two bytes. Use `bytes` when the encoded form matters, as in a network frame or a size limit. `String.fromBytes` is the inverse.
 
+A `String` is always whole UTF-8 text, so it has no byte indexing or byte slicing: a cut inside a character would not be text. Work on the bytes as a `Binary` instead, and decode the result with `to(String)`:
+
+```kex
+let data = "héllo".to(Binary).try
+data.at(1)                   # => Just(195)
+data.slice(3, 3).to(String)  # => Just("llo")
+```
+
 **Returns**: the UTF-8 bytes
 
 **Examples**
@@ -20734,82 +20857,39 @@ _Text length and storage length differ_
 "héllo".byteSize   # => 6
 ```
 
-### `byteAt`
-
-```kex
-byteAt(index: Integer) -> Byte?
-```
-
-Returns the byte at a UTF-8 offset, or `None` when the offset is out of range.
-
-The offset indexes the encoding, so inside a multi-byte character it returns one of that character's bytes. Use `at` to index characters.
-
-**Parameters**
-
-  - `index` — a zero-based byte offset
-
-**Returns**: the byte, or `None` past the end
-
-**Examples**
-
-_The two views of the same string_
-
-```kex
-"héllo".byteAt(1)   # => Just(195)
-"héllo".at(1)       # => Just('é')
-"héllo".byteAt(99)  # => None
-```
-
-### `bytePart`
-
-```kex
-bytePart(offset: Integer, count: Integer) -> String
-```
-
-Returns the bytes from `offset` to +offset + count+ of the UTF-8 encoding, as a `String`.
-
-Out-of-range values are clamped, as in `take` and `drop`. Cutting inside a character leaves partial UTF-8 in the result, so slice only at offsets you know are character boundaries.
-
-**Parameters**
-
-  - `offset` — a zero-based byte offset, clamped to the string
-  - `count` — how many bytes, clamped to what remains
-
-**Returns**: the bytes in that range
-
-**Examples**
-
-_Reading a length-prefixed field out of a payload_
-
-```kex
-payload.bytePart(4, payload.byteSize - 4)
-```
-
 ### `split`
 
 ```kex
 split -> [String]
 ```
 
-Splits the string into its individual characters, as one-character strings.
+Splits the string into words, on runs of whitespace, as Ruby's bare `split` does.
 
-Use `chars` to get `Char` values.
+Leading and trailing whitespace is ignored, so no word is empty. Whitespace is what `Char.space?` and `trim` call whitespace. Use `chars` for the characters, or `split("")` for them as one-character strings.
 
-**Returns**: one string per character
+**Returns**: the words, in order
 
 **Examples**
 
 ```kex
-"hi".split   # => ["h", "i"]
+"  the quick\tbrown\n fox ".split   # => ["the", "quick", "brown", "fox"]
+"   ".split                        # => []
+```
+
+_Counting the words of a file_
+
+```kex
+FS.File.read("essay.txt").or("").split.count
 ```
 
 ```kex
 split(sep: String | Regex) -> [String]
+split(sep: String | Regex, limit: Integer) -> [String]
 ```
 
 Splits the string on every occurrence of `sep`, which may be a literal string or a `Regex`.
 
-Separators at the ends produce empty parts, so splitting `",a,"` on `","` gives three parts.
+It follows Ruby's rules for both kinds of separator. Empty fields at the start and in the middle are kept, empty fields at the end are dropped, and the empty string has no fields at all. An empty `sep` splits into characters. Pass a limit, as in `split(sep, -1)`, to keep the trailing empty fields.
 
 **Parameters**
 
@@ -20832,10 +20912,12 @@ _Splitting on a pattern (needs +using Regex+)_
 "a1b22c".split(re`[0-9]+`)   # => ["a", "b", "c"]
 ```
 
-_Empty parts at the edges are kept_
+_Empty fields at the end are dropped_
 
 ```kex
-",a,".split(",")   # => ["", "a", ""]
+",a,,".split(",")   # => ["", "a"]
+"".split(",")       # => []
+"abc".split("")     # => ["a", "b", "c"]
 ```
 
 ### `lines`
@@ -21750,31 +21832,31 @@ _Building the alphabet_
 ### `fromBytes`
 
 ```kex
-fromBytes(values: [Byte]) -> String?
+fromBytes(values: [Byte]) -> Result<String, ReadError>
 ```
 
 Rebuilds a string from its UTF-8 bytes: the inverse of `bytes`.
 
-Returns `None` for a value outside 0..255 or for malformed UTF-8; invalid bytes are never turned into replacement characters.
+Bytes that are not well-formed UTF-8 are an `InvalidUtf8` error carrying the offset of the first bad byte, the error a text read from a file or a handle reports. They are never turned into replacement characters.
 
 **Parameters**
 
   - `values` — the UTF-8 bytes
 
-**Returns**: the decoded string, or `None`
+**Returns**: the decoded string, or where the bytes stop being UTF-8
 
 **Examples**
 
 ```kex
-String.fromBytes([104, 105])   # => Just("hi")
-String.fromBytes([195, 169])   # => Just("é")
-String.fromBytes([255])        # => None
+String.fromBytes([104, 105])        # => Ok("hi")
+String.fromBytes([195, 169])        # => Ok("é")
+String.fromBytes([104, 255, 105])   # => Error(InvalidUtf8(1))
 ```
 
 _A round trip_
 
 ```kex
-String.fromBytes("héllo".bytes)   # => Just("héllo")
+String.fromBytes("héllo".bytes)   # => Ok("héllo")
 ```
 
 ## type `Tuple`

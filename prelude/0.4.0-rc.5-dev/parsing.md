@@ -62,18 +62,33 @@ An immutable cursor over a string: the text and a position in it.
 
 Create one with `Input { input: text }` and pass it to a parser. Every function that consumes input returns a new cursor and leaves this one where it was.
 
+Reading at the cursor takes the same time wherever it is, on both backends: the cursor also keeps the byte offset of `pos`, so it never counts its way in from the start of the text.
+
 **Fields**
 
   - `input` : [String](string.md#make-string)
   - `pos` : [Integer](number.md#make-integer) (optional)
+  - `offset` : [Integer](number.md#make-integer) (optional)
 
 ### Functions
 
+#### `byteOffset`
+
+```kex
+byteOffset -> Integer
+```
+
+The byte offset of `pos`, worked out from `pos` when the cursor was built by hand rather than moved there.
+
 #### `peek`
+
+```kex
+peek -> Char?
+```
 
 Returns the character at the cursor without consuming it, or `None` at the end of the input.
 
-**Returns**: `Char?` — the current character, or `None`
+**Returns**: the current character, or `None`
 
 **Examples**
 
@@ -105,9 +120,13 @@ Input { input: "abc" }.peekAt(9)   # => None
 
 #### `atEnd?`
 
+```kex
+atEnd? -> Bool
+```
+
 Returns `true` when the cursor has consumed the whole input. A top-level parser checks it to be sure nothing is left over.
 
-**Returns**: `Bool` — `true` at the end of the input
+**Returns**: `true` at the end of the input
 
 **Examples**
 
@@ -118,9 +137,13 @@ Input { input: "abc", pos: 3 }.atEnd?   # => true
 
 #### `advance`
 
+```kex
+advance -> Input
+```
+
 Returns a cursor one character further on.
 
-**Returns**: `Input` — the advanced cursor
+**Returns**: the advanced cursor
 
 **Examples**
 
@@ -150,9 +173,13 @@ Input { input: "abc 123" }.advanceBy(4).peek   # => Just('1')
 
 #### `remaining`
 
+```kex
+remaining -> String
+```
+
 Returns the text from the cursor to the end of the input, for an error message or for code that does not take an `Input`.
 
-**Returns**: `String` — the unconsumed remainder
+**Returns**: the unconsumed remainder
 
 **Examples**
 
@@ -180,7 +207,7 @@ Otherwise returns an `Unexpected` error with the character found, or `"EOF"` at 
 
 ```kex
 Input { input: "abc" }.charWhen(~alpha?)
-# => Ok(('a', Parsing.Input { pos: 1, input: "abc" }))
+# => Ok(('a', Parsing.Input { pos: 1, input: "abc", offset: 1 }))
 Input { input: "123" }.charWhen(~alpha?)   # => Error(Unexpected("1", 0))
 ```
 
@@ -208,7 +235,7 @@ Reads one specific character.
 
 ```kex
 Input { input: "abc" }.char('a')
-# => Ok(('a', Parsing.Input { pos: 1, input: "abc" }))
+# => Ok(('a', Parsing.Input { pos: 1, input: "abc", offset: 1 }))
 Input { input: "abc" }.char('z')   # => Error(Unexpected("a", 0))
 ```
 
@@ -260,14 +287,14 @@ It cannot fail: no match gives an empty list. It also stops when `f` succeeds wi
 
 ```kex
 Input { input: "abc 1" }.many { |p| p.charWhen(~alpha?) }
-# => (['a', 'b', 'c'], Parsing.Input { pos: 3, input: "abc 1" })
+# => (['a', 'b', 'c'], Parsing.Input { pos: 3, input: "abc 1", offset: 3 })
 ```
 
 _No match is not an error_
 
 ```kex
 Input { input: "123" }.many { |p| p.charWhen(~alpha?) }
-# => ([], Parsing.Input { pos: 0, input: "123" })
+# => ([], Parsing.Input { pos: 0, input: "123", offset: -1 })
 ```
 
 #### `some`
@@ -290,7 +317,7 @@ Unlike `many`, it fails when the first attempt fails. Use it where the grammar n
 
 ```kex
 Input { input: "abc" }.some { |p| p.charWhen(~alpha?) }
-# => Ok((['a', 'b', 'c'], Parsing.Input { pos: 3, input: "abc" }))
+# => Ok((['a', 'b', 'c'], Parsing.Input { pos: 3, input: "abc", offset: 3 }))
 Input { input: "123" }.some { |p| p.charWhen(~alpha?) }
 # => Error(Unexpected("1", 0))
 ```
@@ -315,7 +342,7 @@ On a mismatch the `Expected` error names the whole literal and points at its sta
 
 ```kex
 Input { input: "abc" }.string("abc")
-# => Ok(("abc", Parsing.Input { pos: 3, input: "abc" }))
+# => Ok(("abc", Parsing.Input { pos: 3, input: "abc", offset: 3 }))
 Input { input: "abc" }.string("abd")   # => Error(Expected("abd", 0))
 ```
 
@@ -345,9 +372,9 @@ It cannot fail: when the first character does not match, the text is empty. `man
 
 ```kex
 Input { input: "abc 123" }.takeWhile(~alpha?)
-# => ("abc", Parsing.Input { pos: 3, input: "abc 123" })
+# => ("abc", Parsing.Input { pos: 3, input: "abc 123", offset: 3 })
 Input { input: "123" }.takeWhile(~alpha?)
-# => ("", Parsing.Input { pos: 0, input: "123" })
+# => ("", Parsing.Input { pos: 0, input: "123", offset: 0 })
 ```
 
 _Reading an identifier_
@@ -379,5 +406,5 @@ cursor.choice([
   { |p| p.charWhen(~digit?) },
   { |p| p.charWhen(~alpha?) }
 ])
-# => Ok(('x', Parsing.Input { pos: 1, input: "x1" })) for input "x1"
+# => Ok(('x', Parsing.Input { pos: 1, input: "x1", offset: 1 })) for input "x1"
 ```

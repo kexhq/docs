@@ -328,7 +328,7 @@ Splits `s` on `re`, with a limit on the fields.
 
 A positive `limit` is the most fields to return, and the last one holds the rest of the string unsplit. A negative `limit` keeps trailing empty fields, which are dropped otherwise.
 
-Without a limit, use `s.split(re)`. It follows Ruby: trailing empty fields are dropped, leading ones kept, and the text of capture groups is included between the fields.
+`s.split(re, limit)` is the same call, and takes a String separator too. Without a limit, use `s.split(re)`. It follows Ruby: trailing empty fields are dropped, leading ones kept, and the text of capture groups is included between the fields.
 
 **Parameters**
 

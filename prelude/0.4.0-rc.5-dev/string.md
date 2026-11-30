@@ -20,6 +20,8 @@ Text. A `String` is an immutable sequence of Unicode characters; functions that 
 
 A `String` is its own type, not a list of characters. It is `Enumerable`, so `each`, `reduce` and `find` walk it one `Char` at a time. Sequence functions return whichever type is more useful: `take`, `drop` and `sort` return a `String`, while `first` and `last` return a `Char`. Use `chars` to get a `[Char]`.
 
+Every String function works on codepoints, on both backends: `count`, `at`, `indexOf`, `contains?`, `split` and `replace` all see an `e` followed by a combining accent as two characters. Only `graphemeCount` counts what a reader sees as one character.
+
 ```kex
 let line = "  Hello, World  "
 line.trim.lowerCase.split(", ")   # => ["hello", "world"]
@@ -168,8 +170,6 @@ Returns the string with repeated characters removed, keeping the first occurrenc
 ```kex
 first -> Char?
 ```
-
-A String is its own type, not a [Char], so the sequence functions below are declared here instead of coming from List: `take`/`drop`/`sort` return a String, `first`/`last` a Char. The List intrinsics they call understand the String representation.
 
 Returns the first character, or `None` when the string is empty.
 
@@ -757,6 +757,14 @@ Returns the string's UTF-8 encoding, one `Byte` per byte.
 
 `chars` and `bytes` differ outside ASCII: `"é"` is one `Char` and two bytes. Use `bytes` when the encoded form matters, as in a network frame or a size limit. `String.fromBytes` is the inverse.
 
+A `String` is always whole UTF-8 text, so it has no byte indexing or byte slicing: a cut inside a character would not be text. Work on the bytes as a `Binary` instead, and decode the result with `to(String)`:
+
+```kex
+let data = "héllo".to(Binary).try
+data.at(1)                   # => Just(195)
+data.slice(3, 3).to(String)  # => Just("llo")
+```
+
 **Returns**: the UTF-8 bytes
 
 **Examples**
@@ -795,82 +803,39 @@ _Text length and storage length differ_
 "héllo".byteSize   # => 6
 ```
 
-### `byteAt`
-
-```kex
-byteAt(index: Integer) -> Byte?
-```
-
-Returns the byte at a UTF-8 offset, or `None` when the offset is out of range.
-
-The offset indexes the encoding, so inside a multi-byte character it returns one of that character's bytes. Use `at` to index characters.
-
-**Parameters**
-
-  - `index` — a zero-based byte offset
-
-**Returns**: the byte, or `None` past the end
-
-**Examples**
-
-_The two views of the same string_
-
-```kex
-"héllo".byteAt(1)   # => Just(195)
-"héllo".at(1)       # => Just('é')
-"héllo".byteAt(99)  # => None
-```
-
-### `bytePart`
-
-```kex
-bytePart(offset: Integer, count: Integer) -> String
-```
-
-Returns the bytes from `offset` to +offset + count+ of the UTF-8 encoding, as a `String`.
-
-Out-of-range values are clamped, as in `take` and `drop`. Cutting inside a character leaves partial UTF-8 in the result, so slice only at offsets you know are character boundaries.
-
-**Parameters**
-
-  - `offset` — a zero-based byte offset, clamped to the string
-  - `count` — how many bytes, clamped to what remains
-
-**Returns**: the bytes in that range
-
-**Examples**
-
-_Reading a length-prefixed field out of a payload_
-
-```kex
-payload.bytePart(4, payload.byteSize - 4)
-```
-
 ### `split`
 
 ```kex
 split -> [String]
 ```
 
-Splits the string into its individual characters, as one-character strings.
+Splits the string into words, on runs of whitespace, as Ruby's bare `split` does.
 
-Use `chars` to get `Char` values.
+Leading and trailing whitespace is ignored, so no word is empty. Whitespace is what `Char.space?` and `trim` call whitespace. Use `chars` for the characters, or `split("")` for them as one-character strings.
 
-**Returns**: one string per character
+**Returns**: the words, in order
 
 **Examples**
 
 ```kex
-"hi".split   # => ["h", "i"]
+"  the quick\tbrown\n fox ".split   # => ["the", "quick", "brown", "fox"]
+"   ".split                        # => []
+```
+
+_Counting the words of a file_
+
+```kex
+FS.File.read("essay.txt").or("").split.count
 ```
 
 ```kex
 split(sep: String | Regex) -> [String]
+split(sep: String | Regex, limit: Integer) -> [String]
 ```
 
 Splits the string on every occurrence of `sep`, which may be a literal string or a `Regex`.
 
-Separators at the ends produce empty parts, so splitting `",a,"` on `","` gives three parts.
+It follows Ruby's rules for both kinds of separator. Empty fields at the start and in the middle are kept, empty fields at the end are dropped, and the empty string has no fields at all. An empty `sep` splits into characters. Pass a limit, as in `split(sep, -1)`, to keep the trailing empty fields.
 
 **Parameters**
 
@@ -893,10 +858,12 @@ _Splitting on a pattern (needs +using Regex+)_
 "a1b22c".split(re`[0-9]+`)   # => ["a", "b", "c"]
 ```
 
-_Empty parts at the edges are kept_
+_Empty fields at the end are dropped_
 
 ```kex
-",a,".split(",")   # => ["", "a", ""]
+",a,,".split(",")   # => ["", "a"]
+"".split(",")       # => []
+"abc".split("")     # => ["a", "b", "c"]
 ```
 
 ### `lines`
@@ -1811,31 +1778,31 @@ _Building the alphabet_
 ### `fromBytes`
 
 ```kex
-fromBytes(values: [Byte]) -> String?
+fromBytes(values: [Byte]) -> Result<String, ReadError>
 ```
 
 Rebuilds a string from its UTF-8 bytes: the inverse of `bytes`.
 
-Returns `None` for a value outside 0..255 or for malformed UTF-8; invalid bytes are never turned into replacement characters.
+Bytes that are not well-formed UTF-8 are an `InvalidUtf8` error carrying the offset of the first bad byte, the error a text read from a file or a handle reports. They are never turned into replacement characters.
 
 **Parameters**
 
   - `values` — the UTF-8 bytes
 
-**Returns**: the decoded string, or `None`
+**Returns**: the decoded string, or where the bytes stop being UTF-8
 
 **Examples**
 
 ```kex
-String.fromBytes([104, 105])   # => Just("hi")
-String.fromBytes([195, 169])   # => Just("é")
-String.fromBytes([255])        # => None
+String.fromBytes([104, 105])        # => Ok("hi")
+String.fromBytes([195, 169])        # => Ok("é")
+String.fromBytes([104, 255, 105])   # => Error(InvalidUtf8(1))
 ```
 
 _A round trip_
 
 ```kex
-String.fromBytes("héllo".bytes)   # => Just("héllo")
+String.fromBytes("héllo".bytes)   # => Ok("héllo")
 ```
 
 ## type `Tuple`

@@ -1243,14 +1243,17 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <h2><span class="kind kind-record">record</span> <code>Input</code> <a class="permalink" href="#record-parsing-input" title="Copy link" aria-label="Copy link">#</a></h2>
 <p>An immutable cursor over a string: the text and a position in it.</p>
 <p>Create one with <code>Input { input: text }</code> and pass it to a parser. Every function that consumes input returns a new cursor and leaves this one where it was.</p>
+<p>Reading at the cursor takes the same time wherever it is, on both backends: the cursor also keeps the byte offset of <code>pos</code>, so it never counts its way in from the start of the text.</p>
 <h3>Fields</h3>
 <dl class="fields">
 <div class="field"><dt><code>input</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string">String</a></code></dd></div>
 <div class="field"><dt><code>pos</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/number/#make-integer">Integer</a></code> <span class="opt">optional</span></dd></div>
+<div class="field"><dt><code>offset</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/number/#make-integer">Integer</a></code> <span class="opt">optional</span></dd></div>
 </dl>
 <section class="summary">
 <h3><a href="#make-input">Functions</a></h3>
 <dl class="params index">
+<div class="param"><dt><a class="xref" href="#input-byteoffset"><code>byteOffset</code></a></dt><dd>The byte offset of <code>pos</code>, worked out from <code>pos</code> when the cursor was built by hand rather than moved there.</dd></div>
 <div class="param"><dt><a class="xref" href="#input-peek"><code>peek</code></a></dt><dd>Returns the character at the cursor without consuming it, or <code>None</code> at the end of the input.</dd></div>
 <div class="param"><dt><a class="xref" href="#input-peekat"><code>peekAt</code></a></dt><dd>Returns the character <code>offset</code> positions ahead of the cursor, or <code>None</code> when that is outside the input.</dd></div>
 <div class="param"><dt><a class="xref" href="#input-atend?"><code>atEnd?</code></a></dt><dd>Returns <code>true</code> when the cursor has consumed the whole input.</dd></div>
@@ -1271,13 +1274,21 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <h3>Functions</h3>
 
 <div class="functions">
+<div class="fn" id="input-byteoffset">
+<div class="fn-head">
+<h4><a class="self" href="#input-byteoffset"><code>byteOffset</code></a> <a class="permalink" href="#input-byteoffset" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">byteOffset</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/number/#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>The byte offset of <code>pos</code>, worked out from <code>pos</code> when the cursor was built by hand rather than moved there.</p>
+
+</div>
 <div class="fn" id="input-peek">
 <div class="fn-head">
 <h4><a class="self" href="#input-peek"><code>peek</code></a> <a class="permalink" href="#input-peek" title="Copy link" aria-label="Copy link">#</a></h4>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">peek</span></span></code></pre>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">peek</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Char?</span></span></code></pre>
 </div>
 <p>Returns the character at the cursor without consuming it, or <code>None</code> at the end of the input.</p>
-<p class="returns"><strong>Returns</strong> <code><a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-char">Char</a>?</code> — the current character, or <code>None</code></p>
+<p class="returns"><strong>Returns</strong> the current character, or <code>None</code></p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">peek</span>           <span class="tok-comment"># =&gt; Just('a')</span>
 <span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> pos<span class="tok-op">:</span> <span class="tok-number">3</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">peek</span>   <span class="tok-comment"># =&gt; None</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
@@ -1302,10 +1313,10 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <div class="fn" id="input-atend?">
 <div class="fn-head">
 <h4><a class="self" href="#input-atend?"><code>atEnd?</code></a> <a class="permalink" href="#input-atend?" title="Copy link" aria-label="Copy link">#</a></h4>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">atEnd?</span></span></code></pre>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">atEnd?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/truthyable/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
 </div>
 <p>Returns <code>true</code> when the cursor has consumed the whole input. A top-level parser checks it to be sure nothing is left over.</p>
-<p class="returns"><strong>Returns</strong> <code><a class="xref" href="/prelude/0.4.0-rc.5-dev/truthyable/#make-bool">Bool</a></code> — <code>true</code> at the end of the input</p>
+<p class="returns"><strong>Returns</strong> <code>true</code> at the end of the input</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">atEnd?</span>           <span class="tok-comment"># =&gt; false</span>
 <span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> pos<span class="tok-op">:</span> <span class="tok-number">3</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">atEnd?</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
@@ -1314,10 +1325,10 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <div class="fn" id="input-advance">
 <div class="fn-head">
 <h4><a class="self" href="#input-advance"><code>advance</code></a> <a class="permalink" href="#input-advance" title="Copy link" aria-label="Copy link">#</a></h4>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">advance</span></span></code></pre>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">advance</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-parsing-input"><span class="tok-type">Input</span></a></span></code></pre>
 </div>
 <p>Returns a cursor one character further on.</p>
-<p class="returns"><strong>Returns</strong> <code><a class="xref" href="#record-parsing-input">Input</a></code> — the advanced cursor</p>
+<p class="returns"><strong>Returns</strong> the advanced cursor</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">advance</span><span class="tok-op">.</span><span class="tok-method">peek</span>   <span class="tok-comment"># =&gt; Just('b')</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
@@ -1340,10 +1351,10 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <div class="fn" id="input-remaining">
 <div class="fn-head">
 <h4><a class="self" href="#input-remaining"><code>remaining</code></a> <a class="permalink" href="#input-remaining" title="Copy link" aria-label="Copy link">#</a></h4>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">remaining</span></span></code></pre>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">remaining</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
 </div>
 <p>Returns the text from the cursor to the end of the input, for an error message or for code that does not take an <a class="xref" href="#record-parsing-input"><code>Input</code></a>.</p>
-<p class="returns"><strong>Returns</strong> <code><a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string">String</a></code> — the unconsumed remainder</p>
+<p class="returns"><strong>Returns</strong> the unconsumed remainder</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc 123</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> pos<span class="tok-op">:</span> <span class="tok-number">4</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">remaining</span>   <span class="tok-comment"># =&gt; &quot;123&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
@@ -1362,7 +1373,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <p class="returns"><strong>Returns</strong> the character and cursor, or why not</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">charWhen</span><span class="tok-punct">(</span><span class="tok-op">~</span>alpha?<span class="tok-punct">)</span>
-<span class="tok-comment"># =&gt; Ok(('a', Parsing.Input { pos: 1, input: &quot;abc&quot; }))</span>
+<span class="tok-comment"># =&gt; Ok(('a', Parsing.Input { pos: 1, input: &quot;abc&quot;, offset: 1 }))</span>
 <span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">123</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">charWhen</span><span class="tok-punct">(</span><span class="tok-op">~</span>alpha?<span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Error(Unexpected(&quot;1&quot;, 0))</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 <p class="caption"><em>Reading one digit</em></p>
 <div class="code-block"><pre class="code"><code>cursor<span class="tok-op">.</span><span class="tok-method">charWhen</span><span class="tok-punct">(</span><span class="tok-op">~</span>digit?<span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
@@ -1381,7 +1392,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <p class="returns"><strong>Returns</strong> the character and cursor, or why not</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">char</span><span class="tok-punct">(</span>'a'<span class="tok-punct">)</span>
-<span class="tok-comment"># =&gt; Ok(('a', Parsing.Input { pos: 1, input: &quot;abc&quot; }))</span>
+<span class="tok-comment"># =&gt; Ok(('a', Parsing.Input { pos: 1, input: &quot;abc&quot;, offset: 1 }))</span>
 <span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">char</span><span class="tok-punct">(</span>'z'<span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Error(Unexpected(&quot;a&quot;, 0))</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 <p class="caption"><em>Consuming a separator</em></p>
 <div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-punct">(</span>_<span class="tok-punct">,</span> afterComma<span class="tok-punct">)</span> <span class="tok-op">=</span> cursor<span class="tok-op">.</span><span class="tok-method">char</span><span class="tok-punct">(</span>'<span class="tok-punct">,</span>'<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
@@ -1414,10 +1425,10 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <p class="returns"><strong>Returns</strong> the results, and the cursor after them</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc 1</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">many</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>p<span class="tok-op">|</span> p<span class="tok-op">.</span><span class="tok-method">charWhen</span><span class="tok-punct">(</span><span class="tok-op">~</span>alpha?<span class="tok-punct">)</span> <span class="tok-punct">}</span>
-<span class="tok-comment"># =&gt; (['a', 'b', 'c'], Parsing.Input { pos: 3, input: &quot;abc 1&quot; })</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<span class="tok-comment"># =&gt; (['a', 'b', 'c'], Parsing.Input { pos: 3, input: &quot;abc 1&quot;, offset: 3 })</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 <p class="caption"><em>No match is not an error</em></p>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">123</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">many</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>p<span class="tok-op">|</span> p<span class="tok-op">.</span><span class="tok-method">charWhen</span><span class="tok-punct">(</span><span class="tok-op">~</span>alpha?<span class="tok-punct">)</span> <span class="tok-punct">}</span>
-<span class="tok-comment"># =&gt; ([], Parsing.Input { pos: 0, input: &quot;123&quot; })</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<span class="tok-comment"># =&gt; ([], Parsing.Input { pos: 0, input: &quot;123&quot;, offset: -1 })</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
 <div class="fn" id="input-some">
@@ -1434,7 +1445,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <p class="returns"><strong>Returns</strong> the results and the cursor, or the first failure</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">some</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>p<span class="tok-op">|</span> p<span class="tok-op">.</span><span class="tok-method">charWhen</span><span class="tok-punct">(</span><span class="tok-op">~</span>alpha?<span class="tok-punct">)</span> <span class="tok-punct">}</span>
-<span class="tok-comment"># =&gt; Ok((['a', 'b', 'c'], Parsing.Input { pos: 3, input: &quot;abc&quot; }))</span>
+<span class="tok-comment"># =&gt; Ok((['a', 'b', 'c'], Parsing.Input { pos: 3, input: &quot;abc&quot;, offset: 3 }))</span>
 <span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">123</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">some</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>p<span class="tok-op">|</span> p<span class="tok-op">.</span><span class="tok-method">charWhen</span><span class="tok-punct">(</span><span class="tok-op">~</span>alpha?<span class="tok-punct">)</span> <span class="tok-punct">}</span>
 <span class="tok-comment"># =&gt; Error(Unexpected(&quot;1&quot;, 0))</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
@@ -1453,7 +1464,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <p class="returns"><strong>Returns</strong> the literal and the cursor, or an <code>Expected</code> error</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">string</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
-<span class="tok-comment"># =&gt; Ok((&quot;abc&quot;, Parsing.Input { pos: 3, input: &quot;abc&quot; }))</span>
+<span class="tok-comment"># =&gt; Ok((&quot;abc&quot;, Parsing.Input { pos: 3, input: &quot;abc&quot;, offset: 3 }))</span>
 <span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">string</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">abd</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Error(Expected(&quot;abd&quot;, 0))</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 <p class="caption"><em>Matching a keyword</em></p>
 <div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-punct">(</span>_<span class="tok-punct">,</span> rest<span class="tok-punct">)</span> <span class="tok-op">=</span> cursor<span class="tok-op">.</span><span class="tok-method">string</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">version(</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
@@ -1473,9 +1484,9 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <p class="returns"><strong>Returns</strong> the text read, and the cursor after it</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">abc 123</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">takeWhile</span><span class="tok-punct">(</span><span class="tok-op">~</span>alpha?<span class="tok-punct">)</span>
-<span class="tok-comment"># =&gt; (&quot;abc&quot;, Parsing.Input { pos: 3, input: &quot;abc 123&quot; })</span>
+<span class="tok-comment"># =&gt; (&quot;abc&quot;, Parsing.Input { pos: 3, input: &quot;abc 123&quot;, offset: 3 })</span>
 <span class="tok-type">Input</span> <span class="tok-punct">{</span> input<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">123</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">takeWhile</span><span class="tok-punct">(</span><span class="tok-op">~</span>alpha?<span class="tok-punct">)</span>
-<span class="tok-comment"># =&gt; (&quot;&quot;, Parsing.Input { pos: 0, input: &quot;123&quot; })</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<span class="tok-comment"># =&gt; (&quot;&quot;, Parsing.Input { pos: 0, input: &quot;123&quot;, offset: 0 })</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 <p class="caption"><em>Reading an identifier</em></p>
 <div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> name <span class="tok-op">=</span> cursor<span class="tok-op">.</span><span class="tok-method">takeWhile</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>c<span class="tok-op">|</span> c<span class="tok-op">.</span><span class="tok-method">alpha?</span> <span class="tok-op">||</span> c <span class="tok-op">==</span> '_' <span class="tok-punct">}</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
@@ -1497,7 +1508,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
   <span class="tok-punct">{</span> <span class="tok-op">|</span>p<span class="tok-op">|</span> p<span class="tok-op">.</span><span class="tok-method">charWhen</span><span class="tok-punct">(</span><span class="tok-op">~</span>digit?<span class="tok-punct">)</span> <span class="tok-punct">}</span><span class="tok-punct">,</span>
   <span class="tok-punct">{</span> <span class="tok-op">|</span>p<span class="tok-op">|</span> p<span class="tok-op">.</span><span class="tok-method">charWhen</span><span class="tok-punct">(</span><span class="tok-op">~</span>alpha?<span class="tok-punct">)</span> <span class="tok-punct">}</span>
 <span class="tok-punct">]</span><span class="tok-punct">)</span>
-<span class="tok-comment"># =&gt; Ok(('x', Parsing.Input { pos: 1, input: &quot;x1&quot; })) for input &quot;x1&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<span class="tok-comment"># =&gt; Ok(('x', Parsing.Input { pos: 1, input: &quot;x1&quot;, offset: 1 })) for input &quot;x1&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
 </div>
@@ -1507,7 +1518,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
         </article>
       </main>
       <aside class="toc" aria-label="On this page">
-        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-parsing">Parsing</a></li><li class="toc-nested"><a href="#type-parsing-parseerror">ParseError</a></li><li class="toc-nested"><a href="#record-parsing-input">Input</a></li><li class="toc-member"><a href="#input-peek">peek</a></li><li class="toc-member"><a href="#input-peekat">peekAt</a></li><li class="toc-member"><a href="#input-atend?">atEnd?</a></li><li class="toc-member"><a href="#input-advance">advance</a></li><li class="toc-member"><a href="#input-advanceby">advanceBy</a></li><li class="toc-member"><a href="#input-remaining">remaining</a></li><li class="toc-member"><a href="#input-charwhen">charWhen</a></li><li class="toc-member"><a href="#input-char">char</a></li><li class="toc-member"><a href="#input-whitespaces">whiteSpaces</a></li><li class="toc-member"><a href="#input-many">many</a></li><li class="toc-member"><a href="#input-some">some</a></li><li class="toc-member"><a href="#input-string">string</a></li><li class="toc-member"><a href="#input-takewhile">takeWhile</a></li><li class="toc-member"><a href="#input-choice">choice</a></li></ul></nav>
+        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-parsing">Parsing</a></li><li class="toc-nested"><a href="#type-parsing-parseerror">ParseError</a></li><li class="toc-nested"><a href="#record-parsing-input">Input</a></li><li class="toc-member"><a href="#input-byteoffset">byteOffset</a></li><li class="toc-member"><a href="#input-peek">peek</a></li><li class="toc-member"><a href="#input-peekat">peekAt</a></li><li class="toc-member"><a href="#input-atend?">atEnd?</a></li><li class="toc-member"><a href="#input-advance">advance</a></li><li class="toc-member"><a href="#input-advanceby">advanceBy</a></li><li class="toc-member"><a href="#input-remaining">remaining</a></li><li class="toc-member"><a href="#input-charwhen">charWhen</a></li><li class="toc-member"><a href="#input-char">char</a></li><li class="toc-member"><a href="#input-whitespaces">whiteSpaces</a></li><li class="toc-member"><a href="#input-many">many</a></li><li class="toc-member"><a href="#input-some">some</a></li><li class="toc-member"><a href="#input-string">string</a></li><li class="toc-member"><a href="#input-takewhile">takeWhile</a></li><li class="toc-member"><a href="#input-choice">choice</a></li></ul></nav>
       </aside>
     </div>
     <footer class="foot">

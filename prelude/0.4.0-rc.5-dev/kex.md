@@ -65,12 +65,13 @@ Writes the value structurally, with ANSI colors when `colors` is true.
 
 Types with a short text form for users.
 
-Interpolation, printing and `to(String)` use `Showable`. A string shows without quotes, `Just(x)` shows as `x`, and `None` shows as an empty string. Use `Inspectable` to see a value's structure.
+Interpolation, printing and `to(String)` use `Showable`. A string on its own shows without quotes, `Just(x)` and `Ok(x)` as `x`, and `None` as nothing. What a value holds (the elements of a list, tuple or map, a record's fields, a constructor's payload) is written as it inspects, strings in quotes. Use `Inspectable` to see a value's whole structure.
 
 ```kex
-"hello".showValue          # => "hello"
-Just("hello").showValue    # => "hello"
-None.showValue             # => ""
+"hello".showValue            # => "hello"
+Just("hello").showValue      # => "hello"
+Error("no").showValue        # => "Error(\"no\")"
+["a", "b"].showValue         # => "[\"a\", \"b\"]"
 ```
 
 Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Period`](period.md#make-period), [`Regex`](regex.md#make-regex), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`UnorderedSet<A>`](data/set.md#make-unorderedset), [`Stack<A>`](data/stack.md#make-stack), [`Headers`](net/http.md#make-headers).
@@ -103,6 +104,8 @@ More functions for [`Optional`](optional.md#type-optional), added by this module
 
 Implements [`Showable`](#trait-showable).
 
+An `Optional` on its own shows what it holds, and `None` shows as nothing: `Just("a")` shows as `a`. Inside another value it is written as it inspects, `[Just("a")]`.
+
 ### `showValue` (from Showable)
 
 ```kex
@@ -115,9 +118,7 @@ More functions for [`Result`](optional.md#type-result), added by this module.
 
 Implements [`Showable`](#trait-showable).
 
-Showing a `Result` shows what it carries, so `Ok(42)` shows as `42`, but an `Error` keeps its marker: `Error(bad)`. Without it a failure and a success would print alike.
-
-The marker matches how an error appears inside a collection, `[1, Error(Bad(no))]`, since elements are written structurally. Inspecting a result, or matching on it, is unaffected.
+Showing a `Result` shows what it carries, so `Ok(42)` shows as `42`, but an `Error` keeps its marker: `Error(Bad("x"))`. Without it a failure and a success would print alike. Its payload is written as it inspects, as everything a value holds is, so a String in it keeps its quotes.
 
 ### `showValue` (from Showable)
 

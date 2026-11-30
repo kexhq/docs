@@ -8,6 +8,7 @@ entities:
   - { kind: trait, name: "Comparable" }
   - { kind: make, name: "Number" }
   - { kind: make, name: "String" }
+  - { kind: make, name: "Binary" }
   - { kind: make, name: "Ordering" }
 ---
 
@@ -149,7 +150,7 @@ Types that have a total order.
 
 `Number` (both `Integer` and `Float`), `String` and `Measure` implement it. A type that implements `compare` gets `max`, `min`, `clamp` and the operators `<`, `>`, `<=` and `>=`.
 
-Implemented by [`Number`](#make-number), [`String`](#make-string), [`Version`](kex.md#make-version), [`Measure<D>`](units.md#make-measure).
+Implemented by [`Number`](#make-number), [`String`](#make-string), [`Binary`](#make-binary), [`Version`](kex.md#make-version), [`Measure<D>`](units.md#make-measure).
 
 ### Required functions
 
@@ -387,4 +388,34 @@ Compares this string with `other` character by character, by codepoint, the orde
 "apple".compare("banana")   # => Less
 "kex".compare("kex")        # => Equal
 "cherry".compare("apple")   # => Greater
+```
+
+## extends `Binary`
+
+More functions for [`Binary`](binary.md#type-binary), added by this module.
+
+Implements [`Comparable`](#trait-comparable).
+
+Binaries order byte by byte, and a binary orders before any longer one it starts.
+
+### `compare` (from Comparable)
+
+```kex
+compare(other: Binary) -> Ordering
+```
+
+Compares this binary with `other` byte by byte, the order `<` and `>` use.
+
+**Parameters**
+
+  - `other` — the binary to compare against
+
+**Returns**: how this binary orders against `other`
+
+**Examples**
+
+```kex
+Binary.fromBytes([1, 2]).compare(Binary.fromBytes([1, 3]))   # => Less
+Binary.fromBytes([1, 2]).compare(Binary.fromBytes([1]))      # => Greater
+Binary.fromBytes([9]) < Binary.fromBytes([10, 0])             # => true
 ```

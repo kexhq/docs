@@ -34,7 +34,7 @@ Binary.fromBytes([255]).to(String)  # => None
 
 Printing a binary shows only its length. It never shows the bytes, so it cannot leak them, and it cannot fail on bytes that are not text. Use `hex`, `base64` or `to(String)` to see the contents.
 
-Implements [`Showable`](kex.md#trait-showable), [`Inspectable`](kex.md#trait-inspectable).
+Implements [`Showable`](kex.md#trait-showable), [`Inspectable`](kex.md#trait-inspectable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 
@@ -201,6 +201,41 @@ data.drop(1).bytes                    # => [105]
 (data.take(1) + data.drop(1)) == data # => true
 ```
 
+#### `slice`
+
+```kex
+slice(start: Integer, length: Integer) -> Binary
+```
+
+Returns the `length` bytes starting at `start`, counting from zero.
+
+Out-of-range values are clamped, as in `take` and `drop`: a start past the end or a negative length gives the empty binary, and a length running past the end stops there. A negative start counts back from the end, so `-1` is the last byte; a start that is still before the beginning gives the empty binary. On BEAM the slice shares the original's storage.
+
+This is where byte offsets belong: a `String` is always whole UTF-8 text, so cut its bytes as a binary and decode the result with `to(String)`.
+
+**Parameters**
+
+  - `start` — the offset of the first byte
+  - `length` — how many bytes to keep
+
+**Returns**: the bytes in that window
+
+**Examples**
+
+```kex
+let data = Binary.fromBytes([1, 2, 3, 4])
+data.slice(1, 2).bytes    # => [2, 3]
+data.slice(2, 99).bytes   # => [3, 4]
+data.slice(-1, 1).bytes   # => [4]
+data.slice(9, 1).bytes    # => []
+```
+
+_Skipping a 4-byte length header_
+
+```kex
+payload.slice(4, payload.length - 4)
+```
+
 #### `+`
 
 ```kex
@@ -301,6 +336,20 @@ match response.body.to(String) do
   None       => IO.printLine("received ${response.body.length} bytes")
 end
 ```
+
+### From [`Comparable`](comparable.md#trait-comparable)
+
+  - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
+  - [`min`](comparable.md#comparable-min) — Returns the smaller of this value and `other`, or this value when they are equal.
+  - [`clamp`](comparable.md#comparable-clamp) — Returns this value limited to `low`..`high`: `low` when it is below, `high` when it is above, and the value itself otherwise.
+  - [`<`](comparable.md#comparable-op-lt) — Returns `true` when this value orders before `other`.
+  - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
+  - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
+  - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
+
+### Defined in other modules
+
+  - [Comparable](comparable.md#make-binary): [`compare`](comparable.md#binary-compare)
 
 ## module `Binary`
 

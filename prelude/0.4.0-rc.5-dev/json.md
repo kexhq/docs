@@ -48,44 +48,51 @@ end
 ### `fields`
 
 ```kex
-fields(value: Any) -> {String: Any}
+fields(value: Any) -> {String: Any}?
 ```
 
-Returns the fields of a parsed object, or `{}` for any other value.
+Returns the fields of a parsed object, or `None` for any other value.
 
-`parse` returns `Any`; use this to read it as an object.
+`parse` returns `Any`; use this to read it as an object, and to tell an object from something else.
 
 **Parameters**
 
   - `value` — a parsed value
 
-**Returns**: its fields, or `{}` when it is no object
+**Returns**: its fields, or `None` when it is no object
 
 **Examples**
 
 ```kex
-JSON.fields(JSON.parse("{\"a\": 1}").or({}))["a"]   # => Just(1)
-JSON.fields(JSON.parse("[1]").or({}))                # => {}
+JSON.fields(JSON.parse("{\"a\": 1}").or({}))   # => Just({ "a": 1 })
+JSON.fields(JSON.parse("[1]").or({}))          # => None
+```
+
+_Reading a field of a value that may not be an object_
+
+```kex
+let name = JSON.fields(value).into { |object| object["name"] }
 ```
 
 ### `items`
 
 ```kex
-items(value: Any) -> [Any]
+items(value: Any) -> [Any]?
 ```
 
-Returns the elements of a parsed array, or `[]` for any other value.
+Returns the elements of a parsed array, or `None` for any other value.
 
 **Parameters**
 
   - `value` — a parsed value
 
-**Returns**: its elements, or `[]` when it is no array
+**Returns**: its elements, or `None` when it is no array
 
 **Examples**
 
 ```kex
-JSON.items(JSON.parse("[1, 2]").or([]))   # => [1, 2]
+JSON.items(JSON.parse("[1, 2]").or([]))   # => Just([1, 2])
+JSON.items(JSON.parse("{}").or([]))       # => None
 ```
 
 ### `stringify`
