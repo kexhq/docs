@@ -38,7 +38,7 @@ Types whose values combine associatively and have a neutral element.
 
 Implemented by `Integer` (addition), `String` and `List` (concatenation), `Map` (merge), `Set` and `UnorderedSet` (union), `Stack`, `Queue`, and `Ordering`, where the first decision that is not `Equal` wins.
 
-Implemented by [`Integer`](#make-integer), [`String`](#make-string), [`[A]`](#make-list), [`Ordering`](comparable.md#make-ordering), [`Map<K, V>`](map.md#make-map), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`UnorderedSet<A>`](data/set.md#make-unorderedset), [`Stack<A>`](data/stack.md#make-stack).
+Implemented by [`Integer`](#make-integer), [`String`](#make-string), [`[A]`](#make-list), [`Ordering`](comparable.md#make-ordering), [`Map<K, V>`](map.md#make-map), [`Rational`](rational.md#make-rational), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`UnorderedSet<A>`](data/set.md#make-unorderedset), [`Stack<A>`](data/stack.md#make-stack).
 
 ### Required functions
 
@@ -130,7 +130,7 @@ A `Monoid` in which every value has an inverse that combines with it to give the
 
 Implemented by `Integer`, where the inverse is negation.
 
-Implemented by [`Integer`](#make-integer).
+Implemented by [`Integer`](#make-integer), [`Rational`](rational.md#make-rational).
 
 ### Required functions
 
