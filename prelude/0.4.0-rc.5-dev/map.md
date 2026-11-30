@@ -39,7 +39,7 @@ config.mapIndexed { |k, v, i| "${i}. ${k}" }   # => ["0. :host", "1. :port"]
 
 The type of maps from `K` to `V`, usually written `{K: V}`.
 
-Implements [`Enumerable<(K, V)>`](enumerable.md#trait-enumerable), [`Foldable<(K, V)>`](enumerable.md#trait-foldable), [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Enumerable<(K, V)>`](enumerable.md#trait-enumerable), [`Foldable<(K, V)>`](enumerable.md#trait-foldable), [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable).
 
 ### Functions
 
@@ -718,10 +718,6 @@ Returns `true` when the map has no entries. It is `empty?` under the `Blankable`
 ### From [`Monoid`](algebra.md#trait-monoid)
 
   - [`repeat`](algebra.md#monoid-repeat) — Combines this value with itself `n` times.
-
-### Defined in other modules
-
-  - [Truthyable](truthyable.md#make-map): [`truthy?`](truthyable.md#map-truthy?)
 
 ## module `Map`
 

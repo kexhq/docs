@@ -32,6 +32,8 @@ main(args, env) do
 end
 ```
 
+That `env` is a `Map<String, String>` of the environment as `main` started: a later `ENV.set` or `ENV.unset` changes what `ENV` answers, but not `env`.
+
 ### `get` (foul)
 
 ```kex

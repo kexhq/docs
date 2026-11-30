@@ -382,6 +382,7 @@ events.sort { |a, b| a.at.compareTo(b.at) == Less }
 
 ### Defined in other modules
 
+  - [Culture](culture.md#make-datetime): [`to`](culture.md#datetime-to)
   - [DateFormat](date_format.md#make-datetime): [`to`](date_format.md#datetime-to)
 
 ## module `DateTime`

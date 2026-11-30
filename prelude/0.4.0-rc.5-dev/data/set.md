@@ -605,7 +605,7 @@ UnorderedSet.from([3, 1, 2]).contains?(2)   # => true
 
 **Fields**
 
-  - `slots` : {A: [Bool](../truthyable.md#make-bool)} (optional)
+  - `slots` : {A: [Bool](../bool.md#make-bool)} (optional)
 
 Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Foldable<A>`](../enumerable.md#trait-foldable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 

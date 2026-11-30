@@ -354,6 +354,7 @@ Time.of(14, 3, 0).try.compareTo(Time.of(15, 0, 0).try)   # => Less
 
 ### Defined in other modules
 
+  - [Culture](culture.md#make-time): [`to`](culture.md#time-to)
   - [DateFormat](date_format.md#make-time): [`to`](date_format.md#time-to)
 
 ## module `Time`

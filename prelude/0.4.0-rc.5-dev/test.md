@@ -239,16 +239,16 @@ Assert.notEqual(newId, oldId)
 ### `truthy`
 
 ```kex
-truthy(value: Truthyable) -> Bool
+truthy(condition: Bool) -> Bool
 ```
 
-Fails unless `value` is truthy: anything except `false` and `None`.
+Fails unless `condition` is `true`.
 
 **Parameters**
 
-  - `value` — the value to test
+  - `condition` — the condition that should hold
 
-**Returns**: `true` when the value is truthy
+**Returns**: `true` when the condition is `true`
 
 **Examples**
 
@@ -259,16 +259,16 @@ Assert.truthy("hello".contains?("ell"))
 ### `falsy`
 
 ```kex
-falsy(value: Truthyable) -> Bool
+falsy(condition: Bool) -> Bool
 ```
 
-Fails unless `value` is falsy: `false`, `None` or `()`.
+Fails unless `condition` is `false`: the opposite of `truthy`.
 
 **Parameters**
 
-  - `value` — the value to test
+  - `condition` — the condition that should not hold
 
-**Returns**: `true` when the value is falsy
+**Returns**: `true` when the condition is `false`
 
 **Examples**
 

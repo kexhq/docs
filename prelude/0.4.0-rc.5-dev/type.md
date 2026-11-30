@@ -31,7 +31,7 @@ Where it can, the answer comes from the type checker, which knows things a value
 
   - `name` : [String](string.md#make-string)
   - `args` : [[Type](#record-type)]
-  - `pure?` : [Bool](truthyable.md#make-bool)
+  - `pure?` : [Bool](bool.md#make-bool)
 
 ### Functions
 
@@ -481,8 +481,8 @@ A record field, as `Type.fields` describes it.
 
   - `name` : [String](string.md#make-string)
   - `valueType` : [Type](#record-type)
-  - `optional?` : [Bool](truthyable.md#make-bool)
-  - `default?` : [Bool](truthyable.md#make-bool)
+  - `optional?` : [Bool](bool.md#make-bool)
+  - `default?` : [Bool](bool.md#make-bool)
 
 
 

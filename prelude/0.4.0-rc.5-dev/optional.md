@@ -51,7 +51,7 @@ end
   - `Just(X)`
   - `None`
 
-Implements [`Blankable`](blankable.md#trait-blankable), [`Showable`](kex.md#trait-showable), [`Optionable`](#trait-optionable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Blankable`](blankable.md#trait-blankable), [`Showable`](kex.md#trait-showable), [`Optionable`](#trait-optionable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable).
 
 ### Functions
 
@@ -105,32 +105,29 @@ end
 #### `or` (from Optionable)
 
 ```kex
-or(default: X) -> X
+or(_compute: Block<X>) -> X
+or(_compute: X) -> X
 ```
 
-Returns the wrapped value, or `default` when there is none.
-
-This is the usual way to end a chain of optional steps: the code after `.or` works with a plain value.
+Returns the wrapped value, or what `compute` answers when there is none. `compute` runs only on `None`, so the default may be costly to build or have effects, which a plain default, evaluated first, cannot.
 
 **Parameters**
 
-  - `default` — the value to use when `None`
+  - `compute` — computes the default
 
-**Returns**: the wrapped value, or `default`
+**Returns**: the wrapped value, or what `compute` answers
 
 **Examples**
 
 ```kex
-Just(42).or(0)   # => 42
-None.or(0)       # => 0
+Just(1).or { 0 }   # => 1
+None.or { 0 }      # => 0
 ```
 
-_Closing a chain of lookups_
+_A default worth computing only when needed_
 
 ```kex
-["a", "b"].first.or("?")            # => "a"
-[].first.or("?")                    # => "?"
-"hello".indexOf('z').or(-1)         # => -1
+cache.get(key).or { expensiveLookup(key) }
 ```
 
 #### `map` (from Functor)
@@ -257,6 +254,33 @@ Just(4).filter { |n| n.even? }   # => Just(4)
 Just(3).filter { |n| n.even? }   # => None
 ```
 
+#### `result`
+
+```kex
+result(error: E) -> Result<X, E>
+```
+
+Converts to a `Result`, with `error` standing in for a missing value: the counterpart of `Result`'s `optional`.
+
+**Parameters**
+
+  - `error` — the error when there is no value
+
+**Returns**: `Ok` of the value, or `Error(error)`
+
+**Examples**
+
+```kex
+Just(1).result("missing")   # => Ok(1)
+None.result("missing")      # => Error("missing")
+```
+
+_Turning a lookup into a step of a +Result+ chain_
+
+```kex
+ENV.get("PORT").result("PORT is not set").into { |raw| Integer.parse(raw).mapError(~message) }
+```
+
 ### From [`Showable`](kex.md#trait-showable)
 
   - [`to`](kex.md#showable-to) — 
@@ -265,7 +289,6 @@ Just(3).filter { |n| n.even? }   # => None
 
   - [Blankable](blankable.md#make-optional): [`blank?`](blankable.md#optional-blank?)
   - [Kex](kex.md#make-optional-showable): [`showValue`](kex.md#optional-showable-showvalue)
-  - [Truthyable](truthyable.md#make-optional): [`truthy?`](truthyable.md#optional-truthy?)
 
 ## type `Result<X, E>`
 
@@ -333,30 +356,23 @@ Ok(42).error?          # => false
 #### `or` (from Resultable)
 
 ```kex
-or(default: X) -> X
+or(_compute: (E -> X)) -> X
+or(_compute: X) -> X
 ```
 
-Returns the `Ok` value, or `default` when the result is an `Error`.
-
-The error is discarded. To report why it failed, match on the result.
+Returns the `Ok` value, or what `compute` answers from the error. `compute` runs only on an `Error`.
 
 **Parameters**
 
-  - `default` — the value to use on failure
+  - `compute` — computes a value from the error
 
-**Returns**: the `Ok` value, or `default`
+**Returns**: the `Ok` value, or `compute(e)`
 
 **Examples**
 
 ```kex
-Ok(42).or(0)       # => 42
-Error("!").or(0)   # => 0
-```
-
-_Parsing with a fallback_
-
-```kex
-Integer.parse(input).or(8080)
+Ok(1).or { |e| 0 }                  # => 1
+Error("bad").or { |e| e.count }     # => 3
 ```
 
 #### `map`
@@ -503,6 +519,51 @@ Returns the error wrapped in `Just`, or `None` for a success; the counterpart of
 ```kex
 Error("bad").error   # => Just("bad")
 Ok(1).error          # => None
+```
+
+#### `filter`
+
+```kex
+filter(error: E, pred: (X -> Bool)) -> Result<X, E>
+```
+
+Keeps a success only when `pred` accepts its value, and turns it into `Error(error)` otherwise. An `Error` stays as it is.
+
+**Parameters**
+
+  - `pred` — the test the value must pass
+  - `error` — the error for a value that fails it
+
+**Returns**: the same result, or `Error(error)`
+
+**Examples**
+
+```kex
+Ok(4).filter("not even") { |n| n.even? }          # => Ok(4)
+Ok(3).filter("not even") { |n| n.even? }          # => Error("not even")
+Error("bad").filter("not even") { |n| n.even? }   # => Error("bad")
+```
+
+#### `recover`
+
+```kex
+recover(f: (E -> Result<X, F>)) -> Result<X, F>
+```
+
+Tries `f` on an error, which may succeed or fail in turn; a success is left alone. The error-side counterpart of `into`.
+
+**Parameters**
+
+  - `f` — the recovery step
+
+**Returns**: the same success, or what `f` returns
+
+**Examples**
+
+```kex
+Error("missing").recover { |e| Ok(0) }    # => Ok(0)
+Error("missing").recover { |e| Error("still ${e}") }   # => Error("still missing")
+Ok(1).recover { |e| Ok(0) }               # => Ok(1)
 ```
 
 ### On `Result<_, E>`
@@ -831,10 +892,10 @@ Valid(1).with(Valid(2)) { |a, b| a + b }                   # => Valid(3)
 Invalid(["a"]).with(Invalid(["b"])) { |a, b| a + b }       # => Invalid(["a", "b"])
 ```
 
-#### `toResult`
+#### `result`
 
 ```kex
-toResult -> Result<X, [E]>
+result -> Result<X, [E]>
 ```
 
 Converts to a `Result`: `Ok` with the value, or `Error` with the list of failures.
@@ -844,7 +905,7 @@ Converts to a `Result`: `Ok` with the value, or `Error` with the list of failure
 **Examples**
 
 ```kex
-Invalid(["a", "b"]).toResult   # => Error(["a", "b"])
+Invalid(["a", "b"]).result   # => Error(["a", "b"])
 ```
 
 ### On `Validation<_, E>`

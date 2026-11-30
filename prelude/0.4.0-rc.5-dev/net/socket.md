@@ -420,8 +420,8 @@ A buffer size of 0 leaves the size to the operating system. `noDelay?` turns off
 **Fields**
 
   - `connectTimeout` : Duration (optional)
-  - `noDelay?` : [Bool](../truthyable.md#make-bool) (optional)
-  - `keepAlive?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `noDelay?` : [Bool](../bool.md#make-bool) (optional)
+  - `keepAlive?` : [Bool](../bool.md#make-bool) (optional)
   - `sendBuffer` : [Integer](../number.md#make-integer) (optional)
   - `receiveBuffer` : [Integer](../number.md#make-integer) (optional)
 
@@ -436,9 +436,9 @@ Options for `TCP.listen`: the size of the queue of waiting connections, and sock
 **Fields**
 
   - `backlog` : [Integer](../number.md#make-integer) (optional)
-  - `reuseAddress?` : [Bool](../truthyable.md#make-bool) (optional)
-  - `noDelay?` : [Bool](../truthyable.md#make-bool) (optional)
-  - `keepAlive?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `reuseAddress?` : [Bool](../bool.md#make-bool) (optional)
+  - `noDelay?` : [Bool](../bool.md#make-bool) (optional)
+  - `keepAlive?` : [Bool](../bool.md#make-bool) (optional)
   - `sendBuffer` : [Integer](../number.md#make-integer) (optional)
   - `receiveBuffer` : [Integer](../number.md#make-integer) (optional)
 
@@ -688,9 +688,9 @@ Broadcast is off unless `broadcast?` is set. `receiveTimeout` applies to each `r
 
 **Fields**
 
-  - `broadcast?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `broadcast?` : [Bool](../bool.md#make-bool) (optional)
   - `multicastTtl` : [Integer](../number.md#make-integer) (optional)
-  - `multicastLoopback?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `multicastLoopback?` : [Bool](../bool.md#make-bool) (optional)
   - `receiveTimeout` : Duration (optional)
 
 
@@ -1081,7 +1081,7 @@ Options for `Unix.listen`: the queue size, whether to remove a leftover socket f
 **Fields**
 
   - `backlog` : [Integer](../number.md#make-integer) (optional)
-  - `removeStale?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `removeStale?` : [Bool](../bool.md#make-bool) (optional)
   - `acceptTimeout` : Duration (optional)
   - `receiveTimeout` : Duration (optional)
 
@@ -1264,7 +1264,7 @@ Options for `TLS.connect`: the server name to check and to send (SNI), whether t
 **Fields**
 
   - `serverName` : [String](../string.md#make-string)
-  - `verify?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `verify?` : [Bool](../bool.md#make-bool) (optional)
   - `alpn` : [[String](../string.md#make-string)] (optional)
 
 

@@ -592,6 +592,7 @@ Date.of(2026, 7, 30).try.at(Time.of(9, 0, 0).try, Duration.zero()).iso
 
 ### Defined in other modules
 
+  - [Culture](culture.md#make-date): [`to`](culture.md#date-to)
   - [DateFormat](date_format.md#make-date): [`to`](date_format.md#date-to)
 
 ## module `Date`

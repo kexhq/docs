@@ -60,8 +60,8 @@ Whether a networking feature is built in, and whether it can be used here.
 
 **Fields**
 
-  - `compiled?` : [Bool](truthyable.md#make-bool)
-  - `usable?` : [Bool](truthyable.md#make-bool)
+  - `compiled?` : [Bool](bool.md#make-bool)
+  - `usable?` : [Bool](bool.md#make-bool)
 
 
 

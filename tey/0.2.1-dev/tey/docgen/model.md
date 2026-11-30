@@ -188,7 +188,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
   - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `typeName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `default?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool)
+  - `default?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
 
 
 
@@ -237,7 +237,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 **Fields**
 
   - `target` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `final?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool)
+  - `final?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
   - `implements` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
   - `functions` : [[FunctionEntry](#record-tey-docgen-model-functionentry)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
@@ -269,7 +269,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
   - `types` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
   - `returnType` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 

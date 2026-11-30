@@ -216,14 +216,14 @@ The options `tey install <argument>` was given: the workspace member (`--package
 **Fields**
 
   - `packageName` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `force?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `force?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
   - `selector` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
   - `requested` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `pinned?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `pinned?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
   - `targets` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
-  - `fresh?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
-  - `rebuild?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
-  - `approvePlugins?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `fresh?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
+  - `rebuild?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
+  - `approvePlugins?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 

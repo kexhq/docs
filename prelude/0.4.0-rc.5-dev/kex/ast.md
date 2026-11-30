@@ -489,7 +489,7 @@ One field inside a record or map-shaped pattern.
 
   - `name` : [String](../string.md#make-string)
   - `pattern` : [PatternRef](#type-kex-ast-patternref)?
-  - `stringKey?` : [Bool](../truthyable.md#make-bool)
+  - `stringKey?` : [Bool](../bool.md#make-bool)
 
 
 
@@ -653,7 +653,7 @@ The fixed portion of a generated `make` declaration.
 
 **Fields**
 
-  - `final?` : [Bool](../truthyable.md#make-bool)
+  - `final?` : [Bool](../bool.md#make-bool)
   - `implements` : [[TypeRef](#type-kex-ast-typeref)]
   - `body` : [[CompiledItem](#type-kex-ast-compileditem)]
   - `location` : [Location](#record-kex-ast-location)
@@ -685,7 +685,7 @@ One declared function parameter.
   - `name` : [String](../string.md#make-string)?
   - `pattern` : [PatternRef](#type-kex-ast-patternref)?
   - `type` : [TypeRef](#type-kex-ast-typeref)?
-  - `default?` : [Bool](../truthyable.md#make-bool)
+  - `default?` : [Bool](../bool.md#make-bool)
 
 
 
@@ -701,7 +701,7 @@ All clauses of a function are in one `FunctionInfo`, in source order, which is t
   - `body` : [[Expression](#type-kex-ast-expression)]
   - `returnType` : [TypeRef](#type-kex-ast-typeref)?
   - `rescueInfo` : [RescueInfo](#record-kex-ast-rescueinfo)?
-  - `paramList?` : [Bool](../truthyable.md#make-bool)
+  - `paramList?` : [Bool](../bool.md#make-bool)
 
 
 
@@ -715,8 +715,8 @@ A named function and all of its pattern-matching clauses.
 
   - `name` : [String](../string.md#make-string)
   - `doc` : [String](../string.md#make-string)?
-  - `foul?` : [Bool](../truthyable.md#make-bool)
-  - `predicate?` : [Bool](../truthyable.md#make-bool)
+  - `foul?` : [Bool](../bool.md#make-bool)
+  - `predicate?` : [Bool](../bool.md#make-bool)
   - `clauses` : [[ClauseInfo](#record-kex-ast-clauseinfo)]
   - `location` : [Location](#record-kex-ast-location)
 
@@ -733,7 +733,7 @@ A standalone function type signature.
   - `name` : [String](../string.md#make-string)
   - `type` : [TypeRef](#type-kex-ast-typeref)
   - `doc` : [String](../string.md#make-string)?
-  - `implicitThis?` : [Bool](../truthyable.md#make-bool)
+  - `implicitThis?` : [Bool](../bool.md#make-bool)
   - `location` : [Location](#record-kex-ast-location)
 
 
@@ -774,7 +774,7 @@ One field declared by a record type.
 
   - `name` : [String](../string.md#make-string)
   - `type` : [TypeRef](#type-kex-ast-typeref)
-  - `default?` : [Bool](../truthyable.md#make-bool)
+  - `default?` : [Bool](../bool.md#make-bool)
 
 
 
@@ -816,7 +816,7 @@ A `make` implementation block.
 
   - `target` : [TypeRef](#type-kex-ast-typeref)
   - `doc` : [String](../string.md#make-string)?
-  - `final?` : [Bool](../truthyable.md#make-bool)
+  - `final?` : [Bool](../bool.md#make-bool)
   - `implements` : [[TypeRef](#type-kex-ast-typeref)]
   - `body` : [Node]
   - `location` : [Location](#record-kex-ast-location)
@@ -867,7 +867,7 @@ A `public` or `private` section and the declarations it contains.
 
 **Fields**
 
-  - `public?` : [Bool](../truthyable.md#make-bool)
+  - `public?` : [Bool](../bool.md#make-bool)
   - `items` : [Node]
   - `location` : [Location](#record-kex-ast-location)
 

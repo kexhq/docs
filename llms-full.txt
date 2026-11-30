@@ -1568,7 +1568,7 @@ Each type decides what that means: empty or whitespace-only for a string, no ele
 
 ## extends `Bool`
 
-More functions for [`Bool`](truthyable.md#make-bool), added by this module.
+More functions for [`Bool`](bool.md#make-bool), added by this module.
 
 Implements [`Blankable`](#trait-blankable).
 
@@ -1726,6 +1726,55 @@ if matches.blank?
   IO.printLine("no matches")
 end
 ```
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: bool.kex
+title: Bool
+entities:
+  - { kind: make, name: "Bool" }
+---
+
+# Bool
+
+## type `Bool`
+
+Implements [`Blankable`](blankable.md#trait-blankable).
+
+Functions on `true` and `false`.
+
+### `not`
+
+```kex
+not -> Bool
+```
+
+Returns the negation of this boolean, the same as `!flag`.
+
+It reads better than `!` at the end of a chain.
+
+**Returns**: `false` for `true`, and `true` for `false`
+
+**Examples**
+
+```kex
+true.not    # => false
+false.not   # => true
+```
+
+_At the end of a chain_
+
+```kex
+book.borrowed?.not
+```
+
+### Defined in other modules
+
+  - [Blankable](blankable.md#make-bool): [`blank?`](blankable.md#bool-blank?)
 
 
 ---
@@ -3039,18 +3088,8 @@ A culture is always passed as an argument. Parsing and printing never read the m
 using Culture
 let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 Float.parse("1,44", culture: hu)   # => Ok(1.44)
-Float.parse("1,44")                # => Error(Trailing(1.0, ",44"))
+Float.parse("1,44")       # => Error(Trailing(1.0, ",44"))
 ```
-
-### `ENGLISH_TIME_NAMES` (constant)
-
-```kex
-ENGLISH_TIME_NAMES : TimeNames
-```
-
-The English month, weekday and day-period names, also used for any culture that has none of its own.
-
-
 
 ### `timeNames`
 
@@ -3073,13 +3112,53 @@ Culture.timeNames(Culture.of("HU_HU").or(Culture.DEFAULT)).months.first   # => J
 Culture.timeNames(Culture.DEFAULT).months.first                          # => Just("January")
 ```
 
+### `dateLayout`
+
+```kex
+dateLayout(culture: Culture) -> String
+```
+
+Returns the pattern a culture writes dates in: year, month and day in its order, joined by its date separator. A culture without time settings gets `"yyyy-MM-dd"`.
+
+**Parameters**
+
+  - `culture` — the culture
+
+**Returns**: the pattern, such as `"dd.MM.yyyy"`
+
+**Examples**
+
+```kex
+Culture.dateLayout(Culture.of("DE_DE").or(Culture.DEFAULT))   # => "dd.MM.yyyy"
+```
+
+### `timeLayout`
+
+```kex
+timeLayout(culture: Culture) -> String
+```
+
+Returns the pattern a culture writes a time of day in: hours, minutes and seconds joined by its time separator, with a 12-hour clock and AM/PM where the culture uses them. A culture without time settings gets `"HH:mm:ss"`.
+
+**Parameters**
+
+  - `culture` — the culture
+
+**Returns**: the pattern, such as `"HH:mm:ss"` or `"h:mm:ss a"`
+
+**Examples**
+
+```kex
+Culture.timeLayout(Culture.of("EN_US").or(Culture.DEFAULT))   # => "h:mm:ss a"
+```
+
 ### `DEFAULT` (constant)
 
 ```kex
 DEFAULT : Culture
 ```
 
-The culture used when none is given: a `.` decimal point, no grouping and no time settings. `parse(s)` and `parse(s, culture: Culture.DEFAULT)` give the same result. It suits text written by programs, such as protocols, data files and logs.
+The culture used when none is given: a `.` decimal point, no grouping and no time settings. `Float.parse(s)` and `Float.parse(s, culture: DEFAULT)` give the same result. It suits text written by programs, such as protocols, data files and logs.
 
 
 
@@ -3128,36 +3207,6 @@ Parsing and printing check this themselves: parsing with an invalid culture retu
 ```kex
 let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 Culture.valid?(hu)              # => true
-```
-
-### `readNumber`
-
-```kex
-readNumber(text: String, culture: Culture, radix: Integer, fractional: Bool, convert: (String -> String -> T?)) -> Result<T, ParseError<T>>
-```
-
-Reads the number in `text` with the grammar `Integer.parse`, `Float.parse` and `Number.parse` share. Most callers want one of those.
-
-The grammar is an optional sign, then digits in `radix` (letters above 9 in either case). Group separators must follow `culture`'s grouping; digits with no separator read in every culture. When `fractional` is true, a decimal part after the culture's decimal separator and an exponent (`e3`, `E-2`) may follow.
-
-`convert` gets the sign and digits without separators (`"-1500"`), and the fraction and exponent in canonical form (`".5e3"`, `".0e3"` for an exponent alone, `""` for neither). When it returns `None` the result is `OutOfRange`. A number followed by more text is `Trailing`.
-
-**Parameters**
-
-  - `text` — the text to read
-  - `culture` — whose separators to accept
-  - `radix` — the base of the digits, 2 to 36
-  - `fractional` — whether a fraction and an exponent may follow
-  - `convert` — the value of the digits read
-
-**Returns**: the value, or why not
-
-**Examples**
-
-```kex
-let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
-Culture.readNumber("1 500 Ft", hu, 10, false) { |digits, _| digits.to(Integer) }
-# => Error(Trailing(1500, " Ft"))
 ```
 
 ### `renderNumber`
@@ -3221,22 +3270,8 @@ How a culture writes dates and times: the layout `to(String, culture:)` uses on 
   - `dateOrder` : [[Atom](atom.md#make-atom)]
   - `dateSeparator` : [Char](string.md#make-char)
   - `timeSeparator` : [Char](string.md#make-char)
-  - `twelveHour?` : [Bool](truthyable.md#make-bool) (optional)
-  - `names` : [TimeNames](#record-culture-timenames)? (optional)
-
-
-
-## record `TimeNames`
-
-The words a culture writes dates and times with, which `MMMM`, `MMM`, `EEEE`, `EEE` and `a` in a `Date.format` pattern produce.
-
-**Fields**
-
-  - `months` : [[String](string.md#make-string)]
-  - `shortMonths` : [[String](string.md#make-string)]
-  - `weekdays` : [[String](string.md#make-string)]
-  - `shortWeekdays` : [[String](string.md#make-string)]
-  - `dayPeriods` : ([String](string.md#make-string), [String](string.md#make-string))
+  - `twelveHour?` : [Bool](bool.md#make-bool) (optional)
+  - `names` : [TimeNames](date_format.md#record-timenames)? (optional)
 
 
 
@@ -3253,6 +3288,189 @@ Get a preset with `of`, the machine's culture with `local`, or write the record 
   - `time` : [TimeSettings](#record-culture-timesettings)? (optional)
 
 
+
+## module `Culture.Integer`
+
+Reading numbers written in a culture. With `using Culture`, these `parse` functions join the prelude's `Integer.parse`, `Float.parse` and `Number.parse`: a call with `culture:` reaches them, one without reaches the prelude's.
+
+```kex
+using Culture
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+Float.parse("1,44", culture: hu)       # => Ok(1.44)
+Integer.parse("1 500", culture: hu)    # => Ok(1500)
+```
+
+### `parse`
+
+```kex
+parse(text: String, radix: Integer, culture: Culture) -> Result<Integer, ParseError<Integer>>
+```
+
+Parses `text` as an integer written in `culture`: an optional sign, then decimal digits. Group separators must follow the culture's grouping; digits with no separator read in every culture. Otherwise the grammar is `Integer.parse`'s.
+
+**Parameters**
+
+  - `text` — the text to read
+  - `culture` — whose group separators to accept
+
+**Returns**: the integer, or why not; `BadCulture` for an invalid culture (see `Culture.valid?`)
+
+**Examples**
+
+```kex
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+Integer.parse("1 500", culture: hu)   # => Ok(1500)
+Integer.parse("1500", culture: hu)    # => Ok(1500)
+Integer.parse("1 50", culture: hu)    # => Error(BadGrouping(2))
+```
+
+## module `Culture.Float`
+
+### `parse`
+
+```kex
+parse(text: String, culture: Culture) -> Result<Float, ParseError<Float>>
+```
+
+Parses `text` as a float written in `culture`: digits grouped by its rules if separators appear, an optional decimal part after its decimal separator, and an optional exponent. Otherwise the grammar is `Float.parse`'s.
+
+**Parameters**
+
+  - `text` — the text to read
+  - `culture` — whose decimal and group separators to accept
+
+**Returns**: the float, or why not; `BadCulture` for an invalid culture
+
+**Examples**
+
+```kex
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+Float.parse("1,44", culture: hu)   # => Ok(1.44)
+```
+
+## module `Culture.Number`
+
+### `parse`
+
+```kex
+parse(text: String, culture: Culture) -> Result<Number, ParseError<Number>>
+```
+
+Parses `text` as an `Integer` or a `Float` written in `culture`, whichever it describes: a fraction or an exponent makes it a `Float`.
+
+**Parameters**
+
+  - `text` — the text to read
+  - `culture` — whose decimal and group separators to accept
+
+**Returns**: the number, or why not; `BadCulture` for an invalid culture
+
+**Examples**
+
+```kex
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+Number.parse("1 500,5", culture: hu)   # => Ok(1500.5)
+Number.parse("1 500", culture: hu)     # => Ok(1500)
+```
+
+## extends `Number`
+
+More functions for [`Number`](number.md#make-number), added by this module.
+
+Number rendering in a culture, for `using Culture`.
+
+### `to`
+
+```kex
+to(String: Type, format: NumberFormat, culture: Culture) -> String?
+```
+
+Writes the number with a culture's decimal separator and digit grouping. An exponent passes through unchanged. Returns `None` for an invalid culture (see `Culture.valid?`).
+
+**Parameters**
+
+  - `String` — the target type
+  - `culture` — the culture to render with
+
+**Returns**: the text, or `None` for an invalid culture
+
+**Examples**
+
+```kex
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+(1500.5).to(String, culture: hu)              # => Just("1\u{A0}500,5")
+42.to(String, culture: hu)                    # => Just("42")
+```
+
+## extends `Date`
+
+More functions for [`Date`](date.md#record-date), added by this module.
+
+Date and time rendering in a culture, for `using Culture`.
+
+### `to`
+
+```kex
+to(String: Type, format: DateFormat, culture: Culture) -> String?
+```
+
+Writes the date by a CLDR pattern, with `culture`'s month and weekday names, or English ones if the culture has none.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+  - `culture` — where the names come from
+
+**Returns**: the text, or `None`
+
+**Examples**
+
+```kex
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+Date.of(2026, 11, 7).try.to(String, Date.format`yyyy. MMMM d.`, culture: hu)
+# => Just("2026. november 7.")
+```
+
+## extends `Time`
+
+More functions for [`Time`](time.md#record-time), added by this module.
+
+### `to`
+
+```kex
+to(String: Type, format: DateFormat, culture: Culture) -> String?
+```
+
+Writes the time of day by a CLDR pattern, with `culture`'s day-period names.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+  - `culture` — where the names come from
+
+**Returns**: the text, or `None`
+
+## extends `DateTime`
+
+More functions for [`DateTime`](date_time.md#record-datetime), added by this module.
+
+### `to`
+
+```kex
+to(String: Type, format: DateFormat, culture: Culture) -> String?
+```
+
+Writes the instant by a CLDR pattern, with `culture`'s names.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+  - `culture` — where the names come from
+
+**Returns**: the text, or `None`
 
 
 ---
@@ -3851,6 +4069,7 @@ Date.of(2026, 7, 30).try.at(Time.of(9, 0, 0).try, Duration.zero()).iso
 
 ### Defined in other modules
 
+  - [Culture](culture.md#make-date): [`to`](culture.md#date-to)
   - [DateFormat](date_format.md#make-date): [`to`](date_format.md#date-to)
 
 ## module `Date`
@@ -4107,6 +4326,7 @@ source: date_format.kex
 title: DateFormat
 entities:
   - { kind: record, name: "DateFormat" }
+  - { kind: record, name: "TimeNames" }
   - { kind: module, name: "DateFormat" }
   - { kind: make, name: "Date" }
   - { kind: make, name: "Time" }
@@ -4125,7 +4345,31 @@ A CLDR pattern such as `"yyyy-MM-dd HH:mm"` for `to(String, format)` on a date, 
 
 
 
+## record `TimeNames`
+
+The words dates and times are written with, which `MMMM`, `MMM`, `EEEE`, `EEE` and `a` in a `Date.format` pattern produce.
+
+**Fields**
+
+  - `months` : [[String](string.md#make-string)]
+  - `shortMonths` : [[String](string.md#make-string)]
+  - `weekdays` : [[String](string.md#make-string)]
+  - `shortWeekdays` : [[String](string.md#make-string)]
+  - `dayPeriods` : ([String](string.md#make-string), [String](string.md#make-string))
+
+
+
 ## module `DateFormat`
+
+### `ENGLISH_NAMES` (constant)
+
+```kex
+ENGLISH_NAMES : TimeNames
+```
+
+The English month, weekday and day-period names, which `to(String, format)` writes with.
+
+
 
 ### `parse`
 
@@ -4171,10 +4415,10 @@ DateFormat.pieces("d MMM")   # => Ok([PatternField('d', 1), PatternText(" "), Pa
 ### `renderParts`
 
 ```kex
-renderParts(format: DateFormat, date: Date?, time: Time?, offset: Duration?, culture: Culture.Culture) -> String?
+renderParts(format: DateFormat, date: Date?, time: Time?, offset: Duration?, names: TimeNames) -> String?
 ```
 
-Writes whichever of `date`, `time` and `offset` are given by a pattern, with `culture`'s names. Returns `None` for a bad pattern or when the pattern asks for a field that is missing, such as an hour of a `Date`.
+Writes whichever of `date`, `time` and `offset` are given by a pattern, with `names`. Returns `None` for a bad pattern or when the pattern asks for a field that is missing, such as an hour of a `Date`.
 
 Callers normally use `to(String, format)` on `Date`, `Time` or `DateTime` instead.
 
@@ -4184,49 +4428,9 @@ Callers normally use `to(String, format)` on `Date`, `Time` or `DateTime` instea
   - `date` — the calendar date, when the value has one
   - `time` — the time of day, when the value has one
   - `offset` — the offset from UTC, when the value has one
-  - `culture` — where month, weekday and day-period names come from
+  - `names` — the month, weekday and day-period names
 
 **Returns**: the text, or `None`
-
-### `dateLayout`
-
-```kex
-dateLayout(culture: Culture.Culture) -> String
-```
-
-Returns the pattern a culture writes dates in: year, month and day in its order, joined by its date separator. A culture without time settings gets `"yyyy-MM-dd"`.
-
-**Parameters**
-
-  - `culture` — the culture
-
-**Returns**: the pattern, such as `"dd.MM.yyyy"`
-
-**Examples**
-
-```kex
-DateFormat.dateLayout(Culture.of("DE_DE").or(Culture.DEFAULT))   # => "dd.MM.yyyy"
-```
-
-### `timeLayout`
-
-```kex
-timeLayout(culture: Culture.Culture) -> String
-```
-
-Returns the pattern a culture writes a time of day in: hours, minutes and seconds joined by its time separator, with a 12-hour clock and AM/PM where the culture uses them. A culture without time settings gets `"HH:mm:ss"`.
-
-**Parameters**
-
-  - `culture` — the culture
-
-**Returns**: the pattern, such as `"HH:mm:ss"` or `"h:mm:ss a"`
-
-**Examples**
-
-```kex
-DateFormat.timeLayout(Culture.of("EN_US").or(Culture.DEFAULT))   # => "h:mm:ss a"
-```
 
 ## type `Piece`
 
@@ -4246,7 +4450,7 @@ More functions for [`Date`](date.md#record-date), added by this module.
 ### `to`
 
 ```kex
-to(String: Type, format: DateFormat, culture: Culture) -> String?
+to(String: Type, format: DateFormat) -> String?
 ```
 
 Writes the date by a CLDR pattern, with English month and weekday names. Patterns are described at `Date.format`.
@@ -4273,7 +4477,7 @@ More functions for [`Time`](time.md#record-time), added by this module.
 ### `to`
 
 ```kex
-to(String: Type, format: DateFormat, culture: Culture) -> String?
+to(String: Type, format: DateFormat) -> String?
 ```
 
 Writes the time of day by a CLDR pattern. Patterns are described at `Date.format`.
@@ -4299,7 +4503,7 @@ More functions for [`DateTime`](date_time.md#record-datetime), added by this mod
 ### `to`
 
 ```kex
-to(String: Type, format: DateFormat, culture: Culture) -> String?
+to(String: Type, format: DateFormat) -> String?
 ```
 
 Writes the instant by a CLDR pattern, at its own offset. Patterns are described at `Date.format`.
@@ -4705,6 +4909,7 @@ events.sort { |a, b| a.at.compareTo(b.at) == Less }
 
 ### Defined in other modules
 
+  - [Culture](culture.md#make-datetime): [`to`](culture.md#datetime-to)
   - [DateFormat](date_format.md#make-datetime): [`to`](date_format.md#datetime-to)
 
 ## module `DateTime`
@@ -5993,6 +6198,8 @@ main(args, env) do
 end
 ```
 
+That `env` is a `Map<String, String>` of the environment as `main` started: a later `ENV.set` or `ENV.unset` changes what `ENV` answers, but not `env`.
+
 ### `get` (foul)
 
 ```kex
@@ -6332,7 +6539,7 @@ Evaluator.runExpression("1 + 2")           # => Ok(3)
 Evaluator.runExpression("[3,1,2].sort")    # => Ok([1, 2, 3])
 ```
 
-Nothing here is in scope until `using Evaluator`. It works only under the tree-walk interpreter (`kex -R`).
+Nothing here is in scope until `using Evaluator`. On BEAM a call runs the code through the `kex` executable, under the same limits; lending functions with `EvaluatorOptions.modules` works only under the walker (`kex -R`).
 
 ### `run`
 
@@ -6747,11 +6954,11 @@ Why a read failed.
 
 ## type `WriteError`
 
-Why a write failed. Writing to a closed handle, to a full device or to standard input all give `WriteFailed`.
+Why a write failed. `WriteFailed` carries the reason: `"closed"` for a closed handle, `"ebadf"` for standard input, and otherwise the POSIX name of the device error in lowercase, such as `"enospc"` for a full device or `"epipe"` for a closed pipe.
 
 **Variants**
 
-  - `WriteFailed`
+  - `WriteFailed(String)`
 
 
 
@@ -6805,6 +7012,16 @@ getLine -> String?
 Reads the next line, without its newline. Unlike `readLine`, it returns `None` both at the end of the input and on a failed read.
 
 **Returns**: the next line, or `None` at end of input or on failure
+
+#### `getChar`
+
+```kex
+getChar -> String?
+```
+
+Reads the next character, a whole UTF-8 sequence. It returns `None` both at the end of the input and on a failed read.
+
+**Returns**: the next character, or `None` at end of input or on failure
 
 #### `read`
 
@@ -7130,7 +7347,7 @@ Reads the next line from the handle, without its newline.
 let header = handle.getLine.or("")
 ```
 
-#### `getChar` (foul)
+#### `getChar` (foul) (from Readable)
 
 ```kex
 getChar -> String?
@@ -7396,7 +7613,7 @@ FS.Path        path arithmetic, which never touches the filesystem
 
 `FS.File` and `FS.Directory` use the real filesystem, so only `foul` code can call them. `FS.File` is a capability: a test can swap it for a fake within a block with `with FS.File = ... do ... end`.
 
-Functions that can fail return a `Result` with a `FileError`, so a missing file is a value to match on. Questions such as `exists?`, `file?` and `directory?` return a `Bool`, and `Directory.home`, which may not be known, returns an `Optional`.
+Functions that can fail return a `Result` with a `FileError`, so a missing file is a value to match on. Each `FileError` says why the filesystem refused, as a `FileErrorReason` such as `NotFound` or `PermissionDenied`. Questions such as `exists?`, `file?` and `directory?` return a `Bool`, and `Directory.home`, which may not be known, returns an `Optional`.
 
 ### `permissionMode`
 
@@ -7455,22 +7672,55 @@ Something a file may allow, for `FS.File.changePermission`.
 
 
 
-## type `FileError`
+## type `FileErrorReason`
 
-A file operation that failed, with the path or paths it failed on.
+Why the filesystem refused an operation, the last value of every `FileError` but `InvalidUtf8`.
 
-Each variant but `InvalidUtf8` names the operation the filesystem refused: opening, reading, writing, creating, deleting, copying from the first path to the second, renaming the first to the second, or changing permissions. `InvalidUtf8` means the file was read but is not valid UTF-8; it carries the byte offset of the first bad sequence.
+`NotFound`: the path, or a directory on the way to it, does not exist. `PermissionDenied`: the operation is not allowed on it. `IsDirectory`: it names a directory where a file was needed. `Exists`: something is already there. `NotEmpty`: a directory to delete still has entries. `Other` carries the POSIX name of any other error, in lowercase: `"enotdir"` for a file on the way to the path, `"exdev"` for a rename across filesystems, `"enospc"` for a full disk.
+
+**Examples**
+
+```kex
+match FS.File.read("config.txt") do
+  Ok(text) => text
+  Error(ReadFailed(_, NotFound)) => ""
+  Error(e) => die("cannot read config.txt: ${e}")
+end
+```
 
 **Variants**
 
-  - `OpenFailed(FilePath)`
-  - `ReadFailed(FilePath)`
-  - `WriteFailed(FilePath)`
-  - `CreateFailed(FilePath)`
-  - `DeleteFailed(FilePath)`
-  - `CopyFailed(FilePath, FilePath)`
-  - `RenameFailed(FilePath, FilePath)`
-  - `ModeFailed(FilePath)`
+  - `NotFound`
+  - `PermissionDenied`
+  - `IsDirectory`
+  - `Exists`
+  - `NotEmpty`
+  - `Other(String)`
+
+
+
+## type `FileError`
+
+A file operation that failed, with the path or paths it failed on and why.
+
+Each variant but `InvalidUtf8` names the operation the filesystem refused: opening, reading, writing, creating, deleting, copying from the first path to the second, renaming the first to the second, or changing permissions. Its last value is the `FileErrorReason`. `InvalidUtf8` means the file was read but is not valid UTF-8; it carries the byte offset of the first bad sequence.
+
+**Examples**
+
+```kex
+FS.File.read("nowhere.txt")   # => Error(ReadFailed("nowhere.txt", NotFound))
+```
+
+**Variants**
+
+  - `OpenFailed(FilePath, FileErrorReason)`
+  - `ReadFailed(FilePath, FileErrorReason)`
+  - `WriteFailed(FilePath, FileErrorReason)`
+  - `CreateFailed(FilePath, FileErrorReason)`
+  - `DeleteFailed(FilePath, FileErrorReason)`
+  - `CopyFailed(FilePath, FilePath, FileErrorReason)`
+  - `RenameFailed(FilePath, FilePath, FileErrorReason)`
+  - `ModeFailed(FilePath, FileErrorReason)`
   - `InvalidUtf8(FilePath, Integer)`
 
 
@@ -7556,7 +7806,8 @@ end
 _A failure names the path_
 
 ```kex
-FS.File.open("missing/x.txt", FS.Read)   # => Error(OpenFailed("missing/x.txt"))
+FS.File.open("missing/x.txt", FS.Read)
+# => Error(OpenFailed("missing/x.txt", NotFound))
 ```
 
 ### `read` (foul)
@@ -7567,7 +7818,7 @@ read(path: FilePath) -> Result<String, FileError>
 
 Reads the whole file and decodes it as UTF-8 text.
 
-Returns `Error(ReadFailed(path))` when the file does not exist or cannot be read, and `Error(InvalidUtf8(path, offset))` when it is not valid UTF-8. Use `FS.File.readBytes` for contents that are not text.
+Returns `Error(ReadFailed(path, reason))` when the file does not exist or cannot be read, with the `FileErrorReason`, and `Error(InvalidUtf8(path, offset))` when it is not valid UTF-8. Use `FS.File.readBytes` for contents that are not text.
 
 **Parameters**
 
@@ -7579,7 +7830,7 @@ Returns `Error(ReadFailed(path))` when the file does not exist or cannot be read
 
 ```kex
 FS.File.read("hello.txt")     # => Ok("hello\n")
-FS.File.read("nowhere.txt")   # => Error(ReadFailed("nowhere.txt"))
+FS.File.read("nowhere.txt")   # => Error(ReadFailed("nowhere.txt", NotFound))
 ```
 
 _Reading with a default_
@@ -7602,7 +7853,7 @@ readBytes(path: FilePath) -> Result<Binary, FileError>
 
 Reads the whole file as raw bytes, without decoding it as text.
 
-Use it for images, archives and anything else that is not text. Returns `Error(ReadFailed(path))` when the file cannot be read.
+Use it for images, archives and anything else that is not text. Returns `Error(ReadFailed(path, reason))` when the file cannot be read.
 
 **Parameters**
 
@@ -7630,7 +7881,7 @@ writeBytes(path: FilePath, content: Binary) -> Result<Void, FileError>
 
 Writes `content` to `path` as raw bytes, replacing whatever was there.
 
-The bytes are written exactly as given. Returns `Error(WriteFailed(path))` when the write fails.
+The bytes are written exactly as given. Returns `Error(WriteFailed(path, reason))` when the write fails.
 
 **Parameters**
 
@@ -7659,7 +7910,7 @@ write(path: FilePath, content: String) -> Result<Void, FileError>
 
 Writes `content` to `path`, replacing whatever was there.
 
-Creates the file if it does not exist, but not its directory; create that first with `FS.Directory.create`. Returns `Error(WriteFailed(path))` when the write fails.
+Creates the file if it does not exist, but not its directory; create that first with `FS.Directory.create`. Returns `Error(WriteFailed(path, reason))` when the write fails.
 
 **Parameters**
 
@@ -7806,7 +8057,7 @@ delete(path: FilePath) -> Result<Void, FileError>
 
 Deletes the file at `path`.
 
-Returns `DeleteFailed` when the file does not exist or cannot be removed. Use `FS.Directory.delete` for a directory.
+Returns `DeleteFailed` when the file does not exist or cannot be removed. A directory is left alone and gives `DeleteFailed` with `IsDirectory`; use `FS.Directory.delete` for one.
 
 **Parameters**
 
@@ -7964,7 +8215,7 @@ It is not called `lines` because a `FilePath` is a `String`, and that name would
 
 ```kex
 FS.File.readLines("names.txt")   # => Ok(["ada", "grace"])
-FS.File.readLines("nowhere")     # => Error(ReadFailed("nowhere"))
+FS.File.readLines("nowhere")     # => Error(ReadFailed("nowhere", NotFound))
 ```
 
 _Ignoring blank lines and comments_
@@ -8038,7 +8289,7 @@ A file of non-ASCII text has more bytes than characters.
 
 ```kex
 FS.File.size("hello.txt")   # => Ok(6)
-FS.File.size("nowhere")     # => Error(ReadFailed("nowhere"))
+FS.File.size("nowhere")     # => Error(ReadFailed("nowhere", NotFound))
 ```
 
 _Skipping files that are too large_
@@ -8138,7 +8389,7 @@ It covers what `file?`, `directory?`, `symlink?` and `size` would ask one by one
 ```kex
 FS.File.info("hello.txt").try.size   # => 6
 FS.File.info("src").try.kind         # => :directory
-FS.File.info("nowhere")              # => Error(ReadFailed("nowhere"))
+FS.File.info("nowhere")              # => Error(ReadFailed("nowhere", NotFound))
 ```
 
 _Noticing that a file changed_
@@ -8624,7 +8875,7 @@ delete(path: FilePath) -> Result<Void, FileError>
 
 Removes the directory at `path`, which must be empty.
 
-A file or symlink at `path` is left alone and gives `DeleteFailed`, as does a directory that is not empty.
+A file or symlink at `path` is left alone and gives `DeleteFailed` with `Other("enotdir")`. A directory that is not empty gives `DeleteFailed` with `NotEmpty`.
 
 Use `deleteAll` to remove a directory together with its contents.
 
@@ -8648,7 +8899,7 @@ deleteAll(path: FilePath) -> Result<Void, FileError>
 
 Removes the directory at `path` and everything in it.
 
-A path that is not a directory, such as a file or a symlink, is left alone and gives `DeleteFailed`. The deletion cannot be undone, so check the path first, especially one that was computed or came from a user.
+A path that is not a directory, such as a file or a symlink, is left alone and gives `DeleteFailed` with `Other("enotdir")`. The deletion cannot be undone, so check the path first, especially one that was computed or came from a user.
 
 **Parameters**
 
@@ -10018,7 +10269,7 @@ users
   .join("\n")
 ```
 
-Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Enumerable<X>`](enumerable.md#trait-enumerable), [`Foldable<X>`](enumerable.md#trait-foldable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Enumerable<X>`](enumerable.md#trait-enumerable), [`Foldable<X>`](enumerable.md#trait-foldable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable).
 
 ### Functions
 
@@ -10997,7 +11248,6 @@ Flattens exactly one level of nesting.
 
   - [Algebra](algebra.md#make-list): [`identity`](algebra.md#list-identity), [`combine`](algebra.md#list-combine)
   - [Blankable](blankable.md#make-list): [`blank?`](blankable.md#list-blank?)
-  - [Truthyable](truthyable.md#make-list): [`truthy?`](truthyable.md#list-truthy?)
 
 
 ---
@@ -11043,7 +11293,7 @@ config.mapIndexed { |k, v, i| "${i}. ${k}" }   # => ["0. :host", "1. :port"]
 
 The type of maps from `K` to `V`, usually written `{K: V}`.
 
-Implements [`Enumerable<(K, V)>`](enumerable.md#trait-enumerable), [`Foldable<(K, V)>`](enumerable.md#trait-foldable), [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Enumerable<(K, V)>`](enumerable.md#trait-enumerable), [`Foldable<(K, V)>`](enumerable.md#trait-foldable), [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable).
 
 ### Functions
 
@@ -11723,10 +11973,6 @@ Returns `true` when the map has no entries. It is `empty?` under the `Blankable`
 
   - [`repeat`](algebra.md#monoid-repeat) — Combines this value with itself `n` times.
 
-### Defined in other modules
-
-  - [Truthyable](truthyable.md#make-map): [`truthy?`](truthyable.md#map-truthy?)
-
 ## module `Map`
 
 ### `from`
@@ -12391,9 +12637,9 @@ entities:
 
 # Mock
 
-Test stand-ins for the filesystem, the environment, the clock and the console. Networking mocks are under `Mock.Net`.
+Test stand-ins for the filesystem, the environment, the clock and the console.
 
-There are two kinds. The `Mock.FS`, `Mock.ENV` and `Mock.IO` modules change global state: `Mock.FS.File(path, content)` puts a file in a store that the real `FS.File` reads from, and it stays there until `clear()`. That lets a test write a file and read it back, but it also lets one test see what another left behind, so clear the state in an `after` hook.
+There are two kinds. The `Mock.FS`, `Mock.ENV` and `Mock.IO` modules change global state: `Mock.FS.File(path, content)` puts a file in a store that the real `FS.File` reads from, and it stays there until `clear()`. That lets a test write a file and read it back, but it also lets one test see what another left behind, so clear the state in an `after` hook. `Mock.FS` is not a sandbox: a read or a write of a path it does not hold goes to the real disk.
 
 The records `Mock.Files`, `Mock.Env` and `Mock.Clock` replace a capability for one block, as in `with FS.File = Mock.Files { ... } do ... end`. They hold no global state and need no clearing.
 
@@ -12437,7 +12683,7 @@ Writes under a `Mock.Env` never reach the real environment, and the record canno
 
 A read-only stand-in for the `FS.File` capability, for `with FS.File = ...`.
 
-It holds no global state and ends with its block. Every write, delete, copy and open fails, so a test that writes a file and reads it back needs `Mock.FS`.
+It holds no global state and ends with its block. A path it does not hold reads as `NotFound`. Every write, delete, copy and open fails with `PermissionDenied`, so a test that writes a file and reads it back needs `Mock.FS`.
 
 ```kex
 with FS.File = Mock.Files { files: {"kex.toml": "name = \"demo\""} } do
@@ -12542,7 +12788,7 @@ info(path)
 open(path, mode, block)
 ```
 
-A fake is a value, so there is nowhere for a write to go. Failing lets a test that did not expect a write notice it.
+A fake is a value, so there is nowhere for a write to go. Failing with `PermissionDenied` lets a test that did not expect a write notice it.
 
 #### `write` (foul)
 
@@ -13036,76 +13282,6 @@ _The same, as separate arguments_
 Mock.IO.input("Ada", "42")
 ```
 
-## module `Mock.Net`
-
-Scripted inputs for testing HTTP, DNS, sockets and WebSockets.
-
-
-
-## module `Mock.Net.HTTP`
-
-Scripted HTTP responses.
-
-
-
-## record `Transport`
-
-Responses a scripted transport returns, in order.
-
-**Fields**
-
-  - `responses` : [Any]
-
-
-
-## module `Mock.Net.DNS`
-
-Scripted DNS answers.
-
-
-
-## record `ResolverScript`
-
-The addresses each hostname resolves to.
-
-**Fields**
-
-  - `answers` : {[String](string.md#make-string): [[String](string.md#make-string)]}
-
-
-
-## module `Mock.Net.Socket`
-
-Scripted socket data.
-
-
-
-## record `Script`
-
-Chunks delivered in order as incoming socket data.
-
-**Fields**
-
-  - `incoming` : [[Binary](binary.md#type-binary)]
-
-
-
-## module `Mock.Net.WebSocket`
-
-Scripted WebSocket messages.
-
-
-
-## record `Script`
-
-Messages a scripted connection delivers, in order.
-
-**Fields**
-
-  - `incoming` : [Any]
-
-
-
 
 ---
 
@@ -13171,8 +13347,8 @@ Whether a networking feature is built in, and whether it can be used here.
 
 **Fields**
 
-  - `compiled?` : [Bool](truthyable.md#make-bool)
-  - `usable?` : [Bool](truthyable.md#make-bool)
+  - `compiled?` : [Bool](bool.md#make-bool)
+  - `usable?` : [Bool](bool.md#make-bool)
 
 
 
@@ -13567,7 +13743,7 @@ entities:
 
 ## type `Integer`
 
-Implements [`Monoid`](algebra.md#trait-monoid), [`Group`](algebra.md#trait-group), [`Blankable`](blankable.md#trait-blankable), [`Discrete`](range.md#trait-discrete), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Monoid`](algebra.md#trait-monoid), [`Group`](algebra.md#trait-group), [`Blankable`](blankable.md#trait-blankable), [`Discrete`](range.md#trait-discrete).
 
 Whole numbers, of arbitrary size.
 
@@ -14053,13 +14229,12 @@ countTo(limit, block)
   - [Algebra](algebra.md#make-integer): [`identity`](algebra.md#integer-identity), [`combine`](algebra.md#integer-combine), [`inverse`](algebra.md#integer-inverse)
   - [Blankable](blankable.md#make-integer): [`blank?`](blankable.md#integer-blank?)
   - [Period](period.md#make-integer): [`month`](period.md#integer-month), [`year`](period.md#integer-year)
-  - [Truthyable](truthyable.md#make-integer): [`truthy?`](truthyable.md#integer-truthy?)
   - [Units](units.md#make-integer): [`nanosecond`](units.md#integer-nanosecond), [`microsecond`](units.md#integer-microsecond), [`millisecond`](units.md#integer-millisecond), [`second`](units.md#integer-second), [`minute`](units.md#integer-minute), [`hour`](units.md#integer-hour), [`day`](units.md#integer-day), [`week`](units.md#integer-week), [`timeMeasure`](units.md#integer-timemeasure)
   - [Units.Data](units/data.md#make-integer): [`<`](units/data.md#integer-op-lt), [`>`](units/data.md#integer-op-gt), [`<=`](units/data.md#integer-op-lt-eq), [`>=`](units/data.md#integer-op-gt-eq)
 
 ## type `Float`
 
-Implements [`Blankable`](blankable.md#trait-blankable), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Blankable`](blankable.md#trait-blankable).
 
 Double-precision floating-point numbers.
 
@@ -14256,7 +14431,6 @@ Returns `true` when the number is less than zero.
 ### Defined in other modules
 
   - [Blankable](blankable.md#make-float): [`blank?`](blankable.md#float-blank?)
-  - [Truthyable](truthyable.md#make-float): [`truthy?`](truthyable.md#float-truthy?)
   - [Units](units.md#make-float): [`nanosecond`](units.md#float-nanosecond), [`microsecond`](units.md#float-microsecond), [`millisecond`](units.md#float-millisecond), [`second`](units.md#float-second), [`minute`](units.md#float-minute), [`hour`](units.md#float-hour), [`day`](units.md#float-day), [`week`](units.md#float-week), [`timeMeasure`](units.md#float-timemeasure)
 
 ## module `Integer`
@@ -14268,10 +14442,10 @@ Reading integers out of text.
 ### `parse`
 
 ```kex
-parse(text: String, radix: Integer = …, culture: Culture = …) -> Result<Integer, ParseError<Integer>>
+parse(text: String, radix: Integer = …) -> Result<Integer, ParseError<Integer>>
 ```
 
-Parses `text` as an integer: an optional sign, then digits in `radix`. Group separators must follow `culture`'s grouping; digits with no separator read in every culture.
+Parses `text` as an integer: an optional sign, then digits in `radix`. For text written with a culture's digit grouping, see `Culture`'s `parse(Integer, text)`.
 
 A number followed by other text is a `Trailing` error carrying the number and the rest, so matching on it reads a number off the front of `"10 USD"`.
 
@@ -14279,7 +14453,6 @@ A number followed by other text is a `Trailing` error carrying the number and th
 
   - `text` — the text to read
   - `radix` — the base, 2 to 36; digits above 9 in either case
-  - `culture` — whose group separator to accept
 
 **Returns**: the integer, or why not
 
@@ -14290,15 +14463,6 @@ Integer.parse("42")                 # => Ok(42)
 Integer.parse("ff", radix: 16)      # => Ok(255)
 Integer.parse("10 USD")             # => Error(Trailing(10, " USD"))
 Integer.parse("abc")                # => Error(NoDigits(0))
-```
-
-_In a culture_
-
-```kex
-let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
-Integer.parse("1 500", culture: hu)   # => Ok(1500)
-Integer.parse("1500", culture: hu)    # => Ok(1500)
-Integer.parse("1 50", culture: hu)    # => Error(BadGrouping(2))
 ```
 
 _Reading a setting with a fallback_
@@ -14314,15 +14478,14 @@ Reading floating-point numbers out of text.
 ### `parse`
 
 ```kex
-parse(text: String, culture: Culture = …) -> Result<Float, ParseError<Float>>
+parse(text: String) -> Result<Float, ParseError<Float>>
 ```
 
-Parses `text` as a float: an optional sign, digits (grouped by `culture`'s rules if separators appear), an optional decimal part after the culture's decimal separator, and an optional exponent (`e3`, `E-2`). A whole number parses too: `"5"` gives `5.0`.
+Parses `text` as a float: an optional sign, digits, an optional decimal part after a `.`, and an optional exponent (`e3`, `E-2`). A whole number parses too: `"5"` gives `5.0`. For text written with a culture's separators, see `Culture`'s `parse(Float, text)`.
 
 **Parameters**
 
   - `text` — the text to read
-  - `culture` — whose decimal and group separators to accept
 
 **Returns**: the float, or why not
 
@@ -14333,13 +14496,6 @@ Float.parse("3.5")       # => Ok(3.5)
 Float.parse("1e3")       # => Ok(1000.0)
 Float.parse("12.5kg")    # => Error(Trailing(12.5, "kg"))
 Float.parse("1e999")     # => Error(OutOfRange)
-```
-
-_In a culture_
-
-```kex
-let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
-Float.parse("1,44", culture: hu)   # => Ok(1.44)
 ```
 
 ### `MAX` (constant)
@@ -14641,7 +14797,7 @@ Reading a number from text that may hold either an integer or a float, and writi
 ### `parse`
 
 ```kex
-parse(text: String, culture: Culture = …) -> Result<Number, ParseError<Number>>
+parse(text: String) -> Result<Number, ParseError<Number>>
 ```
 
 Parses `text` as an `Integer` or a `Float`, whichever it describes. A fraction or an exponent makes it a `Float`; otherwise the grammar is `Float.parse`'s.
@@ -14651,7 +14807,6 @@ Use it for input such as a config value or a CSV column that may hold either kin
 **Parameters**
 
   - `text` — the text to read
-  - `culture` — whose decimal and group separators to accept
 
 **Returns**: the number, or why not
 
@@ -14663,12 +14818,34 @@ Number.parse("3.5")    # => Ok(3.5)
 Number.parse("x")      # => Error(NoDigits(0))
 ```
 
-_In a culture_
+### `readNumber`
 
 ```kex
-let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
-Number.parse("1 500,5", culture: hu)   # => Ok(1500.5)
-Number.parse("1 500", culture: hu)     # => Ok(1500)
+readNumber(text: String, decimal: Char, groups: (Char, [Integer])?, radix: Integer, fractional: Bool, convert: (String -> String -> T?)) -> Result<T, ParseError<T>>
+```
+
+Reads the number in `text` with the grammar `Integer.parse`, `Float.parse` and `Number.parse` share. Most callers want one of those.
+
+The grammar is an optional sign, then digits in `radix` (letters above 9 in either case). Once a separator appears, groups must follow `groups` (`(separator, sizes)`, or `None` for no grouping); digits with no separator always read. When `fractional` is true, a decimal part after `decimal` and an exponent (`e3`, `E-2`) may follow.
+
+`convert` gets the sign and digits without separators (`"-1500"`), and the fraction and exponent in canonical form (`".5e3"`, `".0e3"` for an exponent alone, `""` for neither). When it returns `None` the result is `OutOfRange`. A number followed by more text is `Trailing`.
+
+**Parameters**
+
+  - `text` — the text to read
+  - `decimal` — the decimal separator
+  - `groups` — the group separator and sizes, as `Culture.NumberSettings` writes them
+  - `radix` — the base of the digits, 2 to 36
+  - `fractional` — whether a fraction and an exponent may follow
+  - `convert` — the value of the digits read
+
+**Returns**: the value, or why not
+
+**Examples**
+
+```kex
+Number.readNumber("1 500 Ft", ',', Just((' ', [3])), 10, false) { |digits, _| digits.to(Integer) }
+# => Error(Trailing(1500, " Ft"))
 ```
 
 ### `format`
@@ -14781,7 +14958,7 @@ Implements [`Comparable`](comparable.md#trait-comparable).
 ### `to`
 
 ```kex
-to(String: Type, format: NumberFormat, culture: Culture) -> String?
+to(String: Type, format: NumberFormat) -> String?
 ```
 
 Writes the number by a digit pattern, described at `Number.format`.
@@ -14830,6 +15007,7 @@ trailingZeros(text: String, width: Integer) -> String
 ### Defined in other modules
 
   - [Comparable](comparable.md#make-number): [`compare`](comparable.md#number-compare)
+  - [Culture](culture.md#make-number): [`to`](culture.md#number-to)
 
 
 ---
@@ -14905,7 +15083,7 @@ One declared option. The `OptionConfig` builders make these, so you rarely write
   - `kind` : [OptionKind](#type-optionkind) (optional)
   - `description` : [String](string.md#make-string) (optional)
   - `default` : [String](string.md#make-string)? (optional)
-  - `required?` : [Bool](truthyable.md#make-bool) (optional)
+  - `required?` : [Bool](bool.md#make-bool) (optional)
 
 
 
@@ -14925,7 +15103,7 @@ One declared command. The `OptionConfig.command` builders make these.
   - `description` : [String](string.md#make-string) (optional)
   - `usage` : [String](string.md#make-string) (optional)
   - `handler` : [CommandHandler](#type-commandhandler)
-  - `passthrough?` : [Bool](truthyable.md#make-bool) (optional)
+  - `passthrough?` : [Bool](bool.md#make-bool) (optional)
   - `section` : [String](string.md#make-string) (optional)
 
 
@@ -15489,7 +15667,7 @@ end
   - `Just(X)`
   - `None`
 
-Implements [`Blankable`](blankable.md#trait-blankable), [`Showable`](kex.md#trait-showable), [`Optionable`](#trait-optionable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Blankable`](blankable.md#trait-blankable), [`Showable`](kex.md#trait-showable), [`Optionable`](#trait-optionable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable).
 
 ### Functions
 
@@ -15543,32 +15721,29 @@ end
 #### `or` (from Optionable)
 
 ```kex
-or(default: X) -> X
+or(_compute: Block<X>) -> X
+or(_compute: X) -> X
 ```
 
-Returns the wrapped value, or `default` when there is none.
-
-This is the usual way to end a chain of optional steps: the code after `.or` works with a plain value.
+Returns the wrapped value, or what `compute` answers when there is none. `compute` runs only on `None`, so the default may be costly to build or have effects, which a plain default, evaluated first, cannot.
 
 **Parameters**
 
-  - `default` — the value to use when `None`
+  - `compute` — computes the default
 
-**Returns**: the wrapped value, or `default`
+**Returns**: the wrapped value, or what `compute` answers
 
 **Examples**
 
 ```kex
-Just(42).or(0)   # => 42
-None.or(0)       # => 0
+Just(1).or { 0 }   # => 1
+None.or { 0 }      # => 0
 ```
 
-_Closing a chain of lookups_
+_A default worth computing only when needed_
 
 ```kex
-["a", "b"].first.or("?")            # => "a"
-[].first.or("?")                    # => "?"
-"hello".indexOf('z').or(-1)         # => -1
+cache.get(key).or { expensiveLookup(key) }
 ```
 
 #### `map` (from Functor)
@@ -15695,6 +15870,33 @@ Just(4).filter { |n| n.even? }   # => Just(4)
 Just(3).filter { |n| n.even? }   # => None
 ```
 
+#### `result`
+
+```kex
+result(error: E) -> Result<X, E>
+```
+
+Converts to a `Result`, with `error` standing in for a missing value: the counterpart of `Result`'s `optional`.
+
+**Parameters**
+
+  - `error` — the error when there is no value
+
+**Returns**: `Ok` of the value, or `Error(error)`
+
+**Examples**
+
+```kex
+Just(1).result("missing")   # => Ok(1)
+None.result("missing")      # => Error("missing")
+```
+
+_Turning a lookup into a step of a +Result+ chain_
+
+```kex
+ENV.get("PORT").result("PORT is not set").into { |raw| Integer.parse(raw).mapError(~message) }
+```
+
 ### From [`Showable`](kex.md#trait-showable)
 
   - [`to`](kex.md#showable-to) — 
@@ -15703,7 +15905,6 @@ Just(3).filter { |n| n.even? }   # => None
 
   - [Blankable](blankable.md#make-optional): [`blank?`](blankable.md#optional-blank?)
   - [Kex](kex.md#make-optional-showable): [`showValue`](kex.md#optional-showable-showvalue)
-  - [Truthyable](truthyable.md#make-optional): [`truthy?`](truthyable.md#optional-truthy?)
 
 ## type `Result<X, E>`
 
@@ -15771,30 +15972,23 @@ Ok(42).error?          # => false
 #### `or` (from Resultable)
 
 ```kex
-or(default: X) -> X
+or(_compute: (E -> X)) -> X
+or(_compute: X) -> X
 ```
 
-Returns the `Ok` value, or `default` when the result is an `Error`.
-
-The error is discarded. To report why it failed, match on the result.
+Returns the `Ok` value, or what `compute` answers from the error. `compute` runs only on an `Error`.
 
 **Parameters**
 
-  - `default` — the value to use on failure
+  - `compute` — computes a value from the error
 
-**Returns**: the `Ok` value, or `default`
+**Returns**: the `Ok` value, or `compute(e)`
 
 **Examples**
 
 ```kex
-Ok(42).or(0)       # => 42
-Error("!").or(0)   # => 0
-```
-
-_Parsing with a fallback_
-
-```kex
-Integer.parse(input).or(8080)
+Ok(1).or { |e| 0 }                  # => 1
+Error("bad").or { |e| e.count }     # => 3
 ```
 
 #### `map`
@@ -15941,6 +16135,51 @@ Returns the error wrapped in `Just`, or `None` for a success; the counterpart of
 ```kex
 Error("bad").error   # => Just("bad")
 Ok(1).error          # => None
+```
+
+#### `filter`
+
+```kex
+filter(error: E, pred: (X -> Bool)) -> Result<X, E>
+```
+
+Keeps a success only when `pred` accepts its value, and turns it into `Error(error)` otherwise. An `Error` stays as it is.
+
+**Parameters**
+
+  - `pred` — the test the value must pass
+  - `error` — the error for a value that fails it
+
+**Returns**: the same result, or `Error(error)`
+
+**Examples**
+
+```kex
+Ok(4).filter("not even") { |n| n.even? }          # => Ok(4)
+Ok(3).filter("not even") { |n| n.even? }          # => Error("not even")
+Error("bad").filter("not even") { |n| n.even? }   # => Error("bad")
+```
+
+#### `recover`
+
+```kex
+recover(f: (E -> Result<X, F>)) -> Result<X, F>
+```
+
+Tries `f` on an error, which may succeed or fail in turn; a success is left alone. The error-side counterpart of `into`.
+
+**Parameters**
+
+  - `f` — the recovery step
+
+**Returns**: the same success, or what `f` returns
+
+**Examples**
+
+```kex
+Error("missing").recover { |e| Ok(0) }    # => Ok(0)
+Error("missing").recover { |e| Error("still ${e}") }   # => Error("still missing")
+Ok(1).recover { |e| Ok(0) }               # => Ok(1)
 ```
 
 ### On `Result<_, E>`
@@ -16269,10 +16508,10 @@ Valid(1).with(Valid(2)) { |a, b| a + b }                   # => Valid(3)
 Invalid(["a"]).with(Invalid(["b"])) { |a, b| a + b }       # => Invalid(["a", "b"])
 ```
 
-#### `toResult`
+#### `result`
 
 ```kex
-toResult -> Result<X, [E]>
+result -> Result<X, [E]>
 ```
 
 Converts to a `Result`: `Ok` with the value, or `Error` with the list of failures.
@@ -16282,7 +16521,7 @@ Converts to a `Result`: `Ok` with the value, or `Error` with the list of failure
 **Examples**
 
 ```kex
-Invalid(["a", "b"]).toResult   # => Error(["a", "b"])
+Invalid(["a", "b"]).result   # => Error(["a", "b"])
 ```
 
 ### On `Validation<_, E>`
@@ -17167,7 +17406,7 @@ entities:
 
 The standard-library modules every Kex source file sees without a `using`.
 
-The prelude holds everyday values and operations (`List`, `Map`, `String`, `Math`, `IO`), the protocols the language itself relies on (`Enumerable`, `Truthyable`, `Errorable`), and core runtime services such as processes and time. That is why `.map`, conditions and `.try` work without importing the traits that define them.
+The prelude holds everyday values and operations (`List`, `Map`, `String`, `Math`, `IO`), the protocols the language itself relies on (`Enumerable`, `Comparable`, `Showable`), and core runtime services such as processes and time. That is why `.map`, `<` and `inspect` work without importing the traits that define them.
 
 Every prelude name is in scope in every program, so a module belongs here only when most code needs it or the language depends on it. A module stays opt-in when it grants a capability that should show up in a file's imports, or when most programs have no use for its names. The filesystem (`FS`), regular expressions (`Regex`), JSON, parser combinators (`Parsing`), bit operations (`Bits`), data structures such as `Data.Set`, hashing (`Digest`), command-line parsing (`OptionParser`) and the sandboxed evaluator (`Evaluator`) are all opt-in.
 
@@ -20068,7 +20307,7 @@ entities:
 
 ## type `String`
 
-Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Comparable`](comparable.md#trait-comparable), [`Enumerable<Char>`](enumerable.md#trait-enumerable), [`Foldable<Char>`](enumerable.md#trait-foldable), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Comparable`](comparable.md#trait-comparable), [`Enumerable<Char>`](enumerable.md#trait-enumerable), [`Foldable<Char>`](enumerable.md#trait-foldable).
 
 Text. A `String` is an immutable sequence of Unicode characters; functions that transform text return a new string.
 
@@ -21535,7 +21774,6 @@ paths.filter { |p| p.endsWith?(".kex") }
   - [Algebra](algebra.md#make-string): [`identity`](algebra.md#string-identity), [`combine`](algebra.md#string-combine)
   - [Blankable](blankable.md#make-string): [`blank?`](blankable.md#string-blank?)
   - [Comparable](comparable.md#make-string): [`compare`](comparable.md#string-compare)
-  - [Truthyable](truthyable.md#make-string): [`truthy?`](truthyable.md#string-truthy?)
 
 ## type `Char`
 
@@ -22636,8 +22874,8 @@ It is declared outside `private do` because a record nested there loses its fiel
 **Fields**
 
   - `node` : Node
-  - `leftTrim?` : [Bool](truthyable.md#make-bool)
-  - `rightTrim?` : [Bool](truthyable.md#make-bool)
+  - `leftTrim?` : [Bool](bool.md#make-bool)
+  - `rightTrim?` : [Bool](bool.md#make-bool)
 
 
 
@@ -22916,16 +23154,16 @@ Assert.notEqual(newId, oldId)
 ### `truthy`
 
 ```kex
-truthy(value: Truthyable) -> Bool
+truthy(condition: Bool) -> Bool
 ```
 
-Fails unless `value` is truthy: anything except `false` and `None`.
+Fails unless `condition` is `true`.
 
 **Parameters**
 
-  - `value` — the value to test
+  - `condition` — the condition that should hold
 
-**Returns**: `true` when the value is truthy
+**Returns**: `true` when the condition is `true`
 
 **Examples**
 
@@ -22936,16 +23174,16 @@ Assert.truthy("hello".contains?("ell"))
 ### `falsy`
 
 ```kex
-falsy(value: Truthyable) -> Bool
+falsy(condition: Bool) -> Bool
 ```
 
-Fails unless `value` is falsy: `false`, `None` or `()`.
+Fails unless `condition` is `false`: the opposite of `truthy`.
 
 **Parameters**
 
-  - `value` — the value to test
+  - `condition` — the condition that should not hold
 
-**Returns**: `true` when the value is falsy
+**Returns**: `true` when the condition is `false`
 
 **Examples**
 
@@ -23394,6 +23632,7 @@ Time.of(14, 3, 0).try.compareTo(Time.of(15, 0, 0).try)   # => Less
 
 ### Defined in other modules
 
+  - [Culture](culture.md#make-time): [`to`](culture.md#time-to)
   - [DateFormat](date_format.md#make-time): [`to`](date_format.md#time-to)
 
 ## module `Time`
@@ -24000,253 +24239,6 @@ days.count { |d| !d.weekday.weekend? }
 ---
 package: prelude
 version: "0.4.0-rc.5-dev"
-source: truthyable.kex
-title: Truthyable
-entities:
-  - { kind: trait, name: "Truthyable" }
-  - { kind: make, name: "Bool" }
-  - { kind: make, name: "Integer" }
-  - { kind: make, name: "Float" }
-  - { kind: make, name: "String" }
-  - { kind: make, name: "Optional<X>" }
-  - { kind: make, name: "[X]" }
-  - { kind: make, name: "Map<K, V>" }
----
-
-# Truthyable
-
-## trait `Truthyable`
-
-Types whose values can be asked whether they count as true.
-
-Only `false` and `None` are falsy. Every other value is truthy, including `0`, `""` and `[]`. `if` and `while` take only a `Bool`, so call `truthy?` or `falsy?` to apply this rule; `Assert.truthy` uses it too.
-
-```kex
-0.truthy?       # => true
-"".truthy?      # => true
-[].truthy?      # => true
-None.truthy?    # => false
-false.truthy?   # => false
-```
-
-To ask whether a value is empty, use `Blankable`'s `blank?` and `present?`.
-
-Implemented by [`Bool`](#make-bool), [`Integer`](#make-integer), [`Float`](#make-float), [`String`](#make-string), [`Optional<X>`](#make-optional), [`[X]`](#make-list), [`Map<K, V>`](#make-map).
-
-### Required functions
-
-#### `truthy?`
-
-```kex
-truthy? -> Bool
-```
-
-Returns `true` unless the value is `false` or `None`.
-
-**Returns**: `true` unless the value is `false` or `None`
-
-**Examples**
-
-```kex
-1.truthy?        # => true
-None.truthy?     # => false
-```
-
-
-
-## type `Bool`
-
-Implements [`Blankable`](blankable.md#trait-blankable), [`Truthyable`](#trait-truthyable).
-
-### `truthy?` (from Truthyable)
-
-```kex
-truthy? -> Bool
-```
-
-Returns the boolean itself.
-
-**Returns**: the value
-
-**Examples**
-
-```kex
-true.truthy?    # => true
-false.truthy?   # => false
-```
-
-### `not`
-
-```kex
-not -> Bool
-```
-
-Returns the negation of this boolean, the same as `!flag`.
-
-It reads better than `!` at the end of a chain.
-
-**Returns**: `false` for `true`, and `true` for `false`
-
-**Examples**
-
-```kex
-true.not    # => false
-false.not   # => true
-```
-
-_At the end of a chain_
-
-```kex
-book.borrowed?.not
-```
-
-### Defined in other modules
-
-  - [Blankable](blankable.md#make-bool): [`blank?`](blankable.md#bool-blank?)
-
-## extends `Integer`
-
-More functions for [`Integer`](number.md#make-integer), added by this module.
-
-Implements [`Truthyable`](#trait-truthyable).
-
-### `truthy?` (from Truthyable)
-
-```kex
-truthy? -> Bool
-```
-
-Always returns `true`, including for zero. Write `count == 0` when zero matters.
-
-**Returns**: always `true`
-
-**Examples**
-
-```kex
-0.truthy?    # => true
-42.truthy?   # => true
-```
-
-## extends `Float`
-
-More functions for [`Float`](number.md#make-float), added by this module.
-
-Implements [`Truthyable`](#trait-truthyable).
-
-### `truthy?` (from Truthyable)
-
-```kex
-truthy? -> Bool
-```
-
-Always returns `true`, including for zero.
-
-**Returns**: always `true`
-
-**Examples**
-
-```kex
-0.0.truthy?   # => true
-```
-
-## extends `String`
-
-More functions for [`String`](string.md#make-string), added by this module.
-
-Implements [`Truthyable`](#trait-truthyable).
-
-### `truthy?` (from Truthyable)
-
-```kex
-truthy? -> Bool
-```
-
-Always returns `true`, including for the empty string. Use `blank?` to treat an empty or whitespace-only string as nothing.
-
-**Returns**: always `true`
-
-**Examples**
-
-```kex
-"".truthy?   # => true
-"".blank?    # => true
-```
-
-## extends `Optional<X>`
-
-More functions for [`Optional`](optional.md#type-optional), added by this module.
-
-Implements [`Truthyable`](#trait-truthyable).
-
-### `truthy?` (from Truthyable)
-
-```kex
-truthy? -> Bool
-```
-
-Returns `true` for a `Just`, even `Just(false)`, and `false` for `None`.
-
-**Returns**: `true` when a value is present
-
-**Examples**
-
-```kex
-Just(0).truthy?    # => true
-None.truthy?       # => false
-```
-
-## extends `[X]`
-
-More functions for [`List`](list.md#type-list), added by this module.
-
-Implements [`Truthyable`](#trait-truthyable).
-
-### `truthy?` (from Truthyable)
-
-```kex
-truthy? -> Bool
-```
-
-Always returns `true`, including for the empty list. Use `empty?` or `blank?` to test for an empty list.
-
-**Returns**: always `true`
-
-**Examples**
-
-```kex
-[].truthy?   # => true
-[].blank?    # => true
-```
-
-## extends `Map<K, V>`
-
-More functions for [`Map`](map.md#type-map), added by this module.
-
-Implements [`Truthyable`](#trait-truthyable).
-
-### `truthy?` (from Truthyable)
-
-```kex
-truthy? -> Bool
-```
-
-Always returns `true`, including for the empty map.
-
-**Returns**: always `true`
-
-**Examples**
-
-```kex
-{}.truthy?   # => true
-{}.blank?    # => true
-```
-
-
----
-
----
-package: prelude
-version: "0.4.0-rc.5-dev"
 source: type.kex
 title: Type
 entities:
@@ -24277,7 +24269,7 @@ Where it can, the answer comes from the type checker, which knows things a value
 
   - `name` : [String](string.md#make-string)
   - `args` : [[Type](#record-type)]
-  - `pure?` : [Bool](truthyable.md#make-bool)
+  - `pure?` : [Bool](bool.md#make-bool)
 
 ### Functions
 
@@ -24727,8 +24719,8 @@ A record field, as `Type.fields` describes it.
 
   - `name` : [String](string.md#make-string)
   - `valueType` : [Type](#record-type)
-  - `optional?` : [Bool](truthyable.md#make-bool)
-  - `default?` : [Bool](truthyable.md#make-bool)
+  - `optional?` : [Bool](bool.md#make-bool)
+  - `default?` : [Bool](bool.md#make-bool)
 
 
 
@@ -24998,6 +24990,7 @@ Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-
 
 ### Defined in other modules
 
+  - [Culture](culture.md#make-time): [`to`](culture.md#time-to)
   - [DateFormat](date_format.md#make-time): [`to`](date_format.md#time-to)
   - [Time](time.md#make-time): [`inspectValue`](time.md#time-inspectvalue), [`showValue`](time.md#time-showvalue), [`secondsSinceMidnight`](time.md#time-secondssincemidnight), [`before?`](time.md#time-before?), [`after?`](time.md#time-after?), [`+`](time.md#time-op-plus), [`-`](time.md#time-op-minus), [`addSeconds`](time.md#time-addseconds), [`addMinutes`](time.md#time-addminutes), [`addHours`](time.md#time-addhours), [`until`](time.md#time-until), [`iso`](time.md#time-iso), [`compareTo`](time.md#time-compareto)
 
@@ -25832,7 +25825,7 @@ parse(text: String) -> Result<URI, URIError>
 
 Parses an RFC 3986 URI reference, which may be relative.
 
-The text must be ASCII, with anything else already percent-encoded; use `URI.fromIRI` for text a person typed. Use `URL.parse` when the input must be a complete URL with a scheme and host.
+The text must be ASCII, with anything else already percent-encoded; use `URI.fromIRI` for text a person typed. Use `URL.parse` when the input must be a complete URL with a scheme and host. An empty authority, as in `file:///etc/hosts`, is a valid URI.
 
 **Parameters**
 
@@ -25916,7 +25909,7 @@ normalize -> URI
 
 Returns the URI in RFC 3986 normal form.
 
-The scheme and host are lowercased, needless percent escapes are decoded, and `.` and `..` path segments are resolved. Parsing never does this by itself, because signatures, cache keys and logs may depend on the exact text.
+The scheme and host are lowercased, needless percent escapes are decoded, and `.` and `..` segments are resolved in a path that starts with `/`. A relative path such as `../x` keeps them, since they decide what it resolves to. Parsing never does this by itself, because signatures, cache keys and logs may depend on the exact text.
 
 **Returns**: the normalized URI
 
@@ -26269,7 +26262,7 @@ parse(text: String) -> Result<URL, URIError>
 
 Parses an absolute URL with a scheme and host.
 
-A relative reference is a `NotAbsolute` error, and a URI without a host, such as `mailto:ada@example.com`, is `MissingAuthority`.
+A relative reference is a `NotAbsolute` error, and a URI without a host, such as `mailto:ada@example.com` or `file:///etc/hosts`, is `MissingAuthority`.
 
 **Parameters**
 
@@ -26360,7 +26353,7 @@ A +++ stays a plus sign; use `Form.parse` for form bodies, where it means a spac
 
   - `text` — the query, without the leading `?`
 
-**Returns**: the entries, or an `InvalidEscape` error
+**Returns**: the entries, or an `InvalidEscape` error for a malformed escape or one that is not UTF-8 text, such as `%FF`
 
 **Examples**
 
@@ -27663,7 +27656,7 @@ UnorderedSet.from([3, 1, 2]).contains?(2)   # => true
 
 **Fields**
 
-  - `slots` : {A: [Bool](../truthyable.md#make-bool)} (optional)
+  - `slots` : {A: [Bool](../bool.md#make-bool)} (optional)
 
 Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Foldable<A>`](../enumerable.md#trait-foldable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
@@ -29065,7 +29058,7 @@ One field inside a record or map-shaped pattern.
 
   - `name` : [String](../string.md#make-string)
   - `pattern` : [PatternRef](#type-kex-ast-patternref)?
-  - `stringKey?` : [Bool](../truthyable.md#make-bool)
+  - `stringKey?` : [Bool](../bool.md#make-bool)
 
 
 
@@ -29229,7 +29222,7 @@ The fixed portion of a generated `make` declaration.
 
 **Fields**
 
-  - `final?` : [Bool](../truthyable.md#make-bool)
+  - `final?` : [Bool](../bool.md#make-bool)
   - `implements` : [[TypeRef](#type-kex-ast-typeref)]
   - `body` : [[CompiledItem](#type-kex-ast-compileditem)]
   - `location` : [Location](#record-kex-ast-location)
@@ -29261,7 +29254,7 @@ One declared function parameter.
   - `name` : [String](../string.md#make-string)?
   - `pattern` : [PatternRef](#type-kex-ast-patternref)?
   - `type` : [TypeRef](#type-kex-ast-typeref)?
-  - `default?` : [Bool](../truthyable.md#make-bool)
+  - `default?` : [Bool](../bool.md#make-bool)
 
 
 
@@ -29277,7 +29270,7 @@ All clauses of a function are in one `FunctionInfo`, in source order, which is t
   - `body` : [[Expression](#type-kex-ast-expression)]
   - `returnType` : [TypeRef](#type-kex-ast-typeref)?
   - `rescueInfo` : [RescueInfo](#record-kex-ast-rescueinfo)?
-  - `paramList?` : [Bool](../truthyable.md#make-bool)
+  - `paramList?` : [Bool](../bool.md#make-bool)
 
 
 
@@ -29291,8 +29284,8 @@ A named function and all of its pattern-matching clauses.
 
   - `name` : [String](../string.md#make-string)
   - `doc` : [String](../string.md#make-string)?
-  - `foul?` : [Bool](../truthyable.md#make-bool)
-  - `predicate?` : [Bool](../truthyable.md#make-bool)
+  - `foul?` : [Bool](../bool.md#make-bool)
+  - `predicate?` : [Bool](../bool.md#make-bool)
   - `clauses` : [[ClauseInfo](#record-kex-ast-clauseinfo)]
   - `location` : [Location](#record-kex-ast-location)
 
@@ -29309,7 +29302,7 @@ A standalone function type signature.
   - `name` : [String](../string.md#make-string)
   - `type` : [TypeRef](#type-kex-ast-typeref)
   - `doc` : [String](../string.md#make-string)?
-  - `implicitThis?` : [Bool](../truthyable.md#make-bool)
+  - `implicitThis?` : [Bool](../bool.md#make-bool)
   - `location` : [Location](#record-kex-ast-location)
 
 
@@ -29350,7 +29343,7 @@ One field declared by a record type.
 
   - `name` : [String](../string.md#make-string)
   - `type` : [TypeRef](#type-kex-ast-typeref)
-  - `default?` : [Bool](../truthyable.md#make-bool)
+  - `default?` : [Bool](../bool.md#make-bool)
 
 
 
@@ -29392,7 +29385,7 @@ A `make` implementation block.
 
   - `target` : [TypeRef](#type-kex-ast-typeref)
   - `doc` : [String](../string.md#make-string)?
-  - `final?` : [Bool](../truthyable.md#make-bool)
+  - `final?` : [Bool](../bool.md#make-bool)
   - `implements` : [[TypeRef](#type-kex-ast-typeref)]
   - `body` : [Node]
   - `location` : [Location](#record-kex-ast-location)
@@ -29443,7 +29436,7 @@ A `public` or `private` section and the declarations it contains.
 
 **Fields**
 
-  - `public?` : [Bool](../truthyable.md#make-bool)
+  - `public?` : [Bool](../bool.md#make-bool)
   - `items` : [Node]
   - `location` : [Location](#record-kex-ast-location)
 
@@ -31660,8 +31653,8 @@ A buffer size of 0 leaves the size to the operating system. `noDelay?` turns off
 **Fields**
 
   - `connectTimeout` : Duration (optional)
-  - `noDelay?` : [Bool](../truthyable.md#make-bool) (optional)
-  - `keepAlive?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `noDelay?` : [Bool](../bool.md#make-bool) (optional)
+  - `keepAlive?` : [Bool](../bool.md#make-bool) (optional)
   - `sendBuffer` : [Integer](../number.md#make-integer) (optional)
   - `receiveBuffer` : [Integer](../number.md#make-integer) (optional)
 
@@ -31676,9 +31669,9 @@ Options for `TCP.listen`: the size of the queue of waiting connections, and sock
 **Fields**
 
   - `backlog` : [Integer](../number.md#make-integer) (optional)
-  - `reuseAddress?` : [Bool](../truthyable.md#make-bool) (optional)
-  - `noDelay?` : [Bool](../truthyable.md#make-bool) (optional)
-  - `keepAlive?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `reuseAddress?` : [Bool](../bool.md#make-bool) (optional)
+  - `noDelay?` : [Bool](../bool.md#make-bool) (optional)
+  - `keepAlive?` : [Bool](../bool.md#make-bool) (optional)
   - `sendBuffer` : [Integer](../number.md#make-integer) (optional)
   - `receiveBuffer` : [Integer](../number.md#make-integer) (optional)
 
@@ -31928,9 +31921,9 @@ Broadcast is off unless `broadcast?` is set. `receiveTimeout` applies to each `r
 
 **Fields**
 
-  - `broadcast?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `broadcast?` : [Bool](../bool.md#make-bool) (optional)
   - `multicastTtl` : [Integer](../number.md#make-integer) (optional)
-  - `multicastLoopback?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `multicastLoopback?` : [Bool](../bool.md#make-bool) (optional)
   - `receiveTimeout` : Duration (optional)
 
 
@@ -32321,7 +32314,7 @@ Options for `Unix.listen`: the queue size, whether to remove a leftover socket f
 **Fields**
 
   - `backlog` : [Integer](../number.md#make-integer) (optional)
-  - `removeStale?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `removeStale?` : [Bool](../bool.md#make-bool) (optional)
   - `acceptTimeout` : Duration (optional)
   - `receiveTimeout` : Duration (optional)
 
@@ -32504,7 +32497,7 @@ Options for `TLS.connect`: the server name to check and to send (SNI), whether t
 **Fields**
 
   - `serverName` : [String](../string.md#make-string)
-  - `verify?` : [Bool](../truthyable.md#make-bool) (optional)
+  - `verify?` : [Bool](../bool.md#make-bool) (optional)
   - `alpn` : [[String](../string.md#make-string)] (optional)
 
 
@@ -34728,7 +34721,7 @@ The capabilities a plugin was approved for: whether it may write in the workspac
 **Fields**
 
   - `workspaceRoot` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `writes?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `writes?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
   - `commands` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
   - `hosts` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
 
@@ -35667,7 +35660,7 @@ One locked package: where it came from, the exact commit or path, and its conten
   - `groups` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
   - `dependencies` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
   - `pluginFingerprints` : {[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string): [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)} (optional)
-  - `workspace?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `workspace?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 
@@ -36260,14 +36253,14 @@ The options `tey install <argument>` was given: the workspace member (`--package
 **Fields**
 
   - `packageName` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `force?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `force?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
   - `selector` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
   - `requested` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `pinned?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `pinned?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
   - `targets` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
-  - `fresh?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
-  - `rebuild?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
-  - `approvePlugins?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `fresh?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
+  - `rebuild?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
+  - `approvePlugins?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 
@@ -36438,7 +36431,7 @@ Two permissions are coarser than they look. `Process.Run([...])` is not enforced
 **Fields**
 
   - `writable` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
-  - `network?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `network?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 
@@ -37179,7 +37172,7 @@ A Kex that `tey kex use` can select: its version, the binary that runs it, and w
 
   - `version` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `binary` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `bundled?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `bundled?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 
@@ -37989,7 +37982,7 @@ An accumulator entry: a finished entity, or a function still collecting its clau
   - `doc` : [Doc](../../tey/docgen/model.md#record-tey-docgen-model-doc)
   - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
   - `returnType` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 
@@ -38001,8 +37994,8 @@ One parameter as a clause declares it. `named?` is `false` for a pattern paramet
 
   - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `typeName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `named?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool)
-  - `default?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool)
+  - `named?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
+  - `default?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
 
 
 
@@ -38189,7 +38182,7 @@ normalize(base: [String], rel: [String]) -> [String]
   - `title` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `anchor` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `kind` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `nested?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool)
+  - `nested?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
 
 
 
@@ -39307,7 +39300,7 @@ ups(n: Integer) -> String
   - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `href` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `summary` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 
@@ -40701,7 +40694,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
   - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `typeName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `default?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool)
+  - `default?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
 
 
 
@@ -40750,7 +40743,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 **Fields**
 
   - `target` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `final?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool)
+  - `final?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
   - `implements` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
   - `functions` : [[FunctionEntry](#record-tey-docgen-model-functionentry)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
@@ -40782,7 +40775,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
   - `types` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
   - `returnType` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 

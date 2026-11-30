@@ -36,11 +36,11 @@ Why a read failed.
 
 ## type `WriteError`
 
-Why a write failed. Writing to a closed handle, to a full device or to standard input all give `WriteFailed`.
+Why a write failed. `WriteFailed` carries the reason: `"closed"` for a closed handle, `"ebadf"` for standard input, and otherwise the POSIX name of the device error in lowercase, such as `"enospc"` for a full device or `"epipe"` for a closed pipe.
 
 **Variants**
 
-  - `WriteFailed`
+  - `WriteFailed(String)`
 
 
 
@@ -94,6 +94,16 @@ getLine -> String?
 Reads the next line, without its newline. Unlike `readLine`, it returns `None` both at the end of the input and on a failed read.
 
 **Returns**: the next line, or `None` at end of input or on failure
+
+#### `getChar`
+
+```kex
+getChar -> String?
+```
+
+Reads the next character, a whole UTF-8 sequence. It returns `None` both at the end of the input and on a failed read.
+
+**Returns**: the next character, or `None` at end of input or on failure
 
 #### `read`
 
@@ -419,7 +429,7 @@ Reads the next line from the handle, without its newline.
 let header = handle.getLine.or("")
 ```
 
-#### `getChar` (foul)
+#### `getChar` (foul) (from Readable)
 
 ```kex
 getChar -> String?

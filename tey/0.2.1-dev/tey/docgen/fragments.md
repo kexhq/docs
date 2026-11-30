@@ -178,6 +178,6 @@ normalize(base: [String], rel: [String]) -> [String]
   - `title` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `anchor` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `kind` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `nested?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool)
+  - `nested?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
 
 

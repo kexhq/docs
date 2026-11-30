@@ -313,8 +313,8 @@ It is declared outside `private do` because a record nested there loses its fiel
 **Fields**
 
   - `node` : Node
-  - `leftTrim?` : [Bool](truthyable.md#make-bool)
-  - `rightTrim?` : [Bool](truthyable.md#make-bool)
+  - `leftTrim?` : [Bool](bool.md#make-bool)
+  - `rightTrim?` : [Bool](bool.md#make-bool)
 
 
 

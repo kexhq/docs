@@ -34,7 +34,7 @@ FS.Path        path arithmetic, which never touches the filesystem
 
 `FS.File` and `FS.Directory` use the real filesystem, so only `foul` code can call them. `FS.File` is a capability: a test can swap it for a fake within a block with `with FS.File = ... do ... end`.
 
-Functions that can fail return a `Result` with a `FileError`, so a missing file is a value to match on. Questions such as `exists?`, `file?` and `directory?` return a `Bool`, and `Directory.home`, which may not be known, returns an `Optional`.
+Functions that can fail return a `Result` with a `FileError`, so a missing file is a value to match on. Each `FileError` says why the filesystem refused, as a `FileErrorReason` such as `NotFound` or `PermissionDenied`. Questions such as `exists?`, `file?` and `directory?` return a `Bool`, and `Directory.home`, which may not be known, returns an `Optional`.
 
 ### `permissionMode`
 
@@ -93,22 +93,55 @@ Something a file may allow, for `FS.File.changePermission`.
 
 
 
-## type `FileError`
+## type `FileErrorReason`
 
-A file operation that failed, with the path or paths it failed on.
+Why the filesystem refused an operation, the last value of every `FileError` but `InvalidUtf8`.
 
-Each variant but `InvalidUtf8` names the operation the filesystem refused: opening, reading, writing, creating, deleting, copying from the first path to the second, renaming the first to the second, or changing permissions. `InvalidUtf8` means the file was read but is not valid UTF-8; it carries the byte offset of the first bad sequence.
+`NotFound`: the path, or a directory on the way to it, does not exist. `PermissionDenied`: the operation is not allowed on it. `IsDirectory`: it names a directory where a file was needed. `Exists`: something is already there. `NotEmpty`: a directory to delete still has entries. `Other` carries the POSIX name of any other error, in lowercase: `"enotdir"` for a file on the way to the path, `"exdev"` for a rename across filesystems, `"enospc"` for a full disk.
+
+**Examples**
+
+```kex
+match FS.File.read("config.txt") do
+  Ok(text) => text
+  Error(ReadFailed(_, NotFound)) => ""
+  Error(e) => die("cannot read config.txt: ${e}")
+end
+```
 
 **Variants**
 
-  - `OpenFailed(FilePath)`
-  - `ReadFailed(FilePath)`
-  - `WriteFailed(FilePath)`
-  - `CreateFailed(FilePath)`
-  - `DeleteFailed(FilePath)`
-  - `CopyFailed(FilePath, FilePath)`
-  - `RenameFailed(FilePath, FilePath)`
-  - `ModeFailed(FilePath)`
+  - `NotFound`
+  - `PermissionDenied`
+  - `IsDirectory`
+  - `Exists`
+  - `NotEmpty`
+  - `Other(String)`
+
+
+
+## type `FileError`
+
+A file operation that failed, with the path or paths it failed on and why.
+
+Each variant but `InvalidUtf8` names the operation the filesystem refused: opening, reading, writing, creating, deleting, copying from the first path to the second, renaming the first to the second, or changing permissions. Its last value is the `FileErrorReason`. `InvalidUtf8` means the file was read but is not valid UTF-8; it carries the byte offset of the first bad sequence.
+
+**Examples**
+
+```kex
+FS.File.read("nowhere.txt")   # => Error(ReadFailed("nowhere.txt", NotFound))
+```
+
+**Variants**
+
+  - `OpenFailed(FilePath, FileErrorReason)`
+  - `ReadFailed(FilePath, FileErrorReason)`
+  - `WriteFailed(FilePath, FileErrorReason)`
+  - `CreateFailed(FilePath, FileErrorReason)`
+  - `DeleteFailed(FilePath, FileErrorReason)`
+  - `CopyFailed(FilePath, FilePath, FileErrorReason)`
+  - `RenameFailed(FilePath, FilePath, FileErrorReason)`
+  - `ModeFailed(FilePath, FileErrorReason)`
   - `InvalidUtf8(FilePath, Integer)`
 
 
@@ -194,7 +227,8 @@ end
 _A failure names the path_
 
 ```kex
-FS.File.open("missing/x.txt", FS.Read)   # => Error(OpenFailed("missing/x.txt"))
+FS.File.open("missing/x.txt", FS.Read)
+# => Error(OpenFailed("missing/x.txt", NotFound))
 ```
 
 ### `read` (foul)
@@ -205,7 +239,7 @@ read(path: FilePath) -> Result<String, FileError>
 
 Reads the whole file and decodes it as UTF-8 text.
 
-Returns `Error(ReadFailed(path))` when the file does not exist or cannot be read, and `Error(InvalidUtf8(path, offset))` when it is not valid UTF-8. Use `FS.File.readBytes` for contents that are not text.
+Returns `Error(ReadFailed(path, reason))` when the file does not exist or cannot be read, with the `FileErrorReason`, and `Error(InvalidUtf8(path, offset))` when it is not valid UTF-8. Use `FS.File.readBytes` for contents that are not text.
 
 **Parameters**
 
@@ -217,7 +251,7 @@ Returns `Error(ReadFailed(path))` when the file does not exist or cannot be read
 
 ```kex
 FS.File.read("hello.txt")     # => Ok("hello\n")
-FS.File.read("nowhere.txt")   # => Error(ReadFailed("nowhere.txt"))
+FS.File.read("nowhere.txt")   # => Error(ReadFailed("nowhere.txt", NotFound))
 ```
 
 _Reading with a default_
@@ -240,7 +274,7 @@ readBytes(path: FilePath) -> Result<Binary, FileError>
 
 Reads the whole file as raw bytes, without decoding it as text.
 
-Use it for images, archives and anything else that is not text. Returns `Error(ReadFailed(path))` when the file cannot be read.
+Use it for images, archives and anything else that is not text. Returns `Error(ReadFailed(path, reason))` when the file cannot be read.
 
 **Parameters**
 
@@ -268,7 +302,7 @@ writeBytes(path: FilePath, content: Binary) -> Result<Void, FileError>
 
 Writes `content` to `path` as raw bytes, replacing whatever was there.
 
-The bytes are written exactly as given. Returns `Error(WriteFailed(path))` when the write fails.
+The bytes are written exactly as given. Returns `Error(WriteFailed(path, reason))` when the write fails.
 
 **Parameters**
 
@@ -297,7 +331,7 @@ write(path: FilePath, content: String) -> Result<Void, FileError>
 
 Writes `content` to `path`, replacing whatever was there.
 
-Creates the file if it does not exist, but not its directory; create that first with `FS.Directory.create`. Returns `Error(WriteFailed(path))` when the write fails.
+Creates the file if it does not exist, but not its directory; create that first with `FS.Directory.create`. Returns `Error(WriteFailed(path, reason))` when the write fails.
 
 **Parameters**
 
@@ -444,7 +478,7 @@ delete(path: FilePath) -> Result<Void, FileError>
 
 Deletes the file at `path`.
 
-Returns `DeleteFailed` when the file does not exist or cannot be removed. Use `FS.Directory.delete` for a directory.
+Returns `DeleteFailed` when the file does not exist or cannot be removed. A directory is left alone and gives `DeleteFailed` with `IsDirectory`; use `FS.Directory.delete` for one.
 
 **Parameters**
 
@@ -602,7 +636,7 @@ It is not called `lines` because a `FilePath` is a `String`, and that name would
 
 ```kex
 FS.File.readLines("names.txt")   # => Ok(["ada", "grace"])
-FS.File.readLines("nowhere")     # => Error(ReadFailed("nowhere"))
+FS.File.readLines("nowhere")     # => Error(ReadFailed("nowhere", NotFound))
 ```
 
 _Ignoring blank lines and comments_
@@ -676,7 +710,7 @@ A file of non-ASCII text has more bytes than characters.
 
 ```kex
 FS.File.size("hello.txt")   # => Ok(6)
-FS.File.size("nowhere")     # => Error(ReadFailed("nowhere"))
+FS.File.size("nowhere")     # => Error(ReadFailed("nowhere", NotFound))
 ```
 
 _Skipping files that are too large_
@@ -776,7 +810,7 @@ It covers what `file?`, `directory?`, `symlink?` and `size` would ask one by one
 ```kex
 FS.File.info("hello.txt").try.size   # => 6
 FS.File.info("src").try.kind         # => :directory
-FS.File.info("nowhere")              # => Error(ReadFailed("nowhere"))
+FS.File.info("nowhere")              # => Error(ReadFailed("nowhere", NotFound))
 ```
 
 _Noticing that a file changed_
@@ -1262,7 +1296,7 @@ delete(path: FilePath) -> Result<Void, FileError>
 
 Removes the directory at `path`, which must be empty.
 
-A file or symlink at `path` is left alone and gives `DeleteFailed`, as does a directory that is not empty.
+A file or symlink at `path` is left alone and gives `DeleteFailed` with `Other("enotdir")`. A directory that is not empty gives `DeleteFailed` with `NotEmpty`.
 
 Use `deleteAll` to remove a directory together with its contents.
 
@@ -1286,7 +1320,7 @@ deleteAll(path: FilePath) -> Result<Void, FileError>
 
 Removes the directory at `path` and everything in it.
 
-A path that is not a directory, such as a file or a symlink, is left alone and gives `DeleteFailed`. The deletion cannot be undone, so check the path first, especially one that was computed or came from a user.
+A path that is not a directory, such as a file or a symlink, is left alone and gives `DeleteFailed` with `Other("enotdir")`. The deletion cannot be undone, so check the path first, especially one that was computed or came from a user.
 
 **Parameters**
 

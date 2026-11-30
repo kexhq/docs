@@ -13,9 +13,9 @@ entities:
 
 # Mock
 
-Test stand-ins for the filesystem, the environment, the clock and the console. Networking mocks are under `Mock.Net`.
+Test stand-ins for the filesystem, the environment, the clock and the console.
 
-There are two kinds. The `Mock.FS`, `Mock.ENV` and `Mock.IO` modules change global state: `Mock.FS.File(path, content)` puts a file in a store that the real `FS.File` reads from, and it stays there until `clear()`. That lets a test write a file and read it back, but it also lets one test see what another left behind, so clear the state in an `after` hook.
+There are two kinds. The `Mock.FS`, `Mock.ENV` and `Mock.IO` modules change global state: `Mock.FS.File(path, content)` puts a file in a store that the real `FS.File` reads from, and it stays there until `clear()`. That lets a test write a file and read it back, but it also lets one test see what another left behind, so clear the state in an `after` hook. `Mock.FS` is not a sandbox: a read or a write of a path it does not hold goes to the real disk.
 
 The records `Mock.Files`, `Mock.Env` and `Mock.Clock` replace a capability for one block, as in `with FS.File = Mock.Files { ... } do ... end`. They hold no global state and need no clearing.
 
@@ -59,7 +59,7 @@ Writes under a `Mock.Env` never reach the real environment, and the record canno
 
 A read-only stand-in for the `FS.File` capability, for `with FS.File = ...`.
 
-It holds no global state and ends with its block. Every write, delete, copy and open fails, so a test that writes a file and reads it back needs `Mock.FS`.
+It holds no global state and ends with its block. A path it does not hold reads as `NotFound`. Every write, delete, copy and open fails with `PermissionDenied`, so a test that writes a file and reads it back needs `Mock.FS`.
 
 ```kex
 with FS.File = Mock.Files { files: {"kex.toml": "name = \"demo\""} } do
@@ -164,7 +164,7 @@ info(path)
 open(path, mode, block)
 ```
 
-A fake is a value, so there is nowhere for a write to go. Failing lets a test that did not expect a write notice it.
+A fake is a value, so there is nowhere for a write to go. Failing with `PermissionDenied` lets a test that did not expect a write notice it.
 
 #### `write` (foul)
 
@@ -657,73 +657,3 @@ _The same, as separate arguments_
 ```kex
 Mock.IO.input("Ada", "42")
 ```
-
-## module `Mock.Net`
-
-Scripted inputs for testing HTTP, DNS, sockets and WebSockets.
-
-
-
-## module `Mock.Net.HTTP`
-
-Scripted HTTP responses.
-
-
-
-## record `Transport`
-
-Responses a scripted transport returns, in order.
-
-**Fields**
-
-  - `responses` : [Any]
-
-
-
-## module `Mock.Net.DNS`
-
-Scripted DNS answers.
-
-
-
-## record `ResolverScript`
-
-The addresses each hostname resolves to.
-
-**Fields**
-
-  - `answers` : {[String](string.md#make-string): [[String](string.md#make-string)]}
-
-
-
-## module `Mock.Net.Socket`
-
-Scripted socket data.
-
-
-
-## record `Script`
-
-Chunks delivered in order as incoming socket data.
-
-**Fields**
-
-  - `incoming` : [[Binary](binary.md#type-binary)]
-
-
-
-## module `Mock.Net.WebSocket`
-
-Scripted WebSocket messages.
-
-
-
-## record `Script`
-
-Messages a scripted connection delivers, in order.
-
-**Fields**
-
-  - `incoming` : [Any]
-
-

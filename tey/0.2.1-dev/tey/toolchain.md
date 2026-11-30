@@ -387,7 +387,7 @@ A Kex that `tey kex use` can select: its version, the binary that runs it, and w
 
   - `version` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `binary` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `bundled?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `bundled?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 

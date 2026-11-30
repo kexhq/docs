@@ -69,7 +69,7 @@ One declared option. The `OptionConfig` builders make these, so you rarely write
   - `kind` : [OptionKind](#type-optionkind) (optional)
   - `description` : [String](string.md#make-string) (optional)
   - `default` : [String](string.md#make-string)? (optional)
-  - `required?` : [Bool](truthyable.md#make-bool) (optional)
+  - `required?` : [Bool](bool.md#make-bool) (optional)
 
 
 
@@ -89,7 +89,7 @@ One declared command. The `OptionConfig.command` builders make these.
   - `description` : [String](string.md#make-string) (optional)
   - `usage` : [String](string.md#make-string) (optional)
   - `handler` : [CommandHandler](#type-commandhandler)
-  - `passthrough?` : [Bool](truthyable.md#make-bool) (optional)
+  - `passthrough?` : [Bool](bool.md#make-bool) (optional)
   - `section` : [String](string.md#make-string) (optional)
 
 

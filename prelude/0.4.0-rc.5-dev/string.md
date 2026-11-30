@@ -14,7 +14,7 @@ entities:
 
 ## type `String`
 
-Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Comparable`](comparable.md#trait-comparable), [`Enumerable<Char>`](enumerable.md#trait-enumerable), [`Foldable<Char>`](enumerable.md#trait-foldable), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Comparable`](comparable.md#trait-comparable), [`Enumerable<Char>`](enumerable.md#trait-enumerable), [`Foldable<Char>`](enumerable.md#trait-foldable).
 
 Text. A `String` is an immutable sequence of Unicode characters; functions that transform text return a new string.
 
@@ -1481,7 +1481,6 @@ paths.filter { |p| p.endsWith?(".kex") }
   - [Algebra](algebra.md#make-string): [`identity`](algebra.md#string-identity), [`combine`](algebra.md#string-combine)
   - [Blankable](blankable.md#make-string): [`blank?`](blankable.md#string-blank?)
   - [Comparable](comparable.md#make-string): [`compare`](comparable.md#string-compare)
-  - [Truthyable](truthyable.md#make-string): [`truthy?`](truthyable.md#string-truthy?)
 
 ## type `Char`
 

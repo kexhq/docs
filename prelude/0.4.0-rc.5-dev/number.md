@@ -29,7 +29,7 @@ entities:
 
 ## type `Integer`
 
-Implements [`Monoid`](algebra.md#trait-monoid), [`Group`](algebra.md#trait-group), [`Blankable`](blankable.md#trait-blankable), [`Discrete`](range.md#trait-discrete), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Monoid`](algebra.md#trait-monoid), [`Group`](algebra.md#trait-group), [`Blankable`](blankable.md#trait-blankable), [`Discrete`](range.md#trait-discrete).
 
 Whole numbers, of arbitrary size.
 
@@ -515,13 +515,12 @@ countTo(limit, block)
   - [Algebra](algebra.md#make-integer): [`identity`](algebra.md#integer-identity), [`combine`](algebra.md#integer-combine), [`inverse`](algebra.md#integer-inverse)
   - [Blankable](blankable.md#make-integer): [`blank?`](blankable.md#integer-blank?)
   - [Period](period.md#make-integer): [`month`](period.md#integer-month), [`year`](period.md#integer-year)
-  - [Truthyable](truthyable.md#make-integer): [`truthy?`](truthyable.md#integer-truthy?)
   - [Units](units.md#make-integer): [`nanosecond`](units.md#integer-nanosecond), [`microsecond`](units.md#integer-microsecond), [`millisecond`](units.md#integer-millisecond), [`second`](units.md#integer-second), [`minute`](units.md#integer-minute), [`hour`](units.md#integer-hour), [`day`](units.md#integer-day), [`week`](units.md#integer-week), [`timeMeasure`](units.md#integer-timemeasure)
   - [Units.Data](units/data.md#make-integer): [`<`](units/data.md#integer-op-lt), [`>`](units/data.md#integer-op-gt), [`<=`](units/data.md#integer-op-lt-eq), [`>=`](units/data.md#integer-op-gt-eq)
 
 ## type `Float`
 
-Implements [`Blankable`](blankable.md#trait-blankable), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Blankable`](blankable.md#trait-blankable).
 
 Double-precision floating-point numbers.
 
@@ -718,7 +717,6 @@ Returns `true` when the number is less than zero.
 ### Defined in other modules
 
   - [Blankable](blankable.md#make-float): [`blank?`](blankable.md#float-blank?)
-  - [Truthyable](truthyable.md#make-float): [`truthy?`](truthyable.md#float-truthy?)
   - [Units](units.md#make-float): [`nanosecond`](units.md#float-nanosecond), [`microsecond`](units.md#float-microsecond), [`millisecond`](units.md#float-millisecond), [`second`](units.md#float-second), [`minute`](units.md#float-minute), [`hour`](units.md#float-hour), [`day`](units.md#float-day), [`week`](units.md#float-week), [`timeMeasure`](units.md#float-timemeasure)
 
 ## module `Integer`
@@ -730,10 +728,10 @@ Reading integers out of text.
 ### `parse`
 
 ```kex
-parse(text: String, radix: Integer = …, culture: Culture = …) -> Result<Integer, ParseError<Integer>>
+parse(text: String, radix: Integer = …) -> Result<Integer, ParseError<Integer>>
 ```
 
-Parses `text` as an integer: an optional sign, then digits in `radix`. Group separators must follow `culture`'s grouping; digits with no separator read in every culture.
+Parses `text` as an integer: an optional sign, then digits in `radix`. For text written with a culture's digit grouping, see `Culture`'s `parse(Integer, text)`.
 
 A number followed by other text is a `Trailing` error carrying the number and the rest, so matching on it reads a number off the front of `"10 USD"`.
 
@@ -741,7 +739,6 @@ A number followed by other text is a `Trailing` error carrying the number and th
 
   - `text` — the text to read
   - `radix` — the base, 2 to 36; digits above 9 in either case
-  - `culture` — whose group separator to accept
 
 **Returns**: the integer, or why not
 
@@ -752,15 +749,6 @@ Integer.parse("42")                 # => Ok(42)
 Integer.parse("ff", radix: 16)      # => Ok(255)
 Integer.parse("10 USD")             # => Error(Trailing(10, " USD"))
 Integer.parse("abc")                # => Error(NoDigits(0))
-```
-
-_In a culture_
-
-```kex
-let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
-Integer.parse("1 500", culture: hu)   # => Ok(1500)
-Integer.parse("1500", culture: hu)    # => Ok(1500)
-Integer.parse("1 50", culture: hu)    # => Error(BadGrouping(2))
 ```
 
 _Reading a setting with a fallback_
@@ -776,15 +764,14 @@ Reading floating-point numbers out of text.
 ### `parse`
 
 ```kex
-parse(text: String, culture: Culture = …) -> Result<Float, ParseError<Float>>
+parse(text: String) -> Result<Float, ParseError<Float>>
 ```
 
-Parses `text` as a float: an optional sign, digits (grouped by `culture`'s rules if separators appear), an optional decimal part after the culture's decimal separator, and an optional exponent (`e3`, `E-2`). A whole number parses too: `"5"` gives `5.0`.
+Parses `text` as a float: an optional sign, digits, an optional decimal part after a `.`, and an optional exponent (`e3`, `E-2`). A whole number parses too: `"5"` gives `5.0`. For text written with a culture's separators, see `Culture`'s `parse(Float, text)`.
 
 **Parameters**
 
   - `text` — the text to read
-  - `culture` — whose decimal and group separators to accept
 
 **Returns**: the float, or why not
 
@@ -795,13 +782,6 @@ Float.parse("3.5")       # => Ok(3.5)
 Float.parse("1e3")       # => Ok(1000.0)
 Float.parse("12.5kg")    # => Error(Trailing(12.5, "kg"))
 Float.parse("1e999")     # => Error(OutOfRange)
-```
-
-_In a culture_
-
-```kex
-let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
-Float.parse("1,44", culture: hu)   # => Ok(1.44)
 ```
 
 ### `MAX` (constant)
@@ -1103,7 +1083,7 @@ Reading a number from text that may hold either an integer or a float, and writi
 ### `parse`
 
 ```kex
-parse(text: String, culture: Culture = …) -> Result<Number, ParseError<Number>>
+parse(text: String) -> Result<Number, ParseError<Number>>
 ```
 
 Parses `text` as an `Integer` or a `Float`, whichever it describes. A fraction or an exponent makes it a `Float`; otherwise the grammar is `Float.parse`'s.
@@ -1113,7 +1093,6 @@ Use it for input such as a config value or a CSV column that may hold either kin
 **Parameters**
 
   - `text` — the text to read
-  - `culture` — whose decimal and group separators to accept
 
 **Returns**: the number, or why not
 
@@ -1125,12 +1104,34 @@ Number.parse("3.5")    # => Ok(3.5)
 Number.parse("x")      # => Error(NoDigits(0))
 ```
 
-_In a culture_
+### `readNumber`
 
 ```kex
-let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
-Number.parse("1 500,5", culture: hu)   # => Ok(1500.5)
-Number.parse("1 500", culture: hu)     # => Ok(1500)
+readNumber(text: String, decimal: Char, groups: (Char, [Integer])?, radix: Integer, fractional: Bool, convert: (String -> String -> T?)) -> Result<T, ParseError<T>>
+```
+
+Reads the number in `text` with the grammar `Integer.parse`, `Float.parse` and `Number.parse` share. Most callers want one of those.
+
+The grammar is an optional sign, then digits in `radix` (letters above 9 in either case). Once a separator appears, groups must follow `groups` (`(separator, sizes)`, or `None` for no grouping); digits with no separator always read. When `fractional` is true, a decimal part after `decimal` and an exponent (`e3`, `E-2`) may follow.
+
+`convert` gets the sign and digits without separators (`"-1500"`), and the fraction and exponent in canonical form (`".5e3"`, `".0e3"` for an exponent alone, `""` for neither). When it returns `None` the result is `OutOfRange`. A number followed by more text is `Trailing`.
+
+**Parameters**
+
+  - `text` — the text to read
+  - `decimal` — the decimal separator
+  - `groups` — the group separator and sizes, as `Culture.NumberSettings` writes them
+  - `radix` — the base of the digits, 2 to 36
+  - `fractional` — whether a fraction and an exponent may follow
+  - `convert` — the value of the digits read
+
+**Returns**: the value, or why not
+
+**Examples**
+
+```kex
+Number.readNumber("1 500 Ft", ',', Just((' ', [3])), 10, false) { |digits, _| digits.to(Integer) }
+# => Error(Trailing(1500, " Ft"))
 ```
 
 ### `format`
@@ -1243,7 +1244,7 @@ Implements [`Comparable`](comparable.md#trait-comparable).
 ### `to`
 
 ```kex
-to(String: Type, format: NumberFormat, culture: Culture) -> String?
+to(String: Type, format: NumberFormat) -> String?
 ```
 
 Writes the number by a digit pattern, described at `Number.format`.
@@ -1292,3 +1293,4 @@ trailingZeros(text: String, width: Integer) -> String
 ### Defined in other modules
 
   - [Comparable](comparable.md#make-number): [`compare`](comparable.md#number-compare)
+  - [Culture](culture.md#make-number): [`to`](culture.md#number-to)

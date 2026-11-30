@@ -45,7 +45,7 @@ users
   .join("\n")
 ```
 
-Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Enumerable<X>`](enumerable.md#trait-enumerable), [`Foldable<X>`](enumerable.md#trait-foldable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable), [`Truthyable`](truthyable.md#trait-truthyable).
+Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Enumerable<X>`](enumerable.md#trait-enumerable), [`Foldable<X>`](enumerable.md#trait-foldable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable).
 
 ### Functions
 
@@ -1024,4 +1024,3 @@ Flattens exactly one level of nesting.
 
   - [Algebra](algebra.md#make-list): [`identity`](algebra.md#list-identity), [`combine`](algebra.md#list-combine)
   - [Blankable](blankable.md#make-list): [`blank?`](blankable.md#list-blank?)
-  - [Truthyable](truthyable.md#make-list): [`truthy?`](truthyable.md#list-truthy?)

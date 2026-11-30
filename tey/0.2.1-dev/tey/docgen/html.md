@@ -900,6 +900,6 @@ ups(n: Integer) -> String
   - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `href` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `summary` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 

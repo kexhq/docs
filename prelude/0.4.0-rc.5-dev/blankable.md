@@ -63,7 +63,7 @@ Each type decides what that means: empty or whitespace-only for a string, no ele
 
 ## extends `Bool`
 
-More functions for [`Bool`](truthyable.md#make-bool), added by this module.
+More functions for [`Bool`](bool.md#make-bool), added by this module.
 
 Implements [`Blankable`](#trait-blankable).
 

@@ -556,7 +556,7 @@ An accumulator entry: a finished entity, or a function still collecting its clau
   - `doc` : [Doc](../../tey/docgen/model.md#record-tey-docgen-model-doc)
   - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
   - `returnType` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 
@@ -568,7 +568,7 @@ One parameter as a clause declares it. `named?` is `false` for a pattern paramet
 
   - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `typeName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `named?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool)
-  - `default?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool)
+  - `named?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
+  - `default?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
 
 

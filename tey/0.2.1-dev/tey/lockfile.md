@@ -87,7 +87,7 @@ One locked package: where it came from, the exact commit or path, and its conten
   - `groups` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
   - `dependencies` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
   - `pluginFingerprints` : {[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string): [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)} (optional)
-  - `workspace?` : [Bool](../../../prelude/0.4.0-rc.5-dev/truthyable.md#make-bool) (optional)
+  - `workspace?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
 
 

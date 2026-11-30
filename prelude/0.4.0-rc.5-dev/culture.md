@@ -19,18 +19,8 @@ A culture is always passed as an argument. Parsing and printing never read the m
 using Culture
 let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 Float.parse("1,44", culture: hu)   # => Ok(1.44)
-Float.parse("1,44")                # => Error(Trailing(1.0, ",44"))
+Float.parse("1,44")       # => Error(Trailing(1.0, ",44"))
 ```
-
-### `ENGLISH_TIME_NAMES` (constant)
-
-```kex
-ENGLISH_TIME_NAMES : TimeNames
-```
-
-The English month, weekday and day-period names, also used for any culture that has none of its own.
-
-
 
 ### `timeNames`
 
@@ -53,13 +43,53 @@ Culture.timeNames(Culture.of("HU_HU").or(Culture.DEFAULT)).months.first   # => J
 Culture.timeNames(Culture.DEFAULT).months.first                          # => Just("January")
 ```
 
+### `dateLayout`
+
+```kex
+dateLayout(culture: Culture) -> String
+```
+
+Returns the pattern a culture writes dates in: year, month and day in its order, joined by its date separator. A culture without time settings gets `"yyyy-MM-dd"`.
+
+**Parameters**
+
+  - `culture` — the culture
+
+**Returns**: the pattern, such as `"dd.MM.yyyy"`
+
+**Examples**
+
+```kex
+Culture.dateLayout(Culture.of("DE_DE").or(Culture.DEFAULT))   # => "dd.MM.yyyy"
+```
+
+### `timeLayout`
+
+```kex
+timeLayout(culture: Culture) -> String
+```
+
+Returns the pattern a culture writes a time of day in: hours, minutes and seconds joined by its time separator, with a 12-hour clock and AM/PM where the culture uses them. A culture without time settings gets `"HH:mm:ss"`.
+
+**Parameters**
+
+  - `culture` — the culture
+
+**Returns**: the pattern, such as `"HH:mm:ss"` or `"h:mm:ss a"`
+
+**Examples**
+
+```kex
+Culture.timeLayout(Culture.of("EN_US").or(Culture.DEFAULT))   # => "h:mm:ss a"
+```
+
 ### `DEFAULT` (constant)
 
 ```kex
 DEFAULT : Culture
 ```
 
-The culture used when none is given: a `.` decimal point, no grouping and no time settings. `parse(s)` and `parse(s, culture: Culture.DEFAULT)` give the same result. It suits text written by programs, such as protocols, data files and logs.
+The culture used when none is given: a `.` decimal point, no grouping and no time settings. `Float.parse(s)` and `Float.parse(s, culture: DEFAULT)` give the same result. It suits text written by programs, such as protocols, data files and logs.
 
 
 
@@ -108,36 +138,6 @@ Parsing and printing check this themselves: parsing with an invalid culture retu
 ```kex
 let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 Culture.valid?(hu)              # => true
-```
-
-### `readNumber`
-
-```kex
-readNumber(text: String, culture: Culture, radix: Integer, fractional: Bool, convert: (String -> String -> T?)) -> Result<T, ParseError<T>>
-```
-
-Reads the number in `text` with the grammar `Integer.parse`, `Float.parse` and `Number.parse` share. Most callers want one of those.
-
-The grammar is an optional sign, then digits in `radix` (letters above 9 in either case). Group separators must follow `culture`'s grouping; digits with no separator read in every culture. When `fractional` is true, a decimal part after the culture's decimal separator and an exponent (`e3`, `E-2`) may follow.
-
-`convert` gets the sign and digits without separators (`"-1500"`), and the fraction and exponent in canonical form (`".5e3"`, `".0e3"` for an exponent alone, `""` for neither). When it returns `None` the result is `OutOfRange`. A number followed by more text is `Trailing`.
-
-**Parameters**
-
-  - `text` — the text to read
-  - `culture` — whose separators to accept
-  - `radix` — the base of the digits, 2 to 36
-  - `fractional` — whether a fraction and an exponent may follow
-  - `convert` — the value of the digits read
-
-**Returns**: the value, or why not
-
-**Examples**
-
-```kex
-let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
-Culture.readNumber("1 500 Ft", hu, 10, false) { |digits, _| digits.to(Integer) }
-# => Error(Trailing(1500, " Ft"))
 ```
 
 ### `renderNumber`
@@ -201,22 +201,8 @@ How a culture writes dates and times: the layout `to(String, culture:)` uses on 
   - `dateOrder` : [[Atom](atom.md#make-atom)]
   - `dateSeparator` : [Char](string.md#make-char)
   - `timeSeparator` : [Char](string.md#make-char)
-  - `twelveHour?` : [Bool](truthyable.md#make-bool) (optional)
-  - `names` : [TimeNames](#record-culture-timenames)? (optional)
-
-
-
-## record `TimeNames`
-
-The words a culture writes dates and times with, which `MMMM`, `MMM`, `EEEE`, `EEE` and `a` in a `Date.format` pattern produce.
-
-**Fields**
-
-  - `months` : [[String](string.md#make-string)]
-  - `shortMonths` : [[String](string.md#make-string)]
-  - `weekdays` : [[String](string.md#make-string)]
-  - `shortWeekdays` : [[String](string.md#make-string)]
-  - `dayPeriods` : ([String](string.md#make-string), [String](string.md#make-string))
+  - `twelveHour?` : [Bool](bool.md#make-bool) (optional)
+  - `names` : [TimeNames](date_format.md#record-timenames)? (optional)
 
 
 
@@ -233,3 +219,186 @@ Get a preset with `of`, the machine's culture with `local`, or write the record 
   - `time` : [TimeSettings](#record-culture-timesettings)? (optional)
 
 
+
+## module `Culture.Integer`
+
+Reading numbers written in a culture. With `using Culture`, these `parse` functions join the prelude's `Integer.parse`, `Float.parse` and `Number.parse`: a call with `culture:` reaches them, one without reaches the prelude's.
+
+```kex
+using Culture
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+Float.parse("1,44", culture: hu)       # => Ok(1.44)
+Integer.parse("1 500", culture: hu)    # => Ok(1500)
+```
+
+### `parse`
+
+```kex
+parse(text: String, radix: Integer, culture: Culture) -> Result<Integer, ParseError<Integer>>
+```
+
+Parses `text` as an integer written in `culture`: an optional sign, then decimal digits. Group separators must follow the culture's grouping; digits with no separator read in every culture. Otherwise the grammar is `Integer.parse`'s.
+
+**Parameters**
+
+  - `text` — the text to read
+  - `culture` — whose group separators to accept
+
+**Returns**: the integer, or why not; `BadCulture` for an invalid culture (see `Culture.valid?`)
+
+**Examples**
+
+```kex
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+Integer.parse("1 500", culture: hu)   # => Ok(1500)
+Integer.parse("1500", culture: hu)    # => Ok(1500)
+Integer.parse("1 50", culture: hu)    # => Error(BadGrouping(2))
+```
+
+## module `Culture.Float`
+
+### `parse`
+
+```kex
+parse(text: String, culture: Culture) -> Result<Float, ParseError<Float>>
+```
+
+Parses `text` as a float written in `culture`: digits grouped by its rules if separators appear, an optional decimal part after its decimal separator, and an optional exponent. Otherwise the grammar is `Float.parse`'s.
+
+**Parameters**
+
+  - `text` — the text to read
+  - `culture` — whose decimal and group separators to accept
+
+**Returns**: the float, or why not; `BadCulture` for an invalid culture
+
+**Examples**
+
+```kex
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+Float.parse("1,44", culture: hu)   # => Ok(1.44)
+```
+
+## module `Culture.Number`
+
+### `parse`
+
+```kex
+parse(text: String, culture: Culture) -> Result<Number, ParseError<Number>>
+```
+
+Parses `text` as an `Integer` or a `Float` written in `culture`, whichever it describes: a fraction or an exponent makes it a `Float`.
+
+**Parameters**
+
+  - `text` — the text to read
+  - `culture` — whose decimal and group separators to accept
+
+**Returns**: the number, or why not; `BadCulture` for an invalid culture
+
+**Examples**
+
+```kex
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+Number.parse("1 500,5", culture: hu)   # => Ok(1500.5)
+Number.parse("1 500", culture: hu)     # => Ok(1500)
+```
+
+## extends `Number`
+
+More functions for [`Number`](number.md#make-number), added by this module.
+
+Number rendering in a culture, for `using Culture`.
+
+### `to`
+
+```kex
+to(String: Type, format: NumberFormat, culture: Culture) -> String?
+```
+
+Writes the number with a culture's decimal separator and digit grouping. An exponent passes through unchanged. Returns `None` for an invalid culture (see `Culture.valid?`).
+
+**Parameters**
+
+  - `String` — the target type
+  - `culture` — the culture to render with
+
+**Returns**: the text, or `None` for an invalid culture
+
+**Examples**
+
+```kex
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+(1500.5).to(String, culture: hu)              # => Just("1\u{A0}500,5")
+42.to(String, culture: hu)                    # => Just("42")
+```
+
+## extends `Date`
+
+More functions for [`Date`](date.md#record-date), added by this module.
+
+Date and time rendering in a culture, for `using Culture`.
+
+### `to`
+
+```kex
+to(String: Type, format: DateFormat, culture: Culture) -> String?
+```
+
+Writes the date by a CLDR pattern, with `culture`'s month and weekday names, or English ones if the culture has none.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+  - `culture` — where the names come from
+
+**Returns**: the text, or `None`
+
+**Examples**
+
+```kex
+let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
+Date.of(2026, 11, 7).try.to(String, Date.format`yyyy. MMMM d.`, culture: hu)
+# => Just("2026. november 7.")
+```
+
+## extends `Time`
+
+More functions for [`Time`](time.md#record-time), added by this module.
+
+### `to`
+
+```kex
+to(String: Type, format: DateFormat, culture: Culture) -> String?
+```
+
+Writes the time of day by a CLDR pattern, with `culture`'s day-period names.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+  - `culture` — where the names come from
+
+**Returns**: the text, or `None`
+
+## extends `DateTime`
+
+More functions for [`DateTime`](date_time.md#record-datetime), added by this module.
+
+### `to`
+
+```kex
+to(String: Type, format: DateFormat, culture: Culture) -> String?
+```
+
+Writes the instant by a CLDR pattern, with `culture`'s names.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+  - `culture` — where the names come from
+
+**Returns**: the text, or `None`

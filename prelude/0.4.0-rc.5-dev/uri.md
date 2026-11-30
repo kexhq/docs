@@ -19,7 +19,7 @@ parse(text: String) -> Result<URI, URIError>
 
 Parses an RFC 3986 URI reference, which may be relative.
 
-The text must be ASCII, with anything else already percent-encoded; use `URI.fromIRI` for text a person typed. Use `URL.parse` when the input must be a complete URL with a scheme and host.
+The text must be ASCII, with anything else already percent-encoded; use `URI.fromIRI` for text a person typed. Use `URL.parse` when the input must be a complete URL with a scheme and host. An empty authority, as in `file:///etc/hosts`, is a valid URI.
 
 **Parameters**
 
@@ -103,7 +103,7 @@ normalize -> URI
 
 Returns the URI in RFC 3986 normal form.
 
-The scheme and host are lowercased, needless percent escapes are decoded, and `.` and `..` path segments are resolved. Parsing never does this by itself, because signatures, cache keys and logs may depend on the exact text.
+The scheme and host are lowercased, needless percent escapes are decoded, and `.` and `..` segments are resolved in a path that starts with `/`. A relative path such as `../x` keeps them, since they decide what it resolves to. Parsing never does this by itself, because signatures, cache keys and logs may depend on the exact text.
 
 **Returns**: the normalized URI
 
@@ -456,7 +456,7 @@ parse(text: String) -> Result<URL, URIError>
 
 Parses an absolute URL with a scheme and host.
 
-A relative reference is a `NotAbsolute` error, and a URI without a host, such as `mailto:ada@example.com`, is `MissingAuthority`.
+A relative reference is a `NotAbsolute` error, and a URI without a host, such as `mailto:ada@example.com` or `file:///etc/hosts`, is `MissingAuthority`.
 
 **Parameters**
 
@@ -547,7 +547,7 @@ A +++ stays a plus sign; use `Form.parse` for form bodies, where it means a spac
 
   - `text` — the query, without the leading `?`
 
-**Returns**: the entries, or an `InvalidEscape` error
+**Returns**: the entries, or an `InvalidEscape` error for a malformed escape or one that is not UTF-8 text, such as `%FF`
 
 **Examples**
 
