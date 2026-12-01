@@ -199,10 +199,10 @@ Converts to the nearest `Float`.
 Rational.from(1, 4).to(Float)   # => Just(0.25)
 ```
 
-#### `integer?`
+#### `whole?`
 
 ```kex
-integer? -> Bool
+whole? -> Bool
 ```
 
 Returns `true` when the fraction is a whole number.
@@ -212,7 +212,7 @@ Returns `true` when the fraction is a whole number.
 **Examples**
 
 ```kex
-Rational.from(4, 2).integer?   # => true
+Rational.from(4, 2).whole?   # => true
 ```
 
 #### `zero?`
