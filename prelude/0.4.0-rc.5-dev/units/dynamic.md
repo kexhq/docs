@@ -67,11 +67,15 @@ Returns the product of two units. The notation keeps the grouping, as in `"(m)·
 /(other: DynamicUnit) -> Result<DynamicUnit, UnitError>
 ```
 
+Returns the quotient of two units, `ScaleOverflow` when the scales overflow and `InvalidScale` when they underflow.
+
 #### `pow`
 
 ```kex
 pow(exponent: Integer) -> Result<DynamicUnit, UnitError>
 ```
+
+Returns the unit raised to `exponent`, `ScaleOverflow` when the scale overflows and `InvalidScale` when it underflows.
 
 #### `named`
 

@@ -1003,7 +1003,8 @@ Flattens exactly one level of nesting.
 **Examples**
 
 ```kex
-[[1, 2], [3, 4]].flatten   # => [1, 2, 3, 4]
+[[1, 2], [3, 4]].flatten       # => [1, 2, 3, 4]
+[[[1, 2]], [[3]]].flatten      # => [[1, 2], [3]]
 ```
 
 ### From [`Monoid`](algebra.md#trait-monoid)

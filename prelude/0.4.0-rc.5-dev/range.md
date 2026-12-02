@@ -9,6 +9,7 @@ entities:
   - { kind: make, name: "Integer" }
   - { kind: make, name: "Char" }
   - { kind: make, name: "Range<A>" }
+  - { kind: make, name: "Range<Integer>" }
 ---
 
 # Range
@@ -134,31 +135,6 @@ Returns a list of `f` applied to each element, in order.
 
 ```kex
 (1..3).map { |n| n * n }   # => [1, 4, 9]
-```
-
-#### `sum`
-
-Returns the sum of the range's elements.
-
-**Returns**: `Number` — the sum
-
-**Examples**
-
-```kex
-(1..10).sum   # => 55
-(1..1).sum    # => 1
-```
-
-#### `product`
-
-Returns the product of the range's elements.
-
-**Returns**: `Number` — the product
-
-**Examples**
-
-```kex
-(1..5).product   # => 120   (five factorial)
 ```
 
 #### `by`
@@ -761,6 +737,43 @@ countBy(at: Integer, last: Integer, step: Integer, f)
 ```
 
 `f` applied to each integer from `at` towards `last` by `step`.
+
+### On `Range<Integer>`
+
+Arithmetic over an `Integer` range. A `Char` range has no sum: `('a'..'c').sum` is a type error.
+
+#### `sum`
+
+```kex
+sum -> Integer
+```
+
+Returns the sum of the range's elements.
+
+**Returns**: the sum
+
+**Examples**
+
+```kex
+(1..10).sum   # => 55
+(1..1).sum    # => 1
+```
+
+#### `product`
+
+```kex
+product -> Integer
+```
+
+Returns the product of the range's elements.
+
+**Returns**: the product
+
+**Examples**
+
+```kex
+(1..5).product   # => 120   (five factorial)
+```
 
 ### From [`Enumerable`](enumerable.md#trait-enumerable)
 
