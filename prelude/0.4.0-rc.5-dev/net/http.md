@@ -238,7 +238,7 @@ An HTTP request: method, target, headers and a body of type `B`.
 **Fields**
 
   - `method` : [String](../string.md#make-string)
-  - `target` : [URI.URI](../uri.md#record-uri-uri)
+  - `target` : URI.URI
   - `headers` : [Headers](#record-net-http-headers)
   - `body` : B
 

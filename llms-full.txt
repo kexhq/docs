@@ -2217,73 +2217,7 @@ entities:
 
 ## module `Complex`
 
-### `ZERO` (constant)
 
-The additive identity, +0+0i+.
-
-
-
-### `ONE` (constant)
-
-The multiplicative identity, +1+0i+.
-
-
-
-### `I` (constant)
-
-The imaginary unit, +0+1i+.
-
-
-
-### `NEG_I` (constant)
-
-The negative imaginary unit, `0-1i`.
-
-
-
-### `from`
-
-```kex
-from(re: Number, im: Number) -> Complex
-```
-
-Builds a complex number from its rectangular parts.
-
-**Parameters**
-
-  - `re` — the real part
-  - `im` — the imaginary part
-
-**Returns**: +re + im·i+
-
-**Examples**
-
-```kex
-Complex.from(3, 4).showValue   # => "3+4i"
-```
-
-### `fromPolar`
-
-```kex
-fromPolar(radius: Number, theta: Number) -> Complex
-```
-
-Builds a complex number from its polar parts: a distance from the origin and an angle in radians.
-
-**Parameters**
-
-  - `radius` — distance from the origin
-  - `theta` — angle in radians
-
-**Returns**: the same number, held by its rectangular parts
-
-**Examples**
-
-_A quarter turn_
-
-```kex
-Complex.fromPolar(2, Math.PI / 2).im   # approximately 2.0
-```
 
 ## record `Complex`
 
@@ -2624,6 +2558,78 @@ Raises this number to a real power, using the principal argument.
 ### From [`Showable`](kex.md#trait-showable)
 
   - [`to`](kex.md#showable-to) — 
+
+## module `Complex.Complex`
+
+The type's own functions: `Complex.Complex.from`, or `Complex.from` under `using Complex`.
+
+### `ZERO` (constant)
+
+The additive identity, +0+0i+.
+
+
+
+### `ONE` (constant)
+
+The multiplicative identity, +1+0i+.
+
+
+
+### `I` (constant)
+
+The imaginary unit, +0+1i+.
+
+
+
+### `NEG_I` (constant)
+
+The negative imaginary unit, `0-1i`.
+
+
+
+### `from`
+
+```kex
+from(re: Number, im: Number) -> Complex
+```
+
+Builds a complex number from its rectangular parts.
+
+**Parameters**
+
+  - `re` — the real part
+  - `im` — the imaginary part
+
+**Returns**: +re + im·i+
+
+**Examples**
+
+```kex
+Complex.from(3, 4).showValue   # => "3+4i"
+```
+
+### `fromPolar`
+
+```kex
+fromPolar(radius: Number, theta: Number) -> Complex
+```
+
+Builds a complex number from its polar parts: a distance from the origin and an angle in radians.
+
+**Parameters**
+
+  - `radius` — distance from the origin
+  - `theta` — angle in radians
+
+**Returns**: the same number, held by its rectangular parts
+
+**Examples**
+
+_A quarter turn_
+
+```kex
+Complex.fromPolar(2, Math.PI / 2).im   # approximately 2.0
+```
 
 
 ---
@@ -3152,40 +3158,6 @@ Returns the pattern a culture writes a time of day in: hours, minutes and second
 Culture.timeLayout(Culture.of("EN_US").or(Culture.DEFAULT))   # => "h:mm:ss a"
 ```
 
-### `DEFAULT` (constant)
-
-```kex
-DEFAULT : Culture
-```
-
-The culture used when none is given: a `.` decimal point, no grouping and no time settings. `Float.parse(s)` and `Float.parse(s, culture: DEFAULT)` give the same result. It suits text written by programs, such as protocols, data files and logs.
-
-
-
-### `of`
-
-```kex
-of(code: String) -> Culture?
-```
-
-Returns the preset culture for `code`, or `None` for an unknown tag.
-
-Case does not matter and `-` reads as `_`, so `"hu-HU"` and `"HU_HU"` find the same culture.
-
-**Parameters**
-
-  - `code` — the ISO tag, such as `"HU_HU"`
-
-**Returns**: the culture, or `None`
-
-**Examples**
-
-```kex
-Culture.of("HU_HU").or(Culture.DEFAULT).name   # => "HU_HU"
-Culture.of("hu-HU").or(Culture.DEFAULT).name   # => "HU_HU"
-Culture.of("XX_YY")                            # => None
-```
-
 ### `valid?`
 
 ```kex
@@ -3233,23 +3205,6 @@ let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 Culture.renderNumber("1500.5", hu)              # => Just("1\u{A0}500,5")
 ```
 
-### `local` (foul)
-
-```kex
-local -> Culture
-```
-
-Returns the machine's culture, named by the first of `LC_ALL`, `LC_NUMERIC` and `LANG` that is set. Falls back to `DEFAULT` when none is set or the first one set names no known culture.
-
-Parsing and printing never read the locale themselves, so read it once and pass it on:
-
-```kex
-let culture = Culture.local
-Float.parse(input, culture: culture)
-```
-
-**Returns**: the machine's culture, or `DEFAULT`
-
 ## record `NumberSettings`
 
 How a culture writes numbers: its decimal separator and its digit grouping.
@@ -3288,6 +3243,61 @@ Get a preset with `of`, the machine's culture with `local`, or write the record 
   - `time` : [TimeSettings](#record-culture-timesettings)? (optional)
 
 
+
+## module `Culture.Culture`
+
+The type's own functions: `Culture.Culture.of`, or `Culture.of` under `using Culture`.
+
+### `DEFAULT` (constant)
+
+```kex
+DEFAULT : Culture
+```
+
+The culture used when none is given: a `.` decimal point, no grouping and no time settings. `Float.parse(s)` and `Float.parse(s, culture: DEFAULT)` give the same result. It suits text written by programs, such as protocols, data files and logs.
+
+
+
+### `of`
+
+```kex
+of(code: String) -> Culture?
+```
+
+Returns the preset culture for `code`, or `None` for an unknown tag.
+
+Case does not matter and `-` reads as `_`, so `"hu-HU"` and `"HU_HU"` find the same culture.
+
+**Parameters**
+
+  - `code` — the ISO tag, such as `"HU_HU"`
+
+**Returns**: the culture, or `None`
+
+**Examples**
+
+```kex
+Culture.of("HU_HU").or(Culture.DEFAULT).name   # => "HU_HU"
+Culture.of("hu-HU").or(Culture.DEFAULT).name   # => "HU_HU"
+Culture.of("XX_YY")                            # => None
+```
+
+### `local` (foul)
+
+```kex
+local -> Culture
+```
+
+Returns the machine's culture, named by the first of `LC_ALL`, `LC_NUMERIC` and `LANG` that is set. Falls back to `DEFAULT` when none is set or the first one set names no known culture.
+
+Parsing and printing never read the locale themselves, so read it once and pass it on:
+
+```kex
+let culture = Culture.local
+Float.parse(input, culture: culture)
+```
+
+**Returns**: the machine's culture, or `DEFAULT`
 
 ## module `Culture.Integer`
 
@@ -4113,7 +4123,7 @@ Names come from the culture passed to `to(String, format, culture:)`, English wi
 let d = Date.of(2026, 11, 7).try
 d.to(String, Date.format`yyyy-MM-dd`)        # => Just("2026-11-07")
 d.to(String, Date.format`EEE, d MMM yyyy`)   # => Just("Sat, 7 Nov 2026")
-d.to(String, Date.format`d MMMM yyyy`, culture: Culture.of("HU_HU").or(Culture.DEFAULT))
+d.to(String, Date.format`d MMMM yyyy`, culture: Culture.Culture.of("HU_HU").or(Culture.Culture.DEFAULT))
 # => Just("7 november 2026")
 ```
 
@@ -19540,59 +19550,7 @@ entities:
 
 ## module `Rational`
 
-### `ZERO` (constant)
 
-Zero, `0/1`.
-
-
-
-### `ONE` (constant)
-
-One, `1/1`.
-
-
-
-### `from`
-
-```kex
-from(numerator: Integer, denominator: Integer) -> Rational
-```
-
-Builds the rational number equal to an integer.
-
-**Parameters**
-
-  - `n` — the integer
-
-**Returns**: `n/1`
-
-**Examples**
-
-```kex
-Rational.from(5).showValue   # => "5"
-```
-
-### `parse`
-
-```kex
-parse(text: String) -> Rational?
-```
-
-Reads a fraction written as `n/d` or as an integer `n`, each part an optionally signed integer. Answers `None` for any other text and for a zero denominator.
-
-**Parameters**
-
-  - `text` — the text to read, such as `"-3/4"` or `"5"`
-
-**Returns**: the fraction in lowest terms, or `None`
-
-**Examples**
-
-```kex
-Rational.parse("6/8") == Just(Rational.from(3, 4))   # => true
-Rational.parse("5") == Just(Rational.from(5))        # => true
-Rational.parse("1/0")                                # => None
-```
 
 ## record `Rational`
 
@@ -20134,6 +20092,64 @@ Raises the fraction to an integer power, exactly. A negative power is the power 
 ### From [`Monoid`](algebra.md#trait-monoid)
 
   - [`repeat`](algebra.md#monoid-repeat) — Combines this value with itself `n` times.
+
+## module `Rational.Rational`
+
+The type's own functions: `Rational.Rational.from`, or `Rational.from` under `using Rational`.
+
+### `ZERO` (constant)
+
+Zero, `0/1`.
+
+
+
+### `ONE` (constant)
+
+One, `1/1`.
+
+
+
+### `from`
+
+```kex
+from(numerator: Integer, denominator: Integer) -> Rational
+```
+
+Builds the rational number equal to an integer.
+
+**Parameters**
+
+  - `n` — the integer
+
+**Returns**: `n/1`
+
+**Examples**
+
+```kex
+Rational.from(5).showValue   # => "5"
+```
+
+### `parse`
+
+```kex
+parse(text: String) -> Rational?
+```
+
+Reads a fraction written as `n/d` or as an integer `n`, each part an optionally signed integer. Answers `None` for any other text and for a zero denominator.
+
+**Parameters**
+
+  - `text` — the text to read, such as `"-3/4"` or `"5"`
+
+**Returns**: the fraction in lowest terms, or `None`
+
+**Examples**
+
+```kex
+Rational.parse("6/8") == Just(Rational.from(3, 4))   # => true
+Rational.parse("5") == Just(Rational.from(5))        # => true
+Rational.parse("1/0")                                # => None
+```
 
 ## extends `Integer`
 
@@ -26449,53 +26465,7 @@ entities:
 
 ## module `URI`
 
-### `parse`
 
-```kex
-parse(text: String) -> Result<URI, URIError>
-```
-
-Parses an RFC 3986 URI reference, which may be relative.
-
-The text must be ASCII, with anything else already percent-encoded; use `URI.fromIRI` for text a person typed. Use `URL.parse` when the input must be a complete URL with a scheme and host. An empty authority, as in `file:///etc/hosts`, is a valid URI.
-
-**Parameters**
-
-  - `text` — an absolute URI or a relative reference
-
-**Returns**: the reference, or what is wrong with it
-
-**Examples**
-
-_Resolving an image link found in a document_
-
-```kex
-let reference = URI.parse("../images/logo.svg").try
-let absolute = base.resolve(reference).try
-```
-
-### `fromIRI`
-
-```kex
-fromIRI(text: String) -> Result<URI, URIError>
-```
-
-Converts an internationalized address (an IRI) to an ASCII URI.
-
-The host is converted with IDNA, and the rest of the non-ASCII text is percent-encoded as UTF-8. Use it for addresses people type or paste; `parse` rejects non-ASCII text.
-
-**Parameters**
-
-  - `text` — the internationalized address
-
-**Returns**: the converted URI, or why it cannot be converted
-
-**Examples**
-
-```kex
-URI.fromIRI("https://münich.example/straße").try.string
-# => "https://xn--mnich-kva.example/stra%C3%9Fe"
-```
 
 ## record `URI`
 
@@ -26653,6 +26623,58 @@ Renders the URI with any password in it replaced by `***`, as `showValue` does.
 ### From [`Showable`](kex.md#trait-showable)
 
   - [`to`](kex.md#showable-to) — 
+
+## module `URI.URI`
+
+The type's own functions: `URI.URI.parse`, or `URI.parse` under `using URI`.
+
+### `parse`
+
+```kex
+parse(text: String) -> Result<URI, URIError>
+```
+
+Parses an RFC 3986 URI reference, which may be relative.
+
+The text must be ASCII, with anything else already percent-encoded; use `URI.fromIRI` for text a person typed. Use `URL.parse` when the input must be a complete URL with a scheme and host. An empty authority, as in `file:///etc/hosts`, is a valid URI.
+
+**Parameters**
+
+  - `text` — an absolute URI or a relative reference
+
+**Returns**: the reference, or what is wrong with it
+
+**Examples**
+
+_Resolving an image link found in a document_
+
+```kex
+let reference = URI.parse("../images/logo.svg").try
+let absolute = base.resolve(reference).try
+```
+
+### `fromIRI`
+
+```kex
+fromIRI(text: String) -> Result<URI, URIError>
+```
+
+Converts an internationalized address (an IRI) to an ASCII URI.
+
+The host is converted with IDNA, and the rest of the non-ASCII text is percent-encoded as UTF-8. Use it for addresses people type or paste; `parse` rejects non-ASCII text.
+
+**Parameters**
+
+  - `text` — the internationalized address
+
+**Returns**: the converted URI, or why it cannot be converted
+
+**Examples**
+
+```kex
+URI.fromIRI("https://münich.example/straße").try.string
+# => "https://xn--mnich-kva.example/stra%C3%9Fe"
+```
 
 ## record `URL`
 
@@ -30798,7 +30820,7 @@ An HTTP request: method, target, headers and a body of type `B`.
 **Fields**
 
   - `method` : [String](../string.md#make-string)
-  - `target` : [URI.URI](../uri.md#record-uri-uri)
+  - `target` : URI.URI
   - `headers` : [Headers](#record-net-http-headers)
   - `body` : B
 

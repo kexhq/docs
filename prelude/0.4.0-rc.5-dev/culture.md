@@ -83,40 +83,6 @@ Returns the pattern a culture writes a time of day in: hours, minutes and second
 Culture.timeLayout(Culture.of("EN_US").or(Culture.DEFAULT))   # => "h:mm:ss a"
 ```
 
-### `DEFAULT` (constant)
-
-```kex
-DEFAULT : Culture
-```
-
-The culture used when none is given: a `.` decimal point, no grouping and no time settings. `Float.parse(s)` and `Float.parse(s, culture: DEFAULT)` give the same result. It suits text written by programs, such as protocols, data files and logs.
-
-
-
-### `of`
-
-```kex
-of(code: String) -> Culture?
-```
-
-Returns the preset culture for `code`, or `None` for an unknown tag.
-
-Case does not matter and `-` reads as `_`, so `"hu-HU"` and `"HU_HU"` find the same culture.
-
-**Parameters**
-
-  - `code` — the ISO tag, such as `"HU_HU"`
-
-**Returns**: the culture, or `None`
-
-**Examples**
-
-```kex
-Culture.of("HU_HU").or(Culture.DEFAULT).name   # => "HU_HU"
-Culture.of("hu-HU").or(Culture.DEFAULT).name   # => "HU_HU"
-Culture.of("XX_YY")                            # => None
-```
-
 ### `valid?`
 
 ```kex
@@ -164,23 +130,6 @@ let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 Culture.renderNumber("1500.5", hu)              # => Just("1\u{A0}500,5")
 ```
 
-### `local` (foul)
-
-```kex
-local -> Culture
-```
-
-Returns the machine's culture, named by the first of `LC_ALL`, `LC_NUMERIC` and `LANG` that is set. Falls back to `DEFAULT` when none is set or the first one set names no known culture.
-
-Parsing and printing never read the locale themselves, so read it once and pass it on:
-
-```kex
-let culture = Culture.local
-Float.parse(input, culture: culture)
-```
-
-**Returns**: the machine's culture, or `DEFAULT`
-
 ## record `NumberSettings`
 
 How a culture writes numbers: its decimal separator and its digit grouping.
@@ -219,6 +168,61 @@ Get a preset with `of`, the machine's culture with `local`, or write the record 
   - `time` : [TimeSettings](#record-culture-timesettings)? (optional)
 
 
+
+## module `Culture.Culture`
+
+The type's own functions: `Culture.Culture.of`, or `Culture.of` under `using Culture`.
+
+### `DEFAULT` (constant)
+
+```kex
+DEFAULT : Culture
+```
+
+The culture used when none is given: a `.` decimal point, no grouping and no time settings. `Float.parse(s)` and `Float.parse(s, culture: DEFAULT)` give the same result. It suits text written by programs, such as protocols, data files and logs.
+
+
+
+### `of`
+
+```kex
+of(code: String) -> Culture?
+```
+
+Returns the preset culture for `code`, or `None` for an unknown tag.
+
+Case does not matter and `-` reads as `_`, so `"hu-HU"` and `"HU_HU"` find the same culture.
+
+**Parameters**
+
+  - `code` — the ISO tag, such as `"HU_HU"`
+
+**Returns**: the culture, or `None`
+
+**Examples**
+
+```kex
+Culture.of("HU_HU").or(Culture.DEFAULT).name   # => "HU_HU"
+Culture.of("hu-HU").or(Culture.DEFAULT).name   # => "HU_HU"
+Culture.of("XX_YY")                            # => None
+```
+
+### `local` (foul)
+
+```kex
+local -> Culture
+```
+
+Returns the machine's culture, named by the first of `LC_ALL`, `LC_NUMERIC` and `LANG` that is set. Falls back to `DEFAULT` when none is set or the first one set names no known culture.
+
+Parsing and printing never read the locale themselves, so read it once and pass it on:
+
+```kex
+let culture = Culture.local
+Float.parse(input, culture: culture)
+```
+
+**Returns**: the machine's culture, or `DEFAULT`
 
 ## module `Culture.Integer`
 

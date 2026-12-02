@@ -11,73 +11,7 @@ entities:
 
 ## module `Complex`
 
-### `ZERO` (constant)
 
-The additive identity, +0+0i+.
-
-
-
-### `ONE` (constant)
-
-The multiplicative identity, +1+0i+.
-
-
-
-### `I` (constant)
-
-The imaginary unit, +0+1i+.
-
-
-
-### `NEG_I` (constant)
-
-The negative imaginary unit, `0-1i`.
-
-
-
-### `from`
-
-```kex
-from(re: Number, im: Number) -> Complex
-```
-
-Builds a complex number from its rectangular parts.
-
-**Parameters**
-
-  - `re` — the real part
-  - `im` — the imaginary part
-
-**Returns**: +re + im·i+
-
-**Examples**
-
-```kex
-Complex.from(3, 4).showValue   # => "3+4i"
-```
-
-### `fromPolar`
-
-```kex
-fromPolar(radius: Number, theta: Number) -> Complex
-```
-
-Builds a complex number from its polar parts: a distance from the origin and an angle in radians.
-
-**Parameters**
-
-  - `radius` — distance from the origin
-  - `theta` — angle in radians
-
-**Returns**: the same number, held by its rectangular parts
-
-**Examples**
-
-_A quarter turn_
-
-```kex
-Complex.fromPolar(2, Math.PI / 2).im   # approximately 2.0
-```
 
 ## record `Complex`
 
@@ -418,3 +352,75 @@ Raises this number to a real power, using the principal argument.
 ### From [`Showable`](kex.md#trait-showable)
 
   - [`to`](kex.md#showable-to) — 
+
+## module `Complex.Complex`
+
+The type's own functions: `Complex.Complex.from`, or `Complex.from` under `using Complex`.
+
+### `ZERO` (constant)
+
+The additive identity, +0+0i+.
+
+
+
+### `ONE` (constant)
+
+The multiplicative identity, +1+0i+.
+
+
+
+### `I` (constant)
+
+The imaginary unit, +0+1i+.
+
+
+
+### `NEG_I` (constant)
+
+The negative imaginary unit, `0-1i`.
+
+
+
+### `from`
+
+```kex
+from(re: Number, im: Number) -> Complex
+```
+
+Builds a complex number from its rectangular parts.
+
+**Parameters**
+
+  - `re` — the real part
+  - `im` — the imaginary part
+
+**Returns**: +re + im·i+
+
+**Examples**
+
+```kex
+Complex.from(3, 4).showValue   # => "3+4i"
+```
+
+### `fromPolar`
+
+```kex
+fromPolar(radius: Number, theta: Number) -> Complex
+```
+
+Builds a complex number from its polar parts: a distance from the origin and an angle in radians.
+
+**Parameters**
+
+  - `radius` — distance from the origin
+  - `theta` — angle in radians
+
+**Returns**: the same number, held by its rectangular parts
+
+**Examples**
+
+_A quarter turn_
+
+```kex
+Complex.fromPolar(2, Math.PI / 2).im   # approximately 2.0
+```

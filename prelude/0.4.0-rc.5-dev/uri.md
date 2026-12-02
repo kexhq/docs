@@ -11,53 +11,7 @@ entities:
 
 ## module `URI`
 
-### `parse`
 
-```kex
-parse(text: String) -> Result<URI, URIError>
-```
-
-Parses an RFC 3986 URI reference, which may be relative.
-
-The text must be ASCII, with anything else already percent-encoded; use `URI.fromIRI` for text a person typed. Use `URL.parse` when the input must be a complete URL with a scheme and host. An empty authority, as in `file:///etc/hosts`, is a valid URI.
-
-**Parameters**
-
-  - `text` — an absolute URI or a relative reference
-
-**Returns**: the reference, or what is wrong with it
-
-**Examples**
-
-_Resolving an image link found in a document_
-
-```kex
-let reference = URI.parse("../images/logo.svg").try
-let absolute = base.resolve(reference).try
-```
-
-### `fromIRI`
-
-```kex
-fromIRI(text: String) -> Result<URI, URIError>
-```
-
-Converts an internationalized address (an IRI) to an ASCII URI.
-
-The host is converted with IDNA, and the rest of the non-ASCII text is percent-encoded as UTF-8. Use it for addresses people type or paste; `parse` rejects non-ASCII text.
-
-**Parameters**
-
-  - `text` — the internationalized address
-
-**Returns**: the converted URI, or why it cannot be converted
-
-**Examples**
-
-```kex
-URI.fromIRI("https://münich.example/straße").try.string
-# => "https://xn--mnich-kva.example/stra%C3%9Fe"
-```
 
 ## record `URI`
 
@@ -215,6 +169,58 @@ Renders the URI with any password in it replaced by `***`, as `showValue` does.
 ### From [`Showable`](kex.md#trait-showable)
 
   - [`to`](kex.md#showable-to) — 
+
+## module `URI.URI`
+
+The type's own functions: `URI.URI.parse`, or `URI.parse` under `using URI`.
+
+### `parse`
+
+```kex
+parse(text: String) -> Result<URI, URIError>
+```
+
+Parses an RFC 3986 URI reference, which may be relative.
+
+The text must be ASCII, with anything else already percent-encoded; use `URI.fromIRI` for text a person typed. Use `URL.parse` when the input must be a complete URL with a scheme and host. An empty authority, as in `file:///etc/hosts`, is a valid URI.
+
+**Parameters**
+
+  - `text` — an absolute URI or a relative reference
+
+**Returns**: the reference, or what is wrong with it
+
+**Examples**
+
+_Resolving an image link found in a document_
+
+```kex
+let reference = URI.parse("../images/logo.svg").try
+let absolute = base.resolve(reference).try
+```
+
+### `fromIRI`
+
+```kex
+fromIRI(text: String) -> Result<URI, URIError>
+```
+
+Converts an internationalized address (an IRI) to an ASCII URI.
+
+The host is converted with IDNA, and the rest of the non-ASCII text is percent-encoded as UTF-8. Use it for addresses people type or paste; `parse` rejects non-ASCII text.
+
+**Parameters**
+
+  - `text` — the internationalized address
+
+**Returns**: the converted URI, or why it cannot be converted
+
+**Examples**
+
+```kex
+URI.fromIRI("https://münich.example/straße").try.string
+# => "https://xn--mnich-kva.example/stra%C3%9Fe"
+```
 
 ## record `URL`
 

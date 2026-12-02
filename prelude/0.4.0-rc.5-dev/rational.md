@@ -11,59 +11,7 @@ entities:
 
 ## module `Rational`
 
-### `ZERO` (constant)
 
-Zero, `0/1`.
-
-
-
-### `ONE` (constant)
-
-One, `1/1`.
-
-
-
-### `from`
-
-```kex
-from(numerator: Integer, denominator: Integer) -> Rational
-```
-
-Builds the rational number equal to an integer.
-
-**Parameters**
-
-  - `n` — the integer
-
-**Returns**: `n/1`
-
-**Examples**
-
-```kex
-Rational.from(5).showValue   # => "5"
-```
-
-### `parse`
-
-```kex
-parse(text: String) -> Rational?
-```
-
-Reads a fraction written as `n/d` or as an integer `n`, each part an optionally signed integer. Answers `None` for any other text and for a zero denominator.
-
-**Parameters**
-
-  - `text` — the text to read, such as `"-3/4"` or `"5"`
-
-**Returns**: the fraction in lowest terms, or `None`
-
-**Examples**
-
-```kex
-Rational.parse("6/8") == Just(Rational.from(3, 4))   # => true
-Rational.parse("5") == Just(Rational.from(5))        # => true
-Rational.parse("1/0")                                # => None
-```
 
 ## record `Rational`
 
@@ -605,6 +553,64 @@ Raises the fraction to an integer power, exactly. A negative power is the power 
 ### From [`Monoid`](algebra.md#trait-monoid)
 
   - [`repeat`](algebra.md#monoid-repeat) — Combines this value with itself `n` times.
+
+## module `Rational.Rational`
+
+The type's own functions: `Rational.Rational.from`, or `Rational.from` under `using Rational`.
+
+### `ZERO` (constant)
+
+Zero, `0/1`.
+
+
+
+### `ONE` (constant)
+
+One, `1/1`.
+
+
+
+### `from`
+
+```kex
+from(numerator: Integer, denominator: Integer) -> Rational
+```
+
+Builds the rational number equal to an integer.
+
+**Parameters**
+
+  - `n` — the integer
+
+**Returns**: `n/1`
+
+**Examples**
+
+```kex
+Rational.from(5).showValue   # => "5"
+```
+
+### `parse`
+
+```kex
+parse(text: String) -> Rational?
+```
+
+Reads a fraction written as `n/d` or as an integer `n`, each part an optionally signed integer. Answers `None` for any other text and for a zero denominator.
+
+**Parameters**
+
+  - `text` — the text to read, such as `"-3/4"` or `"5"`
+
+**Returns**: the fraction in lowest terms, or `None`
+
+**Examples**
+
+```kex
+Rational.parse("6/8") == Just(Rational.from(3, 4))   # => true
+Rational.parse("5") == Just(Rational.from(5))        # => true
+Rational.parse("1/0")                                # => None
+```
 
 ## extends `Integer`
 
