@@ -4,10 +4,6 @@ version: "0.4.0-rc.5-dev"
 source: mock.kex
 title: Mock
 entities:
-  - { kind: type, name: "Reader" }
-  - { kind: type, name: "Lookup" }
-  - { kind: type, name: "Tick" }
-  - { kind: type, name: "Writer" }
   - { kind: module, name: "Mock" }
 ---
 
@@ -20,6 +16,10 @@ There are two kinds. The `Mock.FS`, `Mock.ENV` and `Mock.IO` modules change glob
 The records `Mock.Files`, `Mock.Env` and `Mock.Clock` replace a capability for one block, as in `with FS.File = Mock.Files { ... } do ... end`. They hold no global state and need no clearing.
 
 Everything here is for tests: it is allowed in spec files and the REPL, and needs `--allow-mocks` anywhere else.
+
+## module `Mock`
+
+
 
 ## type `Reader`
 
@@ -51,10 +51,6 @@ Writes under a `Mock.Env` never reach the real environment, and the record canno
 
 
 
-## module `Mock`
-
-
-
 ## record `Files`
 
 A read-only stand-in for the `FS.File` capability, for `with FS.File = ...`.
@@ -72,7 +68,7 @@ Set `onRead` to compute the answer, for example from the path. When it is set, `
 **Fields**
 
   - `files` : [Map](map.md#type-map)<[FS.FilePath](fs.md#type-fs-filepath), [String](string.md#make-string)> (optional)
-  - `onRead` : [Reader](#type-reader)? (optional)
+  - `onRead` : [Reader](#type-mock-reader)? (optional)
 
 Implements `FS.File`.
 
@@ -229,8 +225,8 @@ end
 **Fields**
 
   - `vars` : [Map](map.md#type-map)<[String](string.md#make-string), [String](string.md#make-string)> (optional)
-  - `onGet` : [Lookup](#type-lookup)? (optional)
-  - `onSet` : [Writer](#type-writer)? (optional)
+  - `onGet` : [Lookup](#type-mock-lookup)? (optional)
+  - `onSet` : [Writer](#type-mock-writer)? (optional)
 
 Implements `ENV`.
 
@@ -325,7 +321,7 @@ end
 **Fields**
 
   - `at` : [DateTime](date_time.md#record-datetime) (optional)
-  - `onNow` : [Tick](#type-tick)? (optional)
+  - `onNow` : [Tick](#type-mock-tick)? (optional)
 
 Implements `Time.Clock`.
 

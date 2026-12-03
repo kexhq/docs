@@ -45,7 +45,7 @@ fields -> [Type.Field]
 
 Returns a record type's fields in declaration order, or `[]` for anything that is not a record.
 
-Each field has its name, its declared type and whether it may be left out. The types are as declared: `Integer?` is `Type { name: "Option", args: [Integer] }`, and a type parameter keeps its own name.
+Each field has its name, its declared type and whether it may be left out. The types are as declared: `Integer?` is `Type { name: "Optional", args: [Integer] }`, and a type parameter keeps its own name.
 
 **Returns**: the fields, or `[]`
 

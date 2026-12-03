@@ -69,7 +69,7 @@ Whether a networking feature is built in, and whether it can be used here.
 
 The networking features of the running build, one `SupportValue` each.
 
-Consult it to pick a transport at run time. A program that needs one feature can check that field at startup and stop with a clear message. The tree-walk interpreter (`kex -R`) reports every feature as unavailable.
+Consult it to pick a transport at run time. A program that needs one feature can check that field at startup and stop with a clear message. The tree-walk interpreter (`kex -R`) reports every feature as unavailable. On BEAM every feature is compiled in, and `usable?` is checked against the running system: TLS needs OTP's `ssl` application, the HTTP client its `inets`, and Unix-domain sockets a Unix operating system.
 
 **Fields**
 
@@ -138,11 +138,12 @@ end
 
 ## type `NetOperation`
 
-The subsystem or operation that produced a networking error.
+The subsystem or operation that produced a networking error. `IP` covers building addresses, networks and ports (`Net.IP`, `Port.from`).
 
 **Variants**
 
   - `DNS`
+  - `IP`
   - `TCP`
   - `UDP`
   - `Unix`

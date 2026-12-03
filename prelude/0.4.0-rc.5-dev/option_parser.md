@@ -4,15 +4,6 @@ version: "0.4.0-rc.5-dev"
 source: option_parser.kex
 title: OptionParser
 entities:
-  - { kind: type, name: "OptionKind" }
-  - { kind: record, name: "OptionSpec" }
-  - { kind: type, name: "CommandHandler" }
-  - { kind: record, name: "CommandSpec" }
-  - { kind: record, name: "OptionConfig" }
-  - { kind: record, name: "ParsedOptions" }
-  - { kind: type, name: "OptionParseError" }
-  - { kind: make, name: "ParsedOptions" }
-  - { kind: make, name: "OptionConfig" }
   - { kind: module, name: "OptionParser" }
 ---
 
@@ -44,6 +35,170 @@ hello, Ada
 
 Start with `OptionParser.define`, chain `string`, `integer`, `flag` and `command` onto it, and finish with `run`, which runs the command and returns an exit code, or `parse`, which only returns the parsed values.
 
+## module `OptionParser`
+
+### `define`
+
+```kex
+define(name: String, description: String) -> OptionConfig
+```
+
+Returns an empty `OptionConfig` for a tool, to chain options and commands onto.
+
+`name` and `description` head the help text.
+
+**Parameters**
+
+  - `name` — the tool's name
+  - `description` — a one-line summary of the tool
+
+**Returns**: a configuration with no options or commands
+
+**Examples**
+
+_Defining a small file-conversion command_
+
+```kex
+let cli = OptionParser.define("convert", "Convert a document to PDF")
+  .string("input", Just('i'), "Source document", None, true)
+  .flag("verbose", Just('v'), "Show conversion details")
+```
+
+### `commandLabel`
+
+```kex
+commandLabel(command: CommandSpec) -> String
+```
+
+Returns the label a command is listed under in the help text: its name, followed by its usage when it has one.
+
+**Parameters**
+
+  - `command` — the command to label
+
+**Returns**: the help-text label
+
+**Examples**
+
+```kex
+OptionParser.commandLabel(spec)   # => "build <file>"
+```
+
+### `commandFor`
+
+```kex
+commandFor(commands: [CommandSpec], arguments: [String]) -> (CommandSpec, [String])?
+```
+
+Finds the declared command whose words open `arguments`, and returns it with whatever is left after them.
+
+The command with the most words wins, so `"docs build"` is chosen over a `"docs"` that also exists. Returns `None` when no command matches.
+
+**Parameters**
+
+  - `commands` — the declared commands
+  - `arguments` — the positional words from the command line
+
+**Returns**: the command and the remaining words
+
+**Examples**
+
+```kex
+OptionParser.commandFor(commands, ["docs", "build", "src"])
+# => Just((docsBuildSpec, ["src"]))
+```
+
+### `passthrough?`
+
+```kex
+passthrough?(commands: [CommandSpec], arguments: [String]) -> Bool
+```
+
+Returns whether the command that `arguments` names is a passthrough command.
+
+Returns `false` while no command matches, so options before the command word still belong to this parser.
+
+**Parameters**
+
+  - `commands` — the declared commands
+  - `arguments` — the positional words seen so far
+
+**Returns**: `true` when a matched command is passthrough
+
+**Examples**
+
+```kex
+OptionParser.passthrough?(commands, ["docs", "build"])   # => true
+OptionParser.passthrough?(commands, [])                  # => false
+```
+
+### `opensWith?`
+
+```kex
+opensWith?(arguments: [String], name: String) -> Bool
+```
+
+Returns `true` when `arguments` begins with the words of `name`.
+
+This is the test `commandFor` uses: `"docs build"` opens `["docs", "build", "src"]` but not `["docs"]`.
+
+**Parameters**
+
+  - `arguments` — the positional words from the command line
+  - `name` — the command name, one or more words
+
+**Returns**: `true` when the words match at the front
+
+**Examples**
+
+```kex
+OptionParser.opensWith?(["docs", "build"], "docs")   # => true
+OptionParser.opensWith?(["docs"], "docs build")      # => false
+```
+
+### `errorMessage`
+
+```kex
+errorMessage(error: OptionParseError) -> String
+```
+
+Returns a parse error as a message for the user.
+
+`OptionConfig.run` uses it. Call it when you handle a `parse` result yourself.
+
+**Parameters**
+
+  - `error` — the failure to describe
+
+**Returns**: the message to show
+
+**Examples**
+
+```kex
+OptionParser.errorMessage(UnknownOption("--nope"))
+# => "unknown option '--nope'"
+OptionParser.errorMessage(MissingValue("output"))
+# => "--output requires a value"
+```
+
+### `parse`
+
+```kex
+parse(options: [OptionSpec], commands: [CommandSpec], args: [String]) -> Result<ParsedOptions, OptionParseError>
+```
+
+Parses `args` against a list of option and command specs.
+
+`OptionConfig.parse` calls this; use that instead.
+
+**Parameters**
+
+  - `options` — the declared options
+  - `commands` — the declared commands
+  - `args` — the command-line arguments
+
+**Returns**: the parse, or why it failed
+
 ## type `OptionKind`
 
 The kind of value an option takes.
@@ -66,7 +221,7 @@ One declared option. The `OptionConfig` builders make these, so you rarely write
 
   - `long` : [String](string.md#make-string)
   - `short` : [Char](string.md#make-char)? (optional)
-  - `kind` : [OptionKind](#type-optionkind) (optional)
+  - `kind` : [OptionKind](#type-optionparser-optionkind) (optional)
   - `description` : [String](string.md#make-string) (optional)
   - `default` : [String](string.md#make-string)? (optional)
   - `required?` : [Bool](bool.md#make-bool) (optional)
@@ -88,7 +243,7 @@ One declared command. The `OptionConfig.command` builders make these.
   - `name` : [String](string.md#make-string)
   - `description` : [String](string.md#make-string) (optional)
   - `usage` : [String](string.md#make-string) (optional)
-  - `handler` : [CommandHandler](#type-commandhandler)
+  - `handler` : [CommandHandler](#type-optionparser-commandhandler)
   - `passthrough?` : [Bool](bool.md#make-bool) (optional)
   - `section` : [String](string.md#make-string) (optional)
 
@@ -104,8 +259,8 @@ Start one with `OptionParser.define` and chain `string`, `integer`, `flag` and `
 
   - `name` : [String](string.md#make-string) (optional)
   - `description` : [String](string.md#make-string) (optional)
-  - `options` : [[OptionSpec](#record-optionspec)] (optional)
-  - `commands` : [[CommandSpec](#record-commandspec)] (optional)
+  - `options` : [[OptionSpec](#record-optionparser-optionspec)] (optional)
+  - `commands` : [[CommandSpec](#record-optionparser-commandspec)] (optional)
 
 ### Functions
 
@@ -432,167 +587,3 @@ Why a command line could not be parsed.
   - `InvalidInteger(String, String)`
 
 
-
-## module `OptionParser`
-
-### `define`
-
-```kex
-define(name: String, description: String) -> OptionConfig
-```
-
-Returns an empty `OptionConfig` for a tool, to chain options and commands onto.
-
-`name` and `description` head the help text.
-
-**Parameters**
-
-  - `name` — the tool's name
-  - `description` — a one-line summary of the tool
-
-**Returns**: a configuration with no options or commands
-
-**Examples**
-
-_Defining a small file-conversion command_
-
-```kex
-let cli = OptionParser.define("convert", "Convert a document to PDF")
-  .string("input", Just('i'), "Source document", None, true)
-  .flag("verbose", Just('v'), "Show conversion details")
-```
-
-### `commandLabel`
-
-```kex
-commandLabel(command: CommandSpec) -> String
-```
-
-Returns the label a command is listed under in the help text: its name, followed by its usage when it has one.
-
-**Parameters**
-
-  - `command` — the command to label
-
-**Returns**: the help-text label
-
-**Examples**
-
-```kex
-OptionParser.commandLabel(spec)   # => "build <file>"
-```
-
-### `commandFor`
-
-```kex
-commandFor(commands: [CommandSpec], arguments: [String]) -> (CommandSpec, [String])?
-```
-
-Finds the declared command whose words open `arguments`, and returns it with whatever is left after them.
-
-The command with the most words wins, so `"docs build"` is chosen over a `"docs"` that also exists. Returns `None` when no command matches.
-
-**Parameters**
-
-  - `commands` — the declared commands
-  - `arguments` — the positional words from the command line
-
-**Returns**: the command and the remaining words
-
-**Examples**
-
-```kex
-OptionParser.commandFor(commands, ["docs", "build", "src"])
-# => Just((docsBuildSpec, ["src"]))
-```
-
-### `passthrough?`
-
-```kex
-passthrough?(commands: [CommandSpec], arguments: [String]) -> Bool
-```
-
-Returns whether the command that `arguments` names is a passthrough command.
-
-Returns `false` while no command matches, so options before the command word still belong to this parser.
-
-**Parameters**
-
-  - `commands` — the declared commands
-  - `arguments` — the positional words seen so far
-
-**Returns**: `true` when a matched command is passthrough
-
-**Examples**
-
-```kex
-OptionParser.passthrough?(commands, ["docs", "build"])   # => true
-OptionParser.passthrough?(commands, [])                  # => false
-```
-
-### `opensWith?`
-
-```kex
-opensWith?(arguments: [String], name: String) -> Bool
-```
-
-Returns `true` when `arguments` begins with the words of `name`.
-
-This is the test `commandFor` uses: `"docs build"` opens `["docs", "build", "src"]` but not `["docs"]`.
-
-**Parameters**
-
-  - `arguments` — the positional words from the command line
-  - `name` — the command name, one or more words
-
-**Returns**: `true` when the words match at the front
-
-**Examples**
-
-```kex
-OptionParser.opensWith?(["docs", "build"], "docs")   # => true
-OptionParser.opensWith?(["docs"], "docs build")      # => false
-```
-
-### `errorMessage`
-
-```kex
-errorMessage(error: OptionParseError) -> String
-```
-
-Returns a parse error as a message for the user.
-
-`OptionConfig.run` uses it. Call it when you handle a `parse` result yourself.
-
-**Parameters**
-
-  - `error` — the failure to describe
-
-**Returns**: the message to show
-
-**Examples**
-
-```kex
-OptionParser.errorMessage(UnknownOption("--nope"))
-# => "unknown option '--nope'"
-OptionParser.errorMessage(MissingValue("output"))
-# => "--output requires a value"
-```
-
-### `parse`
-
-```kex
-parse(options: [OptionSpec], commands: [CommandSpec], args: [String]) -> Result<ParsedOptions, OptionParseError>
-```
-
-Parses `args` against a list of option and command specs.
-
-`OptionConfig.parse` calls this; use that instead.
-
-**Parameters**
-
-  - `options` — the declared options
-  - `commands` — the declared commands
-  - `args` — the command-line arguments
-
-**Returns**: the parse, or why it failed

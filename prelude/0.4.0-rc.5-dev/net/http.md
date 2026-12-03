@@ -906,7 +906,7 @@ client.close.try
 
 One-off HTTP requests, each through its own short-lived client. Use `Client` for a service that makes repeated calls.
 
-### `request`
+### `request` (foul)
 
 ```kex
 request(method: String, url: String, headers: Headers = …, body: Binary = …) -> Result<Response<Binary>, NetError>
@@ -933,7 +933,7 @@ let headers = Headers.empty.add("Authorization", "Bearer ${token}").try
 HTTP.request("GET", url, headers).try
 ```
 
-### `get`
+### `get` (foul)
 
 ```kex
 get(url: String) -> Result<Response<Binary>, NetError>
@@ -947,7 +947,7 @@ Sends a one-off GET request.
 HTTP.get("https://example.test/").try
 ```
 
-### `delete`
+### `delete` (foul)
 
 ```kex
 delete(url: String) -> Result<Response<Binary>, NetError>
@@ -955,7 +955,7 @@ delete(url: String) -> Result<Response<Binary>, NetError>
 
 Sends a one-off DELETE request with an empty body.
 
-### `head`
+### `head` (foul)
 
 ```kex
 head(url: String) -> Result<Response<Binary>, NetError>
@@ -963,7 +963,7 @@ head(url: String) -> Result<Response<Binary>, NetError>
 
 Sends a one-off HEAD request; the response body is empty.
 
-### `options`
+### `options` (foul)
 
 ```kex
 options(url: String) -> Result<Response<Binary>, NetError>
@@ -971,7 +971,7 @@ options(url: String) -> Result<Response<Binary>, NetError>
 
 Sends a one-off OPTIONS request.
 
-### `post`
+### `post` (foul)
 
 ```kex
 post(url: String, body: Binary) -> Result<Response<Binary>, NetError>
@@ -979,7 +979,7 @@ post(url: String, body: Binary) -> Result<Response<Binary>, NetError>
 
 Sends a one-off POST request with a binary body.
 
-### `put`
+### `put` (foul)
 
 ```kex
 put(url: String, body: Binary) -> Result<Response<Binary>, NetError>
@@ -987,7 +987,7 @@ put(url: String, body: Binary) -> Result<Response<Binary>, NetError>
 
 Sends a one-off PUT request with a binary body.
 
-### `patch`
+### `patch` (foul)
 
 ```kex
 patch(url: String, body: Binary) -> Result<Response<Binary>, NetError>
