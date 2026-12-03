@@ -4,12 +4,12 @@ version: "0.4.0-rc.5-dev"
 source: data/set.kex
 title: Data.Set
 entities:
-  - { kind: module, name: "Data" }
+  - { kind: module, name: "Data.Set" }
 ---
 
 # Data.Set
 
-## module `Data`
+## module `Data.Set`
 
 Immutable collections of distinct elements.
 
@@ -48,7 +48,7 @@ Two sets are equal when they have the same elements. `items` returns the element
 
 A set whose elements are kept sorted and free of duplicates.
 
-Build one with `Set.from`. A `Set { items: ... }` literal neither sorts nor removes duplicates, and every function here assumes both. `items` is the stored list, so reading it costs nothing.
+Build one with `Set.from`. A `Set { sorted: ... }` literal neither sorts nor removes duplicates, and every function here assumes both. `items` answers the stored list, so reading it costs nothing.
 
 ```kex
 Set.from([3, 1, 2]).items   # => [1, 2, 3]
@@ -56,13 +56,15 @@ Set.from([3, 1, 2]).items   # => [1, 2, 3]
 
 **Fields**
 
-  - `items` : [A] (optional)
+  - `sorted` : [A] (optional)
 
-Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Foldable<A>`](../enumerable.md#trait-foldable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
+Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
 ### Functions
 
-#### `reduce` (from Enumerable, Foldable)
+Ordering a `Set`: its elements are kept sorted, so these read the stored list rather than sorting it.
+
+#### `reduce` (from Enumerable)
 
 ```kex
 reduce(acc: B, f: (B -> A -> B)) -> B
@@ -83,6 +85,22 @@ Folds over the elements in ascending order.
 
 ```kex
 Set.from([1, 2, 3]).reduce(0) { |sum, x| sum + x }   # => 6
+```
+
+#### `items` (from Enumerable)
+
+```kex
+items -> [A]
+```
+
+Returns the elements as a list, in ascending order. It is the stored list, so reading it costs nothing.
+
+**Returns**: the elements, sorted
+
+**Examples**
+
+```kex
+Set.from([3, 1, 3]).items   # => [1, 3]
 ```
 
 #### `identity` (from Monoid)
@@ -119,7 +137,7 @@ _Merging many sets into one_
 # => Set(1, 2, 3)
 ```
 
-#### `contains?`
+#### `contains?` (from Enumerable)
 
 ```kex
 contains?(value: A) -> Bool
@@ -147,7 +165,7 @@ let allowed = Set.from(["get", "post"])
 verbs.filter { |v| allowed.contains?(v.lowerCase) }
 ```
 
-#### `count` (from Foldable)
+#### `count` (from Enumerable)
 
 ```kex
 count -> Integer
@@ -516,7 +534,7 @@ Returns a new set with only the elements `pred` accepts.
 Set.from([1, 2, 3]).filter { |x| x > 1 }   # => Set(2, 3)
 ```
 
-#### `reject`
+#### `reject` (from Enumerable)
 
 ```kex
 reject(pred: (A -> Bool)) -> Set<A>
@@ -569,21 +587,98 @@ Set.empty.blank?         # => true
 Set.from([1]).blank?     # => false
 ```
 
+#### `sort`
+
+```kex
+sort -> [A]
+```
+
+Returns the elements in ascending order, as a list: the same as `items`.
+
+**Returns**: the elements, sorted
+
+**Examples**
+
+```kex
+Set.from([3, 1, 2]).sort   # => [1, 2, 3]
+```
+
+#### `min`
+
+```kex
+min -> A?
+```
+
+Returns the smallest element, or `None` for an empty set.
+
+**Returns**: the smallest element, or `None`
+
+**Examples**
+
+```kex
+Set.from([3, 1, 2]).min   # => Just(1)
+```
+
+#### `max`
+
+```kex
+max -> A?
+```
+
+Returns the largest element, or `None` for an empty set.
+
+**Returns**: the largest element, or `None`
+
+**Examples**
+
+```kex
+Set.from([3, 1, 2]).max   # => Just(3)
+```
+
+### On `Set<Number>`
+
+Arithmetic over a set of numbers.
+
+#### `sum`
+
+```kex
+sum -> Number
+```
+
+Returns the sum of the elements, `0` for an empty set.
+
+**Returns**: the sum
+
+**Examples**
+
+```kex
+Set.from([1, 2, 2, 3]).sum   # => 6
+```
+
 ### From [`Enumerable`](../enumerable.md#trait-enumerable)
 
+  - [`each`](../enumerable.md#enumerable-each) — Calls `f` with each item, for its side effects.
+  - [`eachIndexed`](../enumerable.md#enumerable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
+  - [`all?`](../enumerable.md#enumerable-all?) — Returns `true` when every item satisfies `pred`, and `true` for an empty collection.
+  - [`any?`](../enumerable.md#enumerable-any?) — Returns `true` when at least one item satisfies `pred`, and `false` for an empty collection.
+  - [`none?`](../enumerable.md#enumerable-none?) — Returns `true` when no item satisfies `pred`, the opposite of `any?`.
+  - [`one?`](../enumerable.md#enumerable-one?) — Returns `true` when exactly one item satisfies `pred`.
+  - [`find`](../enumerable.md#enumerable-find) — Returns the first item satisfying `pred`, or `None` when nothing does.
   - [`mapIndexed`](../enumerable.md#enumerable-mapindexed) — Applies `f` to each item and its 0-based position, and returns the results as a list.
   - [`into`](../enumerable.md#enumerable-into) — Applies `f`, which returns a list, to each item and concatenates the results.
-  - [`collect`](../enumerable.md#enumerable-collect) — Applies `f`, which returns an `Optional`, to each item and returns the present values, unwrapped.
-
-### From [`Foldable`](../enumerable.md#trait-foldable)
-
-  - [`each`](../enumerable.md#foldable-each) — Calls `f` with each item, for its side effects.
-  - [`eachIndexed`](../enumerable.md#foldable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
-  - [`all?`](../enumerable.md#foldable-all?) — Returns `true` when every item satisfies `pred`, and `true` for an empty collection.
-  - [`any?`](../enumerable.md#foldable-any?) — Returns `true` when at least one item satisfies `pred`, and `false` for an empty collection.
-  - [`none?`](../enumerable.md#foldable-none?) — Returns `true` when no item satisfies `pred`, the opposite of `any?`.
-  - [`one?`](../enumerable.md#foldable-one?) — Returns `true` when exactly one item satisfies `pred`.
-  - [`find`](../enumerable.md#foldable-find) — Returns the first item satisfying `pred`, or `None` when nothing does.
+  - [`filterMap`](../enumerable.md#enumerable-filtermap) — Applies `f`, which returns an `Optional`, to each item and returns the present values, unwrapped.
+  - [`partition`](../enumerable.md#enumerable-partition) — Splits the items into those `pred` accepts and those it rejects, each in order.
+  - [`sortBy`](../enumerable.md#enumerable-sortby) — Returns the items sorted by the key `f` gives each one, smallest key first.
+  - [`minBy`](../enumerable.md#enumerable-minby) — Returns the item with the smallest `f` key, or `None` when there are none.
+  - [`maxBy`](../enumerable.md#enumerable-maxby) — Returns the item with the largest `f` key, or `None` when there are none.
+  - [`groupBy`](../enumerable.md#enumerable-groupby) — Groups the items by the key `f` gives each one.
+  - [`take`](../enumerable.md#enumerable-take) — Returns the first `n` items.
+  - [`drop`](../enumerable.md#enumerable-drop) — Returns the items after the first `n`.
+  - [`takeWhile`](../enumerable.md#enumerable-takewhile) — Returns the longest leading run of items satisfying `pred`.
+  - [`zip`](../enumerable.md#enumerable-zip) — Pairs each item with the corresponding element of `other`, stopping at the end of the shorter of the two.
+  - [`join`](../enumerable.md#enumerable-join) — Renders the items and concatenates them with `separator` between neighbours.
+  - [`slices`](../enumerable.md#enumerable-slices) — Splits the items into consecutive pieces of `n`; the last piece holds whatever is left over.
+  - [`windows`](../enumerable.md#enumerable-windows) — Returns every run of `n` consecutive items, each overlapping the next by all but one item.
 
 ### From [`Monoid`](../algebra.md#trait-monoid)
 
@@ -607,11 +702,13 @@ UnorderedSet.from([3, 1, 2]).contains?(2)   # => true
 
   - `slots` : {A: [Bool](../bool.md#make-bool)} (optional)
 
-Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Foldable<A>`](../enumerable.md#trait-foldable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
+Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
 ### Functions
 
-#### `reduce` (from Enumerable, Foldable)
+Ordering an `UnorderedSet` by its elements' own order, for elements of a `Comparable` type.
+
+#### `reduce` (from Enumerable)
 
 ```kex
 reduce(acc: B, f: (B -> A -> B)) -> B
@@ -658,7 +755,7 @@ Returns the union of the two sets. This is the `Monoid` operation.
 
 **Returns**: every element of either set
 
-#### `contains?`
+#### `contains?` (from Enumerable)
 
 ```kex
 contains?(value: A) -> Bool
@@ -681,7 +778,7 @@ UnorderedSet.from([1, 2, 3]).contains?(2)   # => true
 UnorderedSet.from([1, 2, 3]).contains?(9)   # => false
 ```
 
-#### `count` (from Foldable)
+#### `count` (from Enumerable)
 
 ```kex
 count -> Integer
@@ -713,7 +810,7 @@ Returns `true` when the set has no elements.
 UnorderedSet.empty.empty?   # => true
 ```
 
-#### `items`
+#### `items` (from Enumerable)
 
 ```kex
 items -> [A]
@@ -1001,7 +1098,7 @@ Returns a new unordered set with only the elements `pred` accepts.
 UnorderedSet.from([1, 2, 3]).filter { |x| x > 1 }.items.sort   # => [2, 3]
 ```
 
-#### `reject`
+#### `reject` (from Enumerable)
 
 ```kex
 reject(pred: (A -> Bool)) -> UnorderedSet<A>
@@ -1056,21 +1153,98 @@ Returns `true` when the set has no elements, as `empty?` does.
 UnorderedSet.empty.blank?   # => true
 ```
 
+#### `sort`
+
+```kex
+sort -> [A]
+```
+
+Returns the elements in ascending order, as a list.
+
+**Returns**: the elements, sorted
+
+**Examples**
+
+```kex
+UnorderedSet.from([3, 1, 2]).sort   # => [1, 2, 3]
+```
+
+#### `min`
+
+```kex
+min -> A?
+```
+
+Returns the smallest element, or `None` for an empty set.
+
+**Returns**: the smallest element, or `None`
+
+**Examples**
+
+```kex
+UnorderedSet.from([3, 1, 2]).min   # => Just(1)
+```
+
+#### `max`
+
+```kex
+max -> A?
+```
+
+Returns the largest element, or `None` for an empty set.
+
+**Returns**: the largest element, or `None`
+
+**Examples**
+
+```kex
+UnorderedSet.from([3, 1, 2]).max   # => Just(3)
+```
+
+### On `UnorderedSet<Number>`
+
+Arithmetic over an unordered set of numbers.
+
+#### `sum`
+
+```kex
+sum -> Number
+```
+
+Returns the sum of the elements, `0` for an empty set.
+
+**Returns**: the sum
+
+**Examples**
+
+```kex
+UnorderedSet.from([1, 2, 3]).sum   # => 6
+```
+
 ### From [`Enumerable`](../enumerable.md#trait-enumerable)
 
+  - [`each`](../enumerable.md#enumerable-each) — Calls `f` with each item, for its side effects.
+  - [`eachIndexed`](../enumerable.md#enumerable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
+  - [`all?`](../enumerable.md#enumerable-all?) — Returns `true` when every item satisfies `pred`, and `true` for an empty collection.
+  - [`any?`](../enumerable.md#enumerable-any?) — Returns `true` when at least one item satisfies `pred`, and `false` for an empty collection.
+  - [`none?`](../enumerable.md#enumerable-none?) — Returns `true` when no item satisfies `pred`, the opposite of `any?`.
+  - [`one?`](../enumerable.md#enumerable-one?) — Returns `true` when exactly one item satisfies `pred`.
+  - [`find`](../enumerable.md#enumerable-find) — Returns the first item satisfying `pred`, or `None` when nothing does.
   - [`mapIndexed`](../enumerable.md#enumerable-mapindexed) — Applies `f` to each item and its 0-based position, and returns the results as a list.
   - [`into`](../enumerable.md#enumerable-into) — Applies `f`, which returns a list, to each item and concatenates the results.
-  - [`collect`](../enumerable.md#enumerable-collect) — Applies `f`, which returns an `Optional`, to each item and returns the present values, unwrapped.
-
-### From [`Foldable`](../enumerable.md#trait-foldable)
-
-  - [`each`](../enumerable.md#foldable-each) — Calls `f` with each item, for its side effects.
-  - [`eachIndexed`](../enumerable.md#foldable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
-  - [`all?`](../enumerable.md#foldable-all?) — Returns `true` when every item satisfies `pred`, and `true` for an empty collection.
-  - [`any?`](../enumerable.md#foldable-any?) — Returns `true` when at least one item satisfies `pred`, and `false` for an empty collection.
-  - [`none?`](../enumerable.md#foldable-none?) — Returns `true` when no item satisfies `pred`, the opposite of `any?`.
-  - [`one?`](../enumerable.md#foldable-one?) — Returns `true` when exactly one item satisfies `pred`.
-  - [`find`](../enumerable.md#foldable-find) — Returns the first item satisfying `pred`, or `None` when nothing does.
+  - [`filterMap`](../enumerable.md#enumerable-filtermap) — Applies `f`, which returns an `Optional`, to each item and returns the present values, unwrapped.
+  - [`partition`](../enumerable.md#enumerable-partition) — Splits the items into those `pred` accepts and those it rejects, each in order.
+  - [`sortBy`](../enumerable.md#enumerable-sortby) — Returns the items sorted by the key `f` gives each one, smallest key first.
+  - [`minBy`](../enumerable.md#enumerable-minby) — Returns the item with the smallest `f` key, or `None` when there are none.
+  - [`maxBy`](../enumerable.md#enumerable-maxby) — Returns the item with the largest `f` key, or `None` when there are none.
+  - [`groupBy`](../enumerable.md#enumerable-groupby) — Groups the items by the key `f` gives each one.
+  - [`take`](../enumerable.md#enumerable-take) — Returns the first `n` items.
+  - [`drop`](../enumerable.md#enumerable-drop) — Returns the items after the first `n`.
+  - [`takeWhile`](../enumerable.md#enumerable-takewhile) — Returns the longest leading run of items satisfying `pred`.
+  - [`zip`](../enumerable.md#enumerable-zip) — Pairs each item with the corresponding element of `other`, stopping at the end of the shorter of the two.
+  - [`join`](../enumerable.md#enumerable-join) — Renders the items and concatenates them with `separator` between neighbours.
+  - [`slices`](../enumerable.md#enumerable-slices) — Splits the items into consecutive pieces of `n`; the last piece holds whatever is left over.
+  - [`windows`](../enumerable.md#enumerable-windows) — Returns every run of `n` consecutive items, each overlapping the next by all but one item.
 
 ### From [`Monoid`](../algebra.md#trait-monoid)
 
@@ -1080,7 +1254,7 @@ UnorderedSet.empty.blank?   # => true
 
   - [`to`](../kex.md#showable-to) — 
 
-## module `Data.Set`
+## module `Data.Set.Set`
 
 Constructors for the sorted `Set`.
 
@@ -1128,7 +1302,7 @@ Set.empty.add(1)   # => Set(1)
 
 
 
-## module `Data.UnorderedSet`
+## module `Data.Set.UnorderedSet`
 
 Constructors for the hash-backed `UnorderedSet`.
 

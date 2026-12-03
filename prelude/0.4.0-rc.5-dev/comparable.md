@@ -150,7 +150,7 @@ Types that have a total order.
 
 `Number` (both `Integer` and `Float`), `String` and `Measure` implement it. A type that implements `compare` gets `max`, `min`, `clamp` and the operators `<`, `>`, `<=` and `>=`.
 
-Implemented by [`Number`](#make-number), [`String`](#make-string), [`Binary`](#make-binary), [`Version`](kex.md#make-version), [`Rational`](rational.md#make-rational), [`Measure<D>`](units.md#make-measure).
+Implemented by [`Number`](#make-number), [`String`](#make-string), [`Binary`](#make-binary), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Version`](kex.md#make-version), [`Rational`](rational.md#make-rational), [`Time`](time.md#make-time), [`Measure<D>`](units.md#make-measure).
 
 ### Required functions
 

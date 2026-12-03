@@ -34,7 +34,7 @@ Calling `take(10)` twice returns the first ten elements and then the next ten. O
 
 ### Functions
 
-Reading a feed consumes it; open a new one to read the same data again. Opening a file-backed feed is `foul`, and so is `pull`.
+Reading a feed consumes it; open a new one to read the same data again. Opening a file-backed feed is `foul`, and so is every function that reads it: `pull`, `take`, `drop`, `map`, `filter`, `each` and `items`.
 
 #### `pull` (foul)
 
@@ -80,7 +80,7 @@ jobs.pull     # => None
 jobs.spent?   # => true
 ```
 
-#### `take`
+#### `take` (foul)
 
 ```kex
 take(n: Integer) -> [A]
@@ -106,7 +106,7 @@ feed.take(2)   # => [1, 2]
 feed.take(2)   # => [3, 4]
 ```
 
-#### `drop`
+#### `drop` (foul)
 
 ```kex
 drop(n: Integer) -> Feed<A>
@@ -126,7 +126,7 @@ Discards the next `n` elements and returns the same feed.
 FS.File.feed("log.txt").or(Feed.empty).drop(1).take(3)
 ```
 
-#### `map`
+#### `map` (foul)
 
 ```kex
 map(f: (A -> B)) -> Feed<B>
@@ -148,7 +148,7 @@ Returns a feed with `f` applied to each element.
 FS.File.feed("log.txt").or(Feed.empty).map(~trim).take(5)
 ```
 
-#### `filter`
+#### `filter` (foul)
 
 ```kex
 filter(pred: (A -> Bool)) -> Feed<A>
@@ -174,7 +174,7 @@ FS.File.feed("app.log").or(Feed.empty)
   .take(10)
 ```
 
-#### `each`
+#### `each` (foul)
 
 ```kex
 each(f: (A -> Void)) -> Void
@@ -192,10 +192,10 @@ Applies `f` to every remaining element, draining the feed.
 FS.File.feed("log.txt").or(Feed.empty).each { |line| IO.printLine(line) }
 ```
 
-#### `collect`
+#### `items` (foul)
 
 ```kex
-collect -> [A]
+items -> [A]
 ```
 
 Reads the rest of the feed into a list.
@@ -207,7 +207,7 @@ The whole rest of the source is held in memory. For a source too large to hold, 
 **Examples**
 
 ```kex
-FS.File.feed("short.txt").or(Feed.empty).collect
+FS.File.feed("short.txt").or(Feed.empty).items
 ```
 
 _Loading a small configuration file for repeated passes_
@@ -217,7 +217,7 @@ let rules = FS.File.feed("rules.txt")
   .or(Feed.empty)
   .map(~trim)
   .filter(~present?)
-  .collect
+  .items
 ```
 
 #### `toStream`

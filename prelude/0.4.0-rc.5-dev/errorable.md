@@ -24,7 +24,7 @@ foul report(e: Errorable) -> Void do
 end
 ```
 
-Implemented by [`ParseError<T>`](#make-parseerror).
+Implemented by [`ParseError<T>`](#make-parseerror), [`TimeError`](time.md#make-timeerror).
 
 ### Required functions
 

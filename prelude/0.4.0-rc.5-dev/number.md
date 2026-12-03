@@ -49,6 +49,23 @@ Integer `/` and `%` truncate toward zero, like Erlang and C: the quotient drops 
 (-7).modulo(3) # => 2      (sign of the divisor, as in Ruby)
 ```
 
+The sized integers `Int8`, `Int16`, `Int32`, `Int64`, `UInt8`, `UInt16`, `UInt32`, `UInt64` and `Byte` (another name for `UInt8`) are integers that stay in their type's range, checked where a value enters the type:
+
+- A literal written for one must be in its range: `let b: Int8 = 200` is
+  a type error.
+- `to` answers `None` for a value outside the range, alike for every sized
+  type: `5.to(Int8)` is `Just(5)`, `200.to(Int8)` is `None`.
+- Arithmetic on sized values answers an `Integer`, which never wraps, and
+  goes back into a sized type only explicitly, through `to`. `.as` only
+  widens, from a narrower sized type.
+
+```kex
+let high: Int8 = Int8.MAX
+high + 1                 # => 128, an Integer
+(high + 1).to(Int8)      # => None
+(high - 1).to(Int8)      # => Just(126)
+```
+
 ### `even?`
 
 ```kex

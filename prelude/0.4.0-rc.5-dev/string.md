@@ -14,7 +14,7 @@ entities:
 
 ## type `String`
 
-Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Comparable`](comparable.md#trait-comparable), [`Enumerable<Char>`](enumerable.md#trait-enumerable), [`Foldable<Char>`](enumerable.md#trait-foldable).
+Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Comparable`](comparable.md#trait-comparable), [`Enumerable<Char>`](enumerable.md#trait-enumerable).
 
 Text. A `String` is an immutable sequence of Unicode characters; functions that transform text return a new string.
 
@@ -36,7 +36,7 @@ let name = "Ada"
 "hello, ${name}"                  # => "hello, Ada"
 ```
 
-### `reduce` (from Enumerable, Foldable)
+### `reduce` (from Enumerable)
 
 ```kex
 reduce(acc: A, f: (A -> Char -> A)) -> A
@@ -70,7 +70,23 @@ end
 # => { "a": 3, "b": 1, "n": 2 }
 ```
 
-### `each` (from Foldable)
+### `items` (from Enumerable)
+
+```kex
+items -> [Char]
+```
+
+Returns the characters as a list, the same as `chars`. `Enumerable`'s list-answering functions, such as `sortBy` and `tally`, are built on it.
+
+**Returns**: the characters, in order
+
+**Examples**
+
+```kex
+"kex".items   # => ['k', 'e', 'x']
+```
+
+### `each` (from Enumerable)
 
 ```kex
 each(f: (Char -> Void)) -> Void
@@ -231,7 +247,7 @@ A negative index counts back from the end, so `-1` is the last character. An ind
 "hi".get(-1)   # => Just('i')
 ```
 
-### `take`
+### `take` (from Enumerable)
 
 ```kex
 take(n: Integer) -> String
@@ -259,7 +275,7 @@ _Truncating for display_
 let preview = title.take(30) + (title.count > 30 then "…" else "")
 ```
 
-### `drop`
+### `drop` (from Enumerable)
 
 ```kex
 drop(n: Integer) -> String
@@ -319,7 +335,7 @@ _Reading a fixed-width field_
 line.slice(0, 10).trim   # the date column of a log line
 ```
 
-### `reject`
+### `reject` (from Enumerable)
 
 ```kex
 reject(pred: (Char -> Bool)) -> String
@@ -424,7 +440,7 @@ _Finding where the leading indentation ends_
 "    text".findIndex { |c| !c.space? }   # => Just(4)
 ```
 
-### `takeWhile`
+### `takeWhile` (from Enumerable)
 
 ```kex
 takeWhile(pred: (Char -> Bool)) -> String
@@ -464,7 +480,7 @@ Drops the leading characters that satisfy `pred` and returns the rest.
 "123abc".dropWhile(~digit?)   # => "abc"
 ```
 
-### `zip`
+### `zip` (from Enumerable)
 
 ```kex
 zip(other: [Y]) -> [(Char, Y)]
@@ -491,7 +507,7 @@ _Numbering the characters_
 "abc".zip((0..2).items)   # => [('a', 0), ('b', 1), ('c', 2)]
 ```
 
-### `partition`
+### `partition` (from Enumerable)
 
 ```kex
 partition(pred: (Char -> Bool)) -> (String, String)
@@ -519,7 +535,7 @@ digits   # => "12"
 other    # => "ab"
 ```
 
-### `count` (from Foldable)
+### `count` (from Enumerable)
 
 ```kex
 count -> Integer
@@ -1362,7 +1378,7 @@ let cleaned = "A man, a plan, a canal: Panama".filter(~alpha?).lowerCase
 cleaned == cleaned.reverse   # => true
 ```
 
-### `contains?`
+### `contains?` (from Enumerable)
 
 ```kex
 contains?(sub: String) -> Bool
@@ -1462,19 +1478,24 @@ paths.filter { |p| p.endsWith?(".kex") }
 
 ### From [`Enumerable`](enumerable.md#trait-enumerable)
 
+  - [`eachIndexed`](enumerable.md#enumerable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
+  - [`all?`](enumerable.md#enumerable-all?) — Returns `true` when every item satisfies `pred`, and `true` for an empty collection.
+  - [`any?`](enumerable.md#enumerable-any?) — Returns `true` when at least one item satisfies `pred`, and `false` for an empty collection.
+  - [`none?`](enumerable.md#enumerable-none?) — Returns `true` when no item satisfies `pred`, the opposite of `any?`.
+  - [`one?`](enumerable.md#enumerable-one?) — Returns `true` when exactly one item satisfies `pred`.
+  - [`find`](enumerable.md#enumerable-find) — Returns the first item satisfying `pred`, or `None` when nothing does.
   - [`map`](enumerable.md#enumerable-map) — Applies `f` to each item and returns the results as a list.
   - [`mapIndexed`](enumerable.md#enumerable-mapindexed) — Applies `f` to each item and its 0-based position, and returns the results as a list.
   - [`into`](enumerable.md#enumerable-into) — Applies `f`, which returns a list, to each item and concatenates the results.
-  - [`collect`](enumerable.md#enumerable-collect) — Applies `f`, which returns an `Optional`, to each item and returns the present values, unwrapped.
-
-### From [`Foldable`](enumerable.md#trait-foldable)
-
-  - [`eachIndexed`](enumerable.md#foldable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
-  - [`all?`](enumerable.md#foldable-all?) — Returns `true` when every item satisfies `pred`, and `true` for an empty collection.
-  - [`any?`](enumerable.md#foldable-any?) — Returns `true` when at least one item satisfies `pred`, and `false` for an empty collection.
-  - [`none?`](enumerable.md#foldable-none?) — Returns `true` when no item satisfies `pred`, the opposite of `any?`.
-  - [`one?`](enumerable.md#foldable-one?) — Returns `true` when exactly one item satisfies `pred`.
-  - [`find`](enumerable.md#foldable-find) — Returns the first item satisfying `pred`, or `None` when nothing does.
+  - [`filterMap`](enumerable.md#enumerable-filtermap) — Applies `f`, which returns an `Optional`, to each item and returns the present values, unwrapped.
+  - [`sortBy`](enumerable.md#enumerable-sortby) — Returns the items sorted by the key `f` gives each one, smallest key first.
+  - [`minBy`](enumerable.md#enumerable-minby) — Returns the item with the smallest `f` key, or `None` when there are none.
+  - [`maxBy`](enumerable.md#enumerable-maxby) — Returns the item with the largest `f` key, or `None` when there are none.
+  - [`sum`](enumerable.md#enumerable-sum) — Maps each item through `f` and sums the results.
+  - [`groupBy`](enumerable.md#enumerable-groupby) — Groups the items by the key `f` gives each one.
+  - [`join`](enumerable.md#enumerable-join) — Renders the items and concatenates them with `separator` between neighbours.
+  - [`slices`](enumerable.md#enumerable-slices) — Splits the items into consecutive pieces of `n`; the last piece holds whatever is left over.
+  - [`windows`](enumerable.md#enumerable-windows) — Returns every run of `n` consecutive items, each overlapping the next by all but one item.
 
 ### Defined in other modules
 

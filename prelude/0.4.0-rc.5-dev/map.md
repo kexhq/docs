@@ -26,12 +26,12 @@ config.get(:user).or("anonymous")   # => "anonymous"
 config.put(:port, "9090")           # => { host: "localhost", port: "9090" }
 ```
 
-Maps implement `Enumerable` and `Foldable`. The blocks given to `each`, `map`, `filter`, `reject`, `find`, `any?`, `all?`, `none?`, `one?`, `count`, `collect` and `into` take the key and the value as two parameters, and `mapIndexed` adds the index as a third. Only `reduce` passes each entry as one `(key, value)` tuple.
+Maps implement `Enumerable`. The blocks given to `each`, `map`, `filter`, `reject`, `find`, `any?`, `all?`, `none?`, `one?`, `count`, `filterMap` and `into` take the key and the value as two parameters, and `mapIndexed` adds the index as a third. Only `reduce` passes each entry as one `(key, value)` tuple.
 
 ```kex
 config.each { |k, v| IO.printLine("${k} = ${v}") }
 config.filter { |k, v| k != :port }   # => { host: "localhost" }
-config.collect { |k, v| k == :port then Just(v) else None }   # => ["8080"]
+config.filterMap { |k, v| k == :port then Just(v) else None }   # => ["8080"]
 config.mapIndexed { |k, v, i| "${i}. ${k}" }   # => ["0. :host", "1. :port"]
 ```
 
@@ -39,11 +39,11 @@ config.mapIndexed { |k, v, i| "${i}. ${k}" }   # => ["0. :host", "1. :port"]
 
 The type of maps from `K` to `V`, usually written `{K: V}`.
 
-Implements [`Enumerable<(K, V)>`](enumerable.md#trait-enumerable), [`Foldable<(K, V)>`](enumerable.md#trait-foldable), [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable).
+Implements [`Enumerable<(K, V)>`](enumerable.md#trait-enumerable), [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable).
 
 ### Functions
 
-#### `reduce` (from Enumerable, Foldable)
+#### `reduce` (from Enumerable)
 
 ```kex
 reduce(acc: A, g: (A -> (K, V) -> A)) -> A
@@ -259,7 +259,7 @@ Returns `true` when the map has no entries.
 { a: 1 }.empty?   # => false
 ```
 
-#### `count` (from Foldable)
+#### `count` (from Enumerable)
 
 ```kex
 count -> Integer
@@ -363,7 +363,23 @@ _Sorting entries by value_
 scores.entries.sort { |x, y| x.items.last.or(0) > y.items.last.or(0) }
 ```
 
-#### `each` (from Foldable)
+#### `items` (from Enumerable)
+
+```kex
+items -> [(K, V)]
+```
+
+Returns the `(key, value)` pairs as a list, the same as `entries`. `Enumerable`'s list-answering functions, such as `sortBy` and `take`, are built on it.
+
+**Returns**: the entries
+
+**Examples**
+
+```kex
+{ a: 1, b: 2 }.items   # => [(:a, 1), (:b, 2)]
+```
+
+#### `each` (from Enumerable)
 
 ```kex
 each(f: (K -> V -> Void)) -> Void
@@ -490,7 +506,7 @@ _Keeping only the options that were set_
 options.filter { |name, value| !value.blank? }
 ```
 
-#### `reject`
+#### `reject` (from Enumerable)
 
 ```kex
 reject(pred: (K -> V -> Bool)) -> Map<K, V>
@@ -565,7 +581,7 @@ Replaces the value under `key` with `f` applied to it. A missing key stays missi
 { "a": 1 }.update("b") { |n| n + 1 }   # => { "a": 1 }
 ```
 
-#### `any?` (from Foldable)
+#### `any?` (from Enumerable)
 
 ```kex
 any?(pred: (K -> V -> Bool)) -> Bool
@@ -586,7 +602,7 @@ Returns `true` when at least one entry satisfies `pred`.
 { a: 1, b: 2 }.any? { |k, v| v > 9 }   # => false
 ```
 
-#### `all?` (from Foldable)
+#### `all?` (from Enumerable)
 
 ```kex
 all?(pred: (K -> V -> Bool)) -> Bool
@@ -613,7 +629,7 @@ _Validating a form_
 fields.all? { |name, value| !value.blank? }
 ```
 
-#### `find` (from Foldable)
+#### `find` (from Enumerable)
 
 ```kex
 find(pred: (K -> V -> Bool)) -> (K, V)?
@@ -640,7 +656,7 @@ _Locating a value without knowing its key_
 users.find { |id, user| user.email == target }
 ```
 
-#### `none?` (from Foldable)
+#### `none?` (from Enumerable)
 
 ```kex
 none?(pred: (K -> V -> Bool)) -> Bool
@@ -660,7 +676,7 @@ Returns `true` when no entry satisfies `pred`.
 { a: 1, b: 2 }.none? { |k, v| v > 5 }   # => true
 ```
 
-#### `one?` (from Foldable)
+#### `one?` (from Enumerable)
 
 ```kex
 one?(pred: (K -> V -> Bool)) -> Bool
@@ -707,13 +723,24 @@ Returns `true` when the map has no entries. It is `empty?` under the `Blankable`
 
 ### From [`Enumerable`](enumerable.md#trait-enumerable)
 
+  - [`eachIndexed`](enumerable.md#enumerable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
   - [`mapIndexed`](enumerable.md#enumerable-mapindexed) — Applies `f` to each item and its 0-based position, and returns the results as a list.
   - [`into`](enumerable.md#enumerable-into) — Applies `f`, which returns a list, to each item and concatenates the results.
-  - [`collect`](enumerable.md#enumerable-collect) — Applies `f`, which returns an `Optional`, to each item and returns the present values, unwrapped.
-
-### From [`Foldable`](enumerable.md#trait-foldable)
-
-  - [`eachIndexed`](enumerable.md#foldable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
+  - [`filterMap`](enumerable.md#enumerable-filtermap) — Applies `f`, which returns an `Optional`, to each item and returns the present values, unwrapped.
+  - [`partition`](enumerable.md#enumerable-partition) — Splits the items into those `pred` accepts and those it rejects, each in order.
+  - [`sortBy`](enumerable.md#enumerable-sortby) — Returns the items sorted by the key `f` gives each one, smallest key first.
+  - [`minBy`](enumerable.md#enumerable-minby) — Returns the item with the smallest `f` key, or `None` when there are none.
+  - [`maxBy`](enumerable.md#enumerable-maxby) — Returns the item with the largest `f` key, or `None` when there are none.
+  - [`sum`](enumerable.md#enumerable-sum) — Maps each item through `f` and sums the results.
+  - [`groupBy`](enumerable.md#enumerable-groupby) — Groups the items by the key `f` gives each one.
+  - [`take`](enumerable.md#enumerable-take) — Returns the first `n` items.
+  - [`drop`](enumerable.md#enumerable-drop) — Returns the items after the first `n`.
+  - [`takeWhile`](enumerable.md#enumerable-takewhile) — Returns the longest leading run of items satisfying `pred`.
+  - [`zip`](enumerable.md#enumerable-zip) — Pairs each item with the corresponding element of `other`, stopping at the end of the shorter of the two.
+  - [`join`](enumerable.md#enumerable-join) — Renders the items and concatenates them with `separator` between neighbours.
+  - [`contains?`](enumerable.md#enumerable-contains?) — Returns `true` when `value` is one of the items.
+  - [`slices`](enumerable.md#enumerable-slices) — Splits the items into consecutive pieces of `n`; the last piece holds whatever is left over.
+  - [`windows`](enumerable.md#enumerable-windows) — Returns every run of `n` consecutive items, each overlapping the next by all but one item.
 
 ### From [`Monoid`](algebra.md#trait-monoid)
 

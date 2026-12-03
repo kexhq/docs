@@ -56,9 +56,34 @@ The error for a date or time field out of range, or for text that is not a date 
   - `InvalidTime(Integer, Integer, Integer)`
   - `InvalidFormat(String)`
 
-Implements [`Showable`](kex.md#trait-showable).
+Implements [`Errorable`](errorable.md#trait-errorable), [`Showable`](kex.md#trait-showable).
 
 ### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the error as a sentence for a person to read.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+InvalidDate(2026, 13, 1).message   # => "not a calendar date: 2026-13-1"
+```
+
+_Reporting a rejected date_
+
+```kex
+match Date.parse(input) do
+  Ok(date) => IO.printLine(date.iso)
+  Error(e) => IO.printError(e.message)
+end
+```
 
 #### `showValue` (from Showable)
 
@@ -66,7 +91,7 @@ Implements [`Showable`](kex.md#trait-showable).
 showValue -> String
 ```
 
-Renders the error as the sentence `Time.errorMessage` gives, so `"${e}"` reads as a message.
+Renders the error as its `message`, so `"${e}"` reads as a sentence.
 
 **Returns**: the message
 
@@ -99,7 +124,7 @@ Arithmetic wraps around midnight, since there is no date to carry into. Use `Dat
   - `second` : [Integer](number.md#make-integer)
   - `nanosecond` : [Integer](number.md#make-integer)
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable).
+Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 
@@ -332,10 +357,10 @@ Time.of(14, 3, 0).try.iso              # => "14:03:00"
 Time.of(14, 3, 0, 123456789).try.iso   # => "14:03:00.123456789"
 ```
 
-#### `compareTo`
+#### `compare` (from Comparable)
 
 ```kex
-compareTo(other: Time) -> Ordering
+compare(other: Time) -> Ordering
 ```
 
 Compares this time of day with `other`, nanoseconds included.
@@ -349,8 +374,18 @@ Compares this time of day with `other`, nanoseconds included.
 **Examples**
 
 ```kex
-Time.of(14, 3, 0).try.compareTo(Time.of(15, 0, 0).try)   # => Less
+Time.of(14, 3, 0).try.compare(Time.of(15, 0, 0).try)   # => Less
 ```
+
+### From [`Comparable`](comparable.md#trait-comparable)
+
+  - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
+  - [`min`](comparable.md#comparable-min) — Returns the smaller of this value and `other`, or this value when they are equal.
+  - [`clamp`](comparable.md#comparable-clamp) — Returns this value limited to `low`..`high`: `low` when it is below, `high` when it is above, and the value itself otherwise.
+  - [`<`](comparable.md#comparable-op-lt) — Returns `true` when this value orders before `other`.
+  - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
+  - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
+  - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
 
 ### Defined in other modules
 
@@ -426,7 +461,7 @@ The count wraps around the day, so 86400 is midnight again and -1 is 23:59:59. U
 **Parameters**
 
   - `count` — seconds since midnight
-  - `nanosecond` — the fraction of a second; 0 if omitted
+  - `nanosecond` — the fraction of a second; 0 if omitted. Whole seconds in it carry into `count`.
 
 **Returns**: the time of day
 
@@ -529,21 +564,13 @@ Returns the instant `nanos` nanoseconds after the Unix epoch, with the offset th
 
 It is `foul` because the machine's zone is outside the program.
 
+An offset with seconds, such as a zone's local mean time before it adopted standard time (-04:56:02), is cut to whole minutes: ISO 8601 cannot write the seconds, and an instant rendered at one offset but written with another would name a different moment.
+
 **Parameters**
 
   - `nanos` — nanoseconds since the Unix epoch
 
 **Returns**: that instant, in the local zone
-
-### `nanosOf`
-
-```kex
-nanosOf(moment: DateTime) -> Integer
-```
-
-A plain function, not a DateTime function: on BEAM a function named epochNanos would share its name with the DateTime.epochNanos() module function, and the arity-0 one would win, reading the host clock instead of moment.
-
-Returns the number of nanoseconds from the Unix epoch to `moment`.
 
 ### `leapYear?`
 
@@ -727,38 +754,6 @@ Returns the English name of a weekday.
 Time.weekdayName(Sunday)   # => "Sunday"
 ```
 
-### `errorMessage`
-
-```kex
-errorMessage -> String
-```
-
-A plain function, not an Errorable implementation: a message function here would share BEAM's dispatcher with the message field of PatternError and break it (spec/record_field_method_collision.kex).
-
-Returns a `TimeError` as a sentence for a person to read.
-
-**Parameters**
-
-  - `error` — the error to describe
-
-**Returns**: the message
-
-**Examples**
-
-```kex
-Time.errorMessage(InvalidDate(2026, 13, 1))
-# => "not a calendar date: 2026-13-1"
-```
-
-_Reporting a rejected date_
-
-```kex
-match Date.parse(input) do
-  Ok(date) => IO.printLine(date.iso)
-  Error(e) => IO.printError(Time.errorMessage(e))
-end
-```
-
 ### `formatDate`
 
 ```kex
@@ -829,7 +824,7 @@ Pads `value` with leading zeros to `width` digits. A wider value is left as it i
 padYear(value: Integer) -> String
 ```
 
-Formats a year with at least four digits. ISO 8601 sets no width for other years, so they are written as they are.
+Formats a year with at least four digits, as ISO 8601 does: a negative year (year 0 is 1 BC) is a minus sign and four digits, so -5 is `-0005`. A wider year is written as it is.
 
 ### `digitsIn`
 

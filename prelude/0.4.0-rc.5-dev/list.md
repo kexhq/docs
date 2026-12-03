@@ -32,7 +32,7 @@ Lookups that can come up empty, such as `first`, `at` and `find`, return an `Opt
 [1, 2].at(9).or(0)    # => 0
 ```
 
-Lists implement `Enumerable` and `Foldable`, which supply `map`, `filter`, `find`, `all?` and `reduce`.
+Lists implement `Enumerable`, which supplies `map`, `filter`, `find`, `all?` and the rest; the list keeps faster implementations of its own for most.
 
 **Examples**
 
@@ -45,9 +45,11 @@ users
   .join("\n")
 ```
 
-Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Enumerable<X>`](enumerable.md#trait-enumerable), [`Foldable<X>`](enumerable.md#trait-foldable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable).
+Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Enumerable<X>`](enumerable.md#trait-enumerable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable).
 
 ### Functions
+
+Ordering a list by its elements' own order. Only a list of a `Comparable` type has these, so `[date1, date2].max` asks `Date`'s `compare`, and a list of a type with no order of its own is a type error rather than a sort by whatever its fields happen to hold. `sort` with a block, `sortBy`, `minBy` and `maxBy` work on any list.
 
 #### `first`
 
@@ -62,6 +64,22 @@ Returns the first element wrapped in `Just`, or `None` if the list is empty.
 ```kex
 [1, 2, 3].first   # => Just(1)
 [].first          # => None
+```
+
+#### `items` (from Enumerable)
+
+```kex
+items -> [X]
+```
+
+Returns the list itself: `Enumerable`'s `items`, which every collection answers with its items as a list.
+
+**Returns**: this list
+
+**Examples**
+
+```kex
+[1, 2].items   # => [1, 2]
 ```
 
 #### `second`
@@ -125,7 +143,7 @@ Returns the last element wrapped in `Just`, or `None` if the list is empty.
 [].last          # => None
 ```
 
-#### `count` (from Foldable)
+#### `count` (from Enumerable)
 
 ```kex
 count -> Integer
@@ -190,7 +208,7 @@ Returns `true` if the list contains no elements.
 [1, 2].empty?  # => false
 ```
 
-#### `find` (from Foldable)
+#### `find` (from Enumerable)
 
 ```kex
 find(pred: (X -> Bool)) -> X?
@@ -205,7 +223,7 @@ Returns the first element satisfying the predicate wrapped in `Just`, or `None` 
 [1, 2, 3].find { |x| x > 9 }   # => None
 ```
 
-#### `any?` (from Foldable)
+#### `any?` (from Enumerable)
 
 ```kex
 any?(pred: (X -> Bool)) -> Bool
@@ -220,7 +238,7 @@ Returns `true` if at least one element satisfies the predicate.
 [1, 2, 3].any? { |x| x > 9 }   # => false
 ```
 
-#### `all?` (from Foldable)
+#### `all?` (from Enumerable)
 
 ```kex
 all?(pred: (X -> Bool)) -> Bool
@@ -263,7 +281,7 @@ Returns the elements for which `pred` is `true`.
 [1, 2, 3, 4].filter { |x| x.even? }   # => [2, 4]
 ```
 
-#### `reject`
+#### `reject` (from Enumerable)
 
 ```kex
 reject(pred: (X -> Bool)) -> [X]
@@ -277,7 +295,7 @@ Returns the elements for which `pred` is `false`, the opposite of `filter`.
 [1, 2, 3, 4].reject { |x| x.even? }   # => [1, 3]
 ```
 
-#### `each` (from Foldable)
+#### `each` (from Enumerable)
 
 ```kex
 each(f: (X -> Void)) -> Void
@@ -291,7 +309,7 @@ Calls `f` with each element, in order, for its side effects.
 [1, 2, 3].each { |x| IO.printLine(x) }
 ```
 
-#### `reduce` (from Enumerable, Foldable)
+#### `reduce` (from Enumerable)
 
 ```kex
 reduce(acc: A, f: (A -> X -> A)) -> A
@@ -405,7 +423,7 @@ Returns the element at position `i` (0-based), or `None` when the index is out o
 [10, 20, 30].get(-1)   # => Just(30)
 ```
 
-#### `contains?`
+#### `contains?` (from Enumerable)
 
 ```kex
 contains?(elem: X) -> Bool
@@ -450,7 +468,7 @@ Returns the index of the first element satisfying `pred`, wrapped in `Just`, or 
 [10, 25, 30].findIndex { |n| n > 99 }   # => None
 ```
 
-#### `takeWhile`
+#### `takeWhile` (from Enumerable)
 
 ```kex
 takeWhile(pred: (X -> Bool)) -> [X]
@@ -492,7 +510,7 @@ Returns the list with duplicates removed, keeping the first occurrence of each e
 [1, 2, 3, 2, 1].uniq   # => [1, 2, 3]
 ```
 
-#### `partition`
+#### `partition` (from Enumerable)
 
 ```kex
 partition(pred: (X -> Bool)) -> ([X], [X])
@@ -506,10 +524,10 @@ Splits the list into two lists: those for which `pred` is `true` (first) and tho
 [1, 2, 3, 4].partition { |n| n.even? }   # => ([2, 4], [1, 3])
 ```
 
-#### `collect` (from Enumerable)
+#### `filterMap` (from Enumerable)
 
 ```kex
-collect(f: (X -> Y?)) -> [Y]
+filterMap(f: (X -> Y?)) -> [Y]
 ```
 
 Maps each element through `f` and keeps the unwrapped `Just` results, dropping each `None`. It filters and maps in one pass.
@@ -517,10 +535,10 @@ Maps each element through `f` and keeps the unwrapped `Just` results, dropping e
 **Examples**
 
 ```kex
-[1, 2, 3, 4].collect { |n| n > 2 then Just(n * 10) else None }   # => [30, 40]
+[1, 2, 3, 4].filterMap { |n| n > 2 then Just(n * 10) else None }   # => [30, 40]
 ```
 
-#### `take`
+#### `take` (from Enumerable)
 
 ```kex
 take(n: Integer) -> [X]
@@ -534,7 +552,7 @@ Returns the first `n` elements.
 [1, 2, 3, 4, 5].take(3)   # => [1, 2, 3]
 ```
 
-#### `drop`
+#### `drop` (from Enumerable)
 
 ```kex
 drop(n: Integer) -> [X]
@@ -609,7 +627,7 @@ Returns the elements in reverse order.
 [1, 2, 3].reverse   # => [3, 2, 1]
 ```
 
-#### `zip`
+#### `zip` (from Enumerable)
 
 ```kex
 zip(other: [Y]) -> [(X, Y)]
@@ -626,18 +644,6 @@ Pairs each element of this list with the corresponding element of `other`. Stops
 #### `sort`
 
 ```kex
-sort -> [X]
-```
-
-Returns the elements sorted in ascending natural order.
-
-**Examples**
-
-```kex
-[3, 1, 2].sort   # => [1, 2, 3]
-```
-
-```kex
 sort(comp: (X -> X -> Bool)) -> [X]
 ```
 
@@ -649,39 +655,16 @@ Returns the elements sorted by a comparator, which returns `true` when its first
 [3, 1, 2].sort { |a, b| a > b }   # => [3, 2, 1]
 ```
 
-#### `min`
-
 ```kex
-min -> X?
+sort -> [X]
 ```
 
-Returns the smallest element wrapped in `Just`, or `None` for an empty list. Elements compare in the same natural order `sort` uses.
-
-**Returns**: the smallest element, or `None`
+Returns the elements sorted in ascending natural order.
 
 **Examples**
 
 ```kex
-[3, 1, 2].min          # => Just(1)
-["pear", "fig"].min    # => Just("fig")
-[].min                 # => None
-```
-
-#### `max`
-
-```kex
-max -> X?
-```
-
-Returns the largest element wrapped in `Just`, or `None` for an empty list. Elements compare in the same natural order `sort` uses.
-
-**Returns**: the largest element, or `None`
-
-**Examples**
-
-```kex
-[3, 1, 2].max          # => Just(3)
-["pear", "fig"].max    # => Just("pear")
+[3, 1, 2].sort   # => [1, 2, 3]
 ```
 
 #### `product`
@@ -698,7 +681,7 @@ Maps each element through `f` and multiplies the results.
 [[1, 2], [3, 4]].product { |pair| pair.first.or(1) }   # => 3
 ```
 
-#### `minBy`
+#### `minBy` (from Enumerable)
 
 ```kex
 minBy(f: (X -> Y)) -> X?
@@ -719,7 +702,7 @@ Returns the element with the smallest `f` key wrapped in `Just`, or `None` for a
 [].minBy { |s| s.count }              # => None
 ```
 
-#### `maxBy`
+#### `maxBy` (from Enumerable)
 
 ```kex
 maxBy(f: (X -> Y)) -> X?
@@ -739,7 +722,7 @@ Returns the element with the largest `f` key wrapped in `Just`, or `None` for an
 ["hey", "hi"].maxBy { |s| s.count }   # => Just("hey")
 ```
 
-#### `sortBy`
+#### `sortBy` (from Enumerable)
 
 ```kex
 sortBy(f: (X -> Y)) -> [X]
@@ -765,7 +748,7 @@ _Newest first_
 posts.sortBy { |p| p.published }.reverse
 ```
 
-#### `groupBy`
+#### `groupBy` (from Enumerable)
 
 ```kex
 groupBy(f: (X -> K)) -> {K: [X]}
@@ -807,7 +790,7 @@ Counts how many times each distinct element occurs.
 ["a", "b", "a"].tally   # => { "a": 2, "b": 1 }
 ```
 
-#### `slices`
+#### `slices` (from Enumerable)
 
 ```kex
 slices(n: Integer) -> [[X]]
@@ -833,7 +816,7 @@ _Rows of a table, three cells each_
 cells.slices(3).map { |row| row.join(" | ") }
 ```
 
-#### `windows`
+#### `windows` (from Enumerable)
 
 ```kex
 windows(n: Integer) -> [[X]]
@@ -919,7 +902,7 @@ Returns the distinct elements of both lists, this list's first and then the new 
 [1, 2, 2].union([2, 3])   # => [1, 2, 3]
 ```
 
-#### `sum`
+#### `sum` (from Enumerable)
 
 ```kex
 sum(f: (X -> Number)) -> Number
@@ -933,7 +916,7 @@ Maps each element through `f` and sums the results.
 ["hello", "hi"].sum { |s| s.count }   # => 7
 ```
 
-#### `join`
+#### `join` (from Enumerable)
 
 ```kex
 join(sep: String) -> String
@@ -956,6 +939,41 @@ Elements need not be strings. Each is rendered the way string interpolation rend
 ["hello", "world", "kex"].join(", ")   # => "hello, world, kex"
 ["a", "b", "c"].join                   # => "abc"
 [1, 2, 3].join(" + ")                 # => "1 + 2 + 3"
+```
+
+#### `min`
+
+```kex
+min -> X?
+```
+
+Returns the smallest element wrapped in `Just`, or `None` for an empty list. Elements compare in the same natural order `sort` uses.
+
+**Returns**: the smallest element, or `None`
+
+**Examples**
+
+```kex
+[3, 1, 2].min          # => Just(1)
+["pear", "fig"].min    # => Just("fig")
+[].min                 # => None
+```
+
+#### `max`
+
+```kex
+max -> X?
+```
+
+Returns the largest element wrapped in `Just`, or `None` for an empty list. Elements compare in the same natural order `sort` uses.
+
+**Returns**: the largest element, or `None`
+
+**Examples**
+
+```kex
+[3, 1, 2].max          # => Just(3)
+["pear", "fig"].max    # => Just("pear")
 ```
 
 ### On `[Number]`
@@ -1013,13 +1031,10 @@ Flattens exactly one level of nesting.
 
 ### From [`Enumerable`](enumerable.md#trait-enumerable)
 
+  - [`eachIndexed`](enumerable.md#enumerable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
+  - [`none?`](enumerable.md#enumerable-none?) — Returns `true` when no item satisfies `pred`, the opposite of `any?`.
+  - [`one?`](enumerable.md#enumerable-one?) — Returns `true` when exactly one item satisfies `pred`.
   - [`mapIndexed`](enumerable.md#enumerable-mapindexed) — Applies `f` to each item and its 0-based position, and returns the results as a list.
-
-### From [`Foldable`](enumerable.md#trait-foldable)
-
-  - [`eachIndexed`](enumerable.md#foldable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
-  - [`none?`](enumerable.md#foldable-none?) — Returns `true` when no item satisfies `pred`, the opposite of `any?`.
-  - [`one?`](enumerable.md#foldable-one?) — Returns `true` when exactly one item satisfies `pred`.
 
 ### Defined in other modules
 

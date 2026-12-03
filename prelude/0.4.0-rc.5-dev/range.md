@@ -36,20 +36,20 @@ To count down or by another step, use `by` or `Integer.downTo`:
 (1..4).reverse.items  # => [4, 3, 2, 1]
 ```
 
-A range of Integers or Chars (a `Discrete` type) is `Enumerable` and `Foldable`, and the list functions below return lists. A Float range has only `contains?`. Use `items` to get the elements as a list.
+A range of Integers or Chars (a `Discrete` type) is `Enumerable`, so it answers `sortBy`, `groupBy`, `windows` and the rest, as lists. A Float range has only `contains?`. Use `items` to get the elements as a list.
 
 ```kex
 (1..10).items.filter(~even?)   # => [2, 4, 6, 8, 10]
 (1..3).items.each { |n| IO.printLine(n) }
 ```
 
-Implements [`Enumerable<A>`](enumerable.md#trait-enumerable), [`Foldable<A>`](enumerable.md#trait-foldable).
+Implements [`Enumerable<A>`](enumerable.md#trait-enumerable).
 
 ### Functions
 
 Functions every range has, Float ranges included.
 
-#### `contains?`
+#### `contains?` (from Enumerable)
 
 ```kex
 contains?(value: A) -> Bool
@@ -76,7 +76,7 @@ A range with the default step only compares `value` with the endpoints, so this 
 (1..10).by(3).contains?(8)    # => false
 ```
 
-#### `reduce` (from Enumerable, Foldable)
+#### `reduce` (from Enumerable)
 
 ```kex
 reduce(acc: B, f: (B -> A -> B)) -> B
@@ -99,7 +99,7 @@ The `Enumerable` functions are built on it. It builds the list of elements first
 (1..4).reduce(0) { |sum, n| sum + n }   # => 10
 ```
 
-#### `each` (from Foldable)
+#### `each` (from Enumerable)
 
 ```kex
 each(f: (A -> Void)) -> Void
@@ -164,7 +164,7 @@ A step of 0 is a run-time error. `by` on a `Float` range is a type error.
 ('a'..'g').by(3).items   # => ['a', 'd', 'g']
 ```
 
-#### `items`
+#### `items` (from Enumerable)
 
 ```kex
 items -> [A]
@@ -286,7 +286,7 @@ Returns how many elements the range has.
 (5..5).length    # => 1
 ```
 
-#### `count` (from Foldable)
+#### `count` (from Enumerable)
 
 ```kex
 count -> Integer
@@ -318,118 +318,6 @@ Returns `true` when the range has no elements.
 (1..3).empty?   # => false
 ```
 
-#### `max`
-
-```kex
-max -> A?
-```
-
-Returns the largest element, or `None` for an empty range.
-
-**Returns**: the largest element, or `None`
-
-**Examples**
-
-```kex
-(1..10).max   # => Just(10)
-```
-
-#### `min`
-
-```kex
-min -> A?
-```
-
-Returns the smallest element, or `None` for an empty range.
-
-**Returns**: the smallest element, or `None`
-
-**Examples**
-
-```kex
-(1..10).min   # => Just(1)
-```
-
-#### `minBy`
-
-```kex
-minBy(f: (A -> B)) -> A?
-```
-
-Returns the element with the smallest `f` key wrapped in `Just`, or `None` for an empty range. The first of several tying elements wins.
-
-**Parameters**
-
-  - `f` — the key each element is compared by
-
-**Returns**: the element with the smallest key, or `None`
-
-**Examples**
-
-```kex
-(1..10).minBy { |n| (n - 4).abs }   # => Just(4)
-```
-
-#### `maxBy`
-
-```kex
-maxBy(f: (A -> B)) -> A?
-```
-
-Returns the element with the largest `f` key wrapped in `Just`, or `None` for an empty range. The first of several tying elements wins.
-
-**Parameters**
-
-  - `f` — the key each element is compared by
-
-**Returns**: the element with the largest key, or `None`
-
-**Examples**
-
-```kex
-(1..10).maxBy { |n| n % 7 }   # => Just(6)
-```
-
-#### `sortBy`
-
-```kex
-sortBy(f: (A -> B)) -> [A]
-```
-
-Returns the elements as a list sorted by the key `f` gives each one, smallest key first. The sort is stable: elements with equal keys keep their order.
-
-**Parameters**
-
-  - `f` — the key each element is sorted by
-
-**Returns**: the sorted elements
-
-**Examples**
-
-```kex
-(1..6).sortBy { |n| n % 3 }   # => [3, 6, 1, 4, 2, 5]
-```
-
-#### `groupBy`
-
-```kex
-groupBy(f: (A -> K)) -> {K: [A]}
-```
-
-Groups the elements by the key `f` gives each one. Each group keeps its elements in ascending order.
-
-**Parameters**
-
-  - `f` — the key each element is grouped under
-
-**Returns**: each key with the elements that produced it
-
-**Examples**
-
-```kex
-(1..6).groupBy { |n| n.even? }   # => { false: [1, 3, 5], true: [2, 4, 6] }
-```
-
 #### `reverse`
 
 ```kex
@@ -454,6 +342,40 @@ _Counting down_
 (1..3).reverse.each { |n| IO.printLine(n) }   # prints 3, 2, 1
 ```
 
+#### `min`
+
+```kex
+min -> A?
+```
+
+Returns the smallest element, or `None` for an empty range. It reads the endpoints rather than walking the elements.
+
+**Returns**: the smallest element, or `None`
+
+**Examples**
+
+```kex
+(1..10).min           # => Just(1)
+(10..1).by(-3).min    # => Just(1)
+```
+
+#### `max`
+
+```kex
+max -> A?
+```
+
+Returns the largest element, or `None` for an empty range. It reads the endpoints rather than walking the elements.
+
+**Returns**: the largest element, or `None`
+
+**Examples**
+
+```kex
+(1..10).max           # => Just(10)
+(1..10).by(4).max     # => Just(9)
+```
+
 #### `sort`
 
 ```kex
@@ -467,7 +389,8 @@ Returns the elements as a list in ascending order, whatever the step.
 **Examples**
 
 ```kex
-(1..4).sort   # => [1, 2, 3, 4]
+(1..4).sort             # => [1, 2, 3, 4]
+(4..1).by(-1).sort      # => [1, 2, 3, 4]
 ```
 
 ```kex
@@ -486,48 +409,6 @@ Returns the elements as a list, ordered by `comparator`.
 
 ```kex
 (1..4).sort { |a, b| a > b }   # => [4, 3, 2, 1]
-```
-
-#### `uniq`
-
-```kex
-uniq -> [A]
-```
-
-Returns the elements as a list with duplicates removed. A range has no duplicates, so this is the same as `items`.
-
-**Returns**: the distinct elements
-
-**Examples**
-
-```kex
-(1..3).uniq   # => [1, 2, 3]
-```
-
-#### `join`
-
-```kex
-join(separator: String) -> String
-```
-
-Renders the elements as text, with `separator` between them.
-
-**Parameters**
-
-  - `separator` — placed between elements
-
-**Returns**: the joined text
-
-**Examples**
-
-```kex
-(1..4).join(", ")   # => "1, 2, 3, 4"
-```
-
-_A comma-separated header_
-
-```kex
-"columns: ${(1..3).join(",")}"   # => "columns: 1,2,3"
 ```
 
 #### `at`
@@ -575,46 +456,6 @@ Returns the element at index `index`, counting from 0, or `None` when out of ran
 (10..20).get(99)  # => None
 ```
 
-#### `take`
-
-```kex
-take(n: Integer) -> [A]
-```
-
-Returns the first `n` elements as a list.
-
-**Parameters**
-
-  - `n` — how many elements to keep
-
-**Returns**: the leading elements
-
-**Examples**
-
-```kex
-(1..10).take(3)   # => [1, 2, 3]
-```
-
-#### `drop`
-
-```kex
-drop(n: Integer) -> [A]
-```
-
-Returns everything after the first `n` elements, as a list.
-
-**Parameters**
-
-  - `n` — how many elements to skip
-
-**Returns**: the remaining elements
-
-**Examples**
-
-```kex
-(1..5).drop(3)   # => [4, 5]
-```
-
 #### `indexOf`
 
 ```kex
@@ -634,52 +475,6 @@ Returns the position of `value` in the range, or `None` when it is not in it.
 ```kex
 ('a'..'e').indexOf('c')   # => Just(2)
 (10..20).indexOf(12)      # => Just(2)
-```
-
-#### `zip`
-
-```kex
-zip(other: [B]) -> [(A, B)]
-```
-
-Pairs each element with the element at the same position in `other`, stopping at the shorter of the two.
-
-**Parameters**
-
-  - `other` — the list to pair with
-
-**Returns**: the pairs, in order
-
-**Examples**
-
-```kex
-(1..3).zip(["a", "b", "c"])   # => [(1, "a"), (2, "b"), (3, "c")]
-```
-
-_Numbering a list_
-
-```kex
-(1..names.count).zip(names)
-```
-
-#### `partition`
-
-```kex
-partition(pred: (A -> Bool)) -> ([A], [A])
-```
-
-Splits the elements into those satisfying `pred` and those that do not.
-
-**Parameters**
-
-  - `pred` — the test applied to each element
-
-**Returns**: the matching and non-matching elements
-
-**Examples**
-
-```kex
-(1..4).partition { |n| n.even? }   # => ([2, 4], [1, 3])
 ```
 
 #### `push`
@@ -702,25 +497,29 @@ Returns the elements as a list with `value` added at the end.
 (1..3).push(4)   # => [1, 2, 3, 4]
 ```
 
-#### `reject`
+#### `start`
+
+The endpoint the range starts from, its first element when it has any.
+
+#### `integers?`
+
+`true` for a range of integers, whose size and positions are arithmetic rather than a walk over the elements.
+
+#### `integerCount`
 
 ```kex
-reject(pred: (A -> Bool)) -> [A]
+integerCount(first: Integer, last: Integer, step: Integer) -> Integer
 ```
 
-Returns the elements that fail `pred`, as a list.
+How many integers there are from `first` towards `last` by `step`.
 
-**Parameters**
-
-  - `pred` — the test applied to each element
-
-**Returns**: the elements that failed the predicate
-
-**Examples**
+#### `integerAt`
 
 ```kex
-(1..5).reject { |n| n.even? }   # => [1, 3, 5]
+integerAt(first: Integer, i: Integer, step: Integer)
 ```
+
+The integer `i` steps of `step` from `first`.
 
 #### `countThrough`
 
@@ -777,19 +576,29 @@ Returns the product of the range's elements.
 
 ### From [`Enumerable`](enumerable.md#trait-enumerable)
 
+  - [`eachIndexed`](enumerable.md#enumerable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
+  - [`all?`](enumerable.md#enumerable-all?) — Returns `true` when every item satisfies `pred`, and `true` for an empty collection.
+  - [`any?`](enumerable.md#enumerable-any?) — Returns `true` when at least one item satisfies `pred`, and `false` for an empty collection.
+  - [`none?`](enumerable.md#enumerable-none?) — Returns `true` when no item satisfies `pred`, the opposite of `any?`.
+  - [`one?`](enumerable.md#enumerable-one?) — Returns `true` when exactly one item satisfies `pred`.
+  - [`find`](enumerable.md#enumerable-find) — Returns the first item satisfying `pred`, or `None` when nothing does.
   - [`mapIndexed`](enumerable.md#enumerable-mapindexed) — Applies `f` to each item and its 0-based position, and returns the results as a list.
   - [`filter`](enumerable.md#enumerable-filter) — Returns the items for which `pred` returns `true`.
   - [`into`](enumerable.md#enumerable-into) — Applies `f`, which returns a list, to each item and concatenates the results.
-  - [`collect`](enumerable.md#enumerable-collect) — Applies `f`, which returns an `Optional`, to each item and returns the present values, unwrapped.
-
-### From [`Foldable`](enumerable.md#trait-foldable)
-
-  - [`eachIndexed`](enumerable.md#foldable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
-  - [`all?`](enumerable.md#foldable-all?) — Returns `true` when every item satisfies `pred`, and `true` for an empty collection.
-  - [`any?`](enumerable.md#foldable-any?) — Returns `true` when at least one item satisfies `pred`, and `false` for an empty collection.
-  - [`none?`](enumerable.md#foldable-none?) — Returns `true` when no item satisfies `pred`, the opposite of `any?`.
-  - [`one?`](enumerable.md#foldable-one?) — Returns `true` when exactly one item satisfies `pred`.
-  - [`find`](enumerable.md#foldable-find) — Returns the first item satisfying `pred`, or `None` when nothing does.
+  - [`filterMap`](enumerable.md#enumerable-filtermap) — Applies `f`, which returns an `Optional`, to each item and returns the present values, unwrapped.
+  - [`reject`](enumerable.md#enumerable-reject) — Returns the items for which `pred` returns `false`, the opposite of `filter`.
+  - [`partition`](enumerable.md#enumerable-partition) — Splits the items into those `pred` accepts and those it rejects, each in order.
+  - [`sortBy`](enumerable.md#enumerable-sortby) — Returns the items sorted by the key `f` gives each one, smallest key first.
+  - [`minBy`](enumerable.md#enumerable-minby) — Returns the item with the smallest `f` key, or `None` when there are none.
+  - [`maxBy`](enumerable.md#enumerable-maxby) — Returns the item with the largest `f` key, or `None` when there are none.
+  - [`groupBy`](enumerable.md#enumerable-groupby) — Groups the items by the key `f` gives each one.
+  - [`take`](enumerable.md#enumerable-take) — Returns the first `n` items.
+  - [`drop`](enumerable.md#enumerable-drop) — Returns the items after the first `n`.
+  - [`takeWhile`](enumerable.md#enumerable-takewhile) — Returns the longest leading run of items satisfying `pred`.
+  - [`zip`](enumerable.md#enumerable-zip) — Pairs each item with the corresponding element of `other`, stopping at the end of the shorter of the two.
+  - [`join`](enumerable.md#enumerable-join) — Renders the items and concatenates them with `separator` between neighbours.
+  - [`slices`](enumerable.md#enumerable-slices) — Splits the items into consecutive pieces of `n`; the last piece holds whatever is left over.
+  - [`windows`](enumerable.md#enumerable-windows) — Returns every run of `n` consecutive items, each overlapping the next by all but one item.
 
 ## trait `Discrete`
 

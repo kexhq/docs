@@ -21,7 +21,7 @@ m.iso        # => "2026-07-30T14:03:00+02:00"
 m.utc.iso    # => "2026-07-30T12:03:00Z"
 ```
 
-`compareTo`, `before?` and `after?` compare instants, so 12:00Z and 14:00+02:00 compare `Equal`. `==` compares the fields, so those two are not `==`; compare their `epochSeconds` or `utc` forms instead.
+`compare`, `before?` and `after?` compare instants, so 12:00Z and 14:00+02:00 compare `Equal`. `==` compares the fields, so those two are not `==`; compare their `epochSeconds` or `utc` forms instead.
 
 **Fields**
 
@@ -29,7 +29,7 @@ m.utc.iso    # => "2026-07-30T12:03:00Z"
   - `time` : [Time](time.md#record-time)
   - `offset` : Duration
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable).
+Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 
@@ -85,13 +85,141 @@ _Storing an instant as a number_
 FS.File.write("stamp", "${DateTime.utcNow().epochSeconds}")
 ```
 
+#### `epochNanos`
+
+```kex
+epochNanos -> Integer
+```
+
+Returns the nanoseconds since the Unix epoch. Like `epochSeconds`, it does not depend on the offset.
+
+**Returns**: nanoseconds since the Unix epoch
+
+**Examples**
+
+```kex
+DateTime.parse("1970-01-01T00:00:01.5Z").try.epochNanos   # => 1500000000
+```
+
+#### `year`
+
+```kex
+year -> Integer
+```
+
+Returns the calendar year at the instant's own offset.
+
+**Returns**: the year
+
+**Examples**
+
+```kex
+DateTime.parse("2026-07-30T14:03:00+02:00").try.year   # => 2026
+```
+
+#### `month`
+
+```kex
+month -> Integer
+```
+
+Returns the month, 1 through 12, at the instant's own offset.
+
+**Returns**: the month
+
+**Examples**
+
+```kex
+DateTime.parse("2026-07-30T14:03:00+02:00").try.month   # => 7
+```
+
+#### `day`
+
+```kex
+day -> Integer
+```
+
+Returns the day of the month at the instant's own offset.
+
+**Returns**: the day of the month
+
+**Examples**
+
+```kex
+DateTime.parse("2026-07-30T14:03:00+02:00").try.day   # => 30
+```
+
+#### `hour`
+
+```kex
+hour -> Integer
+```
+
+Returns the hour, 0 through 23, at the instant's own offset.
+
+**Returns**: the hour
+
+**Examples**
+
+```kex
+DateTime.parse("2026-07-30T14:03:00+02:00").try.hour   # => 14
+```
+
+#### `minute`
+
+```kex
+minute -> Integer
+```
+
+Returns the minute, 0 through 59.
+
+**Returns**: the minute
+
+**Examples**
+
+```kex
+DateTime.parse("2026-07-30T14:03:00+02:00").try.minute   # => 3
+```
+
+#### `second`
+
+```kex
+second -> Integer
+```
+
+Returns the second, 0 through 59.
+
+**Returns**: the second
+
+**Examples**
+
+```kex
+DateTime.parse("2026-07-30T14:03:05+02:00").try.second   # => 5
+```
+
+#### `nanosecond`
+
+```kex
+nanosecond -> Integer
+```
+
+Returns the fraction of a second, 0 through 999999999 nanoseconds.
+
+**Returns**: the nanoseconds
+
+**Examples**
+
+```kex
+DateTime.parse("2026-07-30T14:03:05.25Z").try.nanosecond   # => 250000000
+```
+
 #### `weekday`
 
 ```kex
 weekday -> Weekday
 ```
 
-Returns the day of the week at the instant's own offset. For the year, the hour and the other fields, go through `date` and `time`.
+Returns the day of the week at the instant's own offset.
 
 **Returns**: the day of the week
 
@@ -352,10 +480,10 @@ DateTime.parse("2026-07-30T14:03:00+02:00").try.iso
 # => "2026-07-30T14:03:00+02:00"
 ```
 
-#### `compareTo`
+#### `compare` (from Comparable)
 
 ```kex
-compareTo(other: DateTime) -> Ordering
+compare(other: DateTime) -> Ordering
 ```
 
 Compares two instants by when they happen, so 12:00Z and 14:00+02:00 compare `Equal`.
@@ -370,15 +498,25 @@ Compares two instants by when they happen, so 12:00Z and 14:00+02:00 compare `Eq
 
 ```kex
 DateTime.parse("2026-07-30T12:00:00Z").try
-  .compareTo(DateTime.parse("2026-07-30T14:00:00+02:00").try)
+  .compare(DateTime.parse("2026-07-30T14:00:00+02:00").try)
 # => Equal
 ```
 
 _Sorting events by when they happened_
 
 ```kex
-events.sort { |a, b| a.at.compareTo(b.at) == Less }
+events.sortBy { |e| e.at }
 ```
+
+### From [`Comparable`](comparable.md#trait-comparable)
+
+  - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
+  - [`min`](comparable.md#comparable-min) — Returns the smaller of this value and `other`, or this value when they are equal.
+  - [`clamp`](comparable.md#comparable-clamp) — Returns this value limited to `low`..`high`: `low` when it is below, `high` when it is above, and the value itself otherwise.
+  - [`<`](comparable.md#comparable-op-lt) — Returns `true` when this value orders before `other`.
+  - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
+  - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
+  - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
 
 ### Defined in other modules
 

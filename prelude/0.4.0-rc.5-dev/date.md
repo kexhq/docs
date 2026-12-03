@@ -51,7 +51,7 @@ See `Time` for the time of day, `DateTime` for an instant and `Period` for calen
   - `month` : [Integer](number.md#make-integer)
   - `day` : [Integer](number.md#make-integer)
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable).
+Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 
@@ -526,13 +526,13 @@ Returns `true` when this date is later than `other`.
 Date.of(2026, 8, 1).try.after?(Date.of(2026, 7, 30).try)   # => true
 ```
 
-#### `compareTo`
+#### `compare` (from Comparable)
 
 ```kex
-compareTo(other: Date) -> Ordering
+compare(other: Date) -> Ordering
 ```
 
-Compares this date with `other`.
+Compares this date with `other`. It makes `Date` `Comparable`, so `<`, `max` and a list's `sort`, `min` and `max` order dates by the calendar.
 
 **Parameters**
 
@@ -543,13 +543,13 @@ Compares this date with `other`.
 **Examples**
 
 ```kex
-Date.of(2026, 7, 30).try.compareTo(Date.of(2026, 8, 1).try)   # => Less
+Date.of(2026, 7, 30).try.compare(Date.of(2026, 8, 1).try)   # => Less
 ```
 
 _Sorting dates_
 
 ```kex
-dates.sort { |a, b| a.compareTo(b) == Less }
+dates.sort   # earliest first
 ```
 
 #### `iso`
@@ -589,6 +589,48 @@ Returns the `DateTime` for this date at a time of day and UTC offset.
 Date.of(2026, 7, 30).try.at(Time.of(9, 0, 0).try, Duration.zero()).iso
 # => "2026-07-30T09:00:00Z"
 ```
+
+#### `tomorrow`
+
+```kex
+tomorrow -> Date
+```
+
+Returns the day after this date.
+
+**Returns**: the next day
+
+**Examples**
+
+```kex
+Date.of(2026, 12, 31).try.tomorrow.iso   # => "2027-01-01"
+```
+
+#### `yesterday`
+
+```kex
+yesterday -> Date
+```
+
+Returns the day before this date.
+
+**Returns**: the previous day
+
+**Examples**
+
+```kex
+Date.of(2026, 3, 1).try.yesterday.iso   # => "2026-02-28"
+```
+
+### From [`Comparable`](comparable.md#trait-comparable)
+
+  - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
+  - [`min`](comparable.md#comparable-min) — Returns the smaller of this value and `other`, or this value when they are equal.
+  - [`clamp`](comparable.md#comparable-clamp) — Returns this value limited to `low`..`high`: `low` when it is below, `high` when it is above, and the value itself otherwise.
+  - [`<`](comparable.md#comparable-op-lt) — Returns `true` when this value orders before `other`.
+  - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
+  - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
+  - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
 
 ### Defined in other modules
 
@@ -715,7 +757,7 @@ parse(text: String) -> Result<Date, TimeError>
 
 Parses an ISO 8601 calendar date such as `2026-07-30`.
 
-The year needs at least four digits, the month and day exactly two. Text of the wrong shape is `InvalidFormat`; a well-formed day that does not exist is `InvalidDate`.
+The year needs at least four digits, the month and day exactly two. A leading `-` is a negative year, as `iso` writes one: `-0005-01-01`. Text of the wrong shape is `InvalidFormat`; a well-formed day that does not exist is `InvalidDate`.
 
 **Parameters**
 
@@ -727,6 +769,7 @@ The year needs at least four digits, the month and day exactly two. Text of the 
 
 ```kex
 Date.parse("2026-07-30").map { |d| d.iso }   # => Ok("2026-07-30")
+Date.parse("-0005-01-01").map { |d| d.year } # => Ok(-5)
 Date.parse("nope")                           # => Error(InvalidFormat("nope"))
 Date.parse("2026-02-30")                     # => Error(InvalidDate(2026, 2, 30))
 ```

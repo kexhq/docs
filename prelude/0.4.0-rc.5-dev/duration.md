@@ -319,32 +319,6 @@ Returns the whole weeks in the span, truncated toward zero.
 14.day.wholeWeeks   # => 2
 ```
 
-### `compareTo`
-
-```kex
-compareTo(other: Duration) -> Ordering
-```
-
-Orders this span against another by length.
-
-**Parameters**
-
-  - `other` — the span to compare against
-
-**Returns**: `Less`, `Equal` or `Greater`
-
-**Examples**
-
-```kex
-90.minute.compareTo(60.minute)   # => Greater
-```
-
-_Sorting by length_
-
-```kex
-spans.sort { |a, b| a.compareTo(b) == Less }
-```
-
 ### `iso`
 
 ```kex
