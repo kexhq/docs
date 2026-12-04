@@ -15,7 +15,7 @@ Cryptographic content digests.
 
 Nothing here is in scope until `using Digest`.
 
-The digest of a `String` is a lowercase hex string, which compares with `==`, prints as it is and works as a map key. The digest of a `Binary` is the raw digest bytes, as a `Binary`.
+Every digest is a lowercase hex string, whether it was taken of a `String`, a `Binary` or a file: it compares with `==`, prints as it is and works as a map key.
 
 ```kex
 Digest.sha256("hello")
@@ -28,7 +28,7 @@ Use SHA-256 to tell whether two contents are the same, to key a cache, or to che
 
 ```kex
 sha256(content: String) -> String
-sha256(content: Binary) -> Binary
+sha256(content: Binary) -> String
 ```
 
 Returns the SHA-256 digest of `content`, as a 64-character lowercase hex string.

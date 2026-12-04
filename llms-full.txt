@@ -5262,7 +5262,7 @@ Cryptographic content digests.
 
 Nothing here is in scope until `using Digest`.
 
-The digest of a `String` is a lowercase hex string, which compares with `==`, prints as it is and works as a map key. The digest of a `Binary` is the raw digest bytes, as a `Binary`.
+Every digest is a lowercase hex string, whether it was taken of a `String`, a `Binary` or a file: it compares with `==`, prints as it is and works as a map key.
 
 ```kex
 Digest.sha256("hello")
@@ -5275,7 +5275,7 @@ Use SHA-256 to tell whether two contents are the same, to key a cache, or to che
 
 ```kex
 sha256(content: String) -> String
-sha256(content: Binary) -> Binary
+sha256(content: Binary) -> String
 ```
 
 Returns the SHA-256 digest of `content`, as a 64-character lowercase hex string.
@@ -8327,7 +8327,7 @@ FS.File.readBytes("logo.png")   # => Ok(#Binary<2048 bytes>)
 _Hashing a file_
 
 ```kex
-FS.File.readBytes(path).map { |data| Digest.sha256(data).hex }
+FS.File.readBytes(path).map { |data| Digest.sha256(data) }
 ```
 
 ### `writeBytes` (foul)
@@ -20720,38 +20720,6 @@ _Keeping only the lines that look like assignments_
 lines.filter { |line| line.matches?(re`^\w+\s*=`) }
 ```
 
-### `scan`
-
-```kex
-scan(s: String, re: Regex) -> [Match]
-```
-
-Returns every match of `re` in `s`, left to right.
-
-The result is a list of `Match` whether or not the pattern has groups, so adding a group does not change its type. An empty list means nothing matched.
-
-**Parameters**
-
-  - `s` — the text to search
-  - `re` — the pattern to look for
-
-**Returns**: every match, in order
-
-**Examples**
-
-```kex
-"cat=1, dog=2".scan(re`(\w+)=(\d+)`).map { |m| m.get(1, "") }
-# => ["cat", "dog"]
-```
-
-_Building a map out of key=value pairs_
-
-```kex
-Map.from(
-  text.scan(re`(\w+)=(\w+)`).map { |m| (m.get(1, ""), m.get(2, "")) }
-)
-```
-
 ### `replace`
 
 ```kex
@@ -20988,6 +20956,43 @@ _Named groups_
 "2026-07-04".matches(re`(?<year>\d{4})-(?<month>\d{2})`)
   .into { |m| m.get(:year) }
 # => Just("2026")
+```
+
+## extends `String`
+
+More functions for [`String`](string.md#make-string), added by this module.
+
+`scan` belongs to the `String` it searches instead of being a bare function, so `using Regex` goes together with `using Template`: `Template.scan` is bare, and each call reaches its own `scan` by its arguments.
+
+### `scan`
+
+```kex
+scan(re: Regex) -> [Match]
+```
+
+Returns every match of `re` in the string, left to right.
+
+The result is a list of `Match` whether or not the pattern has groups, so adding a group does not change its type. An empty list means nothing matched.
+
+**Parameters**
+
+  - `re` — the pattern to look for
+
+**Returns**: every match, in order
+
+**Examples**
+
+```kex
+"cat=1, dog=2".scan(re`(\w+)=(\d+)`).map { |m| m.get(1, "") }
+# => ["cat", "dog"]
+```
+
+_Building a map out of key=value pairs_
+
+```kex
+Map.from(
+  text.scan(re`(\w+)=(\w+)`).map { |m| (m.get(1, ""), m.get(2, "")) }
+)
 ```
 
 
@@ -22767,6 +22772,7 @@ paths.filter { |p| p.endsWith?(".kex") }
   - [Algebra](algebra.md#make-string): [`identity`](algebra.md#string-identity), [`combine`](algebra.md#string-combine)
   - [Blankable](blankable.md#make-string): [`blank?`](blankable.md#string-blank?)
   - [Comparable](comparable.md#make-string): [`compare`](comparable.md#string-compare)
+  - [Regex](regex.md#make-string): [`scan`](regex.md#string-scan)
 
 ## type `Char`
 

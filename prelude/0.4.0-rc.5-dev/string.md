@@ -1502,6 +1502,7 @@ paths.filter { |p| p.endsWith?(".kex") }
   - [Algebra](algebra.md#make-string): [`identity`](algebra.md#string-identity), [`combine`](algebra.md#string-combine)
   - [Blankable](blankable.md#make-string): [`blank?`](blankable.md#string-blank?)
   - [Comparable](comparable.md#make-string): [`compare`](comparable.md#string-compare)
+  - [Regex](regex.md#make-string): [`scan`](regex.md#string-scan)
 
 ## type `Char`
 

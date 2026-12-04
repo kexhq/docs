@@ -291,7 +291,7 @@ FS.File.readBytes("logo.png")   # => Ok(#Binary<2048 bytes>)
 _Hashing a file_
 
 ```kex
-FS.File.readBytes(path).map { |data| Digest.sha256(data).hex }
+FS.File.readBytes(path).map { |data| Digest.sha256(data) }
 ```
 
 ### `writeBytes` (foul)

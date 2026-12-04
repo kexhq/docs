@@ -220,38 +220,6 @@ _Keeping only the lines that look like assignments_
 lines.filter { |line| line.matches?(re`^\w+\s*=`) }
 ```
 
-### `scan`
-
-```kex
-scan(s: String, re: Regex) -> [Match]
-```
-
-Returns every match of `re` in `s`, left to right.
-
-The result is a list of `Match` whether or not the pattern has groups, so adding a group does not change its type. An empty list means nothing matched.
-
-**Parameters**
-
-  - `s` — the text to search
-  - `re` — the pattern to look for
-
-**Returns**: every match, in order
-
-**Examples**
-
-```kex
-"cat=1, dog=2".scan(re`(\w+)=(\d+)`).map { |m| m.get(1, "") }
-# => ["cat", "dog"]
-```
-
-_Building a map out of key=value pairs_
-
-```kex
-Map.from(
-  text.scan(re`(\w+)=(\w+)`).map { |m| (m.get(1, ""), m.get(2, "")) }
-)
-```
-
 ### `replace`
 
 ```kex
@@ -488,4 +456,41 @@ _Named groups_
 "2026-07-04".matches(re`(?<year>\d{4})-(?<month>\d{2})`)
   .into { |m| m.get(:year) }
 # => Just("2026")
+```
+
+## extends `String`
+
+More functions for [`String`](string.md#make-string), added by this module.
+
+`scan` belongs to the `String` it searches instead of being a bare function, so `using Regex` goes together with `using Template`: `Template.scan` is bare, and each call reaches its own `scan` by its arguments.
+
+### `scan`
+
+```kex
+scan(re: Regex) -> [Match]
+```
+
+Returns every match of `re` in the string, left to right.
+
+The result is a list of `Match` whether or not the pattern has groups, so adding a group does not change its type. An empty list means nothing matched.
+
+**Parameters**
+
+  - `re` — the pattern to look for
+
+**Returns**: every match, in order
+
+**Examples**
+
+```kex
+"cat=1, dog=2".scan(re`(\w+)=(\d+)`).map { |m| m.get(1, "") }
+# => ["cat", "dog"]
+```
+
+_Building a map out of key=value pairs_
+
+```kex
+Map.from(
+  text.scan(re`(\w+)=(\w+)`).map { |m| (m.get(1, ""), m.get(2, "")) }
+)
 ```
