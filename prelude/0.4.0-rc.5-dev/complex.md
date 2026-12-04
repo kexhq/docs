@@ -37,7 +37,7 @@ Write one literally as `Complex { re: 3, im: 4 }`, or with `Complex.from` and `C
   - `re` : [Number](number.md#make-number)
   - `im` : [Number](number.md#make-number)
 
-Implements [`Showable`](kex.md#trait-showable).
+Implements [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
@@ -349,9 +349,9 @@ Raises this number to a real power, using the principal argument.
 (Complex.I ^ 2).re   # approximately -1.0
 ```
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## module `Complex.Complex`
 

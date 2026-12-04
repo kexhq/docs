@@ -54,7 +54,7 @@ Implements [`Errorable`](errorable.md#trait-errorable).
 
 ### Defined in other modules
 
-  - [Errorable](errorable.md#make-parseerror): [`message`](errorable.md#parseerror-message)
+  - [Number](number.md#make-parseerror): [`message`](number.md#parseerror-message)
 
 ## record `Input`
 
@@ -67,8 +67,8 @@ Reading at the cursor takes the same time wherever it is, on both backends: the 
 **Fields**
 
   - `input` : [String](string.md#make-string)
-  - `pos` : [Integer](number.md#make-integer) (optional)
-  - `offset` : [Integer](number.md#make-integer) (optional)
+  - `pos` : [Integer](integer.md#make-integer) (optional)
+  - `offset` : [Integer](integer.md#make-integer) (optional)
 
 ### Functions
 

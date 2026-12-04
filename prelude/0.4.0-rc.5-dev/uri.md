@@ -35,7 +35,7 @@ Make one with `URI.parse` or `URI.fromIRI`, which check the syntax.
 
   - `source` : [String](string.md#make-string)
 
-Implements [`Showable`](kex.md#trait-showable), [`Inspectable`](kex.md#trait-inspectable).
+Implements [`Showable`](showable.md#trait-showable), [`Inspectable`](showable.md#trait-inspectable).
 
 ### Functions
 
@@ -166,9 +166,9 @@ inspectValue(colors: Bool) -> String
 
 Renders the URI with any password in it replaced by `***`, as `showValue` does.
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## module `URI.URI`
 
@@ -232,7 +232,7 @@ Every `URL` has a scheme and a host, so `scheme` and `host` return them directly
 
   - `source` : [String](string.md#make-string)
 
-Implements [`Showable`](kex.md#trait-showable), [`Inspectable`](kex.md#trait-inspectable).
+Implements [`Showable`](showable.md#trait-showable), [`Inspectable`](showable.md#trait-inspectable).
 
 ### Functions
 
@@ -350,9 +350,9 @@ inspectValue(colors: Bool) -> String
 
 Renders the URL with any password in it replaced by `***`, as `showValue` does.
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## record `Host`
 
@@ -430,7 +430,7 @@ The error returned when a URI cannot be parsed, converted or resolved: its `kind
 
   - `kind` : [URIErrorKind](#type-uri-urierrorkind)
   - `message` : [String](string.md#make-string)
-  - `position` : [Integer](number.md#make-integer)?
+  - `position` : [Integer](integer.md#make-integer)?
 
 
 

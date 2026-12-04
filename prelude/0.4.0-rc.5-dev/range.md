@@ -612,7 +612,7 @@ Implemented by [`Integer`](#make-integer), [`Char`](#make-char).
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 Implements [`Discrete`](#trait-discrete).
 
@@ -620,7 +620,7 @@ Implements [`Discrete`](#trait-discrete).
 
 ## extends `Char`
 
-More functions for [`Char`](string.md#make-char), added by this module.
+More functions for [`Char`](char.md#make-char), added by this module.
 
 Implements [`Discrete`](#trait-discrete).
 

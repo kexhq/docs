@@ -375,7 +375,7 @@ The version here can differ from `Kex.VERSION`, which names the compiler that bu
 **Fields**
 
   - `version` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `reportedRuntimeOtpFloor` : [Integer](../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)? (optional)
+  - `reportedRuntimeOtpFloor` : [Integer](../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)? (optional)
 
 
 

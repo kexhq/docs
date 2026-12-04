@@ -30,7 +30,7 @@ Build one with `Port.from`. Port zero asks the operating system for a free port 
 
 **Fields**
 
-  - `value` : [Integer](number.md#make-integer)
+  - `value` : [Integer](integer.md#make-integer)
 
 ### Functions
 
@@ -191,6 +191,6 @@ Branch on `kind`; it does not change between backends. `message` is text for a p
   - `operation` : [NetOperation](#type-net-netoperation)
   - `message` : [String](string.md#make-string)
   - `phase` : [String](string.md#make-string)?
-  - `progress` : [Integer](number.md#make-integer)?
+  - `progress` : [Integer](integer.md#make-integer)?
 
 

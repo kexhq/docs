@@ -366,7 +366,7 @@ let digits = re`[0-9]+`
 
   - `source` : [String](string.md#make-string)
 
-Implements [`Showable`](kex.md#trait-showable).
+Implements [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
@@ -386,9 +386,9 @@ Returns the regex written as a `re` literal, which is what interpolation shows.
 "${re`\d+`}"   # => "re`\d+`"
 ```
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## record `RegexError`
 
@@ -405,7 +405,7 @@ regex("(")
 **Fields**
 
   - `source` : [String](string.md#make-string)
-  - `position` : [Integer](number.md#make-integer)
+  - `position` : [Integer](integer.md#make-integer)
   - `message` : [String](string.md#make-string)
 
 
@@ -421,7 +421,7 @@ A group that took no part in the match is missing, so `get` returns `None`. A gr
 **Fields**
 
   - `captures` : [Map](map.md#type-map)<Any, [String](string.md#make-string)>
-  - `offset` : [Integer](number.md#make-integer)
+  - `offset` : [Integer](integer.md#make-integer)
 
 ### Functions
 

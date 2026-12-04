@@ -136,8 +136,8 @@ How a culture writes numbers: its decimal separator and its digit grouping.
 
 **Fields**
 
-  - `decimalSeparator` : [Char](string.md#make-char) (optional)
-  - `groups` : ([Char](string.md#make-char), [[Integer](number.md#make-integer)])? (optional)
+  - `decimalSeparator` : [Char](char.md#make-char) (optional)
+  - `groups` : ([Char](char.md#make-char), [[Integer](integer.md#make-integer)])? (optional)
 
 
 
@@ -148,8 +148,8 @@ How a culture writes dates and times: the layout `to(String, culture:)` uses on 
 **Fields**
 
   - `dateOrder` : [[Atom](atom.md#make-atom)]
-  - `dateSeparator` : [Char](string.md#make-char)
-  - `timeSeparator` : [Char](string.md#make-char)
+  - `dateSeparator` : [Char](char.md#make-char)
+  - `timeSeparator` : [Char](char.md#make-char)
   - `twelveHour?` : [Bool](bool.md#make-bool) (optional)
   - `names` : [TimeNames](date_format.md#record-timenames)? (optional)
 

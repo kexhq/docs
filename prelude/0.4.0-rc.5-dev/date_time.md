@@ -29,7 +29,7 @@ m.utc.iso    # => "2026-07-30T12:03:00Z"
   - `time` : [Time](time.md#record-time)
   - `offset` : Duration
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 

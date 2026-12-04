@@ -179,7 +179,7 @@ Returns the value that combines with this one to give the identity.
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 Implements [`Monoid`](#trait-monoid), [`Group`](#trait-group).
 
@@ -346,7 +346,7 @@ bumped(Ok(1))      # => Ok(2)
 
 Implemented by `List`, `Optional` and `Result`, where an error is left as it is.
 
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](optional.md#make-result-_), [`Validation<_, E>`](optional.md#make-validation-_).
+Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_), [`Validation<_, E>`](validation.md#make-validation-_).
 
 ### Required functions
 
@@ -376,7 +376,7 @@ let chained(F is Bindable => xs: F<Integer>, f: Integer -> F<Integer>) -> F<Inte
 
 Implemented by `List`, `Optional` and `Result`.
 
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](optional.md#make-result-_).
+Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_).
 
 ### Required functions
 
@@ -409,7 +409,7 @@ incremented(Just(1))  # => Just(2)
 
 Implemented by `List`, `Optional` and `Result`, where an error is left as it is.
 
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](optional.md#make-result-_).
+Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_).
 
 ### Required functions
 
@@ -459,7 +459,7 @@ end
 
 Implemented by `List`, `Optional`, `Result` and `Validation`.
 
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](optional.md#make-result-_), [`Validation<_, E>`](optional.md#make-validation-_).
+Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_), [`Validation<_, E>`](validation.md#make-validation-_).
 
 ### Required functions
 

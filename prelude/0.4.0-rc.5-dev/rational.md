@@ -34,10 +34,10 @@ Build one with `Rational.from` or `Rational.parse`, which put it in lowest terms
 
 **Fields**
 
-  - `numerator` : [Integer](number.md#make-integer)
-  - `denominator` : [Integer](number.md#make-integer)
+  - `numerator` : [Integer](integer.md#make-integer)
+  - `denominator` : [Integer](integer.md#make-integer)
 
-Implements [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable), [`Monoid`](algebra.md#trait-monoid), [`Group`](algebra.md#trait-group).
+Implements [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable), [`Monoid`](algebra.md#trait-monoid), [`Group`](algebra.md#trait-group).
 
 ### Functions
 
@@ -614,7 +614,7 @@ Rational.parse("1/0")                                # => None
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 ### `to`
 

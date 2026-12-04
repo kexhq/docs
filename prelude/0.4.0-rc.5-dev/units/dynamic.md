@@ -16,8 +16,8 @@ Quantities whose units are built at run time.
 `Measure` (units.kex) checks dimensions at compile time. Here a unit is a value: a scale to its dimension's canonical unit, a `Dimension` and a notation. Arithmetic checks dimensions when it runs and returns a `Result`, with `DimensionMismatch` when they do not agree.
 
 ```kex
-let meters = unit(1.0, Dimensions.base(Length {}), "m").try
-let seconds = unit(1.0, Dimensions.base(Time {}), "s").try
+let meters = unit(1.0, Units.Dimensions.base(Length {}), "m").try
+let seconds = unit(1.0, Units.Dimensions.base(Time {}), "s").try
 let kilometers = meters.scaled(1000.0, "km").try
 let hours = seconds.scaled(3600.0, "h").try
 let speed = (measure(36.0, kilometers) / measure(1.0, hours)).try
@@ -47,8 +47,8 @@ Returns `value` of `unit`. The unit is kept for display, and the quantity is sto
 
 **Fields**
 
-  - `scale` : [Float](../number.md#make-float)
-  - `dimension` : [Dimension](../dimensions.md#record-dimensions-dimension)
+  - `scale` : [Float](../float.md#make-float)
+  - `dimension` : [Dimension](../units/dimensions.md#record-units-dimensions-dimension)
   - `notation` : [String](../string.md#make-string)
 
 ### Functions
@@ -93,7 +93,7 @@ scaled(factor: Float, notation: String) -> Result<DynamicUnit, UnitError>
 
 **Fields**
 
-  - `canonical` : [Float](../number.md#make-float)
+  - `canonical` : [Float](../float.md#make-float)
   - `unit` : [DynamicUnit](#record-units-dynamic-dynamicunit)
 
 ### Functions

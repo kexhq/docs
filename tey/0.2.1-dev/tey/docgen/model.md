@@ -202,7 +202,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `parents` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
   - `variants` : [[VariantEntry](#record-tey-docgen-model-variantentry)]?
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -215,7 +215,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `typeParams` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
   - `fields` : [[FieldEntry](#record-tey-docgen-model-fieldentry)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -228,7 +228,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `typeParams` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
   - `functions` : [[FunctionEntry](#record-tey-docgen-model-functionentry)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -241,7 +241,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `implements` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
   - `functions` : [[FunctionEntry](#record-tey-docgen-model-functionentry)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -253,7 +253,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `children` : [[Entity](#type-tey-docgen-model-entity)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -264,9 +264,9 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `signatures` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
-  - `clauseCount` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `clauseCount` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
   - `types` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
   - `returnType` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
   - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
@@ -281,7 +281,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `typeName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -435,7 +435,7 @@ One row of the search index, for an entity or for a function inside a trait, mak
   - `summary` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `urlPath` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `anchor` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 

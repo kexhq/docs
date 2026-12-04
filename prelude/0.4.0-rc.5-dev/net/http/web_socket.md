@@ -49,7 +49,7 @@ List `subprotocols` in order of preference. `maximumMessageBytes` (16 MiB by def
 **Fields**
 
   - `subprotocols` : [[String](../../string.md#make-string)] (optional)
-  - `maximumMessageBytes` : [Integer](../../number.md#make-integer) (optional)
+  - `maximumMessageBytes` : [Integer](../../integer.md#make-integer) (optional)
 
 
 

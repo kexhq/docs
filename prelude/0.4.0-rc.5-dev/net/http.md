@@ -40,7 +40,7 @@ Headers are a list of pairs, not a map, because some fields must repeat: two coo
 
   - `entries` : [([String](../string.md#make-string), [String](../string.md#make-string))]
 
-Implements [`Showable`](../kex.md#trait-showable), [`Inspectable`](../kex.md#trait-inspectable).
+Implements [`Showable`](../showable.md#trait-showable), [`Inspectable`](../showable.md#trait-inspectable).
 
 ### Functions
 
@@ -155,9 +155,9 @@ inspectValue(colors: Bool) -> String
 
 Renders the fields as `showValue` does, with credentials hidden.
 
-### From [`Showable`](../kex.md#trait-showable)
+### From [`Showable`](../showable.md#trait-showable)
 
-  - [`to`](../kex.md#showable-to) — 
+  - [`to`](../showable.md#showable-to) — 
 
 ## record `Status`
 
@@ -165,7 +165,7 @@ A validated HTTP status code in `100..599`.
 
 **Fields**
 
-  - `code` : [Integer](../number.md#make-integer)
+  - `code` : [Integer](../integer.md#make-integer)
 
 ### Functions
 
@@ -301,7 +301,7 @@ One declared route.
   - `method` : [String](../string.md#make-string)
   - `path` : [String](../string.md#make-string)
   - `handler` : [Handler](#type-net-http-handler)
-  - `maximumBodyBytes` : [Integer](../number.md#make-integer)? (optional)
+  - `maximumBodyBytes` : [Integer](../integer.md#make-integer)? (optional)
 
 
 
@@ -401,10 +401,10 @@ What a graceful server shutdown did: requests completed, failed and forced down,
 
 **Fields**
 
-  - `completed` : [Integer](../number.md#make-integer)
-  - `failed` : [Integer](../number.md#make-integer)
-  - `forced` : [Integer](../number.md#make-integer)
-  - `elapsedMilliseconds` : [Integer](../number.md#make-integer)
+  - `completed` : [Integer](../integer.md#make-integer)
+  - `failed` : [Integer](../integer.md#make-integer)
+  - `forced` : [Integer](../integer.md#make-integer)
+  - `elapsedMilliseconds` : [Integer](../integer.md#make-integer)
 
 
 
@@ -414,10 +414,10 @@ Server limits: concurrent handlers, the accept backlog, the default grace period
 
 **Fields**
 
-  - `maximumHandlers` : [Integer](../number.md#make-integer) (optional)
-  - `backlog` : [Integer](../number.md#make-integer) (optional)
+  - `maximumHandlers` : [Integer](../integer.md#make-integer) (optional)
+  - `backlog` : [Integer](../integer.md#make-integer) (optional)
   - `gracefulShutdown` : Duration (optional)
-  - `maximumBodyBytes` : [Integer](../number.md#make-integer) (optional)
+  - `maximumBodyBytes` : [Integer](../integer.md#make-integer) (optional)
 
 
 
@@ -439,8 +439,8 @@ RequestOptions { timeout: 2.second, maximumBodyBytes: 262144 }
 
   - `connectTimeout` : Duration (optional)
   - `timeout` : Duration (optional)
-  - `maximumBodyBytes` : [Integer](../number.md#make-integer) (optional)
-  - `maximumHeaderBytes` : [Integer](../number.md#make-integer) (optional)
+  - `maximumBodyBytes` : [Integer](../integer.md#make-integer) (optional)
+  - `maximumHeaderBytes` : [Integer](../integer.md#make-integer) (optional)
 
 
 
@@ -450,10 +450,10 @@ HTTP connection-pool bounds and idle lifetime.
 
 **Fields**
 
-  - `perOrigin` : [Integer](../number.md#make-integer) (optional)
-  - `total` : [Integer](../number.md#make-integer) (optional)
-  - `queuedRequests` : [Integer](../number.md#make-integer) (optional)
-  - `idleExpiryMilliseconds` : [Integer](../number.md#make-integer) (optional)
+  - `perOrigin` : [Integer](../integer.md#make-integer) (optional)
+  - `total` : [Integer](../integer.md#make-integer) (optional)
+  - `queuedRequests` : [Integer](../integer.md#make-integer) (optional)
+  - `idleExpiryMilliseconds` : [Integer](../integer.md#make-integer) (optional)
 
 
 
@@ -474,9 +474,9 @@ A client's open pooled connections, and how many requests it has made and how ma
 
 **Fields**
 
-  - `openConnections` : [Integer](../number.md#make-integer)
-  - `requests` : [Integer](../number.md#make-integer)
-  - `reusedConnections` : [Integer](../number.md#make-integer)
+  - `openConnections` : [Integer](../integer.md#make-integer)
+  - `requests` : [Integer](../integer.md#make-integer)
+  - `reusedConnections` : [Integer](../integer.md#make-integer)
 
 
 
@@ -486,7 +486,7 @@ Resources released by `Client.close`.
 
 **Fields**
 
-  - `closedConnections` : [Integer](../number.md#make-integer)
+  - `closedConnections` : [Integer](../integer.md#make-integer)
 
 
 

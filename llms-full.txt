@@ -242,7 +242,7 @@ Returns the value that combines with this one to give the identity.
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 Implements [`Monoid`](#trait-monoid), [`Group`](#trait-group).
 
@@ -409,7 +409,7 @@ bumped(Ok(1))      # => Ok(2)
 
 Implemented by `List`, `Optional` and `Result`, where an error is left as it is.
 
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](optional.md#make-result-_), [`Validation<_, E>`](optional.md#make-validation-_).
+Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_), [`Validation<_, E>`](validation.md#make-validation-_).
 
 ### Required functions
 
@@ -439,7 +439,7 @@ let chained(F is Bindable => xs: F<Integer>, f: Integer -> F<Integer>) -> F<Inte
 
 Implemented by `List`, `Optional` and `Result`.
 
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](optional.md#make-result-_).
+Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_).
 
 ### Required functions
 
@@ -472,7 +472,7 @@ incremented(Just(1))  # => Just(2)
 
 Implemented by `List`, `Optional` and `Result`, where an error is left as it is.
 
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](optional.md#make-result-_).
+Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_).
 
 ### Required functions
 
@@ -522,7 +522,7 @@ end
 
 Implemented by `List`, `Optional`, `Result` and `Validation`.
 
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](optional.md#make-result-_), [`Validation<_, E>`](optional.md#make-validation-_).
+Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_), [`Validation<_, E>`](validation.md#make-validation-_).
 
 ### Required functions
 
@@ -602,6 +602,198 @@ Turns a list of containers into one container of a list; `traverse` with nothing
 ```kex
 Algebra.sequence([Ok(1), Ok(2)])           # => Ok([1, 2])
 Algebra.sequence([Ok(1), Error("no")])     # => Error("no")
+```
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: assert.kex
+title: Assert
+entities:
+  - { kind: module, name: "Assert" }
+---
+
+# Assert
+
+## module `Assert`
+
+Assertions whose failure message shows what was expected and what arrived. They are written in Kex on top of `assert`.
+
+```kex
+Assert.equal("hi".upperCase, "HI")
+Assert.some(users.first)
+Assert.ok(Integer.parse("42"))
+```
+
+### `equal`
+
+```kex
+equal(actual: A, expected: A) -> Bool
+```
+
+Fails unless `actual` equals `expected`, reporting both.
+
+Use it by default for comparisons: unlike `assert(a == b)`, a failure shows both values.
+
+**Parameters**
+
+  - `actual` — the value produced
+  - `expected` — the value it should equal
+
+**Returns**: `true` when they are equal
+
+**Examples**
+
+```kex
+Assert.equal("hi".upperCase, "HI")
+Assert.equal([1, 2, 3].sum, 6)
+Assert.equal(config.get(:port), Just(8080))
+```
+
+### `notEqual`
+
+```kex
+notEqual(actual: A, expected: A) -> Bool
+```
+
+Fails when `actual` equals `expected`.
+
+**Parameters**
+
+  - `actual` — the value produced
+  - `expected` — the value it should differ from
+
+**Returns**: `true` when they differ
+
+**Examples**
+
+```kex
+Assert.notEqual(newId, oldId)
+```
+
+### `truthy`
+
+```kex
+truthy(condition: Bool) -> Bool
+```
+
+Fails unless `condition` is `true`.
+
+**Parameters**
+
+  - `condition` — the condition that should hold
+
+**Returns**: `true` when the condition is `true`
+
+**Examples**
+
+```kex
+Assert.truthy("hello".contains?("ell"))
+```
+
+### `falsy`
+
+```kex
+falsy(condition: Bool) -> Bool
+```
+
+Fails unless `condition` is `false`: the opposite of `truthy`.
+
+**Parameters**
+
+  - `condition` — the condition that should not hold
+
+**Returns**: `true` when the condition is `false`
+
+**Examples**
+
+```kex
+Assert.falsy([].any? { |x| x > 0 })
+```
+
+### `some`
+
+```kex
+some(value: A?) -> Bool
+```
+
+Fails unless `value` is a `Just`.
+
+**Parameters**
+
+  - `value` — the optional to test
+
+**Returns**: `true` when a value is present
+
+**Examples**
+
+```kex
+Assert.some([1, 2].first)
+Assert.some(config.get(:host))
+```
+
+### `none`
+
+```kex
+none(value: A?) -> Bool
+```
+
+Fails unless `value` is `None`.
+
+**Parameters**
+
+  - `value` — the optional to test
+
+**Returns**: `true` when there is no value
+
+**Examples**
+
+```kex
+Assert.none([].first)
+Assert.none("abc".to(Integer))
+```
+
+### `ok`
+
+```kex
+ok(value: Result<A, E>) -> Bool
+```
+
+Fails unless `value` is an `Ok`.
+
+**Parameters**
+
+  - `value` — the result to test
+
+**Returns**: `true` when the result succeeded
+
+**Examples**
+
+```kex
+Assert.ok(Integer.parse("42"))
+```
+
+### `error`
+
+```kex
+error(value: Result<A, E>) -> Bool
+```
+
+Fails unless `value` is an `Error`.
+
+**Parameters**
+
+  - `value` — the result to test
+
+**Returns**: `true` when the result failed
+
+**Examples**
+
+```kex
+Assert.error(Integer.parse("4x"))
 ```
 
 
@@ -751,7 +943,7 @@ Binary.fromBytes([255]).to(String)  # => None
 
 Printing a binary shows only its length. It never shows the bytes, so it cannot leak them, and it cannot fail on bytes that are not text. Use `hex`, `base64` or `to(String)` to see the contents.
 
-Implements [`Showable`](kex.md#trait-showable), [`Inspectable`](kex.md#trait-inspectable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Showable`](showable.md#trait-showable), [`Inspectable`](showable.md#trait-inspectable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 
@@ -1591,7 +1783,7 @@ true.blank?    # => false
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 Implements [`Blankable`](#trait-blankable).
 
@@ -1614,7 +1806,7 @@ Returns `false` for every integer, including zero.
 
 ## extends `Float`
 
-More functions for [`Float`](number.md#make-float), added by this module.
+More functions for [`Float`](float.md#make-float), added by this module.
 
 Implements [`Blankable`](#trait-blankable).
 
@@ -1775,6 +1967,277 @@ book.borrowed?.not
 ### Defined in other modules
 
   - [Blankable](blankable.md#make-bool): [`blank?`](blankable.md#bool-blank?)
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: char.kex
+title: Char
+entities:
+  - { kind: make, name: "Char" }
+---
+
+# Char
+
+## type `Char`
+
+Implements [`Discrete`](range.md#trait-discrete).
+
+A single Unicode character.
+
+Character literals use single quotes (`'a'`), and `'a'` is a different type from the one-character string `"a"`. The predicates `digit?`, `alpha?`, `space?` and the rest classify a character; `codepoint` and `String.fromCodepoint` convert to and from Unicode values.
+
+```kex
+"hello world".chars.count(~alpha?)   # => 10
+'a'.upperCase                        # => 'A'
+'a'.string                           # => "a"
+```
+
+### `string`
+
+```kex
+string -> String
+```
+
+Returns this character as a one-character `String`.
+
+`to(String)` also works but returns `String?`, like every `to` conversion; `string` cannot fail, so it returns the `String` directly.
+
+**Returns**: the character as text
+
+**Examples**
+
+```kex
+'a'.string                 # => "a"
+'a'.to(String)             # => Just("a")
+"hi".chars.map(&.string)   # => ["h", "i"]
+```
+
+### `upperCase`
+
+```kex
+upperCase -> Char
+```
+
+Returns the upper-case form of this character, still as a `Char`.
+
+Characters with no upper-case form (digits, punctuation) are returned unchanged.
+
+**Returns**: the upper-case character
+
+**Examples**
+
+```kex
+'a'.upperCase   # => 'A'
+'1'.upperCase   # => '1'
+```
+
+### `lowerCase`
+
+```kex
+lowerCase -> Char
+```
+
+Returns the lower-case form of this character, still as a `Char`.
+
+Characters with no lower-case form are returned unchanged.
+
+**Returns**: the lower-case character
+
+**Examples**
+
+```kex
+'A'.lowerCase   # => 'a'
+'!'.lowerCase   # => '!'
+```
+
+### `digit?`
+
+```kex
+digit? -> Bool
+```
+
+Returns `true` when the character is a decimal digit, `'0'` through `'9'`.
+
+**Returns**: `true` for a decimal digit
+
+**Examples**
+
+```kex
+'3'.digit?   # => true
+'a'.digit?   # => false
+```
+
+_Validating that a field is all digits_
+
+```kex
+"12345".chars.all?(~digit?)   # => true
+```
+
+### `alpha?`
+
+```kex
+alpha? -> Bool
+```
+
+Returns `true` when the character is a Unicode letter.
+
+**Returns**: `true` for a letter
+
+**Examples**
+
+```kex
+'a'.alpha?   # => true
+'1'.alpha?   # => false
+' '.alpha?   # => false
+```
+
+_Keeping only letters_
+
+```kex
+"Hello, World!".filter(~alpha?)   # => "HelloWorld"
+```
+
+### `letter?`
+
+```kex
+letter? -> Bool
+```
+
+Returns `true` when the character is a Unicode letter. The same as `alpha?`.
+
+**Returns**: `true` for a letter
+
+**Examples**
+
+```kex
+'z'.letter?   # => true
+'-'.letter?   # => false
+```
+
+### `upper?`
+
+```kex
+upper? -> Bool
+```
+
+Returns `true` when the character is upper case.
+
+Characters without case, such as digits and punctuation, return `false`.
+
+**Returns**: `true` for an upper-case letter
+
+**Examples**
+
+```kex
+'A'.upper?   # => true
+'a'.upper?   # => false
+'1'.upper?   # => false
+```
+
+_Finding the first capital_
+
+```kex
+"camelCaseName".findIndex(~upper?)   # => Just(5)
+```
+
+### `lower?`
+
+```kex
+lower? -> Bool
+```
+
+Returns `true` when the character is lower case.
+
+**Returns**: `true` for a lower-case letter
+
+**Examples**
+
+```kex
+'a'.lower?   # => true
+'A'.lower?   # => false
+```
+
+### `space?`
+
+```kex
+space? -> Bool
+```
+
+Returns `true` when the character is Unicode whitespace, such as a space, tab, newline or no-break space.
+
+**Returns**: `true` for whitespace
+
+**Examples**
+
+```kex
+' '.space?    # => true
+'\t'.space?   # => true
+'a'.space?    # => false
+```
+
+_Counting the spaces on a line_
+
+```kex
+"one two  three".chars.count(~space?)   # => 3
+```
+
+### `codepoint`
+
+```kex
+codepoint -> Integer
+```
+
+Returns the character's Unicode codepoint.
+
+`String.fromCodepoint` is the inverse.
+
+**Returns**: the codepoint
+
+**Examples**
+
+```kex
+'A'.codepoint   # => 65
+'é'.codepoint   # => 233
+```
+
+_Converting a digit character to its value_
+
+```kex
+'7'.codepoint - '0'.codepoint   # => 7
+```
+
+### `in?`
+
+```kex
+in?(range: Range<Char>) -> Bool
+```
+
+Returns `true` when the character falls inside `range`, endpoints included.
+
+**Parameters**
+
+  - `range` — the inclusive character range
+
+**Returns**: `true` when the character is in range
+
+**Examples**
+
+```kex
+'b'.in?('a'..'z')   # => true
+'B'.in?('a'..'z')   # => false
+```
+
+_A hexadecimal-digit test_
+
+```kex
+let hex?(c: Char) -> Bool = c.digit? || c.lowerCase.in?('a'..'f')
+```
+
+
 
 
 ---
@@ -2243,7 +2706,7 @@ Write one literally as `Complex { re: 3, im: 4 }`, or with `Complex.from` and `C
   - `re` : [Number](number.md#make-number)
   - `im` : [Number](number.md#make-number)
 
-Implements [`Showable`](kex.md#trait-showable).
+Implements [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
@@ -2555,9 +3018,9 @@ Raises this number to a real power, using the principal argument.
 (Complex.I ^ 2).re   # approximately -1.0
 ```
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## module `Complex.Complex`
 
@@ -3076,6 +3539,56 @@ let bullet = Console.enabled? then "•" else "-"
 ---
 package: prelude
 version: "0.4.0-rc.5-dev"
+source: conversion.kex
+title: Conversion
+entities:
+  - { kind: function, name: "to" }
+---
+
+# Conversion
+
+## function `to`
+
+```kex
+to(value: A, t: Type<T>) -> T?
+to(value: A, t: Type<T>, radix: Integer) -> T?
+```
+
+Converts `value` to the type `t`, or `None` if it cannot be represented.
+
+Pass the type name itself as `t`: `String`, `Integer`, `Float`, `List`. Conversion to `String` uses `showValue`, so it works for every value.
+
+Most failed conversions need no explanation, so `to` returns an `Optional`. When you need to know where a parse gave up and on what, use `Integer.parse` or `Float.parse`, which return a `Result` with a `ParseError`.
+
+**Parameters**
+
+  - `t` — the target type
+
+**Returns**: the converted value, or `None`
+
+**Examples**
+
+_Numbers and strings_
+
+```kex
+42.to(String)        # => Just("42")
+"42".to(Integer)     # => Just(42)
+"4x".to(Integer)     # => None
+"3.5".to(Float)      # => Just(3.5)
+```
+
+_Closing the conversion immediately_
+
+```kex
+let port = env.get("PORT").into { |s| s.to(Integer) }.or(8080)
+```
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
 source: culture.kex
 title: Culture
 entities:
@@ -3211,8 +3724,8 @@ How a culture writes numbers: its decimal separator and its digit grouping.
 
 **Fields**
 
-  - `decimalSeparator` : [Char](string.md#make-char) (optional)
-  - `groups` : ([Char](string.md#make-char), [[Integer](number.md#make-integer)])? (optional)
+  - `decimalSeparator` : [Char](char.md#make-char) (optional)
+  - `groups` : ([Char](char.md#make-char), [[Integer](integer.md#make-integer)])? (optional)
 
 
 
@@ -3223,8 +3736,8 @@ How a culture writes dates and times: the layout `to(String, culture:)` uses on 
 **Fields**
 
   - `dateOrder` : [[Atom](atom.md#make-atom)]
-  - `dateSeparator` : [Char](string.md#make-char)
-  - `timeSeparator` : [Char](string.md#make-char)
+  - `dateSeparator` : [Char](char.md#make-char)
+  - `timeSeparator` : [Char](char.md#make-char)
   - `twelveHour?` : [Bool](bool.md#make-bool) (optional)
   - `names` : [TimeNames](date_format.md#record-timenames)? (optional)
 
@@ -3534,11 +4047,11 @@ See `Time` for the time of day, `DateTime` for an instant and `Period` for calen
 
 **Fields**
 
-  - `year` : [Integer](number.md#make-integer)
-  - `month` : [Integer](number.md#make-integer)
-  - `day` : [Integer](number.md#make-integer)
+  - `year` : [Integer](integer.md#make-integer)
+  - `month` : [Integer](integer.md#make-integer)
+  - `day` : [Integer](integer.md#make-integer)
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 
@@ -4384,6 +4897,7 @@ entities:
   - { kind: make, name: "Date" }
   - { kind: make, name: "Time" }
   - { kind: make, name: "DateTime" }
+  - { kind: record, name: "PatternError" }
 ---
 
 # DateFormat
@@ -4575,6 +5089,17 @@ DateTime.parse("2026-07-30T14:03:00+02:00").try.to(String, Date.format`yyyy-MM-d
 # => Just("2026-07-30 14:03 +02:00")
 ```
 
+## record `PatternError`
+
+The error `NumberFormat.parse` and `DateFormat.parse` return for a pattern they cannot read. It says where the pattern goes wrong and why, for the pattern's author to fix.
+
+**Fields**
+
+  - `position` : [Integer](integer.md#make-integer)
+  - `message` : [String](string.md#make-string)
+
+
+
 
 ---
 
@@ -4609,7 +5134,7 @@ m.utc.iso    # => "2026-07-30T12:03:00Z"
   - `time` : [Time](time.md#record-time)
   - `offset` : Duration
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 
@@ -5342,157 +5867,6 @@ Digest.fileSha256(path).map { |actual| actual == expected }.or(false)
 ---
 package: prelude
 version: "0.4.0-rc.5-dev"
-source: dimensions.kex
-title: Dimensions
-entities:
-  - { kind: module, name: "Dimensions" }
----
-
-# Dimensions
-
-## module `Dimensions`
-
-Dimension algebra at run time: a dimension maps base dimensions to integer exponents.
-
-A base dimension is identified by the type of a marker value, so modules that use the same marker type share the dimension. The marker's field values play no part.
-
-Multiplying adds exponents, dividing subtracts them, and raising to an integer power multiplies them. Zero exponents are dropped, so a dimension that cancels out equals `Dimensions.one`.
-
-```kex
-using Dimensions
-
-record Distance do
-end
-
-record Span do
-end
-
-let speed = Dimensions.base(Distance {}) / Dimensions.base(Span {})
-speed.exponentOf(Span {})   # => -1
-```
-
-### `one` (constant)
-
-```kex
-one : Dimension
-```
-
-Returns the dimensionless dimension, the identity for `*`.
-
-
-
-### `base`
-
-```kex
-base(marker: A) -> Dimension
-```
-
-Returns the base dimension named by the type of `marker`, to the first power.
-
-**Parameters**
-
-  - `marker` — a value of a dedicated marker type
-
-**Returns**: that base dimension, raised to the first power
-
-### `fromPowers`
-
-```kex
-fromPowers(powers: {Type: Integer}) -> Dimension
-```
-
-Returns the dimension with the given exponents, dropping any that are zero.
-
-**Parameters**
-
-  - `powers` — the dimension's exponents
-
-**Returns**: the same dimension with zero exponents removed
-
-## record `Dimension`
-
-A dimension: base dimension types mapped to their non-zero exponents.
-
-Build one with `Dimensions.base` and combine with `*`, `/` and `^`. To build one from a map, use `Dimensions.fromPowers`, which drops zero exponents. This is a run-time value; the type checker does not track it.
-
-**Fields**
-
-  - `powers` : {[Type](type.md#record-type): [Integer](number.md#make-integer)}
-
-### Functions
-
-#### `dimensionless?`
-
-```kex
-dimensionless? -> Bool
-```
-
-Returns `true` when every base dimension has cancelled out.
-
-**Returns**: `true` for a dimensionless quantity
-
-#### `exponentOf`
-
-```kex
-exponentOf(marker: A) -> Integer
-```
-
-Returns the exponent of the base dimension named by `marker`'s type, or 0 when it is absent.
-
-**Parameters**
-
-  - `marker` — a value of the base marker type
-
-**Returns**: the base's exponent
-
-#### `*`
-
-```kex
-*(other: Dimension) -> Dimension
-```
-
-Multiplies two dimensions, adding their exponents.
-
-**Parameters**
-
-  - `other` — the other factor
-
-**Returns**: the normalized product
-
-#### `/`
-
-```kex
-/(other: Dimension) -> Dimension
-```
-
-Divides two dimensions, subtracting `other`'s exponents.
-
-**Parameters**
-
-  - `other` — the denominator's dimension
-
-**Returns**: the normalized quotient
-
-#### `^`
-
-```kex
-^(exponent: Integer) -> Dimension
-```
-
-Raises the dimension to an integer power, which may be zero or negative.
-
-**Parameters**
-
-  - `exponent` — the power
-
-**Returns**: the normalized powered dimension
-
-
----
-
----
-package: prelude
-version: "0.4.0-rc.5-dev"
 source: duration.kex
 title: Duration
 entities:
@@ -5881,6 +6255,109 @@ _Rendering an instant at another offset_
 
 ```kex
 moment.at(Duration.utcOffset(-5, 0)).iso
+```
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: either.kex
+title: Either
+entities:
+  - { kind: type, name: "Either" }
+  - { kind: make, name: "Either<L, R>" }
+---
+
+# Either
+
+## type `Either<L, R>`
+
+One of two values, of possibly different types: `Left(l)` or `Right(r)`.
+
+Neither side means failure, as `Error` does in a `Result`. Use `Either` for a value that can take one of two shapes.
+
+**Examples**
+
+```kex
+type Id = Either<Integer, String>
+
+let describe(id: Id) -> String do
+  match id do
+    Left(n)  => "numeric id ${n}"
+    Right(s) => "slug id ${s}"
+  end
+end
+```
+
+**Variants**
+
+  - `Left(L)`
+  - `Right(R)`
+
+### Functions
+
+#### `either`
+
+```kex
+either(onLeft: (L -> A), onRight: (R -> A)) -> A
+```
+
+Applies `onLeft` to a `Left` or `onRight` to a `Right` and returns the result.
+
+Use it to turn an `Either` into one value without a `match`. Both functions return the same type `A`.
+
+**Parameters**
+
+  - `onLeft` — applied to a `Left`
+  - `onRight` — applied to a `Right`
+
+**Returns**: whichever branch ran
+
+**Examples**
+
+```kex
+Left(2).either(~showValue, ~upperCase)       # => "2"
+Right("ok").either(~showValue, ~upperCase)   # => "OK"
+```
+
+_Collapsing an id to text_
+
+```kex
+let render(id: Either<Integer, String>) -> String do
+  id.either({ |n| "#${n}" }, { |slug| slug })
+end
+```
+
+#### `left?`
+
+```kex
+left? -> Bool
+```
+
+Returns `true` for a `Left`.
+
+**Examples**
+
+```kex
+Left(1).left?    # => true
+Right(1).left?   # => false
+```
+
+#### `right?`
+
+```kex
+right? -> Bool
+```
+
+Returns `true` for a `Right`; the opposite of `left?`.
+
+**Examples**
+
+```kex
+Right(1).right?   # => true
+Left(1).right?    # => false
 ```
 
 
@@ -6873,9 +7350,6 @@ source: errorable.kex
 title: Errorable
 entities:
   - { kind: trait, name: "Errorable" }
-  - { kind: type, name: "ParseError" }
-  - { kind: make, name: "ParseError<T>" }
-  - { kind: record, name: "PatternError" }
 ---
 
 # Errorable
@@ -6892,7 +7366,7 @@ foul report(e: Errorable) -> Void do
 end
 ```
 
-Implemented by [`ParseError<T>`](#make-parseerror), [`TimeError`](time.md#make-timeerror).
+Implemented by [`ParseError<T>`](number.md#make-parseerror), [`TimeError`](time.md#make-timeerror).
 
 ### Required functions
 
@@ -6913,59 +7387,6 @@ To decide what to do about an error, match on its type or fields; the wording of
 ```kex
 IO.printError("error: ${e.message}")
 ```
-
-
-
-## type `ParseError<T>`
-
-The reason `Integer.parse`, `Float.parse` or `Number.parse` could not read a number, with one case per reason. Positions count characters from the start of the text.
-
-```kex
-match Integer.parse(text) do
-  Ok(n) => Money(n, Currency.DEFAULT)
-  Error(Trailing(n, unit)) => Money(n, unit.trim)
-  Error(NoDigits(_)) => die("no amount in ${text}")
-  Error(e) => die(e.message)
-end
-```
-
-Use `parse` when the reason matters. `to(Integer)` only returns `None`.
-
-**Variants**
-
-  - `NoDigits(Integer)`
-  - `Trailing(T, String)`
-  - `BadGrouping(Integer)`
-  - `OutOfRange`
-  - `BadRadix(Integer)`
-  - `BadCulture`
-
-Implements [`Errorable`](#trait-errorable).
-
-### Functions
-
-#### `message` (from Errorable)
-
-```kex
-message -> String
-```
-
-Returns the failure as a sentence for a person to read.
-
-**Examples**
-
-```kex
-Integer.parse("abc").mapError(~message)   # => Error("expected a digit at 0")
-```
-
-## record `PatternError`
-
-The error `NumberFormat.parse` and `DateFormat.parse` return for a pattern they cannot read. It says where the pattern goes wrong and why, for the pattern's author to fix.
-
-**Fields**
-
-  - `position` : [Integer](number.md#make-integer)
-  - `message` : [String](string.md#make-string)
 
 
 
@@ -8037,6 +8458,277 @@ The type arguments of `FileHandle` that say what it allows: `FileHandle<CanRead,
 ---
 package: prelude
 version: "0.4.0-rc.5-dev"
+source: float.kex
+title: Float
+entities:
+  - { kind: make, name: "Float" }
+  - { kind: module, name: "Float" }
+---
+
+# Float
+
+## type `Float`
+
+Implements [`Blankable`](blankable.md#trait-blankable).
+
+Double-precision floating-point numbers.
+
+A Kex `Float` is always finite. An operation that would produce `NaN` or `Infinity` raises, so there is no `nan?` to check for.
+
+`Float` and `Integer` compare and sort together; see `Integer`.
+
+```kex
+3.7.floor      # => 3
+3.7.round      # => 4
+(-3.7).toInteger  # => -3   (truncates toward zero)
+```
+
+### `abs`
+
+```kex
+abs -> Float
+```
+
+Returns the magnitude of the float, discarding its sign.
+
+**Returns**: the absolute value
+
+**Examples**
+
+```kex
+(-3.14).abs   # => 3.14
+3.14.abs      # => 3.14
+```
+
+_An approximate-equality test_
+
+```kex
+(a - b).abs < 0.0001
+```
+
+### `sqrt`
+
+```kex
+sqrt -> Float
+```
+
+Returns the square root. Raises for a negative float.
+
+**Returns**: the square root
+
+**Examples**
+
+```kex
+25.0.sqrt   # => 5.0
+2.0.sqrt    # => 1.4142135623730951
+```
+
+### `in?`
+
+```kex
+in?(range: Range<Float>) -> Bool
+```
+
+Returns `true` when the float falls inside `range`, endpoints included.
+
+**Parameters**
+
+  - `range` — the inclusive range
+
+**Returns**: `true` when the float is in range
+
+**Examples**
+
+```kex
+0.75.in?(0.0..1.0)   # => true
+1.5.in?(0.0..1.0)    # => false
+```
+
+### `floor`
+
+```kex
+floor -> Integer
+```
+
+Returns the largest integer not greater than the float. It rounds toward negative infinity, so for negative values it differs from `toInteger`.
+
+**Returns**: the floor
+
+**Examples**
+
+```kex
+3.7.floor      # => 3
+3.2.floor      # => 3
+(-3.2).floor   # => -4
+```
+
+### `ceil`
+
+```kex
+ceil -> Integer
+```
+
+Returns the smallest integer not less than the float.
+
+**Returns**: the ceiling
+
+**Examples**
+
+```kex
+3.2.ceil       # => 4
+3.0.ceil       # => 3
+(-3.7).ceil    # => -3
+```
+
+_How many pages of a fixed size a list needs_
+
+```kex
+(items.count.to(Float).or(0.0) / 20.0).ceil
+```
+
+### `round`
+
+```kex
+round -> Integer
+```
+
+Returns the nearest integer, with halves rounding away from zero.
+
+**Returns**: the rounded value
+
+**Examples**
+
+```kex
+3.2.round    # => 3
+3.5.round    # => 4
+3.7.round    # => 4
+```
+
+### `toInteger`
+
+```kex
+toInteger -> Integer
+```
+
+Drops the fractional part and returns an `Integer`. For negative values this differs from `floor`.
+
+**Returns**: the truncated value
+
+**Examples**
+
+```kex
+3.7.toInteger      # => 3
+(-3.7).toInteger   # => -3   (floor would give -4)
+```
+
+### `zero?`
+
+```kex
+zero? -> Bool
+```
+
+Returns `true` for zero.
+
+**Examples**
+
+```kex
+2.5.zero?   # => false
+```
+
+### `positive?`
+
+```kex
+positive? -> Bool
+```
+
+Returns `true` when the number is greater than zero.
+
+**Examples**
+
+```kex
+2.5.positive?   # => true
+```
+
+### `negative?`
+
+```kex
+negative? -> Bool
+```
+
+Returns `true` when the number is less than zero.
+
+**Examples**
+
+```kex
+2.5.negative?   # => false
+```
+
+### Defined in other modules
+
+  - [Blankable](blankable.md#make-float): [`blank?`](blankable.md#float-blank?)
+  - [Units](units.md#make-float): [`nanosecond`](units.md#float-nanosecond), [`microsecond`](units.md#float-microsecond), [`millisecond`](units.md#float-millisecond), [`second`](units.md#float-second), [`minute`](units.md#float-minute), [`hour`](units.md#float-hour), [`day`](units.md#float-day), [`week`](units.md#float-week), [`timeMeasure`](units.md#float-timemeasure)
+
+## module `Float`
+
+Reading floating-point numbers out of text.
+
+### `parse`
+
+```kex
+parse(text: String) -> Result<Float, ParseError<Float>>
+```
+
+Parses `text` as a float: an optional sign, digits, an optional decimal part after a `.`, and an optional exponent (`e3`, `E-2`). A whole number parses too: `"5"` gives `5.0`. For text written with a culture's separators, see `Culture`'s `parse(Float, text)`.
+
+**Parameters**
+
+  - `text` — the text to read
+
+**Returns**: the float, or why not
+
+**Examples**
+
+```kex
+Float.parse("3.5")       # => Ok(3.5)
+Float.parse("1e3")       # => Ok(1000.0)
+Float.parse("12.5kg")    # => Error(Trailing(12.5, "kg"))
+Float.parse("1e999")     # => Error(OutOfRange)
+```
+
+### `MAX` (constant)
+
+```kex
+MAX : Float
+```
+
+The largest finite `Float`.
+
+Kex has no float infinity, so this is the starting value for a running minimum.
+
+**Examples**
+
+```kex
+let smallest = readings.reduce(Float.MAX) { |low, x| x < low then x else low }
+```
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : Float
+```
+
+The most negative finite `Float`, `-Float.MAX`. Some languages use MIN for the smallest positive float; Kex does not.
+
+
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
 source: fs.kex
 title: FS
 entities:
@@ -8197,7 +8889,7 @@ The kind, size and modification time of a path, from `FS.File.info`.
 **Fields**
 
   - `kind` : [FileKind](#type-fs-filekind)
-  - `size` : [Integer](number.md#make-integer)
+  - `size` : [Integer](integer.md#make-integer)
   - `modified` : [DateTime](date_time.md#record-datetime)
 
 
@@ -9569,6 +10261,573 @@ FS.Directory.deleteAll(scratch)
 ---
 package: prelude
 version: "0.4.0-rc.5-dev"
+source: integer.kex
+title: Integer
+entities:
+  - { kind: make, name: "Integer" }
+  - { kind: module, name: "Integer" }
+---
+
+# Integer
+
+## type `Integer`
+
+Implements [`Monoid`](algebra.md#trait-monoid), [`Group`](algebra.md#trait-group), [`Blankable`](blankable.md#trait-blankable), [`Discrete`](range.md#trait-discrete).
+
+Whole numbers, of arbitrary size.
+
+`Integer` has no width limit, so a factorial or a cryptographic modulus is an `Integer` like any other.
+
+`Integer` and `Float` compare and sort together: `0 == 0.0` is `true` and `[1, 2.5, 3].sort` works. Their arithmetic differs. `/` on two integers is integer division, and `sqrt` always returns a `Float`.
+
+Integer `/` and `%` truncate toward zero, like Erlang and C: the quotient drops its fraction and the remainder takes the sign of the dividend. Ruby floors them instead. `div`, `modulo` and `divmod` are the flooring ones: the quotient rounds toward negative infinity and the remainder takes the sign of the divisor. The two agree when the signs agree or nothing is left over.
+
+```kex
+7 / 2          # => 3      (integer division)
+7.0 / 2.0      # => 3.5
+16.sqrt        # => 4.0    (a Float, even from an Integer)
+(-7) / 2       # => -3     (truncated toward zero)
+(-7) % 2       # => -1     (sign of the dividend)
+(-7).div(2)    # => -4     (floored, as in Ruby)
+(-7).modulo(3) # => 2      (sign of the divisor, as in Ruby)
+```
+
+The sized integers `Int8`, `Int16`, `Int32`, `Int64`, `UInt8`, `UInt16`, `UInt32`, `UInt64` and `Byte` (another name for `UInt8`) are integers that stay in their type's range, checked where a value enters the type:
+
+- A literal written for one must be in its range: `let b: Int8 = 200` is
+  a type error.
+- `to` answers `None` for a value outside the range, alike for every sized
+  type: `5.to(Int8)` is `Just(5)`, `200.to(Int8)` is `None`.
+- Arithmetic on sized values answers an `Integer`, which never wraps, and
+  goes back into a sized type only explicitly, through `to`. `.as` only
+  widens, from a narrower sized type.
+
+```kex
+let high: Int8 = Int8.MAX
+high + 1                 # => 128, an Integer
+(high + 1).to(Int8)      # => None
+(high - 1).to(Int8)      # => Just(126)
+```
+
+### `even?`
+
+```kex
+even? -> Bool
+```
+
+Returns `true` when the integer is divisible by two. Zero is even, and negative numbers follow the same rule.
+
+**Returns**: `true` for an even integer
+
+**Examples**
+
+```kex
+4.even?      # => true
+3.even?      # => false
+(-2).even?   # => true
+```
+
+_Splitting a list into evens and odds_
+
+```kex
+[1, 2, 3, 4].partition { |n| n.even? }   # => ([2, 4], [1, 3])
+```
+
+### `odd?`
+
+```kex
+odd? -> Bool
+```
+
+Returns `true` when the integer is not divisible by two. The opposite of `even?`.
+
+**Returns**: `true` for an odd integer
+
+**Examples**
+
+```kex
+3.odd?   # => true
+4.odd?   # => false
+```
+
+### `dividesBy?`
+
+```kex
+dividesBy?(n: Integer) -> Bool
+```
+
+Returns `true` when the integer divides evenly by `n`.
+
+Zero is divisible by every non-zero integer. Nothing is divisible by zero, not even zero.
+
+**Parameters**
+
+  - `n` — the divisor
+
+**Returns**: `true` when the integer divides evenly by `n`
+
+**Examples**
+
+```kex
+10.dividesBy?(5)   # => true
+10.dividesBy?(3)   # => false
+5.dividesBy?(0)    # => false
+```
+
+_FizzBuzz without spelling out the remainder_
+
+```kex
+if i.dividesBy?(15)
+  IO.printLine("FizzBuzz")
+elif i.dividesBy?(3)
+  IO.printLine("Fizz")
+elif i.dividesBy?(5)
+  IO.printLine("Buzz")
+end
+```
+
+### `abs`
+
+```kex
+abs -> Integer
+```
+
+Returns the magnitude of the integer, discarding its sign.
+
+**Returns**: the absolute value
+
+**Examples**
+
+```kex
+(-5).abs   # => 5
+5.abs      # => 5
+```
+
+_Distance between two positions_
+
+```kex
+(a - b).abs
+```
+
+### `sqrt`
+
+```kex
+sqrt -> Float
+```
+
+Returns the square root as a `Float`.
+
+The result is a `Float` even when the root is exact. Round or floor it to get an integer back.
+
+**Returns**: the square root
+
+**Examples**
+
+```kex
+16.sqrt          # => 4.0
+2.sqrt           # => 1.4142135623730951
+16.sqrt.round    # => 4
+```
+
+### `modulo`
+
+```kex
+modulo(n: Integer) -> Integer
+```
+
+Returns `this` modulo `n`.
+
+The result takes the sign of `n`, unlike `%`, which truncates like C and Erlang and takes the sign of `this`: `(-1).modulo(3)` is `2` where `(-1) % 3` is `-1`. That makes it the one to use for wrapping an index that may have gone negative. It pairs with `div`.
+
+**Parameters**
+
+  - `n` — the modulus
+
+**Returns**: the remainder, with the sign of `n`
+
+**Examples**
+
+```kex
+7.modulo(3)      # => 1
+(-7).modulo(3)   # => 2
+```
+
+_Wrapping an index around a list_
+
+```kex
+let items = ["a", "b", "c"]
+items.at((-1).modulo(items.count))   # => Just("c")
+```
+
+### `in?`
+
+```kex
+in?(range: Range<Integer>) -> Bool
+```
+
+Returns `true` when the integer falls inside `range`, endpoints included.
+
+**Parameters**
+
+  - `range` — the inclusive range
+
+**Returns**: `true` when the integer is in range
+
+**Examples**
+
+```kex
+5.in?(1..10)    # => true
+11.in?(1..10)   # => false
+```
+
+_Validating a port number_
+
+```kex
+port.in?(1..65535)
+```
+
+### `times`
+
+```kex
+times(block: (Integer -> Void)) -> Void
+times(block: Block<Void>) -> Void
+```
+
+Calls `f` exactly `this` times, passing the 0-based iteration index.
+
+When the loop is about the numbers themselves, `(1..n).each` often reads better.
+
+**Parameters**
+
+  - `f` — called once per iteration with the index
+
+**Examples**
+
+```kex
+3.times { |i| IO.printLine(i) }   # prints 0, then 1, then 2
+```
+
+_Repeating an action_
+
+```kex
+retries.times { |_| attemptConnection }
+```
+
+_Repeating an action that needs no index_
+
+```kex
+3.times do
+  IO.printLine("hi")
+end
+```
+
+### `downTo`
+
+```kex
+downTo(last: Integer) -> Range<Integer>
+```
+
+Returns the range from this integer down to `last`, both included, counting by -1. It is empty when `last` is larger.
+
+**Parameters**
+
+  - `last` — the last element
+
+**Returns**: the descending range
+
+**Examples**
+
+```kex
+10.downTo(7).items   # => [10, 9, 8, 7]
+1.downTo(3).items    # => []
+```
+
+_Counting down_
+
+```kex
+3.downTo(1).each { |n| IO.printLine(n) }   # prints 3, 2, 1
+```
+
+### `floor`
+
+```kex
+floor -> Integer
+```
+
+Returns the integer unchanged, so code that floors a `Number` works on integers too.
+
+**Returns**: the same integer
+
+**Examples**
+
+```kex
+7.floor   # => 7
+```
+
+### `ceil`
+
+```kex
+ceil -> Integer
+```
+
+Returns the integer unchanged. The `Integer` counterpart of `Float.ceil`.
+
+**Returns**: the same integer
+
+**Examples**
+
+```kex
+7.ceil   # => 7
+```
+
+### `round`
+
+```kex
+round -> Integer
+```
+
+Returns the integer unchanged. The `Integer` counterpart of `Float.round`.
+
+**Returns**: the same integer
+
+**Examples**
+
+```kex
+7.round   # => 7
+```
+
+### `pow`
+
+```kex
+pow(exponent: Integer) -> Integer
+```
+
+Raises the integer to an integer power, exactly. `2.pow(100)` is the whole 31-digit number; `Math.pow` returns a `Float`.
+
+A negative exponent gives the reciprocal truncated toward zero, as `/` does: `0` for any base but `1` and `-1`.
+
+**Parameters**
+
+  - `exponent` — the power to raise to
+
+**Returns**: `this` multiplied by itself `exponent` times
+
+**Examples**
+
+```kex
+2.pow(10)    # => 1024
+2.pow(100)   # => 1267650600228229401496703205376
+(-3).pow(3)  # => -27
+```
+
+### `div`
+
+```kex
+div(n: Integer) -> Integer
+```
+
+Divides and rounds toward negative infinity, the quotient that goes with `modulo`. Plain `/` truncates toward zero, so the two differ when the signs differ. Ruby's `/` on integers behaves like this one.
+
+**Parameters**
+
+  - `n` — the divisor, non-zero
+
+**Returns**: the floored quotient
+
+**Examples**
+
+```kex
+7.div(2)      # => 3
+(-7).div(2)   # => -4   (-7 / 2 is -3)
+```
+
+### `divmod`
+
+```kex
+divmod(n: Integer) -> (Integer, Integer)
+```
+
+Returns the floored quotient and the `modulo` remainder together, so +q * n + r == this+ always holds.
+
+**Parameters**
+
+  - `n` — the divisor, non-zero
+
+**Returns**: `(this.div(n), this.modulo(n))`
+
+**Examples**
+
+```kex
+7.divmod(2)      # => (3, 1)
+(-7).divmod(2)   # => (-4, 1)
+```
+
+### `gcd`
+
+```kex
+gcd(n: Integer) -> Integer
+```
+
+Returns the greatest common divisor, never negative. `0.gcd(0)` is `0`.
+
+**Parameters**
+
+  - `n` — the other integer
+
+**Returns**: the largest integer dividing both
+
+**Examples**
+
+```kex
+12.gcd(18)    # => 6
+(-4).gcd(6)   # => 2
+```
+
+### `lcm`
+
+```kex
+lcm(n: Integer) -> Integer
+```
+
+Returns the least common multiple, never negative. It is `0` when either integer is zero.
+
+**Parameters**
+
+  - `n` — the other integer
+
+**Returns**: the smallest positive integer both divide
+
+**Examples**
+
+```kex
+4.lcm(6)   # => 12
+```
+
+### `digits`
+
+```kex
+digits -> [Integer]
+```
+
+Returns the decimal digits of the integer's magnitude, least significant first, as Ruby's `digits` does. `.reverse` gives reading order.
+
+**Returns**: the digits, ones place first
+
+**Examples**
+
+```kex
+1234.digits           # => [4, 3, 2, 1]
+0.digits              # => [0]
+1234.digits.reverse   # => [1, 2, 3, 4]
+```
+
+### `zero?`
+
+```kex
+zero? -> Bool
+```
+
+Returns `true` for zero.
+
+**Examples**
+
+```kex
+0.zero?   # => true
+```
+
+### `positive?`
+
+```kex
+positive? -> Bool
+```
+
+Returns `true` when the number is greater than zero.
+
+**Examples**
+
+```kex
+0.positive?   # => false
+```
+
+### `negative?`
+
+```kex
+negative? -> Bool
+```
+
+Returns `true` when the number is less than zero.
+
+**Examples**
+
+```kex
+0.negative?   # => false
+```
+
+### `countTo`
+
+```kex
+countTo(limit, block)
+```
+
+`times` when compiled: `block` applied to each index from this one up to `limit`, a recursion the specialize-blocks pass copies into the caller with the block in place.
+
+### From [`Monoid`](algebra.md#trait-monoid)
+
+  - [`repeat`](algebra.md#monoid-repeat) — Combines this value with itself `n` times.
+
+### Defined in other modules
+
+  - [Algebra](algebra.md#make-integer): [`identity`](algebra.md#integer-identity), [`combine`](algebra.md#integer-combine), [`inverse`](algebra.md#integer-inverse)
+  - [Blankable](blankable.md#make-integer): [`blank?`](blankable.md#integer-blank?)
+  - [Period](period.md#make-integer): [`month`](period.md#integer-month), [`year`](period.md#integer-year)
+  - [Rational](rational.md#make-integer): [`to`](rational.md#integer-to)
+  - [Units](units.md#make-integer): [`nanosecond`](units.md#integer-nanosecond), [`microsecond`](units.md#integer-microsecond), [`millisecond`](units.md#integer-millisecond), [`second`](units.md#integer-second), [`minute`](units.md#integer-minute), [`hour`](units.md#integer-hour), [`day`](units.md#integer-day), [`week`](units.md#integer-week), [`timeMeasure`](units.md#integer-timemeasure)
+  - [Units.Data](units/data.md#make-integer): [`<`](units/data.md#integer-op-lt), [`>`](units/data.md#integer-op-gt), [`<=`](units/data.md#integer-op-lt-eq), [`>=`](units/data.md#integer-op-gt-eq)
+
+## module `Integer`
+
+Reading integers out of text.
+
+`"42".to(Integer)` returns an `Optional`. Use `parse` when the caller needs to know why the text is not a number: its `ParseError` has one case per reason.
+
+### `parse`
+
+```kex
+parse(text: String, radix: Integer = …) -> Result<Integer, ParseError<Integer>>
+```
+
+Parses `text` as an integer: an optional sign, then digits in `radix`. For text written with a culture's digit grouping, see `Culture`'s `parse(Integer, text)`.
+
+A number followed by other text is a `Trailing` error carrying the number and the rest, so matching on it reads a number off the front of `"10 USD"`.
+
+**Parameters**
+
+  - `text` — the text to read
+  - `radix` — the base, 2 to 36; digits above 9 in either case
+
+**Returns**: the integer, or why not
+
+**Examples**
+
+```kex
+Integer.parse("42")                 # => Ok(42)
+Integer.parse("ff", radix: 16)      # => Ok(255)
+Integer.parse("10 USD")             # => Error(Trailing(10, " USD"))
+Integer.parse("abc")                # => Error(NoDigits(0))
+```
+
+_Reading a setting with a fallback_
+
+```kex
+let port = Integer.parse(raw).or(8080)
+```
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
 source: io.kex
 title: IO
 entities:
@@ -10026,127 +11285,12 @@ version: "0.4.0-rc.5-dev"
 source: kex.kex
 title: Kex
 entities:
-  - { kind: trait, name: "Inspectable" }
-  - { kind: trait, name: "Showable" }
-  - { kind: make, name: "Inspectable" }
-  - { kind: make, name: "Showable" }
-  - { kind: make, name: "Optional<Showable>" }
-  - { kind: make, name: "Result<X, E>" }
   - { kind: module, name: "Kex" }
-  - { kind: module, name: "Kex.Interface" }
-  - { kind: function, name: "inspected" }
-  - { kind: function, name: "inspect" }
   - { kind: function, name: "followedBy" }
   - { kind: function, name: "atom?" }
 ---
 
 # Kex
-
-## trait `Inspectable`
-
-Types that can be written out structurally, for debugging.
-
-The output shows how the value is built: strings in quotes, `Just(...)` around an optional. Use `Showable` for text meant for users.
-
-Every type is inspectable, so `inspected` and `IO.inspect` work on any value. A type that wants a different rendering overrides `inspectValue`.
-
-```kex
-[1, 2].inspected       # => "[1, 2]"
-Just("hi").inspected   # => "Just(\"hi\")"
-```
-
-Implemented by [`Binary`](binary.md#make-binary), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Period`](period.md#make-period), [`Time`](time.md#make-time), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Headers`](net/http.md#make-headers).
-
-### Provided functions
-
-#### `inspectValue`
-
-```kex
-inspectValue(colors: Bool) -> String
-```
-
-Writes the value structurally, with ANSI colors when `colors` is true.
-
-`inspected` and `IO.inspect` call it with the console's color setting. Call it directly only to force colors on or off.
-
-**Parameters**
-
-  - `colors` — whether to include ANSI color escapes
-
-**Returns**: the rendered value
-
-**Examples**
-
-```kex
-[1, 2].inspectValue(false)   # => "[1, 2]"
-```
-
-
-
-## trait `Showable`
-
-Types with a short text form for users.
-
-Interpolation, printing and `to(String)` use `Showable`. A string on its own shows without quotes, `Just(x)` and `Ok(x)` as `x`, and `None` as nothing. What a value holds (the elements of a list, tuple or map, a record's fields, a constructor's payload) is written as it inspects, strings in quotes. Use `Inspectable` to see a value's whole structure.
-
-```kex
-"hello".showValue            # => "hello"
-Just("hello").showValue      # => "hello"
-Error("no").showValue        # => "Error(\"no\")"
-["a", "b"].showValue         # => "[\"a\", \"b\"]"
-```
-
-Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Period`](period.md#make-period), [`Rational`](rational.md#make-rational), [`Regex`](regex.md#make-regex), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`UnorderedSet<A>`](data/set.md#make-unorderedset), [`Stack<A>`](data/stack.md#make-stack), [`Headers`](net/http.md#make-headers).
-
-### Provided functions
-
-#### `showValue`
-
-```kex
-showValue -> String
-```
-
-Returns the value's text for users.
-
-Implement it for a type whose useful text differs from its structure. Leave out ANSI styling: the text also goes to files and logs.
-
-**Returns**: the display text
-
-#### `to`
-
-```kex
-to(String) -> String?
-```
-
-
-
-## extends `Optional<Showable>`
-
-More functions for [`Optional`](optional.md#type-optional), added by this module.
-
-Implements [`Showable`](#trait-showable).
-
-An `Optional` on its own shows what it holds, and `None` shows as nothing: `Just("a")` shows as `a`. Inside another value it is written as it inspects, `[Just("a")]`.
-
-### `showValue` (from Showable)
-
-```kex
-showValue -> String
-```
-
-## extends `Result<X, E>`
-
-More functions for [`Result`](optional.md#type-result), added by this module.
-
-Implements [`Showable`](#trait-showable).
-
-Showing a `Result` shows what it carries, so `Ok(42)` shows as `42`, but an `Error` keeps its marker: `Error(Bad("x"))`. Without it a failure and a success would print alike. Its payload is written as it inspects, as everything a value holds is, so a String in it keeps its quotes.
-
-### `showValue` (from Showable)
-
-```kex
-showValue -> String
-```
 
 ## module `Kex`
 
@@ -10352,9 +11496,9 @@ Kex.VERSION.number     # => "0.4.0 (a1b2c3d)"
 
 **Fields**
 
-  - `major` : [Integer](number.md#make-integer)
-  - `minor` : [Integer](number.md#make-integer)
-  - `patch` : [Integer](number.md#make-integer)
+  - `major` : [Integer](integer.md#make-integer)
+  - `minor` : [Integer](integer.md#make-integer)
+  - `patch` : [Integer](integer.md#make-integer)
   - `revision` : [String](string.md#make-string)?
   - `preRelease` : [String](string.md#make-string) (optional)
 
@@ -10541,85 +11685,6 @@ Kex.Feature.list   # => [FileSystem, ExternalPrograms]
 ```
 
 
-
-## module `Kex.Interface`
-
-Reading the typed public surface of a compiled Kex module.
-
-### `read`
-
-```kex
-read(path: FS.FilePath) -> Any?
-```
-
-Reads the typed public interface stored in a compiled Kex module. Returns `None` when the file does not exist, is not a `.beam` file, or has no interface chunk.
-
-The term is a tree of tuples, lists, atoms, integers and strings, read with pattern matching and `Tuple.items`.
-
-**Parameters**
-
-  - `path` — the compiled .beam file to read
-
-**Returns**: the decoded interface term, or `None`
-
-**Examples**
-
-```kex
-Kex.Interface.read("build/runtime/beam/kex_prelude.beam")
-```
-
-## function `inspected`
-
-```kex
-inspected(value: Inspectable) -> String
-```
-
-Returns the structural text of any value, the form the REPL echoes.
-
-To print a value in the middle of a pipeline, use `inspect` instead.
-
-**Parameters**
-
-  - `value` — any value
-
-**Returns**: its rendered form
-
-**Examples**
-
-```kex
-[1, 2].inspected            # => "[1, 2]"
-{ a: 1 }.inspected          # => "{ a: 1 }"
-{ "a": 1 }.inspected        # => "{ \"a\": 1 }"
-Just("hi").inspected        # => "Just(\"hi\")"
-```
-
-_Putting a rendering into a message_
-
-```kex
-IO.printError("unexpected value: ${value.inspected}")
-```
-
-## function `inspect`
-
-```kex
-inspect(value: A) -> A
-```
-
-Prints `value` and its type to stderr and returns `value` unchanged, so it can go anywhere in a pipeline. The same as `IO.inspect`.
-
-**Parameters**
-
-  - `value` — the value to show
-
-**Returns**: the same value, unchanged
-
-**Examples**
-
-```kex
-[1, 2, 3, 4].map { |n| n * 3 }.inspect.filter(~even?)
-# stderr: [3, 6, 9, 12] : [Integer]
-# => [6, 12]
-```
 
 ## function `followedBy`
 
@@ -13813,7 +14878,7 @@ Build one with `Port.from`. Port zero asks the operating system for a free port 
 
 **Fields**
 
-  - `value` : [Integer](number.md#make-integer)
+  - `value` : [Integer](integer.md#make-integer)
 
 ### Functions
 
@@ -13974,7 +15039,7 @@ Branch on `kind`; it does not change between backends. `message` is text for a p
   - `operation` : [NetOperation](#type-net-netoperation)
   - `message` : [String](string.md#make-string)
   - `phase` : [String](string.md#make-string)?
-  - `progress` : [Integer](number.md#make-integer)?
+  - `progress` : [Integer](integer.md#make-integer)?
 
 
 
@@ -14213,1102 +15278,57 @@ Node.spawn(:b@myhost) do me.send(Node.self) end
 package: prelude
 version: "0.4.0-rc.5-dev"
 source: number.kex
-title: NumberFormat
+title: Number
 entities:
-  - { kind: make, name: "Integer" }
-  - { kind: make, name: "Float" }
-  - { kind: module, name: "Integer" }
-  - { kind: module, name: "Float" }
-  - { kind: module, name: "Float32" }
-  - { kind: module, name: "Float64" }
-  - { kind: module, name: "Int8" }
-  - { kind: module, name: "Int16" }
-  - { kind: module, name: "Int32" }
-  - { kind: module, name: "Int64" }
-  - { kind: module, name: "UInt8" }
-  - { kind: module, name: "UInt16" }
-  - { kind: module, name: "UInt32" }
-  - { kind: module, name: "UInt64" }
-  - { kind: module, name: "Byte" }
+  - { kind: type, name: "ParseError" }
+  - { kind: make, name: "ParseError<T>" }
   - { kind: module, name: "Number" }
-  - { kind: record, name: "NumberFormat" }
-  - { kind: module, name: "NumberFormat" }
   - { kind: make, name: "Number" }
 ---
 
-# NumberFormat
+# Number
 
-## type `Integer`
+## type `ParseError<T>`
 
-Implements [`Monoid`](algebra.md#trait-monoid), [`Group`](algebra.md#trait-group), [`Blankable`](blankable.md#trait-blankable), [`Discrete`](range.md#trait-discrete).
-
-Whole numbers, of arbitrary size.
-
-`Integer` has no width limit, so a factorial or a cryptographic modulus is an `Integer` like any other.
-
-`Integer` and `Float` compare and sort together: `0 == 0.0` is `true` and `[1, 2.5, 3].sort` works. Their arithmetic differs. `/` on two integers is integer division, and `sqrt` always returns a `Float`.
-
-Integer `/` and `%` truncate toward zero, like Erlang and C: the quotient drops its fraction and the remainder takes the sign of the dividend. Ruby floors them instead. `div`, `modulo` and `divmod` are the flooring ones: the quotient rounds toward negative infinity and the remainder takes the sign of the divisor. The two agree when the signs agree or nothing is left over.
+The reason `Integer.parse`, `Float.parse` or `Number.parse` could not read a number, with one case per reason. Positions count characters from the start of the text.
 
 ```kex
-7 / 2          # => 3      (integer division)
-7.0 / 2.0      # => 3.5
-16.sqrt        # => 4.0    (a Float, even from an Integer)
-(-7) / 2       # => -3     (truncated toward zero)
-(-7) % 2       # => -1     (sign of the dividend)
-(-7).div(2)    # => -4     (floored, as in Ruby)
-(-7).modulo(3) # => 2      (sign of the divisor, as in Ruby)
-```
-
-The sized integers `Int8`, `Int16`, `Int32`, `Int64`, `UInt8`, `UInt16`, `UInt32`, `UInt64` and `Byte` (another name for `UInt8`) are integers that stay in their type's range, checked where a value enters the type:
-
-- A literal written for one must be in its range: `let b: Int8 = 200` is
-  a type error.
-- `to` answers `None` for a value outside the range, alike for every sized
-  type: `5.to(Int8)` is `Just(5)`, `200.to(Int8)` is `None`.
-- Arithmetic on sized values answers an `Integer`, which never wraps, and
-  goes back into a sized type only explicitly, through `to`. `.as` only
-  widens, from a narrower sized type.
-
-```kex
-let high: Int8 = Int8.MAX
-high + 1                 # => 128, an Integer
-(high + 1).to(Int8)      # => None
-(high - 1).to(Int8)      # => Just(126)
-```
-
-### `even?`
-
-```kex
-even? -> Bool
-```
-
-Returns `true` when the integer is divisible by two. Zero is even, and negative numbers follow the same rule.
-
-**Returns**: `true` for an even integer
-
-**Examples**
-
-```kex
-4.even?      # => true
-3.even?      # => false
-(-2).even?   # => true
-```
-
-_Splitting a list into evens and odds_
-
-```kex
-[1, 2, 3, 4].partition { |n| n.even? }   # => ([2, 4], [1, 3])
-```
-
-### `odd?`
-
-```kex
-odd? -> Bool
-```
-
-Returns `true` when the integer is not divisible by two. The opposite of `even?`.
-
-**Returns**: `true` for an odd integer
-
-**Examples**
-
-```kex
-3.odd?   # => true
-4.odd?   # => false
-```
-
-### `dividesBy?`
-
-```kex
-dividesBy?(n: Integer) -> Bool
-```
-
-Returns `true` when the integer divides evenly by `n`.
-
-Zero is divisible by every non-zero integer. Nothing is divisible by zero, not even zero.
-
-**Parameters**
-
-  - `n` — the divisor
-
-**Returns**: `true` when the integer divides evenly by `n`
-
-**Examples**
-
-```kex
-10.dividesBy?(5)   # => true
-10.dividesBy?(3)   # => false
-5.dividesBy?(0)    # => false
-```
-
-_FizzBuzz without spelling out the remainder_
-
-```kex
-if i.dividesBy?(15)
-  IO.printLine("FizzBuzz")
-elif i.dividesBy?(3)
-  IO.printLine("Fizz")
-elif i.dividesBy?(5)
-  IO.printLine("Buzz")
+match Integer.parse(text) do
+  Ok(n) => Money(n, Currency.DEFAULT)
+  Error(Trailing(n, unit)) => Money(n, unit.trim)
+  Error(NoDigits(_)) => die("no amount in ${text}")
+  Error(e) => die(e.message)
 end
 ```
 
-### `abs`
+Use `parse` when the reason matters. `to(Integer)` only returns `None`.
+
+**Variants**
+
+  - `NoDigits(Integer)`
+  - `Trailing(T, String)`
+  - `BadGrouping(Integer)`
+  - `OutOfRange`
+  - `BadRadix(Integer)`
+  - `BadCulture`
+
+Implements [`Errorable`](errorable.md#trait-errorable).
+
+### Functions
+
+#### `message` (from Errorable)
 
 ```kex
-abs -> Integer
+message -> String
 ```
 
-Returns the magnitude of the integer, discarding its sign.
-
-**Returns**: the absolute value
-
-**Examples**
-
-```kex
-(-5).abs   # => 5
-5.abs      # => 5
-```
-
-_Distance between two positions_
-
-```kex
-(a - b).abs
-```
-
-### `sqrt`
-
-```kex
-sqrt -> Float
-```
-
-Returns the square root as a `Float`.
-
-The result is a `Float` even when the root is exact. Round or floor it to get an integer back.
-
-**Returns**: the square root
+Returns the failure as a sentence for a person to read.
 
 **Examples**
 
 ```kex
-16.sqrt          # => 4.0
-2.sqrt           # => 1.4142135623730951
-16.sqrt.round    # => 4
+Integer.parse("abc").mapError(~message)   # => Error("expected a digit at 0")
 ```
-
-### `modulo`
-
-```kex
-modulo(n: Integer) -> Integer
-```
-
-Returns `this` modulo `n`.
-
-The result takes the sign of `n`, unlike `%`, which truncates like C and Erlang and takes the sign of `this`: `(-1).modulo(3)` is `2` where `(-1) % 3` is `-1`. That makes it the one to use for wrapping an index that may have gone negative. It pairs with `div`.
-
-**Parameters**
-
-  - `n` — the modulus
-
-**Returns**: the remainder, with the sign of `n`
-
-**Examples**
-
-```kex
-7.modulo(3)      # => 1
-(-7).modulo(3)   # => 2
-```
-
-_Wrapping an index around a list_
-
-```kex
-let items = ["a", "b", "c"]
-items.at((-1).modulo(items.count))   # => Just("c")
-```
-
-### `in?`
-
-```kex
-in?(range: Range<Integer>) -> Bool
-```
-
-Returns `true` when the integer falls inside `range`, endpoints included.
-
-**Parameters**
-
-  - `range` — the inclusive range
-
-**Returns**: `true` when the integer is in range
-
-**Examples**
-
-```kex
-5.in?(1..10)    # => true
-11.in?(1..10)   # => false
-```
-
-_Validating a port number_
-
-```kex
-port.in?(1..65535)
-```
-
-### `times`
-
-```kex
-times(block: (Integer -> Void)) -> Void
-times(block: Block<Void>) -> Void
-```
-
-Calls `f` exactly `this` times, passing the 0-based iteration index.
-
-When the loop is about the numbers themselves, `(1..n).each` often reads better.
-
-**Parameters**
-
-  - `f` — called once per iteration with the index
-
-**Examples**
-
-```kex
-3.times { |i| IO.printLine(i) }   # prints 0, then 1, then 2
-```
-
-_Repeating an action_
-
-```kex
-retries.times { |_| attemptConnection }
-```
-
-_Repeating an action that needs no index_
-
-```kex
-3.times do
-  IO.printLine("hi")
-end
-```
-
-### `downTo`
-
-```kex
-downTo(last: Integer) -> Range<Integer>
-```
-
-Returns the range from this integer down to `last`, both included, counting by -1. It is empty when `last` is larger.
-
-**Parameters**
-
-  - `last` — the last element
-
-**Returns**: the descending range
-
-**Examples**
-
-```kex
-10.downTo(7).items   # => [10, 9, 8, 7]
-1.downTo(3).items    # => []
-```
-
-_Counting down_
-
-```kex
-3.downTo(1).each { |n| IO.printLine(n) }   # prints 3, 2, 1
-```
-
-### `floor`
-
-```kex
-floor -> Integer
-```
-
-Returns the integer unchanged, so code that floors a `Number` works on integers too.
-
-**Returns**: the same integer
-
-**Examples**
-
-```kex
-7.floor   # => 7
-```
-
-### `ceil`
-
-```kex
-ceil -> Integer
-```
-
-Returns the integer unchanged. The `Integer` counterpart of `Float.ceil`.
-
-**Returns**: the same integer
-
-**Examples**
-
-```kex
-7.ceil   # => 7
-```
-
-### `round`
-
-```kex
-round -> Integer
-```
-
-Returns the integer unchanged. The `Integer` counterpart of `Float.round`.
-
-**Returns**: the same integer
-
-**Examples**
-
-```kex
-7.round   # => 7
-```
-
-### `pow`
-
-```kex
-pow(exponent: Integer) -> Integer
-```
-
-Raises the integer to an integer power, exactly. `2.pow(100)` is the whole 31-digit number; `Math.pow` returns a `Float`.
-
-A negative exponent gives the reciprocal truncated toward zero, as `/` does: `0` for any base but `1` and `-1`.
-
-**Parameters**
-
-  - `exponent` — the power to raise to
-
-**Returns**: `this` multiplied by itself `exponent` times
-
-**Examples**
-
-```kex
-2.pow(10)    # => 1024
-2.pow(100)   # => 1267650600228229401496703205376
-(-3).pow(3)  # => -27
-```
-
-### `div`
-
-```kex
-div(n: Integer) -> Integer
-```
-
-Divides and rounds toward negative infinity, the quotient that goes with `modulo`. Plain `/` truncates toward zero, so the two differ when the signs differ. Ruby's `/` on integers behaves like this one.
-
-**Parameters**
-
-  - `n` — the divisor, non-zero
-
-**Returns**: the floored quotient
-
-**Examples**
-
-```kex
-7.div(2)      # => 3
-(-7).div(2)   # => -4   (-7 / 2 is -3)
-```
-
-### `divmod`
-
-```kex
-divmod(n: Integer) -> (Integer, Integer)
-```
-
-Returns the floored quotient and the `modulo` remainder together, so +q * n + r == this+ always holds.
-
-**Parameters**
-
-  - `n` — the divisor, non-zero
-
-**Returns**: `(this.div(n), this.modulo(n))`
-
-**Examples**
-
-```kex
-7.divmod(2)      # => (3, 1)
-(-7).divmod(2)   # => (-4, 1)
-```
-
-### `gcd`
-
-```kex
-gcd(n: Integer) -> Integer
-```
-
-Returns the greatest common divisor, never negative. `0.gcd(0)` is `0`.
-
-**Parameters**
-
-  - `n` — the other integer
-
-**Returns**: the largest integer dividing both
-
-**Examples**
-
-```kex
-12.gcd(18)    # => 6
-(-4).gcd(6)   # => 2
-```
-
-### `lcm`
-
-```kex
-lcm(n: Integer) -> Integer
-```
-
-Returns the least common multiple, never negative. It is `0` when either integer is zero.
-
-**Parameters**
-
-  - `n` — the other integer
-
-**Returns**: the smallest positive integer both divide
-
-**Examples**
-
-```kex
-4.lcm(6)   # => 12
-```
-
-### `digits`
-
-```kex
-digits -> [Integer]
-```
-
-Returns the decimal digits of the integer's magnitude, least significant first, as Ruby's `digits` does. `.reverse` gives reading order.
-
-**Returns**: the digits, ones place first
-
-**Examples**
-
-```kex
-1234.digits           # => [4, 3, 2, 1]
-0.digits              # => [0]
-1234.digits.reverse   # => [1, 2, 3, 4]
-```
-
-### `zero?`
-
-```kex
-zero? -> Bool
-```
-
-Returns `true` for zero.
-
-**Examples**
-
-```kex
-0.zero?   # => true
-```
-
-### `positive?`
-
-```kex
-positive? -> Bool
-```
-
-Returns `true` when the number is greater than zero.
-
-**Examples**
-
-```kex
-0.positive?   # => false
-```
-
-### `negative?`
-
-```kex
-negative? -> Bool
-```
-
-Returns `true` when the number is less than zero.
-
-**Examples**
-
-```kex
-0.negative?   # => false
-```
-
-### `countTo`
-
-```kex
-countTo(limit, block)
-```
-
-`times` when compiled: `block` applied to each index from this one up to `limit`, a recursion the specialize-blocks pass copies into the caller with the block in place.
-
-### From [`Monoid`](algebra.md#trait-monoid)
-
-  - [`repeat`](algebra.md#monoid-repeat) — Combines this value with itself `n` times.
-
-### Defined in other modules
-
-  - [Algebra](algebra.md#make-integer): [`identity`](algebra.md#integer-identity), [`combine`](algebra.md#integer-combine), [`inverse`](algebra.md#integer-inverse)
-  - [Blankable](blankable.md#make-integer): [`blank?`](blankable.md#integer-blank?)
-  - [Period](period.md#make-integer): [`month`](period.md#integer-month), [`year`](period.md#integer-year)
-  - [Rational](rational.md#make-integer): [`to`](rational.md#integer-to)
-  - [Units](units.md#make-integer): [`nanosecond`](units.md#integer-nanosecond), [`microsecond`](units.md#integer-microsecond), [`millisecond`](units.md#integer-millisecond), [`second`](units.md#integer-second), [`minute`](units.md#integer-minute), [`hour`](units.md#integer-hour), [`day`](units.md#integer-day), [`week`](units.md#integer-week), [`timeMeasure`](units.md#integer-timemeasure)
-  - [Units.Data](units/data.md#make-integer): [`<`](units/data.md#integer-op-lt), [`>`](units/data.md#integer-op-gt), [`<=`](units/data.md#integer-op-lt-eq), [`>=`](units/data.md#integer-op-gt-eq)
-
-## type `Float`
-
-Implements [`Blankable`](blankable.md#trait-blankable).
-
-Double-precision floating-point numbers.
-
-A Kex `Float` is always finite. An operation that would produce `NaN` or `Infinity` raises, so there is no `nan?` to check for.
-
-`Float` and `Integer` compare and sort together; see `Integer`.
-
-```kex
-3.7.floor      # => 3
-3.7.round      # => 4
-(-3.7).toInteger  # => -3   (truncates toward zero)
-```
-
-### `abs`
-
-```kex
-abs -> Float
-```
-
-Returns the magnitude of the float, discarding its sign.
-
-**Returns**: the absolute value
-
-**Examples**
-
-```kex
-(-3.14).abs   # => 3.14
-3.14.abs      # => 3.14
-```
-
-_An approximate-equality test_
-
-```kex
-(a - b).abs < 0.0001
-```
-
-### `sqrt`
-
-```kex
-sqrt -> Float
-```
-
-Returns the square root. Raises for a negative float.
-
-**Returns**: the square root
-
-**Examples**
-
-```kex
-25.0.sqrt   # => 5.0
-2.0.sqrt    # => 1.4142135623730951
-```
-
-### `in?`
-
-```kex
-in?(range: Range<Float>) -> Bool
-```
-
-Returns `true` when the float falls inside `range`, endpoints included.
-
-**Parameters**
-
-  - `range` — the inclusive range
-
-**Returns**: `true` when the float is in range
-
-**Examples**
-
-```kex
-0.75.in?(0.0..1.0)   # => true
-1.5.in?(0.0..1.0)    # => false
-```
-
-### `floor`
-
-```kex
-floor -> Integer
-```
-
-Returns the largest integer not greater than the float. It rounds toward negative infinity, so for negative values it differs from `toInteger`.
-
-**Returns**: the floor
-
-**Examples**
-
-```kex
-3.7.floor      # => 3
-3.2.floor      # => 3
-(-3.2).floor   # => -4
-```
-
-### `ceil`
-
-```kex
-ceil -> Integer
-```
-
-Returns the smallest integer not less than the float.
-
-**Returns**: the ceiling
-
-**Examples**
-
-```kex
-3.2.ceil       # => 4
-3.0.ceil       # => 3
-(-3.7).ceil    # => -3
-```
-
-_How many pages of a fixed size a list needs_
-
-```kex
-(items.count.to(Float).or(0.0) / 20.0).ceil
-```
-
-### `round`
-
-```kex
-round -> Integer
-```
-
-Returns the nearest integer, with halves rounding away from zero.
-
-**Returns**: the rounded value
-
-**Examples**
-
-```kex
-3.2.round    # => 3
-3.5.round    # => 4
-3.7.round    # => 4
-```
-
-### `toInteger`
-
-```kex
-toInteger -> Integer
-```
-
-Drops the fractional part and returns an `Integer`. For negative values this differs from `floor`.
-
-**Returns**: the truncated value
-
-**Examples**
-
-```kex
-3.7.toInteger      # => 3
-(-3.7).toInteger   # => -3   (floor would give -4)
-```
-
-### `zero?`
-
-```kex
-zero? -> Bool
-```
-
-Returns `true` for zero.
-
-**Examples**
-
-```kex
-2.5.zero?   # => false
-```
-
-### `positive?`
-
-```kex
-positive? -> Bool
-```
-
-Returns `true` when the number is greater than zero.
-
-**Examples**
-
-```kex
-2.5.positive?   # => true
-```
-
-### `negative?`
-
-```kex
-negative? -> Bool
-```
-
-Returns `true` when the number is less than zero.
-
-**Examples**
-
-```kex
-2.5.negative?   # => false
-```
-
-### Defined in other modules
-
-  - [Blankable](blankable.md#make-float): [`blank?`](blankable.md#float-blank?)
-  - [Units](units.md#make-float): [`nanosecond`](units.md#float-nanosecond), [`microsecond`](units.md#float-microsecond), [`millisecond`](units.md#float-millisecond), [`second`](units.md#float-second), [`minute`](units.md#float-minute), [`hour`](units.md#float-hour), [`day`](units.md#float-day), [`week`](units.md#float-week), [`timeMeasure`](units.md#float-timemeasure)
-
-## module `Integer`
-
-Reading integers out of text.
-
-`"42".to(Integer)` returns an `Optional`. Use `parse` when the caller needs to know why the text is not a number: its `ParseError` has one case per reason.
-
-### `parse`
-
-```kex
-parse(text: String, radix: Integer = …) -> Result<Integer, ParseError<Integer>>
-```
-
-Parses `text` as an integer: an optional sign, then digits in `radix`. For text written with a culture's digit grouping, see `Culture`'s `parse(Integer, text)`.
-
-A number followed by other text is a `Trailing` error carrying the number and the rest, so matching on it reads a number off the front of `"10 USD"`.
-
-**Parameters**
-
-  - `text` — the text to read
-  - `radix` — the base, 2 to 36; digits above 9 in either case
-
-**Returns**: the integer, or why not
-
-**Examples**
-
-```kex
-Integer.parse("42")                 # => Ok(42)
-Integer.parse("ff", radix: 16)      # => Ok(255)
-Integer.parse("10 USD")             # => Error(Trailing(10, " USD"))
-Integer.parse("abc")                # => Error(NoDigits(0))
-```
-
-_Reading a setting with a fallback_
-
-```kex
-let port = Integer.parse(raw).or(8080)
-```
-
-## module `Float`
-
-Reading floating-point numbers out of text.
-
-### `parse`
-
-```kex
-parse(text: String) -> Result<Float, ParseError<Float>>
-```
-
-Parses `text` as a float: an optional sign, digits, an optional decimal part after a `.`, and an optional exponent (`e3`, `E-2`). A whole number parses too: `"5"` gives `5.0`. For text written with a culture's separators, see `Culture`'s `parse(Float, text)`.
-
-**Parameters**
-
-  - `text` — the text to read
-
-**Returns**: the float, or why not
-
-**Examples**
-
-```kex
-Float.parse("3.5")       # => Ok(3.5)
-Float.parse("1e3")       # => Ok(1000.0)
-Float.parse("12.5kg")    # => Error(Trailing(12.5, "kg"))
-Float.parse("1e999")     # => Error(OutOfRange)
-```
-
-### `MAX` (constant)
-
-```kex
-MAX : Float
-```
-
-The largest finite `Float`.
-
-Kex has no float infinity, so this is the starting value for a running minimum.
-
-**Examples**
-
-```kex
-let smallest = readings.reduce(Float.MAX) { |low, x| x < low then x else low }
-```
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : Float
-```
-
-The most negative finite `Float`, `-Float.MAX`. Some languages use MIN for the smallest positive float; Kex does not.
-
-
-
-## module `Float32`
-
-The range of a 32-bit float. As for every sized float type, `MIN` is the most negative finite value.
-
-### `MAX` (constant)
-
-```kex
-MAX : Float32
-```
-
-The largest Float32: 3.4028234663852886e38.
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : Float32
-```
-
-The most negative finite Float32: -3.4028234663852886e38.
-
-
-
-## module `Float64`
-
-The range of a 64-bit float, the same as a `Float`.
-
-### `MAX` (constant)
-
-```kex
-MAX : Float64
-```
-
-The largest Float64: 1.7976931348623157e308.
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : Float64
-```
-
-The most negative finite Float64: -1.7976931348623157e308.
-
-
-
-## module `Int8`
-
-The range of a signed 8-bit integer.
-
-### `MAX` (constant)
-
-```kex
-MAX : Int8
-```
-
-The largest Int8: 127.
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : Int8
-```
-
-The smallest Int8: -128.
-
-
-
-## module `Int16`
-
-The range of a signed 16-bit integer.
-
-### `MAX` (constant)
-
-```kex
-MAX : Int16
-```
-
-The largest Int16: 32767.
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : Int16
-```
-
-The smallest Int16: -32768.
-
-
-
-## module `Int32`
-
-The range of a signed 32-bit integer.
-
-### `MAX` (constant)
-
-```kex
-MAX : Int32
-```
-
-The largest Int32: 2147483647.
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : Int32
-```
-
-The smallest Int32: -2147483648.
-
-
-
-## module `Int64`
-
-The range of a signed 64-bit integer.
-
-### `MAX` (constant)
-
-```kex
-MAX : Int64
-```
-
-The largest Int64: 9223372036854775807.
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : Int64
-```
-
-The smallest Int64: -9223372036854775808.
-
-
-
-## module `UInt8`
-
-The range of an unsigned 8-bit integer: `UInt8` is another name for `Byte`.
-
-### `MAX` (constant)
-
-```kex
-MAX : UInt8
-```
-
-The largest UInt8: 255.
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : UInt8
-```
-
-The smallest UInt8: 0.
-
-
-
-## module `UInt16`
-
-The range of an unsigned 16-bit integer.
-
-### `MAX` (constant)
-
-```kex
-MAX : UInt16
-```
-
-The largest UInt16: 65535.
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : UInt16
-```
-
-The smallest UInt16: 0.
-
-
-
-## module `UInt32`
-
-The range of an unsigned 32-bit integer.
-
-### `MAX` (constant)
-
-```kex
-MAX : UInt32
-```
-
-The largest UInt32: 4294967295.
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : UInt32
-```
-
-The smallest UInt32: 0.
-
-
-
-## module `UInt64`
-
-The range of an unsigned 64-bit integer.
-
-### `MAX` (constant)
-
-```kex
-MAX : UInt64
-```
-
-The largest UInt64: 18446744073709551615.
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : UInt64
-```
-
-The smallest UInt64: 0.
-
-
-
-## module `Byte`
-
-The range of a `Byte`, Kex's unsigned 8-bit integer (also called `UInt8`).
-
-### `MAX` (constant)
-
-```kex
-MAX : Byte
-```
-
-The largest Byte: 255.
-
-
-
-### `MIN` (constant)
-
-```kex
-MIN : Byte
-```
-
-The smallest Byte: 0.
-
-
 
 ## module `Number`
 
@@ -15418,6 +15438,63 @@ Checks a `Number.format` pattern during compilation and reports the first charac
 
 **Returns**: the problem found, if any
 
+## type `Number`
+
+Implements [`Comparable`](comparable.md#trait-comparable).
+
+### `to`
+
+```kex
+to(String: Type, radix: Integer) -> String?
+```
+
+Writes the number in another base, like the generic `to(value, t, radix:)`.
+
+**Parameters**
+
+  - `String` — the target type
+  - `radix` — the base, 2 through 36
+
+**Returns**: the digits
+
+**Examples**
+
+```kex
+255.to(String, radix: 16)   # => Just("ff")
+```
+
+### From [`Comparable`](comparable.md#trait-comparable)
+
+  - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
+  - [`min`](comparable.md#comparable-min) — Returns the smaller of this value and `other`, or this value when they are equal.
+  - [`clamp`](comparable.md#comparable-clamp) — Returns this value limited to `low`..`high`: `low` when it is below, `high` when it is above, and the value itself otherwise.
+  - [`<`](comparable.md#comparable-op-lt) — Returns `true` when this value orders before `other`.
+  - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
+  - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
+  - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
+
+### Defined in other modules
+
+  - [Comparable](comparable.md#make-number): [`compare`](comparable.md#number-compare)
+  - [Culture](culture.md#make-number): [`to`](culture.md#number-to)
+  - [NumberFormat](number_format.md#make-number): [`to`](number_format.md#number-to), [`leadingZeros`](number_format.md#number-leadingzeros), [`trailingZeros`](number_format.md#number-trailingzeros)
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: number_format.kex
+title: NumberFormat
+entities:
+  - { kind: record, name: "NumberFormat" }
+  - { kind: module, name: "NumberFormat" }
+  - { kind: make, name: "Number" }
+---
+
+# NumberFormat
+
 ## record `NumberFormat`
 
 A digit pattern such as `"#.00"` for `to(String, format)`; the patterns are described at `Number.format`. Build one with `Number.format`, which checks the pattern during compilation, or with `NumberFormat.parse` for a pattern known only at run time.
@@ -15471,9 +15548,9 @@ Returns what a pattern writes: the fewest integer digits, the fewest decimals an
 NumberFormat.layout("#0.0##")   # => Ok((1, 1, 3))
 ```
 
-## type `Number`
+## extends `Number`
 
-Implements [`Comparable`](comparable.md#trait-comparable).
+More functions for [`Number`](number.md#make-number), added by this module.
 
 ### `to`
 
@@ -15513,21 +15590,6 @@ trailingZeros(text: String, width: Integer) -> String
 ```
 
 `text` with exactly `width` characters if it is shorter, or with its trailing zeros dropped down to `width` characters if it is longer.
-
-### From [`Comparable`](comparable.md#trait-comparable)
-
-  - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
-  - [`min`](comparable.md#comparable-min) — Returns the smaller of this value and `other`, or this value when they are equal.
-  - [`clamp`](comparable.md#comparable-clamp) — Returns this value limited to `low`..`high`: `low` when it is below, `high` when it is above, and the value itself otherwise.
-  - [`<`](comparable.md#comparable-op-lt) — Returns `true` when this value orders before `other`.
-  - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
-  - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
-  - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
-
-### Defined in other modules
-
-  - [Comparable](comparable.md#make-number): [`compare`](comparable.md#number-compare)
-  - [Culture](culture.md#make-number): [`to`](culture.md#number-to)
 
 
 ---
@@ -15754,7 +15816,7 @@ One declared option. The `OptionConfig` builders make these, so you rarely write
 **Fields**
 
   - `long` : [String](string.md#make-string)
-  - `short` : [Char](string.md#make-char)? (optional)
+  - `short` : [Char](char.md#make-char)? (optional)
   - `kind` : [OptionKind](#type-optionparser-optionkind) (optional)
   - `description` : [String](string.md#make-string) (optional)
   - `default` : [String](string.md#make-string)? (optional)
@@ -16132,19 +16194,7 @@ source: optional.kex
 title: Optional
 entities:
   - { kind: type, name: "Optional" }
-  - { kind: type, name: "Result" }
-  - { kind: type, name: "Either" }
-  - { kind: trait, name: "Optionable" }
-  - { kind: trait, name: "Resultable" }
-  - { kind: trait, name: "Eitherable" }
   - { kind: make, name: "Optional<X>" }
-  - { kind: make, name: "Result<X, E>" }
-  - { kind: make, name: "Result<_, E>" }
-  - { kind: type, name: "Validation" }
-  - { kind: make, name: "Validation<X, E>" }
-  - { kind: make, name: "Validation<_, E>" }
-  - { kind: function, name: "to" }
-  - { kind: make, name: "Either<L, R>" }
 ---
 
 # Optional
@@ -16178,11 +16228,11 @@ end
   - `Just(X)`
   - `None`
 
-Implements [`Blankable`](blankable.md#trait-blankable), [`Showable`](kex.md#trait-showable), [`Optionable`](#trait-optionable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable).
+Implements [`Blankable`](blankable.md#trait-blankable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable), [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
-#### `set?` (from Optionable)
+#### `set?`
 
 ```kex
 set? -> Bool
@@ -16229,7 +16279,7 @@ if config.get("host").none?
 end
 ```
 
-#### `or` (from Optionable)
+#### `or`
 
 ```kex
 or(_compute: Block<X>) -> X
@@ -16408,690 +16458,14 @@ _Turning a lookup into a step of a +Result+ chain_
 ENV.get("PORT").result("PORT is not set").into { |raw| Integer.parse(raw).mapError(~message) }
 ```
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ### Defined in other modules
 
   - [Blankable](blankable.md#make-optional): [`blank?`](blankable.md#optional-blank?)
-  - [Kex](kex.md#make-optional-showable): [`showValue`](kex.md#optional-showable-showvalue)
-
-## type `Result<X, E>`
-
-The outcome of an operation that can fail: `Ok(x)` on success, `Error(e)` on failure with a reason.
-
-Use `Result` when the caller needs to know why something failed, and `Optional` when it only needs to know whether it did. `"12x".to(Integer)` returns `None`, while `Integer.parse("12x")` returns `Error(Trailing(12, "x"))`, which says where parsing stopped and on what.
-
-**Examples**
-
-```kex
-Integer.parse("42").or(0)     # => 42
-Integer.parse("4x").or(0)     # => 0
-
-match Integer.parse(input) do
-  Ok(n)    => IO.printLine("got ${n}")
-  Error(e) => IO.printError("bad number: ${e.message}")
-end
-```
-
-**Variants**
-
-  - `Ok(X)`
-  - `Error(E)`
-
-Implements [`Showable`](kex.md#trait-showable), [`Resultable`](#trait-resultable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable).
-
-### Functions
-
-#### `ok?` (from Resultable)
-
-```kex
-ok? -> Bool
-```
-
-Returns `true` when the result is `Ok`.
-
-**Examples**
-
-```kex
-Ok(42).ok?         # => true
-Error("!").ok?     # => false
-```
-
-_Counting successes_
-
-```kex
-inputs.map(~Integer.parse).count(~ok?)
-```
-
-#### `error?`
-
-```kex
-error? -> Bool
-```
-
-Returns `true` when the result is `Error`; the opposite of `ok?`.
-
-**Examples**
-
-```kex
-Error("oops").error?   # => true
-Ok(42).error?          # => false
-```
-
-#### `or` (from Resultable)
-
-```kex
-or(_compute: (E -> X)) -> X
-or(_compute: X) -> X
-```
-
-Returns the `Ok` value, or what `compute` answers from the error. `compute` runs only on an `Error`.
-
-**Parameters**
-
-  - `compute` — computes a value from the error
-
-**Returns**: the `Ok` value, or `compute(e)`
-
-**Examples**
-
-```kex
-Ok(1).or { |e| 0 }                  # => 1
-Error("bad").or { |e| e.count }     # => 3
-```
-
-#### `map`
-
-```kex
-map(f: (X -> Y)) -> Result<Y, E>
-```
-
-Applies `f` to the `Ok` value. An `Error` is returned as it is, and `f` is not called.
-
-**Parameters**
-
-  - `f` — applied to the value on success
-
-**Returns**: `Ok(f(x))`, or the original `Error`
-
-**Examples**
-
-```kex
-Ok(2).map { |x| x * 3 }        # => Ok(6)
-Error("oops").map { |x| x }    # => Error("oops")
-```
-
-_Converting a parsed value_
-
-```kex
-Integer.parse("21").map { |n| n * 2 }   # => Ok(42)
-```
-
-#### `into`
-
-```kex
-into(f: (X -> Result<Y, E>)) -> Result<Y, E>
-```
-
-Applies `f`, which itself returns a `Result`, and returns its result.
-
-Use it to chain steps that can each fail. The first `Error` ends the chain and is what the chain returns.
-
-**Parameters**
-
-  - `f` — the next fallible step
-
-**Returns**: the result of `f`, or the original `Error`
-
-**Examples**
-
-```kex
-Ok(4).into { |x| x > 0 then Ok(x * 2) else Error("neg") }    # => Ok(8)
-Ok(-4).into { |x| x > 0 then Ok(x * 2) else Error("neg") }   # => Error("neg")
-```
-
-_A pipeline where each stage may fail_
-
-```kex
-Integer.parse(raw)
-  .into { |n| n > 0 then Ok(n) else Error("must be positive") }
-  .into { |n| n < 65536 then Ok(n) else Error("out of range") }
-```
-
-#### `with`
-
-```kex
-with(other: Result<Y, E>, f: (X -> Y -> Z)) -> Result<Z, E>
-```
-
-Applies `f` to this success and `other`'s, or returns the first error. This is `Applicable`'s `with`.
-
-**Parameters**
-
-  - `other` — the second result
-  - `f` — combines the two values
-
-**Returns**: `Ok` the combined value, or the first `Error`
-
-**Examples**
-
-```kex
-Ok(1).with(Ok(2)) { |a, b| a + b }           # => Ok(3)
-Ok(1).with(Error("no")) { |a, b| a + b }     # => Error("no")
-```
-
-#### `optional`
-
-```kex
-optional -> X?
-```
-
-Converts the result to an `Optional`, dropping the error.
-
-Use it when the caller only cares whether there is a value, or the code that follows works with optionals.
-
-**Returns**: `Just` of the `Ok` value, or `None`
-
-**Examples**
-
-```kex
-Ok(42).optional          # => Just(42)
-Error("oops").optional   # => None
-```
-
-_Keeping only the values that parsed_
-
-```kex
-["1", "x", "3"]
-  .map { |s| Integer.parse(s).optional }
-  .filter(~set?)
-  .map { |o| o.or(0) }    # => [1, 3]
-```
-
-#### `mapError`
-
-```kex
-mapError(f: (E -> F)) -> Result<X, F>
-```
-
-Applies `f` to the error and leaves a success alone; `map` for the error side.
-
-**Parameters**
-
-  - `f` — applied to the error
-
-**Returns**: the same `Ok`, or `Error(f(e))`
-
-**Examples**
-
-```kex
-Error(404).mapError { |code| "HTTP ${code}" }   # => Error("HTTP 404")
-Ok(1).mapError { |code| "HTTP ${code}" }        # => Ok(1)
-```
-
-#### `error`
-
-```kex
-error -> E?
-```
-
-Returns the error wrapped in `Just`, or `None` for a success; the counterpart of `optional`.
-
-**Returns**: the error, or `None`
-
-**Examples**
-
-```kex
-Error("bad").error   # => Just("bad")
-Ok(1).error          # => None
-```
-
-#### `filter`
-
-```kex
-filter(error: E, pred: (X -> Bool)) -> Result<X, E>
-```
-
-Keeps a success only when `pred` accepts its value, and turns it into `Error(error)` otherwise. An `Error` stays as it is.
-
-**Parameters**
-
-  - `pred` — the test the value must pass
-  - `error` — the error for a value that fails it
-
-**Returns**: the same result, or `Error(error)`
-
-**Examples**
-
-```kex
-Ok(4).filter("not even") { |n| n.even? }          # => Ok(4)
-Ok(3).filter("not even") { |n| n.even? }          # => Error("not even")
-Error("bad").filter("not even") { |n| n.even? }   # => Error("bad")
-```
-
-#### `recover`
-
-```kex
-recover(f: (E -> Result<X, F>)) -> Result<X, F>
-```
-
-Tries `f` on an error, which may succeed or fail in turn; a success is left alone. The error-side counterpart of `into`.
-
-**Parameters**
-
-  - `f` — the recovery step
-
-**Returns**: the same success, or what `f` returns
-
-**Examples**
-
-```kex
-Error("missing").recover { |e| Ok(0) }    # => Ok(0)
-Error("missing").recover { |e| Error("still ${e}") }   # => Error("still missing")
-Ok(1).recover { |e| Ok(0) }               # => Ok(1)
-```
-
-### On `Result<_, E>`
-
-Makes `Result` a `Functor`, `Bindable`, `Monad` and `Applicable` over its success value, with the error type `E` fixed. The `map` and `into` above are the ones these traits use.
-
-#### `wrap` (from Monad, Applicable)
-
-```kex
-wrap(value: Y) -> Result<Y, E>
-```
-
-Returns `Ok(value)`. This is `Monad`'s `wrap`.
-
-**Parameters**
-
-  - `value` — the success value
-
-**Returns**: `Ok(value)`
-
-**Examples**
-
-```kex
-Result.wrap(1)   # => Ok(1)
-```
-
-### From [`Showable`](kex.md#trait-showable)
-
-  - [`to`](kex.md#showable-to) — 
-
-### Defined in other modules
-
-  - [Kex](kex.md#make-result): [`showValue`](kex.md#result-showvalue)
-
-## type `Either<L, R>`
-
-One of two values, of possibly different types: `Left(l)` or `Right(r)`.
-
-Neither side means failure, as `Error` does in a `Result`. Use `Either` for a value that can take one of two shapes.
-
-**Examples**
-
-```kex
-type Id = Either<Integer, String>
-
-let describe(id: Id) -> String do
-  match id do
-    Left(n)  => "numeric id ${n}"
-    Right(s) => "slug id ${s}"
-  end
-end
-```
-
-**Variants**
-
-  - `Left(L)`
-  - `Right(R)`
-
-Implements [`Eitherable`](#trait-eitherable).
-
-### Functions
-
-#### `either` (from Eitherable)
-
-```kex
-either(onLeft: (L -> A), onRight: (R -> A)) -> A
-```
-
-Applies `onLeft` to a `Left` or `onRight` to a `Right` and returns the result.
-
-Use it to turn an `Either` into one value without a `match`. Both functions return the same type `A`.
-
-**Parameters**
-
-  - `onLeft` — applied to a `Left`
-  - `onRight` — applied to a `Right`
-
-**Returns**: whichever branch ran
-
-**Examples**
-
-```kex
-Left(2).either(~showValue, ~upperCase)       # => "2"
-Right("ok").either(~showValue, ~upperCase)   # => "OK"
-```
-
-_Collapsing an id to text_
-
-```kex
-let render(id: Either<Integer, String>) -> String do
-  id.either({ |n| "#${n}" }, { |slug| slug })
-end
-```
-
-#### `left?`
-
-```kex
-left? -> Bool
-```
-
-Returns `true` for a `Left`.
-
-**Examples**
-
-```kex
-Left(1).left?    # => true
-Right(1).left?   # => false
-```
-
-#### `right?`
-
-```kex
-right? -> Bool
-```
-
-Returns `true` for a `Right`; the opposite of `left?`.
-
-**Examples**
-
-```kex
-Right(1).right?   # => true
-Left(1).right?    # => false
-```
-
-## trait `Optionable`
-
-A value that may be absent. Constrain a generic parameter with it when a function accepts any optional value.
-
-The trait requires only `set?` and `or`. It does not require `map`, because the result type of `map` differs between implementers (`Y?` for an `Optional`, `Result<Y, E>` for a `Result`), and expressing that would need a higher-kinded type parameter, which Kex does not have.
-
-Implemented by [`Optional<X>`](#make-optional).
-
-### Required functions
-
-#### `set?`
-
-```kex
-set? -> Bool
-```
-
-Returns `true` when a value is present.
-
-Every `Optionable` type must define it; `none?` is its negation.
-
-**Returns**: `true` for a present value
-
-**Examples**
-
-```kex
-Just(1).set?   # => true
-None.set?      # => false
-```
-
-#### `or`
-
-```kex
-or(default: X) -> X
-```
-
-Returns the wrapped value, or `default` when there is none.
-
-**Parameters**
-
-  - `default` — the value to use when absent
-
-**Returns**: the wrapped value, or `default`
-
-**Examples**
-
-```kex
-Just(42).or(0)   # => 42
-None.or(0)       # => 0
-```
-
-
-
-## trait `Resultable`
-
-A value that either succeeded or failed with a reason. Constrain a generic parameter with it when a function accepts any result value.
-
-Implemented by [`Result<X, E>`](#make-result).
-
-### Required functions
-
-#### `ok?`
-
-```kex
-ok? -> Bool
-```
-
-Returns `true` for a success.
-
-Every `Resultable` type must define it; `error?` is its negation.
-
-**Returns**: `true` for `Ok`
-
-**Examples**
-
-```kex
-Ok(1).ok?         # => true
-Error("!").ok?    # => false
-```
-
-#### `or`
-
-```kex
-or(default: X) -> X
-```
-
-Returns the success value, or `default` on failure.
-
-**Parameters**
-
-  - `default` — the value to use on failure
-
-**Returns**: the `Ok` value, or `default`
-
-**Examples**
-
-```kex
-Ok(42).or(0)       # => 42
-Error("!").or(0)   # => 0
-```
-
-
-
-## trait `Eitherable`
-
-One of two values, neither meaning failure. Constrain a generic parameter with it when a function accepts any either value.
-
-Implemented by [`Either<L, R>`](#make-either).
-
-### Required functions
-
-#### `either`
-
-```kex
-either(onLeft: (L -> A), onRight: (R -> A)) -> A
-```
-
-Applies `onLeft` to a `Left` or `onRight` to a `Right` and returns the result.
-
-Every `Eitherable` type must define it. The trait requires this, and not `left?` or `right?`, because those only say which side a value is on; `either` also hands over the value.
-
-**Parameters**
-
-  - `onLeft` — applied to a `Left`
-  - `onRight` — applied to a `Right`
-
-**Returns**: whichever branch ran
-
-**Examples**
-
-```kex
-Left(2).either(~showValue, ~upperCase)      # => "2"
-Right("ok").either(~showValue, ~upperCase)  # => "OK"
-```
-
-
-
-## type `Validation<T, E>`
-
-The outcome of several independent checks: `Valid` with the value, or `Invalid` with every failure. Combining +Result+s stops at the first error; combining +Validation+s with `with` collects all of them, so a form or a config file can report every problem at once:
-
-```kex
-let checkedName(name: String) -> Validation<String, String> do
-  return name.empty? then Invalid(["name is empty"]) else Valid(name)
-end
-
-checkedName("").with(checkedEmail("x")) do |n, e|
-  Signup { name: n, email: e }
-end
-# => Invalid(["name is empty", "email has no @"])
-```
-
-`Validation` is `Applicable` but not a `Monad`. A chained step needs the previous value, which a failure does not have, so chaining could only stop at the first failure.
-
-**Variants**
-
-  - `Valid(T)`
-  - `Invalid([E])`
-
-Implements [`Functor`](algebra.md#trait-functor), [`Applicable`](algebra.md#trait-applicable).
-
-### Functions
-
-#### `map`
-
-```kex
-map(f: (X -> Y)) -> Validation<Y, E>
-```
-
-Applies `f` to the value when valid, and leaves the failures of an `Invalid` as they are.
-
-**Parameters**
-
-  - `f` — applied to a valid value
-
-**Returns**: `Valid(f(x))`, or the same failures
-
-**Examples**
-
-```kex
-Valid(2).map { |n| n * 10 }   # => Valid(20)
-```
-
-#### `with`
-
-```kex
-with(other: Validation<Y, E>, f: (X -> Y -> Z)) -> Validation<Z, E>
-```
-
-Applies `f` to this value and `other`'s when both are valid. Otherwise it returns the failures of both, this one's first. This is `Applicable`'s `with`.
-
-**Parameters**
-
-  - `other` — the second validation
-  - `f` — combines the two values
-
-**Returns**: `Valid` the combined value, or every failure
-
-**Examples**
-
-```kex
-Valid(1).with(Valid(2)) { |a, b| a + b }                   # => Valid(3)
-Invalid(["a"]).with(Invalid(["b"])) { |a, b| a + b }       # => Invalid(["a", "b"])
-```
-
-#### `result`
-
-```kex
-result -> Result<X, [E]>
-```
-
-Converts to a `Result`: `Ok` with the value, or `Error` with the list of failures.
-
-**Returns**: the value, or every failure
-
-**Examples**
-
-```kex
-Invalid(["a", "b"]).result   # => Error(["a", "b"])
-```
-
-### On `Validation<_, E>`
-
-#### `wrap` (from Applicable)
-
-```kex
-wrap(value: Y) -> Validation<Y, E>
-```
-
-Returns `Valid(value)`. This is `Applicable`'s `wrap`.
-
-**Parameters**
-
-  - `value` — the value
-
-**Returns**: `Valid(value)`
-
-**Examples**
-
-```kex
-Validation.wrap(1)   # => Valid(1)
-```
-
-## function `to`
-
-```kex
-to(value: A, t: Type<T>) -> T?
-to(value: A, t: Type<T>, radix: Integer) -> T?
-```
-
-Converts `value` to the type `t`, or `None` if it cannot be represented.
-
-Pass the type name itself as `t`: `String`, `Integer`, `Float`, `List`. Conversion to `String` uses `showValue`, so it works for every value.
-
-Most failed conversions need no explanation, so `to` returns an `Optional`. When you need to know where a parse gave up and on what, use `Integer.parse` or `Float.parse`, which return a `Result` with a `ParseError`.
-
-**Parameters**
-
-  - `t` — the target type
-
-**Returns**: the converted value, or `None`
-
-**Examples**
-
-_Numbers and strings_
-
-```kex
-42.to(String)        # => Just("42")
-"42".to(Integer)     # => Just(42)
-"4x".to(Integer)     # => None
-"3.5".to(Float)      # => Just(3.5)
-```
-
-_Closing the conversion immediately_
-
-```kex
-let port = env.get("PORT").into { |s| s.to(Integer) }.or(8080)
-```
+  - [Showable](showable.md#make-optional-showable): [`showValue`](showable.md#optional-showable-showvalue)
 
 
 ---
@@ -17152,7 +16526,7 @@ Implements [`Errorable`](errorable.md#trait-errorable).
 
 ### Defined in other modules
 
-  - [Errorable](errorable.md#make-parseerror): [`message`](errorable.md#parseerror-message)
+  - [Number](number.md#make-parseerror): [`message`](number.md#parseerror-message)
 
 ## record `Input`
 
@@ -17165,8 +16539,8 @@ Reading at the cursor takes the same time wherever it is, on both backends: the 
 **Fields**
 
   - `input` : [String](string.md#make-string)
-  - `pos` : [Integer](number.md#make-integer) (optional)
-  - `offset` : [Integer](number.md#make-integer) (optional)
+  - `pos` : [Integer](integer.md#make-integer) (optional)
+  - `offset` : [Integer](integer.md#make-integer) (optional)
 
 ### Functions
 
@@ -17541,11 +16915,11 @@ Use a `Duration` for elapsed time (`36.hour` is always 129600 seconds) and a `Pe
 
 **Fields**
 
-  - `years` : [Integer](number.md#make-integer)
-  - `months` : [Integer](number.md#make-integer)
-  - `days` : [Integer](number.md#make-integer)
+  - `years` : [Integer](integer.md#make-integer)
+  - `months` : [Integer](integer.md#make-integer)
+  - `days` : [Integer](integer.md#make-integer)
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable).
+Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
@@ -17728,13 +17102,13 @@ Period.zero().iso        # => "P0D"
 2.month.iso              # => "P2M"
 ```
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 The calendar spans `1.month` and `2.year` on `Integer`.
 
@@ -17945,7 +17319,6 @@ version: "0.4.0-rc.5-dev"
 source: process.kex
 title: Process
 entities:
-  - { kind: type, name: "Task" }
   - { kind: type, name: "Reference" }
   - { kind: type, name: "Process" }
   - { kind: type, name: "ProcessExitReason" }
@@ -17958,25 +17331,14 @@ entities:
   - { kind: make, name: "Process<X>" }
   - { kind: make, name: "Server<X>" }
   - { kind: make, name: "From<X>" }
-  - { kind: module, name: "Task" }
-  - { kind: make, name: "Task<X>" }
-  - { kind: module, name: "Supervisor" }
   - { kind: make, name: "Reference" }
 ---
 
 # Process
 
-Processes, tasks and external commands.
+Processes and external commands.
 
-Kex's concurrency is the BEAM's: lightweight processes that share nothing and talk by sending messages. This file has three parts.
-
-`Task` runs one piece of work in another process and hands back its result:
-
-```kex
-let a = Task.start do expensiveThing(1) end
-let b = Task.start do expensiveThing(2) end
-(a.await, b.await)
-```
+Kex's concurrency is the BEAM's: lightweight processes that share nothing and talk by sending messages. `Task` runs one piece of work in another process, and `Supervisor` restarts the processes under it when they crash.
 
 `serving` with `Process.spawn` gives a piece of state its own process, with typed calls into it:
 
@@ -18001,51 +17363,6 @@ api.allowed?()   # => Ok(true)
 
 ```kex
 Process.run("git", ["rev-parse", "HEAD"])
-```
-
-## type `Task<A>`
-
-A handle on work running in another process, whose result you can await.
-
-Created by `Task.start`.
-
-### Functions
-
-#### `await`
-
-```kex
-await -> Result<X, Any>
-```
-
-Waits for the task's result, with no time limit.
-
-**Returns**: the result or failure reason
-
-**Examples**
-
-```kex
-Task.start do 1 + 1 end.await   # => Ok(2)
-```
-
-```kex
-await(timeout: Integer) -> Result<X, Any>
-```
-
-Waits for the task's result, giving up after `timeout` milliseconds.
-
-Returns `Error(:timeout)` if the task has not finished in time. The task keeps running.
-
-**Parameters**
-
-  - `timeout` — how long to wait, in milliseconds
-
-**Returns**: the result or failure reason
-
-**Examples**
-
-```kex
-let t = Task.start do Task.sleep(2.second) end
-t.await(100)   # => Error(:timeout)
 ```
 
 ## type `Reference`
@@ -18278,7 +17595,7 @@ Returned by `Process.spawn`. Each `slot` in the type's `serving` block becomes a
 **Fields**
 
   - `process` : [Process](#type-process)<X>
-  - `timeout` : [Integer](number.md#make-integer) (optional)
+  - `timeout` : [Integer](integer.md#make-integer) (optional)
 
 ### Functions
 
@@ -18663,179 +17980,11 @@ The exit status and output of an external command.
 
 **Fields**
 
-  - `exitCode` : [Integer](number.md#make-integer)
+  - `exitCode` : [Integer](integer.md#make-integer)
   - `stdout` : [String](string.md#make-string)
   - `stderr` : [String](string.md#make-string)
 
 
-
-## module `Task`
-
-Running work in another process and collecting the answer.
-
-### `sleep` (foul)
-
-```kex
-sleep(duration: Duration) -> Void
-```
-
-Suspends the calling process for `duration`. A negative duration counts as zero.
-
-**Parameters**
-
-  - `duration` — how long to sleep
-
-**Examples**
-
-```kex
-Task.sleep(500.millisecond)
-```
-
-### `start` (foul)
-
-```kex
-start(f: Block<X>) -> Task<X>
-```
-
-Runs `f` in a new process and returns a handle on its result.
-
-The block starts at once. To run several pieces of work at the same time, start all the tasks first and await them afterwards.
-
-**Parameters**
-
-  - `f` — the work to run
-
-**Returns**: a handle on the result
-
-**Examples**
-
-```kex
-let t = Task.start do 1 + 1 end
-t.await   # => Ok(2)
-```
-
-_Two pieces of work at once_
-
-```kex
-let a = Task.start do slowThing("a") end
-let b = Task.start do slowThing("b") end
-(a.await, b.await)
-```
-
-### `awaitAll` (foul)
-
-```kex
-awaitAll(tasks: [Task<X>]) -> [Result<X, Any>]
-```
-
-Waits for every task in `tasks` and returns their results in the same order.
-
-Each result is a `Result`, as from `await`, so one failed task does not lose the others' results.
-
-**Parameters**
-
-  - `tasks` — the tasks to wait for
-
-**Returns**: their results, in order
-
-**Examples**
-
-```kex
-let tasks = [Task.start do 1 end, Task.start do 2 end]
-Task.awaitAll(tasks)   # => [Ok(1), Ok(2)]
-```
-
-_Fanning work out over a list_
-
-```kex
-let results = Task.awaitAll(paths.map { |p| Task.start do process(p) end })
-```
-
-## module `Supervisor`
-
-Supervision trees: processes that restart the processes under them when they crash.
-
-### `start` (foul)
-
-```kex
-start(restart: Atom, children: Block<[(Atom, Block<Process<A>>)]>) -> Result<Process<A>, Any>
-start(restart: Atom, children: [(Atom, Block<Process<A>>)]) -> Result<Process<A>, Any>
-```
-
-Starts a supervisor over the children its block lists, one per line: +Supervisor.worker+s and nested +Supervisor.supervisor+s. When a child crashes, `restart` decides which children restart:
-
-- `:only_crashed`: the crashed child
-- `:crashed_and_newer`: it and the children listed after it
-- `:all`: every child
-
-The interpreter (`kex -R`) supports only `:only_crashed`, and no nested supervisors.
-
-**Parameters**
-
-  - `restart` — the restart strategy
-  - `children` — the block listing the children
-
-**Returns**: the supervisor, or why it failed to start
-
-**Examples**
-
-```kex
-using Supervisor
-start(restart: :only_crashed) do
-  worker { startCache() }
-  supervisor(restart: :all) do
-    worker { startPool() }
-    worker { startListener() }
-  end
-end
-```
-
-### `worker`
-
-```kex
-worker(start: Block<Process<A>>) -> (Atom, Block<Process<A>>)
-```
-
-Returns a child spec whose block is run to start the child and again to restart it. The block must spawn the worker and return it.
-
-**Parameters**
-
-  - `start` — the block that spawns the worker
-
-**Returns**: the worker spec
-
-**Examples**
-
-```kex
-Supervisor.worker { spawn do cacheLoop([]) end }
-```
-
-### `supervisor`
-
-```kex
-supervisor(restart: Atom, children: Block<[(Atom, Block<Process<A>>)]>) -> (Atom, Block<Process<A>>)
-supervisor(restart: Atom, children: [(Atom, Block<Process<A>>)]) -> (Atom, Block<Process<A>>)
-```
-
-Returns a child spec for a supervisor over the children its block lists, one per line.
-
-The parent starts it, and restarts it with all its children when the parent's strategy says so. `restart` takes the same strategies as `Supervisor.start`. It needs the BEAM backend (plain `kex`); `kex -R` does not support it.
-
-**Parameters**
-
-  - `restart` — `:only_crashed`, `:all` or `:crashed_and_newer`
-  - `children` — the block listing its children
-
-**Returns**: the supervisor spec
-
-**Examples**
-
-```kex
-Supervisor.supervisor(restart: :all) do
-  Supervisor.worker { startPool() }
-  Supervisor.worker { startListener() }
-end
-```
 
 
 ---
@@ -19078,7 +18227,7 @@ Start one with `Random.seeded` or `Random.fresh`. Each draw returns the value an
 
 **Fields**
 
-  - `state` : [Integer](number.md#make-integer) (optional)
+  - `state` : [Integer](integer.md#make-integer) (optional)
 
 
 
@@ -19844,7 +18993,7 @@ Implemented by [`Integer`](#make-integer), [`Char`](#make-char).
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 Implements [`Discrete`](#trait-discrete).
 
@@ -19852,7 +19001,7 @@ Implements [`Discrete`](#trait-discrete).
 
 ## extends `Char`
 
-More functions for [`Char`](string.md#make-char), added by this module.
+More functions for [`Char`](char.md#make-char), added by this module.
 
 Implements [`Discrete`](#trait-discrete).
 
@@ -19897,10 +19046,10 @@ Build one with `Rational.from` or `Rational.parse`, which put it in lowest terms
 
 **Fields**
 
-  - `numerator` : [Integer](number.md#make-integer)
-  - `denominator` : [Integer](number.md#make-integer)
+  - `numerator` : [Integer](integer.md#make-integer)
+  - `denominator` : [Integer](integer.md#make-integer)
 
-Implements [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable), [`Monoid`](algebra.md#trait-monoid), [`Group`](algebra.md#trait-group).
+Implements [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable), [`Monoid`](algebra.md#trait-monoid), [`Group`](algebra.md#trait-group).
 
 ### Functions
 
@@ -20477,7 +19626,7 @@ Rational.parse("1/0")                                # => None
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 ### `to`
 
@@ -20866,7 +20015,7 @@ let digits = re`[0-9]+`
 
   - `source` : [String](string.md#make-string)
 
-Implements [`Showable`](kex.md#trait-showable).
+Implements [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
@@ -20886,9 +20035,9 @@ Returns the regex written as a `re` literal, which is what interpolation shows.
 "${re`\d+`}"   # => "re`\d+`"
 ```
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## record `RegexError`
 
@@ -20905,7 +20054,7 @@ regex("(")
 **Fields**
 
   - `source` : [String](string.md#make-string)
-  - `position` : [Integer](number.md#make-integer)
+  - `position` : [Integer](integer.md#make-integer)
   - `message` : [String](string.md#make-string)
 
 
@@ -20921,7 +20070,7 @@ A group that took no part in the match is missing, so `get` returns `None`. A gr
 **Fields**
 
   - `captures` : [Map](map.md#type-map)<Any, [String](string.md#make-string)>
-  - `offset` : [Integer](number.md#make-integer)
+  - `offset` : [Integer](integer.md#make-integer)
 
 ### Functions
 
@@ -20994,6 +20143,805 @@ Map.from(
   text.scan(re`(\w+)=(\w+)`).map { |m| (m.get(1, ""), m.get(2, "")) }
 )
 ```
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: result.kex
+title: Result
+entities:
+  - { kind: type, name: "Result" }
+  - { kind: make, name: "Result<X, E>" }
+  - { kind: make, name: "Result<_, E>" }
+---
+
+# Result
+
+## type `Result<X, E>`
+
+The outcome of an operation that can fail: `Ok(x)` on success, `Error(e)` on failure with a reason.
+
+Use `Result` when the caller needs to know why something failed, and `Optional` when it only needs to know whether it did. `"12x".to(Integer)` returns `None`, while `Integer.parse("12x")` returns `Error(Trailing(12, "x"))`, which says where parsing stopped and on what.
+
+**Examples**
+
+```kex
+Integer.parse("42").or(0)     # => 42
+Integer.parse("4x").or(0)     # => 0
+
+match Integer.parse(input) do
+  Ok(n)    => IO.printLine("got ${n}")
+  Error(e) => IO.printError("bad number: ${e.message}")
+end
+```
+
+**Variants**
+
+  - `Ok(X)`
+  - `Error(E)`
+
+Implements [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable), [`Showable`](showable.md#trait-showable).
+
+### Functions
+
+#### `ok?`
+
+```kex
+ok? -> Bool
+```
+
+Returns `true` when the result is `Ok`.
+
+**Examples**
+
+```kex
+Ok(42).ok?         # => true
+Error("!").ok?     # => false
+```
+
+_Counting successes_
+
+```kex
+inputs.map(~Integer.parse).count(~ok?)
+```
+
+#### `error?`
+
+```kex
+error? -> Bool
+```
+
+Returns `true` when the result is `Error`; the opposite of `ok?`.
+
+**Examples**
+
+```kex
+Error("oops").error?   # => true
+Ok(42).error?          # => false
+```
+
+#### `or`
+
+```kex
+or(_compute: (E -> X)) -> X
+or(_compute: X) -> X
+```
+
+Returns the `Ok` value, or what `compute` answers from the error. `compute` runs only on an `Error`.
+
+**Parameters**
+
+  - `compute` — computes a value from the error
+
+**Returns**: the `Ok` value, or `compute(e)`
+
+**Examples**
+
+```kex
+Ok(1).or { |e| 0 }                  # => 1
+Error("bad").or { |e| e.count }     # => 3
+```
+
+#### `map`
+
+```kex
+map(f: (X -> Y)) -> Result<Y, E>
+```
+
+Applies `f` to the `Ok` value. An `Error` is returned as it is, and `f` is not called.
+
+**Parameters**
+
+  - `f` — applied to the value on success
+
+**Returns**: `Ok(f(x))`, or the original `Error`
+
+**Examples**
+
+```kex
+Ok(2).map { |x| x * 3 }        # => Ok(6)
+Error("oops").map { |x| x }    # => Error("oops")
+```
+
+_Converting a parsed value_
+
+```kex
+Integer.parse("21").map { |n| n * 2 }   # => Ok(42)
+```
+
+#### `into`
+
+```kex
+into(f: (X -> Result<Y, E>)) -> Result<Y, E>
+```
+
+Applies `f`, which itself returns a `Result`, and returns its result.
+
+Use it to chain steps that can each fail. The first `Error` ends the chain and is what the chain returns.
+
+**Parameters**
+
+  - `f` — the next fallible step
+
+**Returns**: the result of `f`, or the original `Error`
+
+**Examples**
+
+```kex
+Ok(4).into { |x| x > 0 then Ok(x * 2) else Error("neg") }    # => Ok(8)
+Ok(-4).into { |x| x > 0 then Ok(x * 2) else Error("neg") }   # => Error("neg")
+```
+
+_A pipeline where each stage may fail_
+
+```kex
+Integer.parse(raw)
+  .into { |n| n > 0 then Ok(n) else Error("must be positive") }
+  .into { |n| n < 65536 then Ok(n) else Error("out of range") }
+```
+
+#### `with`
+
+```kex
+with(other: Result<Y, E>, f: (X -> Y -> Z)) -> Result<Z, E>
+```
+
+Applies `f` to this success and `other`'s, or returns the first error. This is `Applicable`'s `with`.
+
+**Parameters**
+
+  - `other` — the second result
+  - `f` — combines the two values
+
+**Returns**: `Ok` the combined value, or the first `Error`
+
+**Examples**
+
+```kex
+Ok(1).with(Ok(2)) { |a, b| a + b }           # => Ok(3)
+Ok(1).with(Error("no")) { |a, b| a + b }     # => Error("no")
+```
+
+#### `optional`
+
+```kex
+optional -> X?
+```
+
+Converts the result to an `Optional`, dropping the error.
+
+Use it when the caller only cares whether there is a value, or the code that follows works with optionals.
+
+**Returns**: `Just` of the `Ok` value, or `None`
+
+**Examples**
+
+```kex
+Ok(42).optional          # => Just(42)
+Error("oops").optional   # => None
+```
+
+_Keeping only the values that parsed_
+
+```kex
+["1", "x", "3"]
+  .map { |s| Integer.parse(s).optional }
+  .filter(~set?)
+  .map { |o| o.or(0) }    # => [1, 3]
+```
+
+#### `mapError`
+
+```kex
+mapError(f: (E -> F)) -> Result<X, F>
+```
+
+Applies `f` to the error and leaves a success alone; `map` for the error side.
+
+**Parameters**
+
+  - `f` — applied to the error
+
+**Returns**: the same `Ok`, or `Error(f(e))`
+
+**Examples**
+
+```kex
+Error(404).mapError { |code| "HTTP ${code}" }   # => Error("HTTP 404")
+Ok(1).mapError { |code| "HTTP ${code}" }        # => Ok(1)
+```
+
+#### `error`
+
+```kex
+error -> E?
+```
+
+Returns the error wrapped in `Just`, or `None` for a success; the counterpart of `optional`.
+
+**Returns**: the error, or `None`
+
+**Examples**
+
+```kex
+Error("bad").error   # => Just("bad")
+Ok(1).error          # => None
+```
+
+#### `filter`
+
+```kex
+filter(error: E, pred: (X -> Bool)) -> Result<X, E>
+```
+
+Keeps a success only when `pred` accepts its value, and turns it into `Error(error)` otherwise. An `Error` stays as it is.
+
+**Parameters**
+
+  - `pred` — the test the value must pass
+  - `error` — the error for a value that fails it
+
+**Returns**: the same result, or `Error(error)`
+
+**Examples**
+
+```kex
+Ok(4).filter("not even") { |n| n.even? }          # => Ok(4)
+Ok(3).filter("not even") { |n| n.even? }          # => Error("not even")
+Error("bad").filter("not even") { |n| n.even? }   # => Error("bad")
+```
+
+#### `recover`
+
+```kex
+recover(f: (E -> Result<X, F>)) -> Result<X, F>
+```
+
+Tries `f` on an error, which may succeed or fail in turn; a success is left alone. The error-side counterpart of `into`.
+
+**Parameters**
+
+  - `f` — the recovery step
+
+**Returns**: the same success, or what `f` returns
+
+**Examples**
+
+```kex
+Error("missing").recover { |e| Ok(0) }    # => Ok(0)
+Error("missing").recover { |e| Error("still ${e}") }   # => Error("still missing")
+Ok(1).recover { |e| Ok(0) }               # => Ok(1)
+```
+
+### On `Result<_, E>`
+
+Makes `Result` a `Functor`, `Bindable`, `Monad` and `Applicable` over its success value, with the error type `E` fixed. The `map` and `into` above are the ones these traits use.
+
+#### `wrap` (from Monad, Applicable)
+
+```kex
+wrap(value: Y) -> Result<Y, E>
+```
+
+Returns `Ok(value)`. This is `Monad`'s `wrap`.
+
+**Parameters**
+
+  - `value` — the success value
+
+**Returns**: `Ok(value)`
+
+**Examples**
+
+```kex
+Result.wrap(1)   # => Ok(1)
+```
+
+### From [`Showable`](showable.md#trait-showable)
+
+  - [`to`](showable.md#showable-to) — 
+
+### Defined in other modules
+
+  - [Showable](showable.md#make-result): [`showValue`](showable.md#result-showvalue)
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: showable.kex
+title: Showable
+entities:
+  - { kind: trait, name: "Inspectable" }
+  - { kind: trait, name: "Showable" }
+  - { kind: make, name: "Inspectable" }
+  - { kind: make, name: "Showable" }
+  - { kind: make, name: "Optional<Showable>" }
+  - { kind: make, name: "Result<X, E>" }
+  - { kind: function, name: "inspected" }
+  - { kind: function, name: "inspect" }
+---
+
+# Showable
+
+## trait `Inspectable`
+
+Types that can be written out structurally, for debugging.
+
+The output shows how the value is built: strings in quotes, `Just(...)` around an optional. Use `Showable` for text meant for users.
+
+Every type is inspectable, so `inspected` and `IO.inspect` work on any value. A type that wants a different rendering overrides `inspectValue`.
+
+```kex
+[1, 2].inspected       # => "[1, 2]"
+Just("hi").inspected   # => "Just(\"hi\")"
+```
+
+Implemented by [`Binary`](binary.md#make-binary), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Period`](period.md#make-period), [`Time`](time.md#make-time), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Headers`](net/http.md#make-headers).
+
+### Provided functions
+
+#### `inspectValue`
+
+```kex
+inspectValue(colors: Bool) -> String
+```
+
+Writes the value structurally, with ANSI colors when `colors` is true.
+
+`inspected` and `IO.inspect` call it with the console's color setting. Call it directly only to force colors on or off.
+
+**Parameters**
+
+  - `colors` — whether to include ANSI color escapes
+
+**Returns**: the rendered value
+
+**Examples**
+
+```kex
+[1, 2].inspectValue(false)   # => "[1, 2]"
+```
+
+
+
+## trait `Showable`
+
+Types with a short text form for users.
+
+Interpolation, printing and `to(String)` use `Showable`. A string on its own shows without quotes, `Just(x)` and `Ok(x)` as `x`, and `None` as nothing. What a value holds (the elements of a list, tuple or map, a record's fields, a constructor's payload) is written as it inspects, strings in quotes. Use `Inspectable` to see a value's whole structure.
+
+```kex
+"hello".showValue            # => "hello"
+Just("hello").showValue      # => "hello"
+Error("no").showValue        # => "Error(\"no\")"
+["a", "b"].showValue         # => "[\"a\", \"b\"]"
+```
+
+Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Period`](period.md#make-period), [`Rational`](rational.md#make-rational), [`Regex`](regex.md#make-regex), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`UnorderedSet<A>`](data/set.md#make-unorderedset), [`Stack<A>`](data/stack.md#make-stack), [`Headers`](net/http.md#make-headers).
+
+### Provided functions
+
+#### `showValue`
+
+```kex
+showValue -> String
+```
+
+Returns the value's text for users.
+
+Implement it for a type whose useful text differs from its structure. Leave out ANSI styling: the text also goes to files and logs.
+
+**Returns**: the display text
+
+#### `to`
+
+```kex
+to(String) -> String?
+```
+
+
+
+## extends `Optional<Showable>`
+
+More functions for [`Optional`](optional.md#type-optional), added by this module.
+
+Implements [`Showable`](#trait-showable).
+
+An `Optional` on its own shows what it holds, and `None` shows as nothing: `Just("a")` shows as `a`. Inside another value it is written as it inspects, `[Just("a")]`.
+
+### `showValue` (from Showable)
+
+```kex
+showValue -> String
+```
+
+## extends `Result<X, E>`
+
+More functions for [`Result`](result.md#type-result), added by this module.
+
+Implements [`Showable`](#trait-showable).
+
+Showing a `Result` shows what it carries, so `Ok(42)` shows as `42`, but an `Error` keeps its marker: `Error(Bad("x"))`. Without it a failure and a success would print alike. Its payload is written as it inspects, as everything a value holds is, so a String in it keeps its quotes.
+
+### `showValue` (from Showable)
+
+```kex
+showValue -> String
+```
+
+## function `inspected`
+
+```kex
+inspected(value: Inspectable) -> String
+```
+
+Returns the structural text of any value, the form the REPL echoes.
+
+To print a value in the middle of a pipeline, use `inspect` instead.
+
+**Parameters**
+
+  - `value` — any value
+
+**Returns**: its rendered form
+
+**Examples**
+
+```kex
+[1, 2].inspected            # => "[1, 2]"
+{ a: 1 }.inspected          # => "{ a: 1 }"
+{ "a": 1 }.inspected        # => "{ \"a\": 1 }"
+Just("hi").inspected        # => "Just(\"hi\")"
+```
+
+_Putting a rendering into a message_
+
+```kex
+IO.printError("unexpected value: ${value.inspected}")
+```
+
+## function `inspect`
+
+```kex
+inspect(value: A) -> A
+```
+
+Prints `value` and its type to stderr and returns `value` unchanged, so it can go anywhere in a pipeline. The same as `IO.inspect`.
+
+**Parameters**
+
+  - `value` — the value to show
+
+**Returns**: the same value, unchanged
+
+**Examples**
+
+```kex
+[1, 2, 3, 4].map { |n| n * 3 }.inspect.filter(~even?)
+# stderr: [3, 6, 9, 12] : [Integer]
+# => [6, 12]
+```
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: sized_number.kex
+title: SizedNumber
+entities:
+  - { kind: module, name: "Float32" }
+  - { kind: module, name: "Float64" }
+  - { kind: module, name: "Int8" }
+  - { kind: module, name: "Int16" }
+  - { kind: module, name: "Int32" }
+  - { kind: module, name: "Int64" }
+  - { kind: module, name: "UInt8" }
+  - { kind: module, name: "UInt16" }
+  - { kind: module, name: "UInt32" }
+  - { kind: module, name: "UInt64" }
+  - { kind: module, name: "Byte" }
+---
+
+# SizedNumber
+
+The sized number types' ranges: `MIN` and `MAX` for each of `Float32`, `Float64`, `Int8` to `Int64`, `UInt8` to `UInt64` and `Byte`.
+
+```kex
+Int8.MAX    # => 127
+Byte.MIN    # => 0
+```
+
+## module `Float32`
+
+The range of a 32-bit float. As for every sized float type, `MIN` is the most negative finite value.
+
+### `MAX` (constant)
+
+```kex
+MAX : Float32
+```
+
+The largest Float32: 3.4028234663852886e38.
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : Float32
+```
+
+The most negative finite Float32: -3.4028234663852886e38.
+
+
+
+## module `Float64`
+
+The range of a 64-bit float, the same as a `Float`.
+
+### `MAX` (constant)
+
+```kex
+MAX : Float64
+```
+
+The largest Float64: 1.7976931348623157e308.
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : Float64
+```
+
+The most negative finite Float64: -1.7976931348623157e308.
+
+
+
+## module `Int8`
+
+The range of a signed 8-bit integer.
+
+### `MAX` (constant)
+
+```kex
+MAX : Int8
+```
+
+The largest Int8: 127.
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : Int8
+```
+
+The smallest Int8: -128.
+
+
+
+## module `Int16`
+
+The range of a signed 16-bit integer.
+
+### `MAX` (constant)
+
+```kex
+MAX : Int16
+```
+
+The largest Int16: 32767.
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : Int16
+```
+
+The smallest Int16: -32768.
+
+
+
+## module `Int32`
+
+The range of a signed 32-bit integer.
+
+### `MAX` (constant)
+
+```kex
+MAX : Int32
+```
+
+The largest Int32: 2147483647.
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : Int32
+```
+
+The smallest Int32: -2147483648.
+
+
+
+## module `Int64`
+
+The range of a signed 64-bit integer.
+
+### `MAX` (constant)
+
+```kex
+MAX : Int64
+```
+
+The largest Int64: 9223372036854775807.
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : Int64
+```
+
+The smallest Int64: -9223372036854775808.
+
+
+
+## module `UInt8`
+
+The range of an unsigned 8-bit integer: `UInt8` is another name for `Byte`.
+
+### `MAX` (constant)
+
+```kex
+MAX : UInt8
+```
+
+The largest UInt8: 255.
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : UInt8
+```
+
+The smallest UInt8: 0.
+
+
+
+## module `UInt16`
+
+The range of an unsigned 16-bit integer.
+
+### `MAX` (constant)
+
+```kex
+MAX : UInt16
+```
+
+The largest UInt16: 65535.
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : UInt16
+```
+
+The smallest UInt16: 0.
+
+
+
+## module `UInt32`
+
+The range of an unsigned 32-bit integer.
+
+### `MAX` (constant)
+
+```kex
+MAX : UInt32
+```
+
+The largest UInt32: 4294967295.
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : UInt32
+```
+
+The smallest UInt32: 0.
+
+
+
+## module `UInt64`
+
+The range of an unsigned 64-bit integer.
+
+### `MAX` (constant)
+
+```kex
+MAX : UInt64
+```
+
+The largest UInt64: 18446744073709551615.
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : UInt64
+```
+
+The smallest UInt64: 0.
+
+
+
+## module `Byte`
+
+The range of a `Byte`, Kex's unsigned 8-bit integer (also called `UInt8`).
+
+### `MAX` (constant)
+
+```kex
+MAX : Byte
+```
+
+The largest Byte: 255.
+
+
+
+### `MIN` (constant)
+
+```kex
+MIN : Byte
+```
+
+The smallest Byte: 0.
+
+
 
 
 ---
@@ -21275,9 +21223,7 @@ source: string.kex
 title: String
 entities:
   - { kind: make, name: "String" }
-  - { kind: make, name: "Char" }
   - { kind: module, name: "String" }
-  - { kind: make, name: "Tuple" }
 ---
 
 # String
@@ -22774,263 +22720,6 @@ paths.filter { |p| p.endsWith?(".kex") }
   - [Comparable](comparable.md#make-string): [`compare`](comparable.md#string-compare)
   - [Regex](regex.md#make-string): [`scan`](regex.md#string-scan)
 
-## type `Char`
-
-Implements [`Discrete`](range.md#trait-discrete).
-
-A single Unicode character.
-
-Character literals use single quotes (`'a'`), and `'a'` is a different type from the one-character string `"a"`. The predicates `digit?`, `alpha?`, `space?` and the rest classify a character; `codepoint` and `String.fromCodepoint` convert to and from Unicode values.
-
-```kex
-"hello world".chars.count(~alpha?)   # => 10
-'a'.upperCase                        # => 'A'
-'a'.string                           # => "a"
-```
-
-### `string`
-
-```kex
-string -> String
-```
-
-Returns this character as a one-character `String`.
-
-`to(String)` also works but returns `String?`, like every `to` conversion; `string` cannot fail, so it returns the `String` directly.
-
-**Returns**: the character as text
-
-**Examples**
-
-```kex
-'a'.string                 # => "a"
-'a'.to(String)             # => Just("a")
-"hi".chars.map(&.string)   # => ["h", "i"]
-```
-
-### `upperCase`
-
-```kex
-upperCase -> Char
-```
-
-Returns the upper-case form of this character, still as a `Char`.
-
-Characters with no upper-case form (digits, punctuation) are returned unchanged.
-
-**Returns**: the upper-case character
-
-**Examples**
-
-```kex
-'a'.upperCase   # => 'A'
-'1'.upperCase   # => '1'
-```
-
-### `lowerCase`
-
-```kex
-lowerCase -> Char
-```
-
-Returns the lower-case form of this character, still as a `Char`.
-
-Characters with no lower-case form are returned unchanged.
-
-**Returns**: the lower-case character
-
-**Examples**
-
-```kex
-'A'.lowerCase   # => 'a'
-'!'.lowerCase   # => '!'
-```
-
-### `digit?`
-
-```kex
-digit? -> Bool
-```
-
-Returns `true` when the character is a decimal digit, `'0'` through `'9'`.
-
-**Returns**: `true` for a decimal digit
-
-**Examples**
-
-```kex
-'3'.digit?   # => true
-'a'.digit?   # => false
-```
-
-_Validating that a field is all digits_
-
-```kex
-"12345".chars.all?(~digit?)   # => true
-```
-
-### `alpha?`
-
-```kex
-alpha? -> Bool
-```
-
-Returns `true` when the character is a Unicode letter.
-
-**Returns**: `true` for a letter
-
-**Examples**
-
-```kex
-'a'.alpha?   # => true
-'1'.alpha?   # => false
-' '.alpha?   # => false
-```
-
-_Keeping only letters_
-
-```kex
-"Hello, World!".filter(~alpha?)   # => "HelloWorld"
-```
-
-### `letter?`
-
-```kex
-letter? -> Bool
-```
-
-Returns `true` when the character is a Unicode letter. The same as `alpha?`.
-
-**Returns**: `true` for a letter
-
-**Examples**
-
-```kex
-'z'.letter?   # => true
-'-'.letter?   # => false
-```
-
-### `upper?`
-
-```kex
-upper? -> Bool
-```
-
-Returns `true` when the character is upper case.
-
-Characters without case, such as digits and punctuation, return `false`.
-
-**Returns**: `true` for an upper-case letter
-
-**Examples**
-
-```kex
-'A'.upper?   # => true
-'a'.upper?   # => false
-'1'.upper?   # => false
-```
-
-_Finding the first capital_
-
-```kex
-"camelCaseName".findIndex(~upper?)   # => Just(5)
-```
-
-### `lower?`
-
-```kex
-lower? -> Bool
-```
-
-Returns `true` when the character is lower case.
-
-**Returns**: `true` for a lower-case letter
-
-**Examples**
-
-```kex
-'a'.lower?   # => true
-'A'.lower?   # => false
-```
-
-### `space?`
-
-```kex
-space? -> Bool
-```
-
-Returns `true` when the character is Unicode whitespace, such as a space, tab, newline or no-break space.
-
-**Returns**: `true` for whitespace
-
-**Examples**
-
-```kex
-' '.space?    # => true
-'\t'.space?   # => true
-'a'.space?    # => false
-```
-
-_Counting the spaces on a line_
-
-```kex
-"one two  three".chars.count(~space?)   # => 3
-```
-
-### `codepoint`
-
-```kex
-codepoint -> Integer
-```
-
-Returns the character's Unicode codepoint.
-
-`String.fromCodepoint` is the inverse.
-
-**Returns**: the codepoint
-
-**Examples**
-
-```kex
-'A'.codepoint   # => 65
-'é'.codepoint   # => 233
-```
-
-_Converting a digit character to its value_
-
-```kex
-'7'.codepoint - '0'.codepoint   # => 7
-```
-
-### `in?`
-
-```kex
-in?(range: Range<Char>) -> Bool
-```
-
-Returns `true` when the character falls inside `range`, endpoints included.
-
-**Parameters**
-
-  - `range` — the inclusive character range
-
-**Returns**: `true` when the character is in range
-
-**Examples**
-
-```kex
-'b'.in?('a'..'z')   # => true
-'B'.in?('a'..'z')   # => false
-```
-
-_A hexadecimal-digit test_
-
-```kex
-let hex?(c: Char) -> Bool = c.digit? || c.lowerCase.in?('a'..'f')
-```
-
-
-
 ## module `String`
 
 Builds `String` values from a Unicode codepoint or from UTF-8 bytes.
@@ -23096,40 +22785,105 @@ _A round trip_
 String.fromBytes("héllo".bytes)   # => Ok("héllo")
 ```
 
-## type `Tuple`
 
-A fixed-size group of values, written `(a, b)`. A tuple's size and the type of each position are part of its type, and `List` functions do not apply to it: destructure it, match on it, or convert it with `items`.
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: supervisor.kex
+title: Supervisor
+entities:
+  - { kind: module, name: "Supervisor" }
+---
+
+# Supervisor
+
+## module `Supervisor`
+
+Supervision trees: processes that restart the processes under them when they crash.
+
+### `start` (foul)
 
 ```kex
-let (name, age) = ("Ada", 36)
-[1, 2, 3].partition { |n| n.even? }   # => ([2], [1, 3])
+start(restart: Atom, children: Block<[(Atom, Block<Process<A>>)]>) -> Result<Process<A>, Any>
+start(restart: Atom, children: [(Atom, Block<Process<A>>)]) -> Result<Process<A>, Any>
 ```
 
-### `items`
+Starts a supervisor over the children its block lists, one per line: +Supervisor.worker+s and nested +Supervisor.supervisor+s. When a child crashes, `restart` decides which children restart:
 
-```kex
-items -> [Any]
-```
+- `:only_crashed`: the crashed child
+- `:crashed_and_newer`: it and the children listed after it
+- `:all`: every child
 
-Returns the tuple's elements as a list.
+The interpreter (`kex -R`) supports only `:only_crashed`, and no nested supervisors.
 
-The list is typed `[Any]`, so the type of each position is lost. When you know the shape, destructuring (`let (a, b) = pair`) is usually clearer.
+**Parameters**
 
-**Returns**: the elements, in order
+  - `restart` — the restart strategy
+  - `children` — the block listing the children
+
+**Returns**: the supervisor, or why it failed to start
 
 **Examples**
 
 ```kex
-(1, "a").items   # => [1, "a"]
+using Supervisor
+start(restart: :only_crashed) do
+  worker { startCache() }
+  supervisor(restart: :all) do
+    worker { startPool() }
+    worker { startListener() }
+  end
+end
 ```
 
-_Iterating over a pair_
+### `worker`
 
 ```kex
-("host", "port").items.each { |s| IO.printLine(s) }
+worker(start: Block<Process<A>>) -> (Atom, Block<Process<A>>)
 ```
 
+Returns a child spec whose block is run to start the child and again to restart it. The block must spawn the worker and return it.
 
+**Parameters**
+
+  - `start` — the block that spawns the worker
+
+**Returns**: the worker spec
+
+**Examples**
+
+```kex
+Supervisor.worker { spawn do cacheLoop([]) end }
+```
+
+### `supervisor`
+
+```kex
+supervisor(restart: Atom, children: Block<[(Atom, Block<Process<A>>)]>) -> (Atom, Block<Process<A>>)
+supervisor(restart: Atom, children: [(Atom, Block<Process<A>>)]) -> (Atom, Block<Process<A>>)
+```
+
+Returns a child spec for a supervisor over the children its block lists, one per line.
+
+The parent starts it, and restarts it with all its children when the parent's strategy says so. `restart` takes the same strategies as `Supervisor.start`. It needs the BEAM backend (plain `kex`); `kex -R` does not support it.
+
+**Parameters**
+
+  - `restart` — `:only_crashed`, `:all` or `:crashed_and_newer`
+  - `children` — the block listing its children
+
+**Returns**: the supervisor spec
+
+**Examples**
+
+```kex
+Supervisor.supervisor(restart: :all) do
+  Supervisor.worker { startPool() }
+  Supervisor.worker { startListener() }
+end
+```
 
 
 ---
@@ -23561,6 +23315,159 @@ One diagnostic about a tagged literal.
 ---
 package: prelude
 version: "0.4.0-rc.5-dev"
+source: task.kex
+title: Task
+entities:
+  - { kind: type, name: "Task" }
+  - { kind: module, name: "Task" }
+  - { kind: make, name: "Task<X>" }
+---
+
+# Task
+
+Running one piece of work in another process and awaiting its result.
+
+`Task.start` starts the work at once and returns a handle; `await` collects the answer:
+
+```kex
+let a = Task.start do expensiveThing(1) end
+let b = Task.start do expensiveThing(2) end
+(a.await, b.await)
+```
+
+## type `Task<A>`
+
+A handle on work running in another process, whose result you can await.
+
+Created by `Task.start`.
+
+### Functions
+
+#### `await`
+
+```kex
+await -> Result<X, Any>
+```
+
+Waits for the task's result, with no time limit.
+
+**Returns**: the result or failure reason
+
+**Examples**
+
+```kex
+Task.start do 1 + 1 end.await   # => Ok(2)
+```
+
+```kex
+await(timeout: Integer) -> Result<X, Any>
+```
+
+Waits for the task's result, giving up after `timeout` milliseconds.
+
+Returns `Error(:timeout)` if the task has not finished in time. The task keeps running.
+
+**Parameters**
+
+  - `timeout` — how long to wait, in milliseconds
+
+**Returns**: the result or failure reason
+
+**Examples**
+
+```kex
+let t = Task.start do Task.sleep(2.second) end
+t.await(100)   # => Error(:timeout)
+```
+
+## module `Task`
+
+Running work in another process and collecting the answer.
+
+### `sleep` (foul)
+
+```kex
+sleep(duration: Duration) -> Void
+```
+
+Suspends the calling process for `duration`. A negative duration counts as zero.
+
+**Parameters**
+
+  - `duration` — how long to sleep
+
+**Examples**
+
+```kex
+Task.sleep(500.millisecond)
+```
+
+### `start` (foul)
+
+```kex
+start(f: Block<X>) -> Task<X>
+```
+
+Runs `f` in a new process and returns a handle on its result.
+
+The block starts at once. To run several pieces of work at the same time, start all the tasks first and await them afterwards.
+
+**Parameters**
+
+  - `f` — the work to run
+
+**Returns**: a handle on the result
+
+**Examples**
+
+```kex
+let t = Task.start do 1 + 1 end
+t.await   # => Ok(2)
+```
+
+_Two pieces of work at once_
+
+```kex
+let a = Task.start do slowThing("a") end
+let b = Task.start do slowThing("b") end
+(a.await, b.await)
+```
+
+### `awaitAll` (foul)
+
+```kex
+awaitAll(tasks: [Task<X>]) -> [Result<X, Any>]
+```
+
+Waits for every task in `tasks` and returns their results in the same order.
+
+Each result is a `Result`, as from `await`, so one failed task does not lose the others' results.
+
+**Parameters**
+
+  - `tasks` — the tasks to wait for
+
+**Returns**: their results, in order
+
+**Examples**
+
+```kex
+let tasks = [Task.start do 1 end, Task.start do 2 end]
+Task.awaitAll(tasks)   # => [Ok(1), Ok(2)]
+```
+
+_Fanning work out over a list_
+
+```kex
+let results = Task.awaitAll(paths.map { |p| Task.start do process(p) end })
+```
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
 source: template.kex
 title: Template
 entities:
@@ -23916,17 +23823,16 @@ Template.scan("---\nparams: [name, library: Bool]\n---\n").try
 package: prelude
 version: "0.4.0-rc.5-dev"
 source: test.kex
-title: Assert
+title: Test
 entities:
   - { kind: function, name: "describe" }
   - { kind: function, name: "it" }
   - { kind: function, name: "before" }
   - { kind: function, name: "after" }
   - { kind: function, name: "assert" }
-  - { kind: module, name: "Assert" }
 ---
 
-# Assert
+# Test
 
 The built-in test functions: `describe`, `it`, `before`, `after` and the assertions.
 
@@ -24094,184 +24000,6 @@ assert(42 == 42)
 assert("hello".count == 5)
 ```
 
-## module `Assert`
-
-Assertions whose failure message shows what was expected and what arrived. They are written in Kex on top of `assert`.
-
-```kex
-Assert.equal("hi".upperCase, "HI")
-Assert.some(users.first)
-Assert.ok(Integer.parse("42"))
-```
-
-### `equal`
-
-```kex
-equal(actual: A, expected: A) -> Bool
-```
-
-Fails unless `actual` equals `expected`, reporting both.
-
-Use it by default for comparisons: unlike `assert(a == b)`, a failure shows both values.
-
-**Parameters**
-
-  - `actual` — the value produced
-  - `expected` — the value it should equal
-
-**Returns**: `true` when they are equal
-
-**Examples**
-
-```kex
-Assert.equal("hi".upperCase, "HI")
-Assert.equal([1, 2, 3].sum, 6)
-Assert.equal(config.get(:port), Just(8080))
-```
-
-### `notEqual`
-
-```kex
-notEqual(actual: A, expected: A) -> Bool
-```
-
-Fails when `actual` equals `expected`.
-
-**Parameters**
-
-  - `actual` — the value produced
-  - `expected` — the value it should differ from
-
-**Returns**: `true` when they differ
-
-**Examples**
-
-```kex
-Assert.notEqual(newId, oldId)
-```
-
-### `truthy`
-
-```kex
-truthy(condition: Bool) -> Bool
-```
-
-Fails unless `condition` is `true`.
-
-**Parameters**
-
-  - `condition` — the condition that should hold
-
-**Returns**: `true` when the condition is `true`
-
-**Examples**
-
-```kex
-Assert.truthy("hello".contains?("ell"))
-```
-
-### `falsy`
-
-```kex
-falsy(condition: Bool) -> Bool
-```
-
-Fails unless `condition` is `false`: the opposite of `truthy`.
-
-**Parameters**
-
-  - `condition` — the condition that should not hold
-
-**Returns**: `true` when the condition is `false`
-
-**Examples**
-
-```kex
-Assert.falsy([].any? { |x| x > 0 })
-```
-
-### `some`
-
-```kex
-some(value: A?) -> Bool
-```
-
-Fails unless `value` is a `Just`.
-
-**Parameters**
-
-  - `value` — the optional to test
-
-**Returns**: `true` when a value is present
-
-**Examples**
-
-```kex
-Assert.some([1, 2].first)
-Assert.some(config.get(:host))
-```
-
-### `none`
-
-```kex
-none(value: A?) -> Bool
-```
-
-Fails unless `value` is `None`.
-
-**Parameters**
-
-  - `value` — the optional to test
-
-**Returns**: `true` when there is no value
-
-**Examples**
-
-```kex
-Assert.none([].first)
-Assert.none("abc".to(Integer))
-```
-
-### `ok`
-
-```kex
-ok(value: Result<A, E>) -> Bool
-```
-
-Fails unless `value` is an `Ok`.
-
-**Parameters**
-
-  - `value` — the result to test
-
-**Returns**: `true` when the result succeeded
-
-**Examples**
-
-```kex
-Assert.ok(Integer.parse("42"))
-```
-
-### `error`
-
-```kex
-error(value: Result<A, E>) -> Bool
-```
-
-Fails unless `value` is an `Error`.
-
-**Parameters**
-
-  - `value` — the result to test
-
-**Returns**: `true` when the result failed
-
-**Examples**
-
-```kex
-Assert.error(Integer.parse("4x"))
-```
-
 
 ---
 
@@ -24333,7 +24061,7 @@ The error for a date or time field out of range, or for text that is not a date 
   - `InvalidTime(Integer, Integer, Integer)`
   - `InvalidFormat(String)`
 
-Implements [`Errorable`](errorable.md#trait-errorable), [`Showable`](kex.md#trait-showable).
+Implements [`Errorable`](errorable.md#trait-errorable), [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
@@ -24378,9 +24106,9 @@ Renders the error as its `message`, so `"${e}"` reads as a sentence.
 "${InvalidDate(2026, 13, 1)}"   # => "not a calendar date: 2026-13-1"
 ```
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## record `Time`
 
@@ -24396,12 +24124,12 @@ Arithmetic wraps around midnight, since there is no date to carry into. Use `Dat
 
 **Fields**
 
-  - `hour` : [Integer](number.md#make-integer)
-  - `minute` : [Integer](number.md#make-integer)
-  - `second` : [Integer](number.md#make-integer)
-  - `nanosecond` : [Integer](number.md#make-integer)
+  - `hour` : [Integer](integer.md#make-integer)
+  - `minute` : [Integer](integer.md#make-integer)
+  - `second` : [Integer](integer.md#make-integer)
+  - `nanosecond` : [Integer](integer.md#make-integer)
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 
@@ -25233,6 +24961,55 @@ days.count { |d| !d.weekday.weekend? }
 ---
 package: prelude
 version: "0.4.0-rc.5-dev"
+source: tuple.kex
+title: Tuple
+entities:
+  - { kind: make, name: "Tuple" }
+---
+
+# Tuple
+
+## type `Tuple`
+
+A fixed-size group of values, written `(a, b)`. A tuple's size and the type of each position are part of its type, and `List` functions do not apply to it: destructure it, match on it, or convert it with `items`.
+
+```kex
+let (name, age) = ("Ada", 36)
+[1, 2, 3].partition { |n| n.even? }   # => ([2], [1, 3])
+```
+
+### `items`
+
+```kex
+items -> [Any]
+```
+
+Returns the tuple's elements as a list.
+
+The list is typed `[Any]`, so the type of each position is lost. When you know the shape, destructuring (`let (a, b) = pair`) is usually clearer.
+
+**Returns**: the elements, in order
+
+**Examples**
+
+```kex
+(1, "a").items   # => [1, "a"]
+```
+
+_Iterating over a pair_
+
+```kex
+("host", "port").items.each { |s| IO.printLine(s) }
+```
+
+
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
 source: type.kex
 title: Type
 entities:
@@ -25725,7 +25502,7 @@ A sum type's constructor, as `Type.constructors` describes it.
 **Fields**
 
   - `name` : [String](string.md#make-string)
-  - `arity` : [Integer](number.md#make-integer)
+  - `arity` : [Integer](integer.md#make-integer)
   - `argTypes` : [[Type](#record-type)]
 
 
@@ -25805,7 +25582,7 @@ A time measure is a `Duration`, the span type that `Time`, `Date` and `DateTime`
 
 The trait every unit implements: its conversion factor to the base unit of its dimension, the dimension, and its symbol.
 
-Implemented by [`UnitDefinition`](#make-unitdefinition), [`TimeUnit`](#make-timeunit), [`DataUnit`](units/data.md#make-dataunit), [`UnitDefinition`](units/data.md#make-unitdefinition), [`SIPrefix`](units/si.md#make-siprefix), [`SIUnit`](units/si.md#make-siunit), [`UnitDefinition`](units/si.md#make-unitdefinition).
+Implemented by [`UnitDefinition`](#make-unitdefinition), [`TimeUnit`](#make-timeunit), [`DataUnit`](units/data.md#make-dataunit), [`SIPrefix`](units/si.md#make-siprefix), [`SIUnit`](units/si.md#make-siunit).
 
 ### Required functions
 
@@ -25927,7 +25704,7 @@ Every `Measure` stores its unit this way. Prefixed units and units made by arith
 
 **Fields**
 
-  - `conversionFactor` : [Float](number.md#make-float)
+  - `conversionFactor` : [Float](float.md#make-float)
   - `dimension` : [Atom](atom.md#make-atom)
   - `notation` : [String](string.md#make-string)
 
@@ -25965,11 +25742,6 @@ How the unit is written.
 
 **Returns**: the unit's symbol
 
-### Defined in other modules
-
-  - [Units.Data](units/data.md#make-unitdefinition): [`factor`](units/data.md#unitdefinition-factor), [`kind`](units/data.md#unitdefinition-kind), [`symbol`](units/data.md#unitdefinition-symbol)
-  - [Units.SI](units/si.md#make-unitdefinition): [`factor`](units/si.md#unitdefinition-factor), [`kind`](units/si.md#unitdefinition-kind), [`symbol`](units/si.md#unitdefinition-symbol)
-
 ## module `Quantity`
 
 The dimensions a measure can have, as types: the `D` of `Measure<D>`.
@@ -25980,7 +25752,7 @@ Each unit fixes its dimension: `1.second` is a `Measure<Quantity.Time>` and `1.m
 
 ## record `Time`
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### From [`Comparable`](comparable.md#trait-comparable)
 
@@ -26072,11 +25844,11 @@ Every unit module uses this record. `canonical` holds the value in the dimension
 
 **Fields**
 
-  - `canonical` : [Float](number.md#make-float)
-  - `value` : [Float](number.md#make-float)
+  - `canonical` : [Float](float.md#make-float)
+  - `value` : [Float](float.md#make-float)
   - `unit` : [UnitDefinition](#record-unitdefinition)
 
-Implements [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 
@@ -26447,8 +26219,8 @@ Returns the length cubed, which is a volume and converts to litres.
 ### Defined in other modules
 
   - [Duration](duration.md#make-measure-quantity-time): [`wholeNanoseconds`](duration.md#measure-quantity-time-wholenanoseconds), [`wholeMicroseconds`](duration.md#measure-quantity-time-wholemicroseconds), [`negated`](duration.md#measure-quantity-time-negated), [`*`](duration.md#measure-quantity-time-op-times), [`/`](duration.md#measure-quantity-time-op-div), [`abs`](duration.md#measure-quantity-time-abs), [`zero?`](duration.md#measure-quantity-time-zero?), [`negative?`](duration.md#measure-quantity-time-negative?), [`positive?`](duration.md#measure-quantity-time-positive?), [`shorterThan?`](duration.md#measure-quantity-time-shorterthan?), [`longerThan?`](duration.md#measure-quantity-time-longerthan?), [`seconds`](duration.md#measure-quantity-time-seconds), [`wholeMilliseconds`](duration.md#measure-quantity-time-wholemilliseconds), [`wholeSeconds`](duration.md#measure-quantity-time-wholeseconds), [`wholeMinutes`](duration.md#measure-quantity-time-wholeminutes), [`wholeHours`](duration.md#measure-quantity-time-wholehours), [`wholeDays`](duration.md#measure-quantity-time-wholedays), [`wholeWeeks`](duration.md#measure-quantity-time-wholeweeks), [`iso`](duration.md#measure-quantity-time-iso)
-  - [Units.Data](units/data.md#make-measure): [`factor`](units/data.md#measure-factor), [`kind`](units/data.md#measure-kind), [`symbol`](units/data.md#measure-symbol), [`to`](units/data.md#measure-to), [`<`](units/data.md#measure-op-lt), [`>`](units/data.md#measure-op-gt), [`<=`](units/data.md#measure-op-lt-eq), [`>=`](units/data.md#measure-op-gt-eq)
-  - [Units.SI](units/si.md#make-measure): [`factor`](units/si.md#measure-factor), [`kind`](units/si.md#measure-kind), [`symbol`](units/si.md#measure-symbol), [`to`](units/si.md#measure-to), [`rescaled`](units/si.md#measure-rescaled), [`prefixScaled`](units/si.md#measure-prefixscaled)
+  - [Units.Data](units/data.md#make-measure): [`to`](units/data.md#measure-to), [`<`](units/data.md#measure-op-lt), [`>`](units/data.md#measure-op-gt), [`<=`](units/data.md#measure-op-lt-eq), [`>=`](units/data.md#measure-op-gt-eq)
+  - [Units.SI](units/si.md#make-measure): [`to`](units/si.md#measure-to), [`rescaled`](units/si.md#measure-rescaled), [`prefixScaled`](units/si.md#measure-prefixscaled)
   - [Units.SI](units/si.md#make-measure-quantity-mass): [`*`](units/si.md#measure-quantity-mass-op-times), [`times`](units/si.md#measure-quantity-mass-times)
   - [Units.SI](units/si.md#make-measure-quantity-acceleration): [`*`](units/si.md#measure-quantity-acceleration-op-times), [`times`](units/si.md#measure-quantity-acceleration-times)
   - [Units.SI](units/si.md#make-measure-quantity-force): [`*`](units/si.md#measure-quantity-force-op-times), [`times`](units/si.md#measure-quantity-force-times), [`/`](units/si.md#measure-quantity-force-op-div), [`per`](units/si.md#measure-quantity-force-per)
@@ -26513,7 +26285,7 @@ symbol -> String
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 Time measures from an `Integer`: `5.second`, `90.minute`, `2.week`.
 
@@ -26655,7 +26427,7 @@ timeMeasure(unit: TimeUnit) -> Measure<Quantity.Time>
 
 ## extends `Float`
 
-More functions for [`Float`](number.md#make-float), added by this module.
+More functions for [`Float`](float.md#make-float), added by this module.
 
 Time measures from a `Float`, for fractional amounts: `1.5.hour`, `0.25.second`.
 
@@ -26845,7 +26617,7 @@ Make one with `URI.parse` or `URI.fromIRI`, which check the syntax.
 
   - `source` : [String](string.md#make-string)
 
-Implements [`Showable`](kex.md#trait-showable), [`Inspectable`](kex.md#trait-inspectable).
+Implements [`Showable`](showable.md#trait-showable), [`Inspectable`](showable.md#trait-inspectable).
 
 ### Functions
 
@@ -26976,9 +26748,9 @@ inspectValue(colors: Bool) -> String
 
 Renders the URI with any password in it replaced by `***`, as `showValue` does.
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## module `URI.URI`
 
@@ -27042,7 +26814,7 @@ Every `URL` has a scheme and a host, so `scheme` and `host` return them directly
 
   - `source` : [String](string.md#make-string)
 
-Implements [`Showable`](kex.md#trait-showable), [`Inspectable`](kex.md#trait-inspectable).
+Implements [`Showable`](showable.md#trait-showable), [`Inspectable`](showable.md#trait-inspectable).
 
 ### Functions
 
@@ -27160,9 +26932,9 @@ inspectValue(colors: Bool) -> String
 
 Renders the URL with any password in it replaced by `***`, as `showValue` does.
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## record `Host`
 
@@ -27240,7 +27012,7 @@ The error returned when a URI cannot be parsed, converted or resolved: its `kind
 
   - `kind` : [URIErrorKind](#type-uri-urierrorkind)
   - `message` : [String](string.md#make-string)
-  - `position` : [Integer](number.md#make-integer)?
+  - `position` : [Integer](integer.md#make-integer)?
 
 
 
@@ -27418,6 +27190,164 @@ _Reading a search field a browser submitted_
 ```kex
 Form.parse("query=hello+world").try.entries
 # => [("query", Just("hello world"))]
+```
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: validation.kex
+title: Validation
+entities:
+  - { kind: module, name: "Validation" }
+---
+
+# Validation
+
+## module `Validation`
+
+Checks that report every failure, not only the first.
+
+Nothing here is in scope until `using Validation`.
+
+```kex
+using Validation
+
+Valid(1).with(Invalid(["b"])) { |a, b| a + b }   # => Invalid(["b"])
+```
+
+
+
+## type `Validation<T, E>`
+
+The outcome of several independent checks: `Valid` with the value, or `Invalid` with every failure. Combining +Result+s stops at the first error; combining +Validation+s with `with` collects all of them, so a form or a config file can report every problem at once:
+
+```kex
+let checkedName(name: String) -> Validation<String, String> do
+  return name.empty? then Invalid(["name is empty"]) else Valid(name)
+end
+
+checkedName("").with(checkedEmail("x")) do |n, e|
+  Signup { name: n, email: e }
+end
+# => Invalid(["name is empty", "email has no @"])
+```
+
+`Validation` is `Applicable` but not a `Monad`. A chained step needs the previous value, which a failure does not have, so chaining could only stop at the first failure.
+
+**Variants**
+
+  - `Valid(T)`
+  - `Invalid([E])`
+
+Implements [`Functor`](algebra.md#trait-functor), [`Applicable`](algebra.md#trait-applicable).
+
+### Functions
+
+#### `map`
+
+```kex
+map(f: (X -> Y)) -> Validation<Y, E>
+```
+
+Applies `f` to the value when valid, and leaves the failures of an `Invalid` as they are.
+
+**Parameters**
+
+  - `f` — applied to a valid value
+
+**Returns**: `Valid(f(x))`, or the same failures
+
+**Examples**
+
+```kex
+Valid(2).map { |n| n * 10 }   # => Valid(20)
+```
+
+#### `with`
+
+```kex
+with(other: Validation<Y, E>, f: (X -> Y -> Z)) -> Validation<Z, E>
+```
+
+Applies `f` to this value and `other`'s when both are valid. Otherwise it returns the failures of both, this one's first. This is `Applicable`'s `with`.
+
+**Parameters**
+
+  - `other` — the second validation
+  - `f` — combines the two values
+
+**Returns**: `Valid` the combined value, or every failure
+
+**Examples**
+
+```kex
+Valid(1).with(Valid(2)) { |a, b| a + b }                   # => Valid(3)
+Invalid(["a"]).with(Invalid(["b"])) { |a, b| a + b }       # => Invalid(["a", "b"])
+```
+
+#### `result`
+
+```kex
+result -> Result<X, [E]>
+```
+
+Converts to a `Result`: `Ok` with the value, or `Error` with the list of failures.
+
+**Returns**: the value, or every failure
+
+**Examples**
+
+```kex
+Invalid(["a", "b"]).result   # => Error(["a", "b"])
+```
+
+### On `Validation<_, E>`
+
+#### `wrap` (from Applicable)
+
+```kex
+wrap(value: Y) -> Validation<Y, E>
+```
+
+Returns `Valid(value)`. This is `Applicable`'s `wrap`.
+
+**Parameters**
+
+  - `value` — the value
+
+**Returns**: `Valid(value)`
+
+**Examples**
+
+```kex
+Validation.wrap(1)   # => Valid(1)
+```
+
+## module `Validation.Validation`
+
+The type's own functions: `Validation.Validation.wrap`, or `Validation.wrap` under `using Validation`.
+
+### `wrap`
+
+```kex
+wrap(value: Y) -> Validation<Y, E>
+```
+
+Returns `Valid(value)`, the same as `Applicable`'s `wrap`.
+
+**Parameters**
+
+  - `value` — the value
+
+**Returns**: `Valid(value)`
+
+**Examples**
+
+```kex
+Validation.wrap(1)   # => Valid(1)
 ```
 
 
@@ -27657,11 +27587,11 @@ Every field has a default: three attempts, a first wait of 100 ms that doubles e
 
 **Fields**
 
-  - `attempts` : [Integer](../number.md#make-integer) (optional)
+  - `attempts` : [Integer](../integer.md#make-integer) (optional)
   - `delay` : Duration (optional)
-  - `backoff` : [Float](../number.md#make-float) (optional)
+  - `backoff` : [Float](../float.md#make-float) (optional)
   - `maximumDelay` : Duration (optional)
-  - `jitter` : [Float](../number.md#make-float) (optional)
+  - `jitter` : [Float](../float.md#make-float) (optional)
   - `maximumTotalDelay` : Duration? (optional)
 
 
@@ -27687,10 +27617,10 @@ What `run` passes to `onRetry` just before it waits for the next attempt.
 
 **Fields**
 
-  - `attempt` : [Integer](../number.md#make-integer)
-  - `nextAttempt` : [Integer](../number.md#make-integer)
-  - `maximumAttempts` : [Integer](../number.md#make-integer)
-  - `remainingAttempts` : [Integer](../number.md#make-integer)
+  - `attempt` : [Integer](../integer.md#make-integer)
+  - `nextAttempt` : [Integer](../integer.md#make-integer)
+  - `maximumAttempts` : [Integer](../integer.md#make-integer)
+  - `remainingAttempts` : [Integer](../integer.md#make-integer)
   - `delay` : Duration
   - `totalDelay` : Duration
   - `result` : X
@@ -27746,7 +27676,7 @@ Build one with `Queue.from` or `Queue.empty`.
   - `front` : [A] (optional)
   - `back` : [A] (optional)
 
-Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
+Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../showable.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
 ### Functions
 
@@ -28093,9 +28023,9 @@ Queue.from([3, 1, 2]).sum   # => 6
 
   - [`repeat`](../algebra.md#monoid-repeat) — Combines this value with itself `n` times.
 
-### From [`Showable`](../kex.md#trait-showable)
+### From [`Showable`](../showable.md#trait-showable)
 
-  - [`to`](../kex.md#showable-to) — 
+  - [`to`](../showable.md#showable-to) — 
 
 ## module `Data.Queue.Queue`
 
@@ -28200,7 +28130,7 @@ Set.from([3, 1, 2]).items   # => [1, 2, 3]
 
   - `sorted` : [A] (optional)
 
-Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
+Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../showable.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
 ### Functions
 
@@ -28826,9 +28756,9 @@ Set.from([1, 2, 2, 3]).sum   # => 6
 
   - [`repeat`](../algebra.md#monoid-repeat) — Combines this value with itself `n` times.
 
-### From [`Showable`](../kex.md#trait-showable)
+### From [`Showable`](../showable.md#trait-showable)
 
-  - [`to`](../kex.md#showable-to) — 
+  - [`to`](../showable.md#showable-to) — 
 
 ## record `UnorderedSet<A>`
 
@@ -28844,7 +28774,7 @@ UnorderedSet.from([3, 1, 2]).contains?(2)   # => true
 
   - `slots` : {A: [Bool](../bool.md#make-bool)} (optional)
 
-Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
+Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../showable.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
 ### Functions
 
@@ -29392,9 +29322,9 @@ UnorderedSet.from([1, 2, 3]).sum   # => 6
 
   - [`repeat`](../algebra.md#monoid-repeat) — Combines this value with itself `n` times.
 
-### From [`Showable`](../kex.md#trait-showable)
+### From [`Showable`](../showable.md#trait-showable)
 
-  - [`to`](../kex.md#showable-to) — 
+  - [`to`](../showable.md#showable-to) — 
 
 ## module `Data.Set.Set`
 
@@ -29545,7 +29475,7 @@ Stack.from([1, 2, 3]).items   # => [1, 2, 3]
 
   - `elements` : [A] (optional)
 
-Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
+Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../showable.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
 ### Functions
 
@@ -29866,9 +29796,9 @@ Stack.from([3, 1, 2]).sum   # => 6
 
   - [`repeat`](../algebra.md#monoid-repeat) — Combines this value with itself `n` times.
 
-### From [`Showable`](../kex.md#trait-showable)
+### From [`Showable`](../showable.md#trait-showable)
 
-  - [`to`](../kex.md#showable-to) — 
+  - [`to`](../showable.md#showable-to) — 
 
 ## module `Data.Stack.Stack`
 
@@ -30263,10 +30193,10 @@ Line and column are 1-based, for messages to a person. The offsets are 0-based b
 **Fields**
 
   - `file` : [String](../string.md#make-string)
-  - `line` : [Integer](../number.md#make-integer)
-  - `column` : [Integer](../number.md#make-integer)
-  - `startOffset` : [Integer](../number.md#make-integer)
-  - `endOffset` : [Integer](../number.md#make-integer)
+  - `line` : [Integer](../integer.md#make-integer)
+  - `column` : [Integer](../integer.md#make-integer)
+  - `startOffset` : [Integer](../integer.md#make-integer)
+  - `endOffset` : [Integer](../integer.md#make-integer)
 
 
 
@@ -30276,7 +30206,7 @@ A parsed source file: its schema version, and its top-level items.
 
 **Fields**
 
-  - `schemaVersion` : [Integer](../number.md#make-integer)
+  - `schemaVersion` : [Integer](../integer.md#make-integer)
   - `items` : [Node]
 
 
@@ -30294,7 +30224,7 @@ Implements [`Errorable`](../errorable.md#trait-errorable).
 
 ### Defined in other modules
 
-  - [Errorable](../errorable.md#make-parseerror): [`message`](../errorable.md#parseerror-message)
+  - [Number](../number.md#make-parseerror): [`message`](../number.md#parseerror-message)
 
 ## record `SyntaxToken`
 
@@ -30906,6 +30836,46 @@ to(String) -> String?
 ---
 package: prelude
 version: "0.4.0-rc.5-dev"
+source: kex/interface.kex
+title: Kex.Interface
+entities:
+  - { kind: module, name: "Kex.Interface" }
+---
+
+# Kex.Interface
+
+## module `Kex.Interface`
+
+Reading the typed public surface of a compiled Kex module.
+
+### `read`
+
+```kex
+read(path: FS.FilePath) -> Any?
+```
+
+Reads the typed public interface stored in a compiled Kex module. Returns `None` when the file does not exist, is not a `.beam` file, or has no interface chunk.
+
+The term is a tree of tuples, lists, atoms, integers and strings, read with pattern matching and `Tuple.items`.
+
+**Parameters**
+
+  - `path` — the compiled .beam file to read
+
+**Returns**: the decoded interface term, or `None`
+
+**Examples**
+
+```kex
+Kex.Interface.read("build/runtime/beam/kex_prelude.beam")
+```
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
 source: net/dns.kex
 title: Net.DNS
 entities:
@@ -31007,7 +30977,7 @@ Limits for a resolver's cache.
 
 **Fields**
 
-  - `entries` : [Integer](../number.md#make-integer) (optional)
+  - `entries` : [Integer](../integer.md#make-integer) (optional)
   - `maximumTtl` : Duration (optional)
   - `negativeTtl` : Duration (optional)
 
@@ -31035,7 +31005,7 @@ With an empty `search` list only the name as written is queried. Otherwise the s
   - `cache` : [CacheOptions](#record-net-dns-cacheoptions) (optional)
   - `nameservers` : [[Nameserver](#record-net-dns-nameserver)]
   - `search` : [[Name](#record-net-dns-name)] (optional)
-  - `retries` : [Integer](../number.md#make-integer) (optional)
+  - `retries` : [Integer](../integer.md#make-integer) (optional)
   - `timeout` : Duration (optional)
 
 
@@ -31048,11 +31018,11 @@ Compare `hits` with `misses` when tuning `CacheOptions`. A rising `evictions` co
 
 **Fields**
 
-  - `entries` : [Integer](../number.md#make-integer)
-  - `hits` : [Integer](../number.md#make-integer)
-  - `misses` : [Integer](../number.md#make-integer)
-  - `negativeHits` : [Integer](../number.md#make-integer)
-  - `evictions` : [Integer](../number.md#make-integer)
+  - `entries` : [Integer](../integer.md#make-integer)
+  - `hits` : [Integer](../integer.md#make-integer)
+  - `misses` : [Integer](../integer.md#make-integer)
+  - `negativeHits` : [Integer](../integer.md#make-integer)
+  - `evictions` : [Integer](../integer.md#make-integer)
 
 
 
@@ -31314,7 +31284,7 @@ Headers are a list of pairs, not a map, because some fields must repeat: two coo
 
   - `entries` : [([String](../string.md#make-string), [String](../string.md#make-string))]
 
-Implements [`Showable`](../kex.md#trait-showable), [`Inspectable`](../kex.md#trait-inspectable).
+Implements [`Showable`](../showable.md#trait-showable), [`Inspectable`](../showable.md#trait-inspectable).
 
 ### Functions
 
@@ -31429,9 +31399,9 @@ inspectValue(colors: Bool) -> String
 
 Renders the fields as `showValue` does, with credentials hidden.
 
-### From [`Showable`](../kex.md#trait-showable)
+### From [`Showable`](../showable.md#trait-showable)
 
-  - [`to`](../kex.md#showable-to) — 
+  - [`to`](../showable.md#showable-to) — 
 
 ## record `Status`
 
@@ -31439,7 +31409,7 @@ A validated HTTP status code in `100..599`.
 
 **Fields**
 
-  - `code` : [Integer](../number.md#make-integer)
+  - `code` : [Integer](../integer.md#make-integer)
 
 ### Functions
 
@@ -31575,7 +31545,7 @@ One declared route.
   - `method` : [String](../string.md#make-string)
   - `path` : [String](../string.md#make-string)
   - `handler` : [Handler](#type-net-http-handler)
-  - `maximumBodyBytes` : [Integer](../number.md#make-integer)? (optional)
+  - `maximumBodyBytes` : [Integer](../integer.md#make-integer)? (optional)
 
 
 
@@ -31675,10 +31645,10 @@ What a graceful server shutdown did: requests completed, failed and forced down,
 
 **Fields**
 
-  - `completed` : [Integer](../number.md#make-integer)
-  - `failed` : [Integer](../number.md#make-integer)
-  - `forced` : [Integer](../number.md#make-integer)
-  - `elapsedMilliseconds` : [Integer](../number.md#make-integer)
+  - `completed` : [Integer](../integer.md#make-integer)
+  - `failed` : [Integer](../integer.md#make-integer)
+  - `forced` : [Integer](../integer.md#make-integer)
+  - `elapsedMilliseconds` : [Integer](../integer.md#make-integer)
 
 
 
@@ -31688,10 +31658,10 @@ Server limits: concurrent handlers, the accept backlog, the default grace period
 
 **Fields**
 
-  - `maximumHandlers` : [Integer](../number.md#make-integer) (optional)
-  - `backlog` : [Integer](../number.md#make-integer) (optional)
+  - `maximumHandlers` : [Integer](../integer.md#make-integer) (optional)
+  - `backlog` : [Integer](../integer.md#make-integer) (optional)
   - `gracefulShutdown` : Duration (optional)
-  - `maximumBodyBytes` : [Integer](../number.md#make-integer) (optional)
+  - `maximumBodyBytes` : [Integer](../integer.md#make-integer) (optional)
 
 
 
@@ -31713,8 +31683,8 @@ RequestOptions { timeout: 2.second, maximumBodyBytes: 262144 }
 
   - `connectTimeout` : Duration (optional)
   - `timeout` : Duration (optional)
-  - `maximumBodyBytes` : [Integer](../number.md#make-integer) (optional)
-  - `maximumHeaderBytes` : [Integer](../number.md#make-integer) (optional)
+  - `maximumBodyBytes` : [Integer](../integer.md#make-integer) (optional)
+  - `maximumHeaderBytes` : [Integer](../integer.md#make-integer) (optional)
 
 
 
@@ -31724,10 +31694,10 @@ HTTP connection-pool bounds and idle lifetime.
 
 **Fields**
 
-  - `perOrigin` : [Integer](../number.md#make-integer) (optional)
-  - `total` : [Integer](../number.md#make-integer) (optional)
-  - `queuedRequests` : [Integer](../number.md#make-integer) (optional)
-  - `idleExpiryMilliseconds` : [Integer](../number.md#make-integer) (optional)
+  - `perOrigin` : [Integer](../integer.md#make-integer) (optional)
+  - `total` : [Integer](../integer.md#make-integer) (optional)
+  - `queuedRequests` : [Integer](../integer.md#make-integer) (optional)
+  - `idleExpiryMilliseconds` : [Integer](../integer.md#make-integer) (optional)
 
 
 
@@ -31748,9 +31718,9 @@ A client's open pooled connections, and how many requests it has made and how ma
 
 **Fields**
 
-  - `openConnections` : [Integer](../number.md#make-integer)
-  - `requests` : [Integer](../number.md#make-integer)
-  - `reusedConnections` : [Integer](../number.md#make-integer)
+  - `openConnections` : [Integer](../integer.md#make-integer)
+  - `requests` : [Integer](../integer.md#make-integer)
+  - `reusedConnections` : [Integer](../integer.md#make-integer)
 
 
 
@@ -31760,7 +31730,7 @@ Resources released by `Client.close`.
 
 **Fields**
 
-  - `closedConnections` : [Integer](../number.md#make-integer)
+  - `closedConnections` : [Integer](../integer.md#make-integer)
 
 
 
@@ -33001,8 +32971,8 @@ A buffer size of 0 leaves the size to the operating system. `noDelay?` turns off
   - `connectTimeout` : Duration (optional)
   - `noDelay?` : [Bool](../bool.md#make-bool) (optional)
   - `keepAlive?` : [Bool](../bool.md#make-bool) (optional)
-  - `sendBuffer` : [Integer](../number.md#make-integer) (optional)
-  - `receiveBuffer` : [Integer](../number.md#make-integer) (optional)
+  - `sendBuffer` : [Integer](../integer.md#make-integer) (optional)
+  - `receiveBuffer` : [Integer](../integer.md#make-integer) (optional)
 
 
 
@@ -33014,12 +32984,12 @@ Options for `TCP.listen`: the size of the queue of waiting connections, and sock
 
 **Fields**
 
-  - `backlog` : [Integer](../number.md#make-integer) (optional)
+  - `backlog` : [Integer](../integer.md#make-integer) (optional)
   - `reuseAddress?` : [Bool](../bool.md#make-bool) (optional)
   - `noDelay?` : [Bool](../bool.md#make-bool) (optional)
   - `keepAlive?` : [Bool](../bool.md#make-bool) (optional)
-  - `sendBuffer` : [Integer](../number.md#make-integer) (optional)
-  - `receiveBuffer` : [Integer](../number.md#make-integer) (optional)
+  - `sendBuffer` : [Integer](../integer.md#make-integer) (optional)
+  - `receiveBuffer` : [Integer](../integer.md#make-integer) (optional)
 
 
 
@@ -33268,7 +33238,7 @@ Broadcast is off unless `broadcast?` is set. `receiveTimeout` applies to each `r
 **Fields**
 
   - `broadcast?` : [Bool](../bool.md#make-bool) (optional)
-  - `multicastTtl` : [Integer](../number.md#make-integer) (optional)
+  - `multicastTtl` : [Integer](../integer.md#make-integer) (optional)
   - `multicastLoopback?` : [Bool](../bool.md#make-bool) (optional)
   - `receiveTimeout` : Duration (optional)
 
@@ -33659,7 +33629,7 @@ Options for `Unix.listen`: the queue size, whether to remove a leftover socket f
 
 **Fields**
 
-  - `backlog` : [Integer](../number.md#make-integer) (optional)
+  - `backlog` : [Integer](../integer.md#make-integer) (optional)
   - `removeStale?` : [Bool](../bool.md#make-bool) (optional)
   - `acceptTimeout` : Duration (optional)
   - `receiveTimeout` : Duration (optional)
@@ -34410,7 +34380,7 @@ List `subprotocols` in order of preference. `maximumMessageBytes` (16 MiB by def
 **Fields**
 
   - `subprotocols` : [[String](../../string.md#make-string)] (optional)
-  - `maximumMessageBytes` : [Integer](../../number.md#make-integer) (optional)
+  - `maximumMessageBytes` : [Integer](../../integer.md#make-integer) (optional)
 
 
 
@@ -34974,53 +34944,11 @@ kind -> Atom
 symbol -> String
 ```
 
-## extends `UnitDefinition`
-
-More functions for [`UnitDefinition`](../units.md#record-unitdefinition), added by this module.
-
-Implements [`Unit`](../units.md#trait-unit).
-
-### `factor` (from Unit)
-
-```kex
-factor -> Float
-```
-
-### `kind` (from Unit)
-
-```kex
-kind -> Atom
-```
-
-### `symbol` (from Unit)
-
-```kex
-symbol -> String
-```
-
 ## extends `Measure`
 
 More functions for [`Measure`](../units.md#record-measure), added by this module.
 
 Adds `to(String, in:)` for this module's units, to display a size in a chosen data unit.
-
-### `factor`
-
-```kex
-factor -> Float
-```
-
-### `kind`
-
-```kex
-kind -> Atom
-```
-
-### `symbol`
-
-```kex
-symbol -> String
-```
 
 ### `to`
 
@@ -35073,7 +35001,7 @@ A measure that is not a data size gives `None`.
 
 ## extends `Integer`
 
-More functions for [`Integer`](../number.md#make-integer), added by this module.
+More functions for [`Integer`](../integer.md#make-integer), added by this module.
 
 Lets an integer byte count be compared with a data size.
 
@@ -35123,6 +35051,157 @@ Binary.fromBytes([104, 105]).length < 1.kibibyte  # => true
 ---
 package: prelude
 version: "0.4.0-rc.5-dev"
+source: units/dimensions.kex
+title: Units.Dimensions
+entities:
+  - { kind: module, name: "Units.Dimensions" }
+---
+
+# Units.Dimensions
+
+## module `Units.Dimensions`
+
+Dimension algebra at run time: a dimension maps base dimensions to integer exponents.
+
+A base dimension is identified by the type of a marker value, so modules that use the same marker type share the dimension. The marker's field values play no part.
+
+Multiplying adds exponents, dividing subtracts them, and raising to an integer power multiplies them. Zero exponents are dropped, so a dimension that cancels out equals `Dimensions.one`.
+
+```kex
+using Units.Dimensions
+
+record Distance do
+end
+
+record Span do
+end
+
+let speed = Dimensions.base(Distance {}) / Dimensions.base(Span {})
+speed.exponentOf(Span {})   # => -1
+```
+
+### `one` (constant)
+
+```kex
+one : Dimension
+```
+
+Returns the dimensionless dimension, the identity for `*`.
+
+
+
+### `base`
+
+```kex
+base(marker: A) -> Dimension
+```
+
+Returns the base dimension named by the type of `marker`, to the first power.
+
+**Parameters**
+
+  - `marker` — a value of a dedicated marker type
+
+**Returns**: that base dimension, raised to the first power
+
+### `fromPowers`
+
+```kex
+fromPowers(powers: {Type: Integer}) -> Dimension
+```
+
+Returns the dimension with the given exponents, dropping any that are zero.
+
+**Parameters**
+
+  - `powers` — the dimension's exponents
+
+**Returns**: the same dimension with zero exponents removed
+
+## record `Dimension`
+
+A dimension: base dimension types mapped to their non-zero exponents.
+
+Build one with `Dimensions.base` and combine with `*`, `/` and `^`. To build one from a map, use `Dimensions.fromPowers`, which drops zero exponents. This is a run-time value; the type checker does not track it.
+
+**Fields**
+
+  - `powers` : {[Type](../type.md#record-type): [Integer](../integer.md#make-integer)}
+
+### Functions
+
+#### `dimensionless?`
+
+```kex
+dimensionless? -> Bool
+```
+
+Returns `true` when every base dimension has cancelled out.
+
+**Returns**: `true` for a dimensionless quantity
+
+#### `exponentOf`
+
+```kex
+exponentOf(marker: A) -> Integer
+```
+
+Returns the exponent of the base dimension named by `marker`'s type, or 0 when it is absent.
+
+**Parameters**
+
+  - `marker` — a value of the base marker type
+
+**Returns**: the base's exponent
+
+#### `*`
+
+```kex
+*(other: Dimension) -> Dimension
+```
+
+Multiplies two dimensions, adding their exponents.
+
+**Parameters**
+
+  - `other` — the other factor
+
+**Returns**: the normalized product
+
+#### `/`
+
+```kex
+/(other: Dimension) -> Dimension
+```
+
+Divides two dimensions, subtracting `other`'s exponents.
+
+**Parameters**
+
+  - `other` — the denominator's dimension
+
+**Returns**: the normalized quotient
+
+#### `^`
+
+```kex
+^(exponent: Integer) -> Dimension
+```
+
+Raises the dimension to an integer power, which may be zero or negative.
+
+**Parameters**
+
+  - `exponent` — the power
+
+**Returns**: the normalized powered dimension
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
 source: units/dynamic.kex
 title: Units.Dynamic
 entities:
@@ -35138,8 +35217,8 @@ Quantities whose units are built at run time.
 `Measure` (units.kex) checks dimensions at compile time. Here a unit is a value: a scale to its dimension's canonical unit, a `Dimension` and a notation. Arithmetic checks dimensions when it runs and returns a `Result`, with `DimensionMismatch` when they do not agree.
 
 ```kex
-let meters = unit(1.0, Dimensions.base(Length {}), "m").try
-let seconds = unit(1.0, Dimensions.base(Time {}), "s").try
+let meters = unit(1.0, Units.Dimensions.base(Length {}), "m").try
+let seconds = unit(1.0, Units.Dimensions.base(Time {}), "s").try
 let kilometers = meters.scaled(1000.0, "km").try
 let hours = seconds.scaled(3600.0, "h").try
 let speed = (measure(36.0, kilometers) / measure(1.0, hours)).try
@@ -35169,8 +35248,8 @@ Returns `value` of `unit`. The unit is kept for display, and the quantity is sto
 
 **Fields**
 
-  - `scale` : [Float](../number.md#make-float)
-  - `dimension` : [Dimension](../dimensions.md#record-dimensions-dimension)
+  - `scale` : [Float](../float.md#make-float)
+  - `dimension` : [Dimension](../units/dimensions.md#record-units-dimensions-dimension)
   - `notation` : [String](../string.md#make-string)
 
 ### Functions
@@ -35215,7 +35294,7 @@ scaled(factor: Float, notation: String) -> Result<DynamicUnit, UnitError>
 
 **Fields**
 
-  - `canonical` : [Float](../number.md#make-float)
+  - `canonical` : [Float](../float.md#make-float)
   - `unit` : [DynamicUnit](#record-units-dynamic-dynamicunit)
 
 ### Functions
@@ -35648,53 +35727,11 @@ kind -> Atom
 symbol -> String
 ```
 
-## extends `UnitDefinition`
-
-More functions for [`UnitDefinition`](../units.md#record-unitdefinition), added by this module.
-
-Implements [`Unit`](../units.md#trait-unit).
-
-### `factor` (from Unit)
-
-```kex
-factor -> Float
-```
-
-### `kind` (from Unit)
-
-```kex
-kind -> Atom
-```
-
-### `symbol` (from Unit)
-
-```kex
-symbol -> String
-```
-
 ## extends `Measure`
 
 More functions for [`Measure`](../units.md#record-measure), added by this module.
 
 Displays a measure in a prefixed unit, as the prelude's `to(String, in:)` does for other units.
-
-### `factor`
-
-```kex
-factor -> Float
-```
-
-### `kind`
-
-```kex
-kind -> Atom
-```
-
-### `symbol`
-
-```kex
-symbol -> String
-```
 
 ### `to`
 
@@ -36699,7 +36736,7 @@ The package is named after the directory unless `name` is given, for a checkout 
 
 **Fields**
 
-  - `runStatus` : [Integer](../../../prelude/0.4.0-rc.5-dev/number.md#make-integer) (optional)
+  - `runStatus` : [Integer](../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer) (optional)
   - `failedMembers` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
 
 
@@ -37023,7 +37060,7 @@ Everything `tey.lock` records: the toolchain, the workspace and every locked pac
   - `kexRequirement` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `kexVersion` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `otpRequirement` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `otpRelease` : [Integer](../../../prelude/0.4.0-rc.5-dev/number.md#make-integer) (optional)
+  - `otpRelease` : [Integer](../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer) (optional)
   - `workspaceMembers` : {[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string): [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)} (optional)
   - `manifestFingerprint` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
   - `lockedDependencies` : [Dependency]
@@ -38055,9 +38092,9 @@ A parsed version number: `major.minor.patch` and an optional pre-release.
 
 **Fields**
 
-  - `major` : [Integer](../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
-  - `minor` : [Integer](../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
-  - `patch` : [Integer](../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `major` : [Integer](../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
+  - `minor` : [Integer](../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
+  - `patch` : [Integer](../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
   - `preRelease` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
 
 Implements `Comparable`.
@@ -38510,7 +38547,7 @@ The version here can differ from `Kex.VERSION`, which names the compiler that bu
 **Fields**
 
   - `version` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `reportedRuntimeOtpFloor` : [Integer](../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)? (optional)
+  - `reportedRuntimeOtpFloor` : [Integer](../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)? (optional)
 
 
 
@@ -39328,9 +39365,9 @@ An accumulator entry: a finished entity, or a function still collecting its clau
   - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `annotations` : [[Kex.AST.AnnotationInfo](../../../../prelude/0.4.0-rc.5-dev/kex/ast.md#record-kex-ast-annotationinfo)]
   - `paramLists` : [[[ParamSig](#record-tey-docgen-extract-paramsig)]]
-  - `clauseCount` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `clauseCount` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
   - `doc` : [Doc](../../tey/docgen/model.md#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
   - `returnType` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
   - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 
@@ -41808,7 +41845,7 @@ The frontmatter keys this reader uses. Other keys are ignored, so a page may car
 
   - `title` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
   - `description` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `order` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer) (optional)
+  - `order` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer) (optional)
 
 
 
@@ -42058,7 +42095,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `parents` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
   - `variants` : [[VariantEntry](#record-tey-docgen-model-variantentry)]?
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -42071,7 +42108,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `typeParams` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
   - `fields` : [[FieldEntry](#record-tey-docgen-model-fieldentry)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -42084,7 +42121,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `typeParams` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
   - `functions` : [[FunctionEntry](#record-tey-docgen-model-functionentry)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -42097,7 +42134,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `implements` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
   - `functions` : [[FunctionEntry](#record-tey-docgen-model-functionentry)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -42109,7 +42146,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `children` : [[Entity](#type-tey-docgen-model-entity)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -42120,9 +42157,9 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `signatures` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
-  - `clauseCount` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `clauseCount` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
   - `types` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
   - `returnType` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
   - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
@@ -42137,7 +42174,7 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
   - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `typeName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -42291,7 +42328,7 @@ One row of the search index, for an entity or for a function inside a trait, mak
   - `summary` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `urlPath` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `anchor` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
 
 
 
@@ -42634,7 +42671,7 @@ One Markdown page, read and rendered: its place in the site, its sort order and 
 **Fields**
 
   - `page` : [SourcePage](../../tey/docgen/model.md#record-tey-docgen-model-sourcepage)
-  - `order` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `order` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
   - `body` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `description` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `markdown` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)

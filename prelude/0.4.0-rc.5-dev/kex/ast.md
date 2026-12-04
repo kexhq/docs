@@ -348,10 +348,10 @@ Line and column are 1-based, for messages to a person. The offsets are 0-based b
 **Fields**
 
   - `file` : [String](../string.md#make-string)
-  - `line` : [Integer](../number.md#make-integer)
-  - `column` : [Integer](../number.md#make-integer)
-  - `startOffset` : [Integer](../number.md#make-integer)
-  - `endOffset` : [Integer](../number.md#make-integer)
+  - `line` : [Integer](../integer.md#make-integer)
+  - `column` : [Integer](../integer.md#make-integer)
+  - `startOffset` : [Integer](../integer.md#make-integer)
+  - `endOffset` : [Integer](../integer.md#make-integer)
 
 
 
@@ -361,7 +361,7 @@ A parsed source file: its schema version, and its top-level items.
 
 **Fields**
 
-  - `schemaVersion` : [Integer](../number.md#make-integer)
+  - `schemaVersion` : [Integer](../integer.md#make-integer)
   - `items` : [Node]
 
 
@@ -379,7 +379,7 @@ Implements [`Errorable`](../errorable.md#trait-errorable).
 
 ### Defined in other modules
 
-  - [Errorable](../errorable.md#make-parseerror): [`message`](../errorable.md#parseerror-message)
+  - [Number](../number.md#make-parseerror): [`message`](../number.md#parseerror-message)
 
 ## record `SyntaxToken`
 

@@ -102,7 +102,7 @@ Limits for a resolver's cache.
 
 **Fields**
 
-  - `entries` : [Integer](../number.md#make-integer) (optional)
+  - `entries` : [Integer](../integer.md#make-integer) (optional)
   - `maximumTtl` : Duration (optional)
   - `negativeTtl` : Duration (optional)
 
@@ -130,7 +130,7 @@ With an empty `search` list only the name as written is queried. Otherwise the s
   - `cache` : [CacheOptions](#record-net-dns-cacheoptions) (optional)
   - `nameservers` : [[Nameserver](#record-net-dns-nameserver)]
   - `search` : [[Name](#record-net-dns-name)] (optional)
-  - `retries` : [Integer](../number.md#make-integer) (optional)
+  - `retries` : [Integer](../integer.md#make-integer) (optional)
   - `timeout` : Duration (optional)
 
 
@@ -143,11 +143,11 @@ Compare `hits` with `misses` when tuning `CacheOptions`. A rising `evictions` co
 
 **Fields**
 
-  - `entries` : [Integer](../number.md#make-integer)
-  - `hits` : [Integer](../number.md#make-integer)
-  - `misses` : [Integer](../number.md#make-integer)
-  - `negativeHits` : [Integer](../number.md#make-integer)
-  - `evictions` : [Integer](../number.md#make-integer)
+  - `entries` : [Integer](../integer.md#make-integer)
+  - `hits` : [Integer](../integer.md#make-integer)
+  - `misses` : [Integer](../integer.md#make-integer)
+  - `negativeHits` : [Integer](../integer.md#make-integer)
+  - `evictions` : [Integer](../integer.md#make-integer)
 
 
 

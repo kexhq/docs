@@ -161,7 +161,7 @@ The kind, size and modification time of a path, from `FS.File.info`.
 **Fields**
 
   - `kind` : [FileKind](#type-fs-filekind)
-  - `size` : [Integer](number.md#make-integer)
+  - `size` : [Integer](integer.md#make-integer)
   - `modified` : [DateTime](date_time.md#record-datetime)
 
 

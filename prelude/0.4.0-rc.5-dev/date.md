@@ -47,11 +47,11 @@ See `Time` for the time of day, `DateTime` for an instant and `Period` for calen
 
 **Fields**
 
-  - `year` : [Integer](number.md#make-integer)
-  - `month` : [Integer](number.md#make-integer)
-  - `day` : [Integer](number.md#make-integer)
+  - `year` : [Integer](integer.md#make-integer)
+  - `month` : [Integer](integer.md#make-integer)
+  - `day` : [Integer](integer.md#make-integer)
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 

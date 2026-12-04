@@ -58,7 +58,7 @@ Set.from([3, 1, 2]).items   # => [1, 2, 3]
 
   - `sorted` : [A] (optional)
 
-Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
+Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../showable.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
 ### Functions
 
@@ -684,9 +684,9 @@ Set.from([1, 2, 2, 3]).sum   # => 6
 
   - [`repeat`](../algebra.md#monoid-repeat) — Combines this value with itself `n` times.
 
-### From [`Showable`](../kex.md#trait-showable)
+### From [`Showable`](../showable.md#trait-showable)
 
-  - [`to`](../kex.md#showable-to) — 
+  - [`to`](../showable.md#showable-to) — 
 
 ## record `UnorderedSet<A>`
 
@@ -702,7 +702,7 @@ UnorderedSet.from([3, 1, 2]).contains?(2)   # => true
 
   - `slots` : {A: [Bool](../bool.md#make-bool)} (optional)
 
-Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
+Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../showable.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
 ### Functions
 
@@ -1250,9 +1250,9 @@ UnorderedSet.from([1, 2, 3]).sum   # => 6
 
   - [`repeat`](../algebra.md#monoid-repeat) — Combines this value with itself `n` times.
 
-### From [`Showable`](../kex.md#trait-showable)
+### From [`Showable`](../showable.md#trait-showable)
 
-  - [`to`](../kex.md#showable-to) — 
+  - [`to`](../showable.md#showable-to) — 
 
 ## module `Data.Set.Set`
 

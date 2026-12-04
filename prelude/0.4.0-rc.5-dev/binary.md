@@ -34,7 +34,7 @@ Binary.fromBytes([255]).to(String)  # => None
 
 Printing a binary shows only its length. It never shows the bytes, so it cannot leak them, and it cannot fail on bytes that are not text. Use `hex`, `base64` or `to(String)` to see the contents.
 
-Implements [`Showable`](kex.md#trait-showable), [`Inspectable`](kex.md#trait-inspectable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Showable`](showable.md#trait-showable), [`Inspectable`](showable.md#trait-inspectable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 

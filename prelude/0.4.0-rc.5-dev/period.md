@@ -29,11 +29,11 @@ Use a `Duration` for elapsed time (`36.hour` is always 129600 seconds) and a `Pe
 
 **Fields**
 
-  - `years` : [Integer](number.md#make-integer)
-  - `months` : [Integer](number.md#make-integer)
-  - `days` : [Integer](number.md#make-integer)
+  - `years` : [Integer](integer.md#make-integer)
+  - `months` : [Integer](integer.md#make-integer)
+  - `days` : [Integer](integer.md#make-integer)
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable).
+Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
@@ -216,13 +216,13 @@ Period.zero().iso        # => "P0D"
 2.month.iso              # => "P2M"
 ```
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 The calendar spans `1.month` and `2.year` on `Integer`.
 

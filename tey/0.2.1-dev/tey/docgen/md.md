@@ -457,7 +457,7 @@ The frontmatter keys this reader uses. Other keys are ignored, so a page may car
 
   - `title` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
   - `description` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `order` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer) (optional)
+  - `order` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer) (optional)
 
 
 

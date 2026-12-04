@@ -422,8 +422,8 @@ A buffer size of 0 leaves the size to the operating system. `noDelay?` turns off
   - `connectTimeout` : Duration (optional)
   - `noDelay?` : [Bool](../bool.md#make-bool) (optional)
   - `keepAlive?` : [Bool](../bool.md#make-bool) (optional)
-  - `sendBuffer` : [Integer](../number.md#make-integer) (optional)
-  - `receiveBuffer` : [Integer](../number.md#make-integer) (optional)
+  - `sendBuffer` : [Integer](../integer.md#make-integer) (optional)
+  - `receiveBuffer` : [Integer](../integer.md#make-integer) (optional)
 
 
 
@@ -435,12 +435,12 @@ Options for `TCP.listen`: the size of the queue of waiting connections, and sock
 
 **Fields**
 
-  - `backlog` : [Integer](../number.md#make-integer) (optional)
+  - `backlog` : [Integer](../integer.md#make-integer) (optional)
   - `reuseAddress?` : [Bool](../bool.md#make-bool) (optional)
   - `noDelay?` : [Bool](../bool.md#make-bool) (optional)
   - `keepAlive?` : [Bool](../bool.md#make-bool) (optional)
-  - `sendBuffer` : [Integer](../number.md#make-integer) (optional)
-  - `receiveBuffer` : [Integer](../number.md#make-integer) (optional)
+  - `sendBuffer` : [Integer](../integer.md#make-integer) (optional)
+  - `receiveBuffer` : [Integer](../integer.md#make-integer) (optional)
 
 
 
@@ -689,7 +689,7 @@ Broadcast is off unless `broadcast?` is set. `receiveTimeout` applies to each `r
 **Fields**
 
   - `broadcast?` : [Bool](../bool.md#make-bool) (optional)
-  - `multicastTtl` : [Integer](../number.md#make-integer) (optional)
+  - `multicastTtl` : [Integer](../integer.md#make-integer) (optional)
   - `multicastLoopback?` : [Bool](../bool.md#make-bool) (optional)
   - `receiveTimeout` : Duration (optional)
 
@@ -1080,7 +1080,7 @@ Options for `Unix.listen`: the queue size, whether to remove a leftover socket f
 
 **Fields**
 
-  - `backlog` : [Integer](../number.md#make-integer) (optional)
+  - `backlog` : [Integer](../integer.md#make-integer) (optional)
   - `removeStale?` : [Bool](../bool.md#make-bool) (optional)
   - `acceptTimeout` : Duration (optional)
   - `receiveTimeout` : Duration (optional)

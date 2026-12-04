@@ -232,11 +232,11 @@ Every field has a default: three attempts, a first wait of 100 ms that doubles e
 
 **Fields**
 
-  - `attempts` : [Integer](../number.md#make-integer) (optional)
+  - `attempts` : [Integer](../integer.md#make-integer) (optional)
   - `delay` : Duration (optional)
-  - `backoff` : [Float](../number.md#make-float) (optional)
+  - `backoff` : [Float](../float.md#make-float) (optional)
   - `maximumDelay` : Duration (optional)
-  - `jitter` : [Float](../number.md#make-float) (optional)
+  - `jitter` : [Float](../float.md#make-float) (optional)
   - `maximumTotalDelay` : Duration? (optional)
 
 
@@ -262,10 +262,10 @@ What `run` passes to `onRetry` just before it waits for the next attempt.
 
 **Fields**
 
-  - `attempt` : [Integer](../number.md#make-integer)
-  - `nextAttempt` : [Integer](../number.md#make-integer)
-  - `maximumAttempts` : [Integer](../number.md#make-integer)
-  - `remainingAttempts` : [Integer](../number.md#make-integer)
+  - `attempt` : [Integer](../integer.md#make-integer)
+  - `nextAttempt` : [Integer](../integer.md#make-integer)
+  - `maximumAttempts` : [Integer](../integer.md#make-integer)
+  - `remainingAttempts` : [Integer](../integer.md#make-integer)
   - `delay` : Duration
   - `totalDelay` : Duration
   - `result` : X

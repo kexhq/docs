@@ -349,53 +349,11 @@ kind -> Atom
 symbol -> String
 ```
 
-## extends `UnitDefinition`
-
-More functions for [`UnitDefinition`](../units.md#record-unitdefinition), added by this module.
-
-Implements [`Unit`](../units.md#trait-unit).
-
-### `factor` (from Unit)
-
-```kex
-factor -> Float
-```
-
-### `kind` (from Unit)
-
-```kex
-kind -> Atom
-```
-
-### `symbol` (from Unit)
-
-```kex
-symbol -> String
-```
-
 ## extends `Measure`
 
 More functions for [`Measure`](../units.md#record-measure), added by this module.
 
 Displays a measure in a prefixed unit, as the prelude's `to(String, in:)` does for other units.
-
-### `factor`
-
-```kex
-factor -> Float
-```
-
-### `kind`
-
-```kex
-kind -> Atom
-```
-
-### `symbol`
-
-```kex
-symbol -> String
-```
 
 ### `to`
 

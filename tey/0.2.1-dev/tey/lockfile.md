@@ -100,7 +100,7 @@ Everything `tey.lock` records: the toolchain, the workspace and every locked pac
   - `kexRequirement` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `kexVersion` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `otpRequirement` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `otpRelease` : [Integer](../../../prelude/0.4.0-rc.5-dev/number.md#make-integer) (optional)
+  - `otpRelease` : [Integer](../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer) (optional)
   - `workspaceMembers` : {[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string): [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)} (optional)
   - `manifestFingerprint` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
   - `lockedDependencies` : [Dependency]

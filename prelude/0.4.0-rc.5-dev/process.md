@@ -4,7 +4,6 @@ version: "0.4.0-rc.5-dev"
 source: process.kex
 title: Process
 entities:
-  - { kind: type, name: "Task" }
   - { kind: type, name: "Reference" }
   - { kind: type, name: "Process" }
   - { kind: type, name: "ProcessExitReason" }
@@ -17,25 +16,14 @@ entities:
   - { kind: make, name: "Process<X>" }
   - { kind: make, name: "Server<X>" }
   - { kind: make, name: "From<X>" }
-  - { kind: module, name: "Task" }
-  - { kind: make, name: "Task<X>" }
-  - { kind: module, name: "Supervisor" }
   - { kind: make, name: "Reference" }
 ---
 
 # Process
 
-Processes, tasks and external commands.
+Processes and external commands.
 
-Kex's concurrency is the BEAM's: lightweight processes that share nothing and talk by sending messages. This file has three parts.
-
-`Task` runs one piece of work in another process and hands back its result:
-
-```kex
-let a = Task.start do expensiveThing(1) end
-let b = Task.start do expensiveThing(2) end
-(a.await, b.await)
-```
+Kex's concurrency is the BEAM's: lightweight processes that share nothing and talk by sending messages. `Task` runs one piece of work in another process, and `Supervisor` restarts the processes under it when they crash.
 
 `serving` with `Process.spawn` gives a piece of state its own process, with typed calls into it:
 
@@ -60,51 +48,6 @@ api.allowed?()   # => Ok(true)
 
 ```kex
 Process.run("git", ["rev-parse", "HEAD"])
-```
-
-## type `Task<A>`
-
-A handle on work running in another process, whose result you can await.
-
-Created by `Task.start`.
-
-### Functions
-
-#### `await`
-
-```kex
-await -> Result<X, Any>
-```
-
-Waits for the task's result, with no time limit.
-
-**Returns**: the result or failure reason
-
-**Examples**
-
-```kex
-Task.start do 1 + 1 end.await   # => Ok(2)
-```
-
-```kex
-await(timeout: Integer) -> Result<X, Any>
-```
-
-Waits for the task's result, giving up after `timeout` milliseconds.
-
-Returns `Error(:timeout)` if the task has not finished in time. The task keeps running.
-
-**Parameters**
-
-  - `timeout` — how long to wait, in milliseconds
-
-**Returns**: the result or failure reason
-
-**Examples**
-
-```kex
-let t = Task.start do Task.sleep(2.second) end
-t.await(100)   # => Error(:timeout)
 ```
 
 ## type `Reference`
@@ -337,7 +280,7 @@ Returned by `Process.spawn`. Each `slot` in the type's `serving` block becomes a
 **Fields**
 
   - `process` : [Process](#type-process)<X>
-  - `timeout` : [Integer](number.md#make-integer) (optional)
+  - `timeout` : [Integer](integer.md#make-integer) (optional)
 
 ### Functions
 
@@ -722,176 +665,8 @@ The exit status and output of an external command.
 
 **Fields**
 
-  - `exitCode` : [Integer](number.md#make-integer)
+  - `exitCode` : [Integer](integer.md#make-integer)
   - `stdout` : [String](string.md#make-string)
   - `stderr` : [String](string.md#make-string)
 
 
-
-## module `Task`
-
-Running work in another process and collecting the answer.
-
-### `sleep` (foul)
-
-```kex
-sleep(duration: Duration) -> Void
-```
-
-Suspends the calling process for `duration`. A negative duration counts as zero.
-
-**Parameters**
-
-  - `duration` — how long to sleep
-
-**Examples**
-
-```kex
-Task.sleep(500.millisecond)
-```
-
-### `start` (foul)
-
-```kex
-start(f: Block<X>) -> Task<X>
-```
-
-Runs `f` in a new process and returns a handle on its result.
-
-The block starts at once. To run several pieces of work at the same time, start all the tasks first and await them afterwards.
-
-**Parameters**
-
-  - `f` — the work to run
-
-**Returns**: a handle on the result
-
-**Examples**
-
-```kex
-let t = Task.start do 1 + 1 end
-t.await   # => Ok(2)
-```
-
-_Two pieces of work at once_
-
-```kex
-let a = Task.start do slowThing("a") end
-let b = Task.start do slowThing("b") end
-(a.await, b.await)
-```
-
-### `awaitAll` (foul)
-
-```kex
-awaitAll(tasks: [Task<X>]) -> [Result<X, Any>]
-```
-
-Waits for every task in `tasks` and returns their results in the same order.
-
-Each result is a `Result`, as from `await`, so one failed task does not lose the others' results.
-
-**Parameters**
-
-  - `tasks` — the tasks to wait for
-
-**Returns**: their results, in order
-
-**Examples**
-
-```kex
-let tasks = [Task.start do 1 end, Task.start do 2 end]
-Task.awaitAll(tasks)   # => [Ok(1), Ok(2)]
-```
-
-_Fanning work out over a list_
-
-```kex
-let results = Task.awaitAll(paths.map { |p| Task.start do process(p) end })
-```
-
-## module `Supervisor`
-
-Supervision trees: processes that restart the processes under them when they crash.
-
-### `start` (foul)
-
-```kex
-start(restart: Atom, children: Block<[(Atom, Block<Process<A>>)]>) -> Result<Process<A>, Any>
-start(restart: Atom, children: [(Atom, Block<Process<A>>)]) -> Result<Process<A>, Any>
-```
-
-Starts a supervisor over the children its block lists, one per line: +Supervisor.worker+s and nested +Supervisor.supervisor+s. When a child crashes, `restart` decides which children restart:
-
-- `:only_crashed`: the crashed child
-- `:crashed_and_newer`: it and the children listed after it
-- `:all`: every child
-
-The interpreter (`kex -R`) supports only `:only_crashed`, and no nested supervisors.
-
-**Parameters**
-
-  - `restart` — the restart strategy
-  - `children` — the block listing the children
-
-**Returns**: the supervisor, or why it failed to start
-
-**Examples**
-
-```kex
-using Supervisor
-start(restart: :only_crashed) do
-  worker { startCache() }
-  supervisor(restart: :all) do
-    worker { startPool() }
-    worker { startListener() }
-  end
-end
-```
-
-### `worker`
-
-```kex
-worker(start: Block<Process<A>>) -> (Atom, Block<Process<A>>)
-```
-
-Returns a child spec whose block is run to start the child and again to restart it. The block must spawn the worker and return it.
-
-**Parameters**
-
-  - `start` — the block that spawns the worker
-
-**Returns**: the worker spec
-
-**Examples**
-
-```kex
-Supervisor.worker { spawn do cacheLoop([]) end }
-```
-
-### `supervisor`
-
-```kex
-supervisor(restart: Atom, children: Block<[(Atom, Block<Process<A>>)]>) -> (Atom, Block<Process<A>>)
-supervisor(restart: Atom, children: [(Atom, Block<Process<A>>)]) -> (Atom, Block<Process<A>>)
-```
-
-Returns a child spec for a supervisor over the children its block lists, one per line.
-
-The parent starts it, and restarts it with all its children when the parent's strategy says so. `restart` takes the same strategies as `Supervisor.start`. It needs the BEAM backend (plain `kex`); `kex -R` does not support it.
-
-**Parameters**
-
-  - `restart` — `:only_crashed`, `:all` or `:crashed_and_newer`
-  - `children` — the block listing its children
-
-**Returns**: the supervisor spec
-
-**Examples**
-
-```kex
-Supervisor.supervisor(restart: :all) do
-  Supervisor.worker { startPool() }
-  Supervisor.worker { startListener() }
-end
-```

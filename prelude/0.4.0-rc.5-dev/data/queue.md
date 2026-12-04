@@ -44,7 +44,7 @@ Build one with `Queue.from` or `Queue.empty`.
   - `front` : [A] (optional)
   - `back` : [A] (optional)
 
-Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../kex.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
+Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../showable.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
 ### Functions
 
@@ -391,9 +391,9 @@ Queue.from([3, 1, 2]).sum   # => 6
 
   - [`repeat`](../algebra.md#monoid-repeat) — Combines this value with itself `n` times.
 
-### From [`Showable`](../kex.md#trait-showable)
+### From [`Showable`](../showable.md#trait-showable)
 
-  - [`to`](../kex.md#showable-to) — 
+  - [`to`](../showable.md#showable-to) — 
 
 ## module `Data.Queue.Queue`
 

@@ -220,7 +220,7 @@ One declared option. The `OptionConfig` builders make these, so you rarely write
 **Fields**
 
   - `long` : [String](string.md#make-string)
-  - `short` : [Char](string.md#make-char)? (optional)
+  - `short` : [Char](char.md#make-char)? (optional)
   - `kind` : [OptionKind](#type-optionparser-optionkind) (optional)
   - `description` : [String](string.md#make-string) (optional)
   - `default` : [String](string.md#make-string)? (optional)

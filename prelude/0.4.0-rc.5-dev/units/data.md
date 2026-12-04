@@ -359,53 +359,11 @@ kind -> Atom
 symbol -> String
 ```
 
-## extends `UnitDefinition`
-
-More functions for [`UnitDefinition`](../units.md#record-unitdefinition), added by this module.
-
-Implements [`Unit`](../units.md#trait-unit).
-
-### `factor` (from Unit)
-
-```kex
-factor -> Float
-```
-
-### `kind` (from Unit)
-
-```kex
-kind -> Atom
-```
-
-### `symbol` (from Unit)
-
-```kex
-symbol -> String
-```
-
 ## extends `Measure`
 
 More functions for [`Measure`](../units.md#record-measure), added by this module.
 
 Adds `to(String, in:)` for this module's units, to display a size in a chosen data unit.
-
-### `factor`
-
-```kex
-factor -> Float
-```
-
-### `kind`
-
-```kex
-kind -> Atom
-```
-
-### `symbol`
-
-```kex
-symbol -> String
-```
 
 ### `to`
 
@@ -458,7 +416,7 @@ A measure that is not a data size gives `None`.
 
 ## extends `Integer`
 
-More functions for [`Integer`](../number.md#make-integer), added by this module.
+More functions for [`Integer`](../integer.md#make-integer), added by this module.
 
 Lets an integer byte count be compared with a data size.
 

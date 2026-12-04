@@ -56,7 +56,7 @@ The error for a date or time field out of range, or for text that is not a date 
   - `InvalidTime(Integer, Integer, Integer)`
   - `InvalidFormat(String)`
 
-Implements [`Errorable`](errorable.md#trait-errorable), [`Showable`](kex.md#trait-showable).
+Implements [`Errorable`](errorable.md#trait-errorable), [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
@@ -101,9 +101,9 @@ Renders the error as its `message`, so `"${e}"` reads as a sentence.
 "${InvalidDate(2026, 13, 1)}"   # => "not a calendar date: 2026-13-1"
 ```
 
-### From [`Showable`](kex.md#trait-showable)
+### From [`Showable`](showable.md#trait-showable)
 
-  - [`to`](kex.md#showable-to) — 
+  - [`to`](showable.md#showable-to) — 
 
 ## record `Time`
 
@@ -119,12 +119,12 @@ Arithmetic wraps around midnight, since there is no date to carry into. Use `Dat
 
 **Fields**
 
-  - `hour` : [Integer](number.md#make-integer)
-  - `minute` : [Integer](number.md#make-integer)
-  - `second` : [Integer](number.md#make-integer)
-  - `nanosecond` : [Integer](number.md#make-integer)
+  - `hour` : [Integer](integer.md#make-integer)
+  - `minute` : [Integer](integer.md#make-integer)
+  - `second` : [Integer](integer.md#make-integer)
+  - `nanosecond` : [Integer](integer.md#make-integer)
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 

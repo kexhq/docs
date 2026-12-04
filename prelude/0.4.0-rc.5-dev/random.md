@@ -236,7 +236,7 @@ Start one with `Random.seeded` or `Random.fresh`. Each draw returns the value an
 
 **Fields**
 
-  - `state` : [Integer](number.md#make-integer) (optional)
+  - `state` : [Integer](integer.md#make-integer) (optional)
 
 
 

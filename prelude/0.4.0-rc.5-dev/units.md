@@ -43,7 +43,7 @@ A time measure is a `Duration`, the span type that `Time`, `Date` and `DateTime`
 
 The trait every unit implements: its conversion factor to the base unit of its dimension, the dimension, and its symbol.
 
-Implemented by [`UnitDefinition`](#make-unitdefinition), [`TimeUnit`](#make-timeunit), [`DataUnit`](units/data.md#make-dataunit), [`UnitDefinition`](units/data.md#make-unitdefinition), [`SIPrefix`](units/si.md#make-siprefix), [`SIUnit`](units/si.md#make-siunit), [`UnitDefinition`](units/si.md#make-unitdefinition).
+Implemented by [`UnitDefinition`](#make-unitdefinition), [`TimeUnit`](#make-timeunit), [`DataUnit`](units/data.md#make-dataunit), [`SIPrefix`](units/si.md#make-siprefix), [`SIUnit`](units/si.md#make-siunit).
 
 ### Required functions
 
@@ -165,7 +165,7 @@ Every `Measure` stores its unit this way. Prefixed units and units made by arith
 
 **Fields**
 
-  - `conversionFactor` : [Float](number.md#make-float)
+  - `conversionFactor` : [Float](float.md#make-float)
   - `dimension` : [Atom](atom.md#make-atom)
   - `notation` : [String](string.md#make-string)
 
@@ -203,11 +203,6 @@ How the unit is written.
 
 **Returns**: the unit's symbol
 
-### Defined in other modules
-
-  - [Units.Data](units/data.md#make-unitdefinition): [`factor`](units/data.md#unitdefinition-factor), [`kind`](units/data.md#unitdefinition-kind), [`symbol`](units/data.md#unitdefinition-symbol)
-  - [Units.SI](units/si.md#make-unitdefinition): [`factor`](units/si.md#unitdefinition-factor), [`kind`](units/si.md#unitdefinition-kind), [`symbol`](units/si.md#unitdefinition-symbol)
-
 ## module `Quantity`
 
 The dimensions a measure can have, as types: the `D` of `Measure<D>`.
@@ -218,7 +213,7 @@ Each unit fixes its dimension: `1.second` is a `Measure<Quantity.Time>` and `1.m
 
 ## record `Time`
 
-Implements [`Inspectable`](kex.md#trait-inspectable), [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### From [`Comparable`](comparable.md#trait-comparable)
 
@@ -310,11 +305,11 @@ Every unit module uses this record. `canonical` holds the value in the dimension
 
 **Fields**
 
-  - `canonical` : [Float](number.md#make-float)
-  - `value` : [Float](number.md#make-float)
+  - `canonical` : [Float](float.md#make-float)
+  - `value` : [Float](float.md#make-float)
   - `unit` : [UnitDefinition](#record-unitdefinition)
 
-Implements [`Showable`](kex.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
+Implements [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
 
 ### Functions
 
@@ -685,8 +680,8 @@ Returns the length cubed, which is a volume and converts to litres.
 ### Defined in other modules
 
   - [Duration](duration.md#make-measure-quantity-time): [`wholeNanoseconds`](duration.md#measure-quantity-time-wholenanoseconds), [`wholeMicroseconds`](duration.md#measure-quantity-time-wholemicroseconds), [`negated`](duration.md#measure-quantity-time-negated), [`*`](duration.md#measure-quantity-time-op-times), [`/`](duration.md#measure-quantity-time-op-div), [`abs`](duration.md#measure-quantity-time-abs), [`zero?`](duration.md#measure-quantity-time-zero?), [`negative?`](duration.md#measure-quantity-time-negative?), [`positive?`](duration.md#measure-quantity-time-positive?), [`shorterThan?`](duration.md#measure-quantity-time-shorterthan?), [`longerThan?`](duration.md#measure-quantity-time-longerthan?), [`seconds`](duration.md#measure-quantity-time-seconds), [`wholeMilliseconds`](duration.md#measure-quantity-time-wholemilliseconds), [`wholeSeconds`](duration.md#measure-quantity-time-wholeseconds), [`wholeMinutes`](duration.md#measure-quantity-time-wholeminutes), [`wholeHours`](duration.md#measure-quantity-time-wholehours), [`wholeDays`](duration.md#measure-quantity-time-wholedays), [`wholeWeeks`](duration.md#measure-quantity-time-wholeweeks), [`iso`](duration.md#measure-quantity-time-iso)
-  - [Units.Data](units/data.md#make-measure): [`factor`](units/data.md#measure-factor), [`kind`](units/data.md#measure-kind), [`symbol`](units/data.md#measure-symbol), [`to`](units/data.md#measure-to), [`<`](units/data.md#measure-op-lt), [`>`](units/data.md#measure-op-gt), [`<=`](units/data.md#measure-op-lt-eq), [`>=`](units/data.md#measure-op-gt-eq)
-  - [Units.SI](units/si.md#make-measure): [`factor`](units/si.md#measure-factor), [`kind`](units/si.md#measure-kind), [`symbol`](units/si.md#measure-symbol), [`to`](units/si.md#measure-to), [`rescaled`](units/si.md#measure-rescaled), [`prefixScaled`](units/si.md#measure-prefixscaled)
+  - [Units.Data](units/data.md#make-measure): [`to`](units/data.md#measure-to), [`<`](units/data.md#measure-op-lt), [`>`](units/data.md#measure-op-gt), [`<=`](units/data.md#measure-op-lt-eq), [`>=`](units/data.md#measure-op-gt-eq)
+  - [Units.SI](units/si.md#make-measure): [`to`](units/si.md#measure-to), [`rescaled`](units/si.md#measure-rescaled), [`prefixScaled`](units/si.md#measure-prefixscaled)
   - [Units.SI](units/si.md#make-measure-quantity-mass): [`*`](units/si.md#measure-quantity-mass-op-times), [`times`](units/si.md#measure-quantity-mass-times)
   - [Units.SI](units/si.md#make-measure-quantity-acceleration): [`*`](units/si.md#measure-quantity-acceleration-op-times), [`times`](units/si.md#measure-quantity-acceleration-times)
   - [Units.SI](units/si.md#make-measure-quantity-force): [`*`](units/si.md#measure-quantity-force-op-times), [`times`](units/si.md#measure-quantity-force-times), [`/`](units/si.md#measure-quantity-force-op-div), [`per`](units/si.md#measure-quantity-force-per)
@@ -751,7 +746,7 @@ symbol -> String
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 Time measures from an `Integer`: `5.second`, `90.minute`, `2.week`.
 
@@ -893,7 +888,7 @@ timeMeasure(unit: TimeUnit) -> Measure<Quantity.Time>
 
 ## extends `Float`
 
-More functions for [`Float`](number.md#make-float), added by this module.
+More functions for [`Float`](float.md#make-float), added by this module.
 
 Time measures from a `Float`, for fractional amounts: `1.5.hour`, `0.25.second`.
 

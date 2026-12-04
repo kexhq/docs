@@ -552,9 +552,9 @@ An accumulator entry: a finished entity, or a function still collecting its clau
   - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
   - `annotations` : [[Kex.AST.AnnotationInfo](../../../../prelude/0.4.0-rc.5-dev/kex/ast.md#record-kex-ast-annotationinfo)]
   - `paramLists` : [[[ParamSig](#record-tey-docgen-extract-paramsig)]]
-  - `clauseCount` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `clauseCount` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
   - `doc` : [Doc](../../tey/docgen/model.md#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/number.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
   - `returnType` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
   - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
 

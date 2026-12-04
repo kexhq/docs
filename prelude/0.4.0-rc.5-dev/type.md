@@ -493,7 +493,7 @@ A sum type's constructor, as `Type.constructors` describes it.
 **Fields**
 
   - `name` : [String](string.md#make-string)
-  - `arity` : [Integer](number.md#make-integer)
+  - `arity` : [Integer](integer.md#make-integer)
   - `argTypes` : [[Type](#record-type)]
 
 

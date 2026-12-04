@@ -86,7 +86,7 @@ true.blank?    # => false
 
 ## extends `Integer`
 
-More functions for [`Integer`](number.md#make-integer), added by this module.
+More functions for [`Integer`](integer.md#make-integer), added by this module.
 
 Implements [`Blankable`](#trait-blankable).
 
@@ -109,7 +109,7 @@ Returns `false` for every integer, including zero.
 
 ## extends `Float`
 
-More functions for [`Float`](number.md#make-float), added by this module.
+More functions for [`Float`](float.md#make-float), added by this module.
 
 Implements [`Blankable`](#trait-blankable).
 
