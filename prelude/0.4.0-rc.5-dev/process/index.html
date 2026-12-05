@@ -1420,43 +1420,127 @@ ref<span class="tok-op">.</span><span class="tok-method">demonitor</span></code>
 </div>
 </section>
 </section>
-<section class="entity" id="module-callerror">
-<h2><span class="kind kind-module">module</span> <code>CallError</code> <a class="permalink" href="#module-callerror" title="Copy link" aria-label="Copy link">#</a></h2>
-<p>Why a call into a server failed: it timed out, the process is gone, or it crashed while handling the call. The constructors live in the module <a class="xref" href="#type-callerror-callerror"><code>CallError</code></a>, so they are always written with it, <code>CallError.Timeout</code>, and never collide with a <code>Timeout</code> of your own or <a class="xref" href="/prelude/0.4.0-rc.5-dev/net/#module-net"><code>Net</code></a>'s.</p>
+<section class="entity" id="module-messageerror">
+<h2><span class="kind kind-module">module</span> <code>MessageError</code> <a class="permalink" href="#module-messageerror" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Why a sender waiting on a server's answer got none: it waited longer than the handle's timeout, no server was there, or the server crashed while handling the message. Only a sender that waits sees it: sending itself never fails.</p>
+<p>The constructors live in the module <a class="xref" href="#type-messageerror-messageerror"><code>MessageError</code></a>, so they are always written with it, <code>MessageError.Timeout</code>, and never collide with a <code>Timeout</code> of your own or <a class="xref" href="/prelude/0.4.0-rc.5-dev/net/#module-net"><code>Net</code></a>'s.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">match</span> counter<span class="tok-op">.</span><span class="tok-method">add</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span>total<span class="tok-punct">)</span>                         <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>total<span class="tok-punct">)</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MessageError</span><span class="tok-op">.</span><span class="tok-type">Timeout</span><span class="tok-punct">)</span>       <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">the counter is busy</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MessageError</span><span class="tok-op">.</span><span class="tok-type">NoProcess</span><span class="tok-punct">)</span>     <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">no counter is running</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MessageError</span><span class="tok-op">.</span><span class="tok-type">ServerCrashed</span><span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">the counter crashed</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 </section>
-<section class="entity" id="type-callerror-callerror">
-<h2><span class="kind kind-type">type</span> <code>CallError</code> <a class="permalink" href="#type-callerror-callerror" title="Copy link" aria-label="Copy link">#</a></h2>
+<section class="entity" id="type-messageerror-messageerror">
+<h2><span class="kind kind-type">type</span> <code>MessageError</code> <a class="permalink" href="#type-messageerror-messageerror" title="Copy link" aria-label="Copy link">#</a></h2>
 <h3>Variants</h3>
 <ul class="variants">
 <li><code>Timeout</code></li>
 <li><code>NoProcess</code></li>
-<li><code>CallFailed</code></li>
+<li><code>ServerCrashed</code></li>
 </ul>
 
 </section>
-<section class="entity" id="type-callerror">
-<h2><span class="kind kind-type">type</span> <code>CallError</code> <a class="permalink" href="#type-callerror" title="Copy link" aria-label="Copy link">#</a></h2>
+<section class="entity" id="type-messageerror">
+<h2><span class="kind kind-type">type</span> <code>MessageError</code> <a class="permalink" href="#type-messageerror" title="Copy link" aria-label="Copy link">#</a></h2>
 <h3>Variants</h3>
 <ul class="variants">
-<li><code>CallError</code></li>
+<li><code>MessageError</code></li>
 </ul>
-<section class="members" id="make-callerror">
+<section class="members" id="make-messageerror">
 <h3>Functions</h3>
 
 <div class="functions">
-<div class="fn" id="callerror-message">
+<div class="fn" id="messageerror-message">
 <div class="fn-head">
-<h4><a class="self" href="#callerror-message"><code>message</code></a> <a class="permalink" href="#callerror-message" title="Copy link" aria-label="Copy link">#</a></h4>
+<h4><a class="self" href="#messageerror-message"><code>message</code></a> <a class="permalink" href="#messageerror-message" title="Copy link" aria-label="Copy link">#</a></h4>
 <pre class="code sig"><code><span class="sig-line"><span class="tok-fn">message</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
 </div>
 <p>Returns the failure as a sentence for a person to read. It is the <code>Errorable</code> message (<code>using Errorable</code>).</p>
 <p class="returns"><strong>Returns</strong> the message</p>
 <h5>Examples</h5>
-<div class="code-block"><pre class="code"><code><span class="tok-type">CallError</span><span class="tok-op">.</span><span class="tok-type">NoProcess</span><span class="tok-op">.</span><span class="tok-method">message</span>   <span class="tok-comment"># =&gt; &quot;the server process is not running&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<div class="code-block"><pre class="code"><code><span class="tok-type">MessageError</span><span class="tok-op">.</span><span class="tok-type">NoProcess</span><span class="tok-op">.</span><span class="tok-method">message</span>   <span class="tok-comment"># =&gt; &quot;the server process is not running&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
 </div>
 </section>
+</section>
+<section class="entity" id="type-async">
+<h2><span class="kind kind-type">type</span> <code>Async</code> <a class="permalink" href="#type-async" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Whether a server keeps running after an <code>async slot</code> that may stop it: <code>Doing</code> keeps it running, <code>Done</code> ends it once <code>new</code> is installed. An <code>async slot</code> without a result type never stops the server.</p>
+<h3>Variants</h3>
+<ul class="variants">
+<li><code>Doing</code></li>
+<li><code>Done</code></li>
+</ul>
+
+</section>
+<section class="entity" id="type-stopcause">
+<h2><span class="kind kind-type">type</span> <code>StopCause</code> <a class="permalink" href="#type-stopcause" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Why a server stopped, for its <code>stopping</code> hook: it ended itself (<code>Concluded</code>), its supervisor shut it down (<code>Shutdown</code>), or a slot failed (<code>Crashed</code>).</p>
+<h3>Variants</h3>
+<ul class="variants">
+<li><code>Concluded</code></li>
+<li><code>Shutdown</code></li>
+<li><code>Crashed(Crash)</code></li>
+</ul>
+
+</section>
+<section class="entity" id="record-crash">
+<h2><span class="kind kind-record">record</span> <code>Crash</code> <a class="permalink" href="#record-crash" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>What a server's slot crashed with: a failed match or any other runtime failure.</p>
+<h3>Fields</h3>
+<dl class="fields">
+<div class="field"><dt><code>message</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string">String</a></code></dd></div>
+</dl>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.5-dev/errorable/#trait-errorable-errorable"><code>Errorable</code></a>, <a class="xref" href="/prelude/0.4.0-rc.5-dev/showable/#trait-showable"><code>Showable</code></a>.</p>
+<section class="members" id="make-crash">
+<h3>Functions</h3>
+
+<div class="functions">
+<div class="fn" id="crash-message">
+<div class="fn-head">
+<h4><a class="self" href="#crash-message"><code>message</code></a> <a class="permalink" href="#crash-message" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">message</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Returns the description of the failure. It is the <code>Errorable</code> message (<code>using Errorable</code>).</p>
+<p class="returns"><strong>Returns</strong> the message</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Crash</span> <span class="tok-punct">{</span> message<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">no match for 3</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">message</span>   <span class="tok-comment"># =&gt; &quot;no match for 3&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="crash-showvalue">
+<div class="fn-head">
+<h4><a class="self" href="#crash-showvalue"><code>showValue</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/showable/#showable-showvalue" title="Implements Showable.showValue">Showable</a> <a class="permalink" href="#crash-showvalue" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">showValue</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Renders the crash as its <code>message</code>, so <code>&quot;${crash}&quot;</code> reads as a sentence.</p>
+<p class="returns"><strong>Returns</strong> the message</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-string">&quot;</span><span class="tok-string">${</span><span class="tok-type">Crash</span> <span class="tok-punct">{</span> message<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">no match for 3</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>   <span class="tok-comment"># =&gt; &quot;no match for 3&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section><h3>From <a class="xref" href="/prelude/0.4.0-rc.5-dev/showable/#trait-showable"><code>Showable</code></a></h3>
+<dl class="params inherited">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.5-dev/showable/#showable-to"><code>to</code></a></dt><dd></dd></div>
+</dl>
+
+</section>
+<section class="entity" id="type-sender">
+<h2><span class="kind kind-type">type</span> <code>Sender&lt;A&gt;</code> <a class="permalink" href="#type-sender" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A sender waiting on a slot's answer, for a slot that answers later. It is an ordinary value: a slot may keep it in its state, hand it to a <a class="xref" href="/prelude/0.4.0-rc.5-dev/task/#type-task"><code>Task</code></a> or send it to another process, and answer it later.</p>
+
+</section>
+<section class="entity" id="type-timer">
+<h2><span class="kind kind-type">type</span> <code>Timer</code> <a class="permalink" href="#type-timer" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A message a server scheduled to itself, which can be cancelled before it is delivered.</p>
+
+</section>
+<section class="entity" id="type-watch">
+<h2><span class="kind kind-type">type</span> <code>Watch</code> <a class="permalink" href="#type-watch" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A server watching another process, to be told when it dies. The watch can be removed.</p>
+
 </section>
 <section class="entity" id="record-server">
 <h2><span class="kind kind-record">record</span> <code>Server&lt;X&gt;</code> <a class="permalink" href="#record-server" title="Copy link" aria-label="Copy link">#</a></h2>
@@ -1788,7 +1872,7 @@ site<span class="tok-op">.</span><span class="tok-method">put</span><span class=
         </article>
       </main>
       <aside class="toc" aria-label="On this page">
-        <nav><p class="toc-heading">On this page</p><ul><li><a href="#type-reference">Reference</a></li><li class="toc-member"><a href="#reference-demonitor">demonitor</a></li><li><a href="#type-process">Process</a></li><li class="toc-member"><a href="#process-send">send</a></li><li class="toc-member"><a href="#process-sendfrom">sendFrom</a></li><li class="toc-member"><a href="#process-link">link</a></li><li class="toc-member"><a href="#process-unlink">unlink</a></li><li class="toc-member"><a href="#process-monitor">monitor</a></li><li class="toc-member"><a href="#process-alive?">alive?</a></li><li><a href="#type-processexitreason">ProcessExitReason</a></li><li><a href="#record-reply">Reply</a></li><li><a href="#type-from">From</a></li><li class="toc-member"><a href="#from-reply">reply</a></li><li class="toc-member"><a href="#from-pid">pid</a></li><li><a href="#module-callerror">CallError</a></li><li class="toc-nested"><a href="#type-callerror-callerror">CallError</a></li><li><a href="#type-callerror">CallError</a></li><li class="toc-member"><a href="#callerror-message">message</a></li><li><a href="#record-server">Server</a></li><li class="toc-member"><a href="#server-within">within</a></li><li class="toc-member"><a href="#server-link">link</a></li><li class="toc-member"><a href="#server-unlink">unlink</a></li><li class="toc-member"><a href="#server-monitor">monitor</a></li><li class="toc-member"><a href="#server-alive?">alive?</a></li><li><a href="#module-process">Process</a></li><li class="toc-member"><a href="#function-process-spawn">spawn</a></li><li class="toc-member"><a href="#function-process-run">run</a></li><li class="toc-member"><a href="#function-process-stream">stream</a></li><li class="toc-member"><a href="#function-process-exec">exec</a></li><li class="toc-member"><a href="#function-process-self">self</a></li><li class="toc-member"><a href="#function-process-exit">exit</a></li><li class="toc-member"><a href="#function-process-register">register</a></li><li class="toc-member"><a href="#function-process-whereis">whereIs</a></li><li class="toc-nested"><a href="#type-process-shared">Shared</a></li><li class="toc-member"><a href="#shared-put">put</a></li><li class="toc-member"><a href="#shared-get">get</a></li><li class="toc-member"><a href="#shared-delete">delete</a></li><li class="toc-nested"><a href="#module-process-shared">Process.Shared</a></li><li class="toc-member"><a href="#function-process-shared-named">named</a></li><li><a href="#record-processresult">ProcessResult</a></li></ul></nav>
+        <nav><p class="toc-heading">On this page</p><ul><li><a href="#type-reference">Reference</a></li><li class="toc-member"><a href="#reference-demonitor">demonitor</a></li><li><a href="#type-process">Process</a></li><li class="toc-member"><a href="#process-send">send</a></li><li class="toc-member"><a href="#process-sendfrom">sendFrom</a></li><li class="toc-member"><a href="#process-link">link</a></li><li class="toc-member"><a href="#process-unlink">unlink</a></li><li class="toc-member"><a href="#process-monitor">monitor</a></li><li class="toc-member"><a href="#process-alive?">alive?</a></li><li><a href="#type-processexitreason">ProcessExitReason</a></li><li><a href="#record-reply">Reply</a></li><li><a href="#type-from">From</a></li><li class="toc-member"><a href="#from-reply">reply</a></li><li class="toc-member"><a href="#from-pid">pid</a></li><li><a href="#module-messageerror">MessageError</a></li><li class="toc-nested"><a href="#type-messageerror-messageerror">MessageError</a></li><li><a href="#type-messageerror">MessageError</a></li><li class="toc-member"><a href="#messageerror-message">message</a></li><li><a href="#type-async">Async</a></li><li><a href="#type-stopcause">StopCause</a></li><li><a href="#record-crash">Crash</a></li><li class="toc-member"><a href="#crash-message">message</a></li><li class="toc-member"><a href="#crash-showvalue">showValue</a></li><li><a href="#type-sender">Sender</a></li><li><a href="#type-timer">Timer</a></li><li><a href="#type-watch">Watch</a></li><li><a href="#record-server">Server</a></li><li class="toc-member"><a href="#server-within">within</a></li><li class="toc-member"><a href="#server-link">link</a></li><li class="toc-member"><a href="#server-unlink">unlink</a></li><li class="toc-member"><a href="#server-monitor">monitor</a></li><li class="toc-member"><a href="#server-alive?">alive?</a></li><li><a href="#module-process">Process</a></li><li class="toc-member"><a href="#function-process-spawn">spawn</a></li><li class="toc-member"><a href="#function-process-run">run</a></li><li class="toc-member"><a href="#function-process-stream">stream</a></li><li class="toc-member"><a href="#function-process-exec">exec</a></li><li class="toc-member"><a href="#function-process-self">self</a></li><li class="toc-member"><a href="#function-process-exit">exit</a></li><li class="toc-member"><a href="#function-process-register">register</a></li><li class="toc-member"><a href="#function-process-whereis">whereIs</a></li><li class="toc-nested"><a href="#type-process-shared">Shared</a></li><li class="toc-member"><a href="#shared-put">put</a></li><li class="toc-member"><a href="#shared-get">get</a></li><li class="toc-member"><a href="#shared-delete">delete</a></li><li class="toc-nested"><a href="#module-process-shared">Process.Shared</a></li><li class="toc-member"><a href="#function-process-shared-named">named</a></li><li><a href="#record-processresult">ProcessResult</a></li></ul></nav>
       </aside>
     </div>
     <footer class="foot">

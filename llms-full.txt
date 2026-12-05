@@ -7723,7 +7723,7 @@ entities:
 
 An error type implements it by supplying `message`. A handler that only needs to show or log the error can then take any `Errorable`.
 
-It is not in the prelude: bring it in with `using Errorable` to name the trait, as a parameter type or in a `make`. Every standard-library error type implements it: the prelude's `NumberParseError<T>`, `ReadError`, `WriteError`, `CallError` and `PatternError` here, and the others (`Time.TimeError`, `FS.FileError`, `JSON.JSONError`, `Net.NetError`, ...) beside their declarations. Their `message` answers without the `using`. `.try` and `rescue` do not need it; they pass any error along.
+It is not in the prelude: bring it in with `using Errorable` to name the trait, as a parameter type or in a `make`. Every standard-library error type implements it: the prelude's `NumberParseError<T>`, `ReadError`, `WriteError`, `MessageError`, `Crash` and `PatternError` here, and the others (`Time.TimeError`, `FS.FileError`, `JSON.JSONError`, `Net.NetError`, ...) beside their declarations. Their `message` answers without the `using`. `.try` and `rescue` do not need it; they pass any error along.
 
 ```kex
 using Errorable
@@ -7739,7 +7739,7 @@ end
 
 The trait for error values that carry a message, for a person to read.
 
-Implemented by [`NumberParseError<T>`](#make-numberparseerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`CallError.CallError`](#make-callerror-callerror), [`PatternError`](#make-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`TimeError`](time.md#make-timeerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
+Implemented by [`NumberParseError<T>`](#make-numberparseerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`MessageError.MessageError`](#make-messageerror-messageerror), [`Crash`](#make-crash), [`PatternError`](#make-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`TimeError`](time.md#make-timeerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
 
 ### Required functions
 
@@ -7789,9 +7789,17 @@ Implements [`Errorable`](#trait-errorable-errorable).
 
 
 
-## extends `CallError.CallError`
+## extends `MessageError.MessageError`
 
-More functions for [`CallError.CallError`](process.md#), added by this module.
+More functions for [`MessageError.MessageError`](process.md#), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+
+
+## extends `Crash`
+
+More functions for [`Crash`](process.md#record-crash), added by this module.
 
 Implements [`Errorable`](#trait-errorable-errorable).
 
@@ -17730,9 +17738,16 @@ entities:
   - { kind: type, name: "ProcessExitReason" }
   - { kind: record, name: "Reply" }
   - { kind: type, name: "From" }
-  - { kind: module, name: "CallError" }
-  - { kind: type, name: "CallError" }
-  - { kind: make, name: "CallError" }
+  - { kind: module, name: "MessageError" }
+  - { kind: type, name: "MessageError" }
+  - { kind: make, name: "MessageError" }
+  - { kind: type, name: "Async" }
+  - { kind: type, name: "StopCause" }
+  - { kind: record, name: "Crash" }
+  - { kind: make, name: "Crash" }
+  - { kind: type, name: "Sender" }
+  - { kind: type, name: "Timer" }
+  - { kind: type, name: "Watch" }
   - { kind: record, name: "Server" }
   - { kind: module, name: "Process" }
   - { kind: record, name: "ProcessResult" }
@@ -17982,27 +17997,38 @@ Returns the waiting caller.
 
 **Returns**: the caller
 
-## module `CallError`
+## module `MessageError`
 
-Why a call into a server failed: it timed out, the process is gone, or it crashed while handling the call. The constructors live in the module `CallError`, so they are always written with it, `CallError.Timeout`, and never collide with a `Timeout` of your own or `Net`'s.
+Why a sender waiting on a server's answer got none: it waited longer than the handle's timeout, no server was there, or the server crashed while handling the message. Only a sender that waits sees it: sending itself never fails.
+
+The constructors live in the module `MessageError`, so they are always written with it, `MessageError.Timeout`, and never collide with a `Timeout` of your own or `Net`'s.
+
+```kex
+match counter.add(2) do
+  Ok(total)                         => IO.printLine(total)
+  Error(MessageError.Timeout)       => IO.printError("the counter is busy")
+  Error(MessageError.NoProcess)     => IO.printError("no counter is running")
+  Error(MessageError.ServerCrashed) => IO.printError("the counter crashed")
+end
+```
 
 
 
-## type `CallError`
+## type `MessageError`
 
 **Variants**
 
   - `Timeout`
   - `NoProcess`
-  - `CallFailed`
+  - `ServerCrashed`
 
 
 
-## type `CallError`
+## type `MessageError`
 
 **Variants**
 
-  - `CallError`
+  - `MessageError`
 
 ### Functions
 
@@ -18019,8 +18045,97 @@ Returns the failure as a sentence for a person to read. It is the `Errorable` me
 **Examples**
 
 ```kex
-CallError.NoProcess.message   # => "the server process is not running"
+MessageError.NoProcess.message   # => "the server process is not running"
 ```
+
+## type `Async`
+
+Whether a server keeps running after an `async slot` that may stop it: `Doing` keeps it running, `Done` ends it once `new` is installed. An `async slot` without a result type never stops the server.
+
+**Variants**
+
+  - `Doing`
+  - `Done`
+
+
+
+## type `StopCause`
+
+Why a server stopped, for its `stopping` hook: it ended itself (`Concluded`), its supervisor shut it down (`Shutdown`), or a slot failed (`Crashed`).
+
+**Variants**
+
+  - `Concluded`
+  - `Shutdown`
+  - `Crashed(Crash)`
+
+
+
+## record `Crash`
+
+What a server's slot crashed with: a failed match or any other runtime failure.
+
+**Fields**
+
+  - `message` : [String](string.md#make-string)
+
+Implements [`Errorable`](errorable.md#trait-errorable-errorable), [`Showable`](showable.md#trait-showable).
+
+### Functions
+
+#### `message`
+
+```kex
+message -> String
+```
+
+Returns the description of the failure. It is the `Errorable` message (`using Errorable`).
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+Crash { message: "no match for 3" }.message   # => "no match for 3"
+```
+
+#### `showValue` (from Showable)
+
+```kex
+showValue -> String
+```
+
+Renders the crash as its `message`, so `"${crash}"` reads as a sentence.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+"${Crash { message: "no match for 3" }}"   # => "no match for 3"
+```
+
+### From [`Showable`](showable.md#trait-showable)
+
+  - [`to`](showable.md#showable-to) — 
+
+## type `Sender<A>`
+
+A sender waiting on a slot's answer, for a slot that answers later. It is an ordinary value: a slot may keep it in its state, hand it to a `Task` or send it to another process, and answer it later.
+
+
+
+## type `Timer`
+
+A message a server scheduled to itself, which can be cancelled before it is delivered.
+
+
+
+## type `Watch`
+
+A server watching another process, to be told when it dies. The watch can be removed.
+
+
 
 ## record `Server<X>`
 
@@ -21003,7 +21118,7 @@ Error("no").showValue        # => "Error(\"no\")"
 ["a", "b"].showValue         # => "[\"a\", \"b\"]"
 ```
 
-Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Period`](period.md#make-period), [`Rational`](rational.md#make-rational), [`Regex`](regex.md#make-regex), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`UnorderedSet<A>`](data/set.md#make-unorderedset), [`Stack<A>`](data/stack.md#make-stack), [`Headers`](net/http.md#make-headers).
+Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Period`](period.md#make-period), [`Crash`](process.md#make-crash), [`Rational`](rational.md#make-rational), [`Regex`](regex.md#make-regex), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`UnorderedSet<A>`](data/set.md#make-unorderedset), [`Stack<A>`](data/stack.md#make-stack), [`Headers`](net/http.md#make-headers).
 
 ### Provided functions
 
