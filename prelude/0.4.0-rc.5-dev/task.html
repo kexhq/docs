@@ -1,0 +1,103 @@
+<div class="intro">
+<p>Running one piece of work in another process and awaiting its result.</p>
+<p><code>Task.start</code> starts the work at once and returns a handle; <code>await</code> collects the answer:</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> a <span class="tok-op">=</span> <span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">start</span> <span class="tok-keyword">do</span> <span class="tok-fn">expensiveThing</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span> <span class="tok-keyword">end</span>
+<span class="tok-keyword">let</span> b <span class="tok-op">=</span> <span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">start</span> <span class="tok-keyword">do</span> <span class="tok-fn">expensiveThing</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span> <span class="tok-keyword">end</span>
+<span class="tok-punct">(</span>a<span class="tok-op">.</span><span class="tok-method">await</span><span class="tok-punct">,</span> b<span class="tok-op">.</span><span class="tok-method">await</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+</div>
+<section class="entity" id="type-task">
+<h2><span class="kind kind-type">type</span> <code>Task&lt;A&gt;</code> <a class="permalink" href="#type-task" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A handle on work running in another process, whose result you can await.</p>
+<p>Created by <code>Task.start</code>.</p>
+<section class="members" id="make-task">
+<h3>Functions</h3>
+
+<div class="functions">
+<div class="fn" id="task-await">
+<div class="fn-head">
+<h4><a class="self" href="#task-await"><code>await</code></a> <a class="permalink" href="#task-await" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">await</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-punct">,</span> <span class="tok-type">Any</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Waits for the task's result, with no time limit.</p>
+<p class="returns"><strong>Returns</strong> the result or failure reason</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">start</span> <span class="tok-keyword">do</span> <span class="tok-number">1</span> <span class="tok-op">+</span> <span class="tok-number">1</span> <span class="tok-keyword">end</span><span class="tok-op">.</span><span class="tok-method">await</span>   <span class="tok-comment"># =&gt; Ok(2)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">await</span><span class="tok-punct">(</span><span class="tok-keyword">timeout</span><span class="tok-op">:</span> <span class="tok-type">Duration</span> <span class="tok-op">|</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-punct">,</span> <span class="tok-type">Any</span><span class="tok-op">&gt;</span></span></code></pre>
+<p>Waits for the task's result, giving up after <code>timeout</code>: a Duration, or Integer milliseconds.</p>
+<p>Returns <code>Error(:timeout)</code> if the task has not finished in time. The task keeps running.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>timeout</code></dt><dd>how long to wait: a Duration, or Integer milliseconds</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the result or failure reason</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> t <span class="tok-op">=</span> <span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">start</span> <span class="tok-keyword">do</span> <span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">sleep</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-op">.</span><span class="tok-method">second</span><span class="tok-punct">)</span> <span class="tok-keyword">end</span>
+t<span class="tok-op">.</span><span class="tok-method">await</span><span class="tok-punct">(</span><span class="tok-number">100</span><span class="tok-punct">)</span>               <span class="tok-comment"># =&gt; Error(:timeout)</span>
+t<span class="tok-op">.</span><span class="tok-method">await</span><span class="tok-punct">(</span><span class="tok-number">100</span><span class="tok-op">.</span><span class="tok-method">millisecond</span><span class="tok-punct">)</span>   <span class="tok-comment"># the same, as a Duration</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="module-task">
+<h2><span class="kind kind-module">module</span> <code>Task</code> <a class="permalink" href="#module-task" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Running work in another process and collecting the answer.</p>
+<div class="functions">
+<div class="fn" id="function-task-sleep">
+<div class="fn-head">
+<h3><a class="self" href="#function-task-sleep"><code>sleep</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-task-sleep" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">sleep</span><span class="tok-punct">(</span>duration<span class="tok-op">:</span> <span class="tok-type">Duration</span> <span class="tok-op">|</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Suspends the calling process for <code>duration</code>, a Duration, or Integer milliseconds. A negative duration counts as zero.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>duration</code></dt><dd>how long to sleep: a Duration, or Integer milliseconds</dd></div>
+</dl>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">sleep</span><span class="tok-punct">(</span><span class="tok-number">500</span><span class="tok-punct">)</span>   <span class="tok-comment"># or Task.sleep(500.millisecond)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-task-start">
+<div class="fn-head">
+<h3><a class="self" href="#function-task-start"><code>start</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-task-start" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">start</span><span class="tok-punct">(</span>f<span class="tok-op">:</span> <span class="tok-type">Block</span><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-task"><span class="tok-type">Task</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Runs <code>f</code> in a new process and returns a handle on its result.</p>
+<p>The block starts at once. To run several pieces of work at the same time, start all the tasks first and await them afterwards.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>f</code></dt><dd>the work to run</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> a handle on the result</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> t <span class="tok-op">=</span> <span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">start</span> <span class="tok-keyword">do</span> <span class="tok-number">1</span> <span class="tok-op">+</span> <span class="tok-number">1</span> <span class="tok-keyword">end</span>
+t<span class="tok-op">.</span><span class="tok-method">await</span>   <span class="tok-comment"># =&gt; Ok(2)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Two pieces of work at once</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> a <span class="tok-op">=</span> <span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">start</span> <span class="tok-keyword">do</span> <span class="tok-fn">slowThing</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">a</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">end</span>
+<span class="tok-keyword">let</span> b <span class="tok-op">=</span> <span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">start</span> <span class="tok-keyword">do</span> <span class="tok-fn">slowThing</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">b</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">end</span>
+<span class="tok-punct">(</span>a<span class="tok-op">.</span><span class="tok-method">await</span><span class="tok-punct">,</span> b<span class="tok-op">.</span><span class="tok-method">await</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-task-awaitall">
+<div class="fn-head">
+<h3><a class="self" href="#function-task-awaitall"><code>awaitAll</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-task-awaitall" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">awaitAll</span><span class="tok-punct">(</span>tasks<span class="tok-op">:</span> <span class="tok-punct">[</span><a class="xref" href="#type-task"><span class="tok-type">Task</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">[</span><a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-punct">,</span> <span class="tok-type">Any</span><span class="tok-op">&gt;</span><span class="tok-punct">]</span></span></code></pre>
+</div>
+<p>Waits for every task in <code>tasks</code> and returns their results in the same order.</p>
+<p>Each result is a <a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><code>Result</code></a>, as from <code>await</code>, so one failed task does not lose the others' results.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>tasks</code></dt><dd>the tasks to wait for</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> their results, in order</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> tasks <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">start</span> <span class="tok-keyword">do</span> <span class="tok-number">1</span> <span class="tok-keyword">end</span><span class="tok-punct">,</span> <span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">start</span> <span class="tok-keyword">do</span> <span class="tok-number">2</span> <span class="tok-keyword">end</span><span class="tok-punct">]</span>
+<span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">awaitAll</span><span class="tok-punct">(</span>tasks<span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; [Ok(1), Ok(2)]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Fanning work out over a list</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> results <span class="tok-op">=</span> <span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">awaitAll</span><span class="tok-punct">(</span>paths<span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>p<span class="tok-op">|</span> <span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">start</span> <span class="tok-keyword">do</span> <span class="tok-fn">process</span><span class="tok-punct">(</span>p<span class="tok-punct">)</span> <span class="tok-keyword">end</span> <span class="tok-punct">}</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+
