@@ -4,12 +4,147 @@ version: "0.4.0-rc.5-dev"
 source: date_time.kex
 title: DateTime
 entities:
-  - { kind: record, name: "DateTime" }
   - { kind: module, name: "DateTime" }
-  - { kind: make, name: "DateTime" }
 ---
 
 # DateTime
+
+## module `DateTime`
+
+### `of`
+
+```kex
+of(date: Date, time: Time, offset: Duration) -> DateTime
+```
+
+Combines a date, a time of day and a UTC offset into an instant.
+
+**Parameters**
+
+  - `date` — the calendar date
+  - `time` — the time of day
+  - `offset` — the offset from UTC
+
+**Returns**: the instant
+
+**Examples**
+
+```kex
+DateTime.of(Date.of(2026, 7, 30).try,
+            Time.of(9, 0, 0).try,
+            Duration.zero()).iso
+# => "2026-07-30T09:00:00Z"
+```
+
+_At an offset_
+
+```kex
+DateTime.of(date, time, Duration.utcOffset(2, 0))
+```
+
+### `fromEpochSeconds`
+
+```kex
+fromEpochSeconds(count: Integer, offset: Duration) -> DateTime
+```
+
+Returns the instant `count` seconds after the Unix epoch, at UTC.
+
+**Parameters**
+
+  - `count` — seconds since the Unix epoch
+
+**Returns**: the instant
+
+**Examples**
+
+```kex
+DateTime.fromEpochSeconds(0).iso   # => "1970-01-01T00:00:00Z"
+```
+
+### `parse`
+
+```kex
+parse(text: String) -> Result<DateTime, TimeError>
+```
+
+Parses an ISO 8601 instant.
+
+Accepts +2026-07-30T14:03:00+02:00+, the same with `Z`, or a date and time with no offset, which is read as UTC.
+
+**Parameters**
+
+  - `text` — the text to parse
+
+**Returns**: the instant, or why it could not be read
+
+**Examples**
+
+```kex
+DateTime.parse("2026-07-30T14:03:00+02:00").map { |m| m.utc.iso }
+# => Ok("2026-07-30T12:03:00Z")
+DateTime.parse("nope")   # => Error(InvalidFormat("nope"))
+```
+
+_Reading a timestamp out of a log line_
+
+```kex
+DateTime.parse(line.take(20)).map { |m| m.epochSeconds }
+```
+
+### `now` (foul)
+
+```kex
+now -> DateTime
+```
+
+Returns the current instant at this machine's current UTC offset.
+
+The offset is fixed. Kex does not model named time zones, so adding months to the result keeps today's offset even across a daylight-saving change.
+
+**Returns**: the current instant
+
+**Examples**
+
+```kex
+DateTime.now().iso   # => "2026-07-30T14:03:00+02:00"
+```
+
+### `utcNow` (foul)
+
+```kex
+utcNow -> DateTime
+```
+
+Returns the current instant at UTC. Use it for values that are stored or sent elsewhere.
+
+**Returns**: the current instant, at UTC
+
+**Examples**
+
+```kex
+DateTime.utcNow().iso   # => "2026-07-30T12:03:00Z"
+```
+
+### `epochNanos` (foul)
+
+```kex
+epochNanos -> Integer
+```
+
+Returns the clock's reading in nanoseconds since the Unix epoch. It is the simplest way to time a short piece of work.
+
+**Returns**: nanoseconds since the Unix epoch
+
+**Examples**
+
+_Timing a piece of work_
+
+```kex
+let started = DateTime.epochNanos()
+doTheThing()
+let elapsedMs = (DateTime.epochNanos() - started) / 1000000
+```
 
 ## record `DateTime`
 
@@ -25,8 +160,8 @@ m.utc.iso    # => "2026-07-30T12:03:00Z"
 
 **Fields**
 
-  - `date` : [Date](date.md#record-date)
-  - `time` : [Time](time.md#record-time)
+  - `date` : [Date](date.md#record-date-date)
+  - `time` : [Time](time.md#record-time-time)
   - `offset` : Duration
 
 Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
@@ -508,6 +643,28 @@ _Sorting events by when they happened_
 events.sortBy { |e| e.at }
 ```
 
+#### `to`
+
+```kex
+to(String: Type, format: DateFormat) -> String?
+```
+
+Writes the instant by a CLDR pattern, at its own offset. Patterns are described at `Date.format`.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+
+**Returns**: the text, or `None` for a pattern that is not valid
+
+**Examples**
+
+```kex
+DateTime.parse("2026-07-30T14:03:00+02:00").try.to(String, Date.format`yyyy-MM-dd HH:mm XXX`)
+# => Just("2026-07-30 14:03 +02:00")
+```
+
 ### From [`Comparable`](comparable.md#trait-comparable)
 
   - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
@@ -521,143 +678,3 @@ events.sortBy { |e| e.at }
 ### Defined in other modules
 
   - [Culture](culture.md#make-datetime): [`to`](culture.md#datetime-to)
-  - [DateFormat](date_format.md#make-datetime): [`to`](date_format.md#datetime-to)
-
-## module `DateTime`
-
-Building instants and reading the current time.
-
-### `of`
-
-```kex
-of(date: Date, time: Time, offset: Duration) -> DateTime
-```
-
-Combines a date, a time of day and a UTC offset into an instant.
-
-**Parameters**
-
-  - `date` — the calendar date
-  - `time` — the time of day
-  - `offset` — the offset from UTC
-
-**Returns**: the instant
-
-**Examples**
-
-```kex
-DateTime.of(Date.of(2026, 7, 30).try,
-            Time.of(9, 0, 0).try,
-            Duration.zero()).iso
-# => "2026-07-30T09:00:00Z"
-```
-
-_At an offset_
-
-```kex
-DateTime.of(date, time, Duration.utcOffset(2, 0))
-```
-
-### `fromEpochSeconds`
-
-```kex
-fromEpochSeconds(count: Integer, offset: Duration) -> DateTime
-```
-
-Returns the instant `count` seconds after the Unix epoch, at UTC.
-
-**Parameters**
-
-  - `count` — seconds since the Unix epoch
-
-**Returns**: the instant
-
-**Examples**
-
-```kex
-DateTime.fromEpochSeconds(0).iso   # => "1970-01-01T00:00:00Z"
-```
-
-### `parse`
-
-```kex
-parse(text: String) -> Result<DateTime, TimeError>
-```
-
-Parses an ISO 8601 instant.
-
-Accepts +2026-07-30T14:03:00+02:00+, the same with `Z`, or a date and time with no offset, which is read as UTC.
-
-**Parameters**
-
-  - `text` — the text to parse
-
-**Returns**: the instant, or why it could not be read
-
-**Examples**
-
-```kex
-DateTime.parse("2026-07-30T14:03:00+02:00").map { |m| m.utc.iso }
-# => Ok("2026-07-30T12:03:00Z")
-DateTime.parse("nope")   # => Error(InvalidFormat("nope"))
-```
-
-_Reading a timestamp out of a log line_
-
-```kex
-DateTime.parse(line.take(20)).map { |m| m.epochSeconds }
-```
-
-### `now` (foul)
-
-```kex
-now -> DateTime
-```
-
-Returns the current instant at this machine's current UTC offset.
-
-The offset is fixed. Kex does not model named time zones, so adding months to the result keeps today's offset even across a daylight-saving change.
-
-**Returns**: the current instant
-
-**Examples**
-
-```kex
-DateTime.now().iso   # => "2026-07-30T14:03:00+02:00"
-```
-
-### `utcNow` (foul)
-
-```kex
-utcNow -> DateTime
-```
-
-Returns the current instant at UTC. Use it for values that are stored or sent elsewhere.
-
-**Returns**: the current instant, at UTC
-
-**Examples**
-
-```kex
-DateTime.utcNow().iso   # => "2026-07-30T12:03:00Z"
-```
-
-### `epochNanos` (foul)
-
-```kex
-epochNanos -> Integer
-```
-
-Returns the clock's reading in nanoseconds since the Unix epoch. It is the simplest way to time a short piece of work.
-
-**Returns**: nanoseconds since the Unix epoch
-
-**Examples**
-
-_Timing a piece of work_
-
-```kex
-let started = DateTime.epochNanos()
-doTheThing()
-let elapsedMs = (DateTime.epochNanos() - started) / 1000000
-```

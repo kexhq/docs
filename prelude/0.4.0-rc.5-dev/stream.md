@@ -4,14 +4,12 @@ version: "0.4.0-rc.5-dev"
 source: stream.kex
 title: Stream
 entities:
-  - { kind: type, name: "Stream" }
   - { kind: module, name: "Stream" }
-  - { kind: make, name: "Stream<A>" }
 ---
 
 # Stream
 
-## type `Stream<A>`
+## module `Stream`
 
 A lazy, potentially infinite sequence.
 
@@ -27,6 +25,66 @@ naturals.filter { |n| n.even? }.take(3)       # => [0, 2, 4]
 `map`, `filter` and `drop` return another stream, so a whole pipeline stays lazy until `take` turns it into a list.
 
 Streams suit generated sequences that you may read more than once. A file or socket can only be read once, so functions that read them return a `Feed`. A feed's `toStream` gives a stream that can be replayed, at the cost of keeping every value read so far, so use it only for small inputs.
+
+### `from`
+
+```kex
+from(start: A, step: (A -> A)) -> Stream<A>
+```
+
+Builds an infinite stream from a first element and a step function.
+
+The stream is `start`, then `step(start)`, then `step(step(start))`, and so on. Nothing is computed until you take from it.
+
+**Parameters**
+
+  - `start` — the first element
+  - `step` — produces the next element from the current one
+
+**Returns**: the generated stream
+
+**Examples**
+
+_Counting up_
+
+```kex
+let naturals = Stream.from(0) { |n| n + 1 }
+naturals.take(5)   # => [0, 1, 2, 3, 4]
+```
+
+_Powers of two_
+
+```kex
+let powers = Stream.from(1) { |n| n * 2 }
+powers.take(6)     # => [1, 2, 4, 8, 16, 32]
+```
+
+_A geometric decay_
+
+```kex
+Stream.from(1.0) { |x| x / 2.0 }.take(4)
+# => [1.0, 0.5, 0.25, 0.125]
+```
+
+### `empty` (constant)
+
+```kex
+empty : Stream<A>
+```
+
+Returns the stream with no elements.
+
+**Examples**
+
+```kex
+Stream.empty.take(3)   # => []
+```
+
+
+
+## type `Stream<A>`
+
+A lazy, potentially infinite sequence. `Stream.from` makes one.
 
 ### Functions
 
@@ -204,63 +262,3 @@ let total = Stream.from(1) { |n| n + 1 }
   .take(1000000)
   .sum
 ```
-
-## module `Stream`
-
-Constructors for `Stream`.
-
-### `from`
-
-```kex
-from(start: A, step: (A -> A)) -> Stream<A>
-```
-
-Builds an infinite stream from a first element and a step function.
-
-The stream is `start`, then `step(start)`, then `step(step(start))`, and so on. Nothing is computed until you take from it.
-
-**Parameters**
-
-  - `start` — the first element
-  - `step` — produces the next element from the current one
-
-**Returns**: the generated stream
-
-**Examples**
-
-_Counting up_
-
-```kex
-let naturals = Stream.from(0) { |n| n + 1 }
-naturals.take(5)   # => [0, 1, 2, 3, 4]
-```
-
-_Powers of two_
-
-```kex
-let powers = Stream.from(1) { |n| n * 2 }
-powers.take(6)     # => [1, 2, 4, 8, 16, 32]
-```
-
-_A geometric decay_
-
-```kex
-Stream.from(1.0) { |x| x / 2.0 }.take(4)
-# => [1.0, 0.5, 0.25, 0.125]
-```
-
-### `empty` (constant)
-
-```kex
-empty : Stream<A>
-```
-
-Returns the stream with no elements.
-
-**Examples**
-
-```kex
-Stream.empty.take(3)   # => []
-```
-
-

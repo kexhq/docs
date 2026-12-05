@@ -3782,7 +3782,7 @@ How a culture writes dates and times: the layout `to(String, culture:)` uses on 
   - `dateSeparator` : [Char](char.md#make-char)
   - `timeSeparator` : [Char](char.md#make-char)
   - `twelveHour?` : [Bool](bool.md#make-bool) (optional)
-  - `names` : [TimeNames](date_format.md#record-timenames)? (optional)
+  - `names` : [TimeNames](date_format.md#record-dateformat-timenames)? (optional)
 
 
 
@@ -3970,7 +3970,7 @@ let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 
 ## extends `Date`
 
-More functions for [`Date`](date.md#record-date), added by this module.
+More functions for [`Date`](date.md#record-date-date), added by this module.
 
 Date and time rendering in a culture, for `using Culture`.
 
@@ -4000,7 +4000,7 @@ Date.of(2026, 11, 7).try.to(String, Date.format`yyyy. MMMM d.`, culture: hu)
 
 ## extends `Time`
 
-More functions for [`Time`](time.md#record-time), added by this module.
+More functions for [`Time`](time.md#record-time-time), added by this module.
 
 ### `to`
 
@@ -4020,7 +4020,7 @@ Writes the time of day by a CLDR pattern, with `culture`'s day-period names.
 
 ## extends `DateTime`
 
-More functions for [`DateTime`](date_time.md#record-datetime), added by this module.
+More functions for [`DateTime`](date_time.md#record-datetime-datetime), added by this module.
 
 ### `to`
 
@@ -4047,17 +4047,263 @@ version: "0.4.0-rc.5-dev"
 source: date.kex
 title: Date
 entities:
-  - { kind: type, name: "Weekday" }
-  - { kind: record, name: "Date" }
   - { kind: module, name: "Date" }
-  - { kind: make, name: "Date" }
 ---
 
 # Date
 
-## type `Weekday`
+## module `Date`
 
-The days of the week, in ISO order: Monday is day 1.
+### `format`
+
+```kex
+format(parts: [String], values: [Any]) -> DateFormat
+```
+
+Builds a `DateFormat` from a CLDR pattern, for `to(String, format)` on a `Date`, a `Time` or a `DateTime`.
+
+The pattern is checked during compilation. For a pattern known only at run time, `DateFormat.parse` says where it goes wrong, and `to(String, format)` returns `None` for a bad one.
+
+Letters are fields, repeated for width. Quote letters meant literally, as in `'at'`, and write `''` for a quote itself. Anything else is written as it stands.
+
+- `yyyy` the year, `yy` its last two digits
+- `M` / `MM` the month number, `MMM` / `MMMM` its short / full name
+- `d` / `dd` the day of the month
+- `EEE` / `EEEE` the short / full weekday name
+- `H` / `HH` the hour 0-23, `h` / `hh` the hour 1-12, `a` AM or PM
+- `m` / `mm` minutes, `s` / `ss` seconds, `S` up to `SSSSSSSSS` the
+  fraction of a second
+- `XXX` the offset as `-05:00`, or `Z` for UTC; `xxx` the same without `Z`
+  (`XX` / `xx` write `-0500`, and one letter writes `-05`)
+
+Names come from the culture passed to `to(String, format, culture:)`, English without one.
+
+**Parameters**
+
+  - `parts` — the literal pieces of the tagged literal
+  - `values` — the interpolated values
+
+**Returns**: the format
+
+**Examples**
+
+```kex
+let d = Date.of(2026, 11, 7).try
+d.to(String, Date.format`yyyy-MM-dd`)        # => Just("2026-11-07")
+d.to(String, Date.format`EEE, d MMM yyyy`)   # => Just("Sat, 7 Nov 2026")
+d.to(String, Date.format`d MMMM yyyy`, culture: Culture.Culture.of("HU_HU").or(Culture.Culture.DEFAULT))
+# => Just("7 november 2026")
+```
+
+### `validateFormat`
+
+```kex
+validateFormat(source: String) -> [TaggedValidation.Issue]
+```
+
+Checks a `Date.format` pattern during compilation and reports the first character that does not fit.
+
+**Parameters**
+
+  - `source` — the pattern
+
+**Returns**: the problem found, if any
+
+### `of`
+
+```kex
+of(year: Integer, month: Integer, day: Integer) -> Result<Date, TimeError>
+```
+
+Builds a calendar date, checking that the day exists.
+
+The month must be 1 to 12 and the day must fit that month, so February 30th is an `InvalidDate` error. The record literal `Date { ... }` skips these checks; use `Date.of` for anything that comes from input.
+
+**Parameters**
+
+  - `year` — the calendar year
+  - `month` — the month, 1 through 12
+  - `day` — the day of the month
+
+**Returns**: the date, or why it is not one
+
+**Examples**
+
+```kex
+Date.of(2026, 7, 30).map { |d| d.iso }   # => Ok("2026-07-30")
+Date.of(2026, 13, 1)                     # => Error(InvalidDate(2026, 13, 1))
+Date.of(2023, 2, 29)                     # => Error(InvalidDate(2023, 2, 29))
+```
+
+_Taking the date or failing loudly_
+
+```kex
+let due = Date.of(year, month, day).try
+```
+
+### `fromEpochDay`
+
+```kex
+fromEpochDay(day: Integer) -> Date
+```
+
+Returns the date a number of days after 1970-01-01. A negative count gives a date before it.
+
+**Parameters**
+
+  - `day` — days since the Unix epoch
+
+**Returns**: the calendar date
+
+**Examples**
+
+```kex
+Date.fromEpochDay(0).iso       # => "1970-01-01"
+Date.fromEpochDay(20664).iso   # => "2026-07-30"
+```
+
+### `parse`
+
+```kex
+parse(text: String) -> Result<Date, TimeError>
+```
+
+Parses an ISO 8601 calendar date such as `2026-07-30`.
+
+The year needs at least four digits, the month and day exactly two. A leading `-` is a negative year, as `iso` writes one: `-0005-01-01`. Text of the wrong shape is `InvalidFormat`; a well-formed day that does not exist is `InvalidDate`.
+
+**Parameters**
+
+  - `text` — the text to parse
+
+**Returns**: the date, or why it could not be read
+
+**Examples**
+
+```kex
+Date.parse("2026-07-30").map { |d| d.iso }   # => Ok("2026-07-30")
+Date.parse("-0005-01-01").map { |d| d.year } # => Ok(-5)
+Date.parse("nope")                           # => Error(InvalidFormat("nope"))
+Date.parse("2026-02-30")                     # => Error(InvalidDate(2026, 2, 30))
+```
+
+### `now` (foul)
+
+```kex
+now -> Date
+```
+
+Returns today's date in this machine's zone, the same as `Date.today()`.
+
+It matches `Time.now()` and `DateTime.now()`; `Date.today()` usually reads better.
+
+**Returns**: today's date
+
+**Examples**
+
+```kex
+Date.now().iso   # => "2026-07-30"
+```
+
+### `today` (foul)
+
+```kex
+today -> Date
+```
+
+Returns today's date in this machine's zone.
+
+A test can fix the date by replacing `Time.Clock`.
+
+**Returns**: today's date
+
+**Examples**
+
+```kex
+Date.today().iso   # => "2026-07-30"
+```
+
+_Testing code that depends on today_
+
+```kex
+with Time.Clock = Mock.Clock { at: DateTime.parse("2026-07-30T00:00:00Z").try } do
+  Assert.equal(Date.today().iso, "2026-07-30")
+end
+```
+
+### `tomorrow` (foul)
+
+```kex
+tomorrow -> Date
+```
+
+Returns the day after today, in this machine's zone.
+
+**Returns**: tomorrow's date
+
+**Examples**
+
+```kex
+Date.tomorrow().iso   # => "2026-07-31"
+```
+
+### `yesterday` (foul)
+
+```kex
+yesterday -> Date
+```
+
+Returns the day before today, in this machine's zone.
+
+**Returns**: yesterday's date
+
+**Examples**
+
+```kex
+Date.yesterday().iso   # => "2026-07-29"
+```
+
+### `utcNow` (foul)
+
+```kex
+utcNow -> Date
+```
+
+Returns today's date in UTC, the same as `Date.utcToday()`.
+
+**Returns**: today's UTC date
+
+**Examples**
+
+```kex
+Date.utcNow().iso   # => "2026-07-30"
+```
+
+### `utcToday` (foul)
+
+```kex
+utcToday -> Date
+```
+
+Returns today's date in UTC, whatever this machine's zone is.
+
+**Returns**: today's UTC date
+
+**Examples**
+
+```kex
+Date.utcToday().iso   # => "2026-07-30"
+```
+
+## module `Date.Weekday`
+
+The days of the week, in ISO order: `Weekday.Monday` is day 1.
+
+The constructors live in the module `Weekday`, so they are always written with it: `Weekday.Monday` under `using Date`, `Date.Weekday.Monday` without one.
+
+
+
+## type `Weekday`
 
 **Variants**
 
@@ -4069,9 +4315,71 @@ The days of the week, in ISO order: Monday is day 1.
   - `Saturday`
   - `Sunday`
 
-### Defined in other modules
 
-  - [Time](time.md#make-weekday): [`number`](time.md#weekday-number), [`name`](time.md#weekday-name), [`weekend?`](time.md#weekday-weekend?)
+
+## type `Weekday`
+
+**Variants**
+
+  - `Weekday`
+
+### Functions
+
+#### `number`
+
+```kex
+number -> Integer
+```
+
+Returns the weekday's ISO number: 1 for Monday through 7 for Sunday.
+
+**Returns**: the ISO number, 1 through 7
+
+**Examples**
+
+```kex
+Weekday.Monday.number   # => 1
+Weekday.Sunday.number   # => 7
+```
+
+#### `name`
+
+```kex
+name -> String
+```
+
+Returns the weekday's English name.
+
+**Returns**: the name
+
+**Examples**
+
+```kex
+Date.of(2026, 7, 30).try.weekday.name   # => "Thursday"
+```
+
+#### `weekend?`
+
+```kex
+weekend? -> Bool
+```
+
+Returns `true` for Saturday and Sunday.
+
+**Returns**: `true` on a weekend day
+
+**Examples**
+
+```kex
+Weekday.Saturday.weekend?   # => true
+Weekday.Monday.weekend?     # => false
+```
+
+_Counting working days in a range_
+
+```kex
+days.count { |d| !d.weekday.weekend? }
+```
 
 ## record `Date`
 
@@ -4665,6 +4973,29 @@ Returns the day before this date.
 Date.of(2026, 3, 1).try.yesterday.iso   # => "2026-02-28"
 ```
 
+#### `to`
+
+```kex
+to(String: Type, format: DateFormat) -> String?
+```
+
+Writes the date by a CLDR pattern, with English month and weekday names. Patterns are described at `Date.format`.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+
+**Returns**: the text, or `None` when the pattern asks for a time field, which a date does not have
+
+**Examples**
+
+```kex
+Date.of(2026, 11, 7).try.to(String, Date.format`yyyy-MM-dd`)   # => Just("2026-11-07")
+Date.of(2026, 11, 7).try.to(String, Date.format`EEEE, d MMMM yyyy`)
+# => Just("Saturday, 7 November 2026")
+```
+
 ### From [`Comparable`](comparable.md#trait-comparable)
 
   - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
@@ -4678,252 +5009,6 @@ Date.of(2026, 3, 1).try.yesterday.iso   # => "2026-02-28"
 ### Defined in other modules
 
   - [Culture](culture.md#make-date): [`to`](culture.md#date-to)
-  - [DateFormat](date_format.md#make-date): [`to`](date_format.md#date-to)
-
-## module `Date`
-
-Building calendar dates, and asking what today is.
-
-### `format`
-
-```kex
-format(parts: [String], values: [Any]) -> DateFormat
-```
-
-Builds a `DateFormat` from a CLDR pattern, for `to(String, format)` on a `Date`, a `Time` or a `DateTime`.
-
-The pattern is checked during compilation. For a pattern known only at run time, `DateFormat.parse` says where it goes wrong, and `to(String, format)` returns `None` for a bad one.
-
-Letters are fields, repeated for width. Quote letters meant literally, as in `'at'`, and write `''` for a quote itself. Anything else is written as it stands.
-
-- `yyyy` the year, `yy` its last two digits
-- `M` / `MM` the month number, `MMM` / `MMMM` its short / full name
-- `d` / `dd` the day of the month
-- `EEE` / `EEEE` the short / full weekday name
-- `H` / `HH` the hour 0-23, `h` / `hh` the hour 1-12, `a` AM or PM
-- `m` / `mm` minutes, `s` / `ss` seconds, `S` up to `SSSSSSSSS` the
-  fraction of a second
-- `XXX` the offset as `-05:00`, or `Z` for UTC; `xxx` the same without `Z`
-  (`XX` / `xx` write `-0500`, and one letter writes `-05`)
-
-Names come from the culture passed to `to(String, format, culture:)`, English without one.
-
-**Parameters**
-
-  - `parts` — the literal pieces of the tagged literal
-  - `values` — the interpolated values
-
-**Returns**: the format
-
-**Examples**
-
-```kex
-let d = Date.of(2026, 11, 7).try
-d.to(String, Date.format`yyyy-MM-dd`)        # => Just("2026-11-07")
-d.to(String, Date.format`EEE, d MMM yyyy`)   # => Just("Sat, 7 Nov 2026")
-d.to(String, Date.format`d MMMM yyyy`, culture: Culture.Culture.of("HU_HU").or(Culture.Culture.DEFAULT))
-# => Just("7 november 2026")
-```
-
-### `validateFormat`
-
-```kex
-validateFormat(source: String) -> [TaggedValidation.Issue]
-```
-
-Checks a `Date.format` pattern during compilation and reports the first character that does not fit.
-
-**Parameters**
-
-  - `source` — the pattern
-
-**Returns**: the problem found, if any
-
-### `of`
-
-```kex
-of(year: Integer, month: Integer, day: Integer) -> Result<Date, TimeError>
-```
-
-Builds a calendar date, checking that the day exists.
-
-The month must be 1 to 12 and the day must fit that month, so February 30th is an `InvalidDate` error. The record literal `Date { ... }` skips these checks; use `Date.of` for anything that comes from input.
-
-**Parameters**
-
-  - `year` — the calendar year
-  - `month` — the month, 1 through 12
-  - `day` — the day of the month
-
-**Returns**: the date, or why it is not one
-
-**Examples**
-
-```kex
-Date.of(2026, 7, 30).map { |d| d.iso }   # => Ok("2026-07-30")
-Date.of(2026, 13, 1)                     # => Error(InvalidDate(2026, 13, 1))
-Date.of(2023, 2, 29)                     # => Error(InvalidDate(2023, 2, 29))
-```
-
-_Taking the date or failing loudly_
-
-```kex
-let due = Date.of(year, month, day).try
-```
-
-### `fromEpochDay`
-
-```kex
-fromEpochDay(day: Integer) -> Date
-```
-
-Returns the date a number of days after 1970-01-01. A negative count gives a date before it.
-
-**Parameters**
-
-  - `day` — days since the Unix epoch
-
-**Returns**: the calendar date
-
-**Examples**
-
-```kex
-Date.fromEpochDay(0).iso       # => "1970-01-01"
-Date.fromEpochDay(20664).iso   # => "2026-07-30"
-```
-
-### `parse`
-
-```kex
-parse(text: String) -> Result<Date, TimeError>
-```
-
-Parses an ISO 8601 calendar date such as `2026-07-30`.
-
-The year needs at least four digits, the month and day exactly two. A leading `-` is a negative year, as `iso` writes one: `-0005-01-01`. Text of the wrong shape is `InvalidFormat`; a well-formed day that does not exist is `InvalidDate`.
-
-**Parameters**
-
-  - `text` — the text to parse
-
-**Returns**: the date, or why it could not be read
-
-**Examples**
-
-```kex
-Date.parse("2026-07-30").map { |d| d.iso }   # => Ok("2026-07-30")
-Date.parse("-0005-01-01").map { |d| d.year } # => Ok(-5)
-Date.parse("nope")                           # => Error(InvalidFormat("nope"))
-Date.parse("2026-02-30")                     # => Error(InvalidDate(2026, 2, 30))
-```
-
-### `now` (foul)
-
-```kex
-now -> Date
-```
-
-Returns today's date in this machine's zone, the same as `Date.today()`.
-
-It matches `Time.now()` and `DateTime.now()`; `Date.today()` usually reads better.
-
-**Returns**: today's date
-
-**Examples**
-
-```kex
-Date.now().iso   # => "2026-07-30"
-```
-
-### `today` (foul)
-
-```kex
-today -> Date
-```
-
-Returns today's date in this machine's zone.
-
-A test can fix the date by replacing `Time.Clock`.
-
-**Returns**: today's date
-
-**Examples**
-
-```kex
-Date.today().iso   # => "2026-07-30"
-```
-
-_Testing code that depends on today_
-
-```kex
-with Time.Clock = Mock.Clock { at: DateTime.parse("2026-07-30T00:00:00Z").try } do
-  Assert.equal(Date.today().iso, "2026-07-30")
-end
-```
-
-### `tomorrow` (foul)
-
-```kex
-tomorrow -> Date
-```
-
-Returns the day after today, in this machine's zone.
-
-**Returns**: tomorrow's date
-
-**Examples**
-
-```kex
-Date.tomorrow().iso   # => "2026-07-31"
-```
-
-### `yesterday` (foul)
-
-```kex
-yesterday -> Date
-```
-
-Returns the day before today, in this machine's zone.
-
-**Returns**: yesterday's date
-
-**Examples**
-
-```kex
-Date.yesterday().iso   # => "2026-07-29"
-```
-
-### `utcNow` (foul)
-
-```kex
-utcNow -> Date
-```
-
-Returns today's date in UTC, the same as `Date.utcToday()`.
-
-**Returns**: today's UTC date
-
-**Examples**
-
-```kex
-Date.utcNow().iso   # => "2026-07-30"
-```
-
-### `utcToday` (foul)
-
-```kex
-utcToday -> Date
-```
-
-Returns today's date in UTC, whatever this machine's zone is.
-
-**Returns**: today's UTC date
-
-**Examples**
-
-```kex
-Date.utcToday().iso   # => "2026-07-30"
-```
 
 
 ---
@@ -4934,39 +5019,10 @@ version: "0.4.0-rc.5-dev"
 source: date_format.kex
 title: DateFormat
 entities:
-  - { kind: record, name: "DateFormat" }
-  - { kind: record, name: "TimeNames" }
   - { kind: module, name: "DateFormat" }
-  - { kind: make, name: "Date" }
-  - { kind: make, name: "Time" }
-  - { kind: make, name: "DateTime" }
 ---
 
 # DateFormat
-
-## record `DateFormat`
-
-A CLDR pattern such as `"yyyy-MM-dd HH:mm"` for `to(String, format)` on a date, a time of day or an instant. The patterns are described at `Date.format`. Build one with the `Date.format` tagged literal, or with `DateFormat.parse` for a pattern known only at run time.
-
-**Fields**
-
-  - `pattern` : [String](string.md#make-string)
-
-
-
-## record `TimeNames`
-
-The words dates and times are written with, which `MMMM`, `MMM`, `EEEE`, `EEE` and `a` in a `Date.format` pattern produce.
-
-**Fields**
-
-  - `months` : [[String](string.md#make-string)]
-  - `shortMonths` : [[String](string.md#make-string)]
-  - `weekdays` : [[String](string.md#make-string)]
-  - `shortWeekdays` : [[String](string.md#make-string)]
-  - `dayPeriods` : ([String](string.md#make-string), [String](string.md#make-string))
-
-
 
 ## module `DateFormat`
 
@@ -5041,6 +5097,30 @@ Callers normally use `to(String, format)` on `Date`, `Time` or `DateTime` instea
 
 **Returns**: the text, or `None`
 
+## record `DateFormat`
+
+A CLDR pattern such as `"yyyy-MM-dd HH:mm"` for `to(String, format)` on a date, a time of day or an instant. The patterns are described at `Date.format`. Build one with the `Date.format` tagged literal, or with `DateFormat.parse` for a pattern known only at run time.
+
+**Fields**
+
+  - `pattern` : [String](string.md#make-string)
+
+
+
+## record `TimeNames`
+
+The words dates and times are written with, which `MMMM`, `MMM`, `EEEE`, `EEE` and `a` in a `Date.format` pattern produce.
+
+**Fields**
+
+  - `months` : [[String](string.md#make-string)]
+  - `shortMonths` : [[String](string.md#make-string)]
+  - `weekdays` : [[String](string.md#make-string)]
+  - `shortWeekdays` : [[String](string.md#make-string)]
+  - `dayPeriods` : ([String](string.md#make-string), [String](string.md#make-string))
+
+
+
 ## type `Piece`
 
 One piece of a pattern: a field letter written `width` times, or text written as it stands.
@@ -5052,85 +5132,6 @@ One piece of a pattern: a field letter written `width` times, or text written as
 
 
 
-## extends `Date`
-
-More functions for [`Date`](date.md#record-date), added by this module.
-
-### `to`
-
-```kex
-to(String: Type, format: DateFormat) -> String?
-```
-
-Writes the date by a CLDR pattern, with English month and weekday names. Patterns are described at `Date.format`.
-
-**Parameters**
-
-  - `String` — the target type
-  - `format` — the pattern
-
-**Returns**: the text, or `None` when the pattern asks for a time field, which a date does not have
-
-**Examples**
-
-```kex
-Date.of(2026, 11, 7).try.to(String, Date.format`yyyy-MM-dd`)   # => Just("2026-11-07")
-Date.of(2026, 11, 7).try.to(String, Date.format`EEEE, d MMMM yyyy`)
-# => Just("Saturday, 7 November 2026")
-```
-
-## extends `Time`
-
-More functions for [`Time`](time.md#record-time), added by this module.
-
-### `to`
-
-```kex
-to(String: Type, format: DateFormat) -> String?
-```
-
-Writes the time of day by a CLDR pattern. Patterns are described at `Date.format`.
-
-**Parameters**
-
-  - `String` — the target type
-  - `format` — the pattern
-
-**Returns**: the text, or `None` when the pattern asks for a date or an offset field, which a time of day does not have
-
-**Examples**
-
-```kex
-Time.of(14, 3, 0).try.to(String, Date.format`HH:mm`)     # => Just("14:03")
-Time.of(14, 3, 0).try.to(String, Date.format`h:mm a`)    # => Just("2:03 PM")
-```
-
-## extends `DateTime`
-
-More functions for [`DateTime`](date_time.md#record-datetime), added by this module.
-
-### `to`
-
-```kex
-to(String: Type, format: DateFormat) -> String?
-```
-
-Writes the instant by a CLDR pattern, at its own offset. Patterns are described at `Date.format`.
-
-**Parameters**
-
-  - `String` — the target type
-  - `format` — the pattern
-
-**Returns**: the text, or `None` for a pattern that is not valid
-
-**Examples**
-
-```kex
-DateTime.parse("2026-07-30T14:03:00+02:00").try.to(String, Date.format`yyyy-MM-dd HH:mm XXX`)
-# => Just("2026-07-30 14:03 +02:00")
-```
-
 
 ---
 
@@ -5140,12 +5141,147 @@ version: "0.4.0-rc.5-dev"
 source: date_time.kex
 title: DateTime
 entities:
-  - { kind: record, name: "DateTime" }
   - { kind: module, name: "DateTime" }
-  - { kind: make, name: "DateTime" }
 ---
 
 # DateTime
+
+## module `DateTime`
+
+### `of`
+
+```kex
+of(date: Date, time: Time, offset: Duration) -> DateTime
+```
+
+Combines a date, a time of day and a UTC offset into an instant.
+
+**Parameters**
+
+  - `date` — the calendar date
+  - `time` — the time of day
+  - `offset` — the offset from UTC
+
+**Returns**: the instant
+
+**Examples**
+
+```kex
+DateTime.of(Date.of(2026, 7, 30).try,
+            Time.of(9, 0, 0).try,
+            Duration.zero()).iso
+# => "2026-07-30T09:00:00Z"
+```
+
+_At an offset_
+
+```kex
+DateTime.of(date, time, Duration.utcOffset(2, 0))
+```
+
+### `fromEpochSeconds`
+
+```kex
+fromEpochSeconds(count: Integer, offset: Duration) -> DateTime
+```
+
+Returns the instant `count` seconds after the Unix epoch, at UTC.
+
+**Parameters**
+
+  - `count` — seconds since the Unix epoch
+
+**Returns**: the instant
+
+**Examples**
+
+```kex
+DateTime.fromEpochSeconds(0).iso   # => "1970-01-01T00:00:00Z"
+```
+
+### `parse`
+
+```kex
+parse(text: String) -> Result<DateTime, TimeError>
+```
+
+Parses an ISO 8601 instant.
+
+Accepts +2026-07-30T14:03:00+02:00+, the same with `Z`, or a date and time with no offset, which is read as UTC.
+
+**Parameters**
+
+  - `text` — the text to parse
+
+**Returns**: the instant, or why it could not be read
+
+**Examples**
+
+```kex
+DateTime.parse("2026-07-30T14:03:00+02:00").map { |m| m.utc.iso }
+# => Ok("2026-07-30T12:03:00Z")
+DateTime.parse("nope")   # => Error(InvalidFormat("nope"))
+```
+
+_Reading a timestamp out of a log line_
+
+```kex
+DateTime.parse(line.take(20)).map { |m| m.epochSeconds }
+```
+
+### `now` (foul)
+
+```kex
+now -> DateTime
+```
+
+Returns the current instant at this machine's current UTC offset.
+
+The offset is fixed. Kex does not model named time zones, so adding months to the result keeps today's offset even across a daylight-saving change.
+
+**Returns**: the current instant
+
+**Examples**
+
+```kex
+DateTime.now().iso   # => "2026-07-30T14:03:00+02:00"
+```
+
+### `utcNow` (foul)
+
+```kex
+utcNow -> DateTime
+```
+
+Returns the current instant at UTC. Use it for values that are stored or sent elsewhere.
+
+**Returns**: the current instant, at UTC
+
+**Examples**
+
+```kex
+DateTime.utcNow().iso   # => "2026-07-30T12:03:00Z"
+```
+
+### `epochNanos` (foul)
+
+```kex
+epochNanos -> Integer
+```
+
+Returns the clock's reading in nanoseconds since the Unix epoch. It is the simplest way to time a short piece of work.
+
+**Returns**: nanoseconds since the Unix epoch
+
+**Examples**
+
+_Timing a piece of work_
+
+```kex
+let started = DateTime.epochNanos()
+doTheThing()
+let elapsedMs = (DateTime.epochNanos() - started) / 1000000
+```
 
 ## record `DateTime`
 
@@ -5161,8 +5297,8 @@ m.utc.iso    # => "2026-07-30T12:03:00Z"
 
 **Fields**
 
-  - `date` : [Date](date.md#record-date)
-  - `time` : [Time](time.md#record-time)
+  - `date` : [Date](date.md#record-date-date)
+  - `time` : [Time](time.md#record-time-time)
   - `offset` : Duration
 
 Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable).
@@ -5644,6 +5780,28 @@ _Sorting events by when they happened_
 events.sortBy { |e| e.at }
 ```
 
+#### `to`
+
+```kex
+to(String: Type, format: DateFormat) -> String?
+```
+
+Writes the instant by a CLDR pattern, at its own offset. Patterns are described at `Date.format`.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+
+**Returns**: the text, or `None` for a pattern that is not valid
+
+**Examples**
+
+```kex
+DateTime.parse("2026-07-30T14:03:00+02:00").try.to(String, Date.format`yyyy-MM-dd HH:mm XXX`)
+# => Just("2026-07-30 14:03 +02:00")
+```
+
 ### From [`Comparable`](comparable.md#trait-comparable)
 
   - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
@@ -5657,146 +5815,6 @@ events.sortBy { |e| e.at }
 ### Defined in other modules
 
   - [Culture](culture.md#make-datetime): [`to`](culture.md#datetime-to)
-  - [DateFormat](date_format.md#make-datetime): [`to`](date_format.md#datetime-to)
-
-## module `DateTime`
-
-Building instants and reading the current time.
-
-### `of`
-
-```kex
-of(date: Date, time: Time, offset: Duration) -> DateTime
-```
-
-Combines a date, a time of day and a UTC offset into an instant.
-
-**Parameters**
-
-  - `date` — the calendar date
-  - `time` — the time of day
-  - `offset` — the offset from UTC
-
-**Returns**: the instant
-
-**Examples**
-
-```kex
-DateTime.of(Date.of(2026, 7, 30).try,
-            Time.of(9, 0, 0).try,
-            Duration.zero()).iso
-# => "2026-07-30T09:00:00Z"
-```
-
-_At an offset_
-
-```kex
-DateTime.of(date, time, Duration.utcOffset(2, 0))
-```
-
-### `fromEpochSeconds`
-
-```kex
-fromEpochSeconds(count: Integer, offset: Duration) -> DateTime
-```
-
-Returns the instant `count` seconds after the Unix epoch, at UTC.
-
-**Parameters**
-
-  - `count` — seconds since the Unix epoch
-
-**Returns**: the instant
-
-**Examples**
-
-```kex
-DateTime.fromEpochSeconds(0).iso   # => "1970-01-01T00:00:00Z"
-```
-
-### `parse`
-
-```kex
-parse(text: String) -> Result<DateTime, TimeError>
-```
-
-Parses an ISO 8601 instant.
-
-Accepts +2026-07-30T14:03:00+02:00+, the same with `Z`, or a date and time with no offset, which is read as UTC.
-
-**Parameters**
-
-  - `text` — the text to parse
-
-**Returns**: the instant, or why it could not be read
-
-**Examples**
-
-```kex
-DateTime.parse("2026-07-30T14:03:00+02:00").map { |m| m.utc.iso }
-# => Ok("2026-07-30T12:03:00Z")
-DateTime.parse("nope")   # => Error(InvalidFormat("nope"))
-```
-
-_Reading a timestamp out of a log line_
-
-```kex
-DateTime.parse(line.take(20)).map { |m| m.epochSeconds }
-```
-
-### `now` (foul)
-
-```kex
-now -> DateTime
-```
-
-Returns the current instant at this machine's current UTC offset.
-
-The offset is fixed. Kex does not model named time zones, so adding months to the result keeps today's offset even across a daylight-saving change.
-
-**Returns**: the current instant
-
-**Examples**
-
-```kex
-DateTime.now().iso   # => "2026-07-30T14:03:00+02:00"
-```
-
-### `utcNow` (foul)
-
-```kex
-utcNow -> DateTime
-```
-
-Returns the current instant at UTC. Use it for values that are stored or sent elsewhere.
-
-**Returns**: the current instant, at UTC
-
-**Examples**
-
-```kex
-DateTime.utcNow().iso   # => "2026-07-30T12:03:00Z"
-```
-
-### `epochNanos` (foul)
-
-```kex
-epochNanos -> Integer
-```
-
-Returns the clock's reading in nanoseconds since the Unix epoch. It is the simplest way to time a short piece of work.
-
-**Returns**: nanoseconds since the Unix epoch
-
-**Examples**
-
-_Timing a piece of work_
-
-```kex
-let started = DateTime.epochNanos()
-doTheThing()
-let elapsedMs = (DateTime.epochNanos() - started) / 1000000
-```
 
 
 ---
@@ -5953,9 +5971,9 @@ symbol -> String
 
 More functions for [`Integer`](integer.md#make-integer), added by this module.
 
-Time measures from an `Integer`: `5.second`, `90.minute`, `2.week`.
+Time measures from an `Integer`: `5.second`, `90.minute`, `2.week`, and the calendar spans `1.month` and `2.year`.
 
-The measure is shown in the unit you named, so `90.minute` prints as minutes, though it holds 5,400,000,000,000 nanoseconds.
+The measure is shown in the unit you named, so `90.minute` prints as minutes, though it holds 5,400,000,000,000 nanoseconds. `1.month` and `2.year` answer a `Period` (period.kex) instead: a month or a year has no fixed length, so it is not a `Duration`.
 
 ### `nanosecond`
 
@@ -6083,6 +6101,44 @@ This many weeks, as a `Duration`.
 
 ```kex
 2.week.to(String)   # => Just("2.0 wk")
+```
+
+### `month`
+
+```kex
+month -> Period.Period
+```
+
+Returns a `Period` of this many calendar months. A month has no fixed length, so this is a calendar span rather than a `Duration`.
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+(Date.of(2026, 7, 30).try + 1.month).iso   # => "2026-08-30"
+```
+
+_The calendar clamps a day that does not exist_
+
+```kex
+(Date.of(2026, 1, 31).try + 1.month).iso   # => "2026-02-28"
+```
+
+### `year`
+
+```kex
+year -> Period.Period
+```
+
+Returns a `Period` of this many calendar years.
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+(Date.of(2024, 2, 29).try + 1.year).iso   # => "2025-02-28"
 ```
 
 ### `timeMeasure`
@@ -7667,7 +7723,7 @@ entities:
 
 An error type implements it by supplying `message`. A handler that only needs to show or log the error can then take any `Errorable`.
 
-It is not in the prelude: bring it in with `using Errorable` to name the trait, as a parameter type or in a `make`. Every standard-library error type implements it: the prelude's `NumberParseError<T>`, `TimeError`, `ReadError`, `WriteError`, `CallError` and `PatternError` here, and the others (`FS.FileError`, `JSON.JSONError`, `Net.NetError`, ...) beside their declarations. Their `message` answers without the `using`. `.try` and `rescue` do not need it; they pass any error along.
+It is not in the prelude: bring it in with `using Errorable` to name the trait, as a parameter type or in a `make`. Every standard-library error type implements it: the prelude's `NumberParseError<T>`, `ReadError`, `WriteError`, `CallError` and `PatternError` here, and the others (`Time.TimeError`, `FS.FileError`, `JSON.JSONError`, `Net.NetError`, ...) beside their declarations. Their `message` answers without the `using`. `.try` and `rescue` do not need it; they pass any error along.
 
 ```kex
 using Errorable
@@ -7683,7 +7739,7 @@ end
 
 The trait for error values that carry a message, for a person to read.
 
-Implemented by [`NumberParseError<T>`](#make-numberparseerror), [`TimeError`](#make-timeerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`CallError`](#make-callerror), [`PatternError`](#make-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
+Implemented by [`NumberParseError<T>`](#make-numberparseerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`CallError.CallError`](#make-callerror-callerror), [`PatternError`](#make-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`TimeError`](time.md#make-timeerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
 
 ### Required functions
 
@@ -7717,14 +7773,6 @@ The prelude's error types. Each one's `message` is declared beside the type, so 
 
 
 
-## extends `TimeError`
-
-More functions for [`TimeError`](time.md#type-timeerror), added by this module.
-
-Implements [`Errorable`](#trait-errorable-errorable).
-
-
-
 ## extends `ReadError`
 
 More functions for [`ReadError`](file_handle.md#type-readerror), added by this module.
@@ -7741,9 +7789,9 @@ Implements [`Errorable`](#trait-errorable-errorable).
 
 
 
-## extends `CallError`
+## extends `CallError.CallError`
 
-More functions for [`CallError`](process.md#type-callerror), added by this module.
+More functions for [`CallError.CallError`](process.md#), added by this module.
 
 Implements [`Errorable`](#trait-errorable-errorable).
 
@@ -8110,11 +8158,15 @@ Returns a `Stream` drawn from the feed.
 
 The stream keeps every element it reads, so it can be walked again. Use it only for a source small enough to hold. Like `items`, it consumes the feed: read the elements from the stream, not from the feed.
 
+`Stream` is outside the prelude, so call the stream's functions after a `using Stream`.
+
 **Returns**: the remaining elements, as a stream
 
 **Examples**
 
 ```kex
+using Stream
+
 let lines = FS.File.feed("small.txt").or(Feed.empty).toStream
 lines.take(2)   # => ["one", "two"]
 lines.take(2)   # => ["one", "two"]
@@ -9308,7 +9360,7 @@ The kind, size and modification time of a path, from `FS.File.info`.
 
   - `kind` : [FileKind](#type-fs-filekind)
   - `size` : [Integer](integer.md#make-integer)
-  - `modified` : [DateTime](date_time.md#record-datetime)
+  - `modified` : [DateTime](date_time.md#record-datetime-datetime)
 
 
 
@@ -11209,8 +11261,7 @@ countTo(limit, block)
 
   - [Algebra](algebra.md#make-integer): [`identity`](algebra.md#integer-identity), [`combine`](algebra.md#integer-combine), [`inverse`](algebra.md#integer-inverse)
   - [Blankable](blankable.md#make-integer): [`blank?`](blankable.md#integer-blank?)
-  - [Duration](duration.md#make-integer): [`nanosecond`](duration.md#integer-nanosecond), [`microsecond`](duration.md#integer-microsecond), [`millisecond`](duration.md#integer-millisecond), [`second`](duration.md#integer-second), [`minute`](duration.md#integer-minute), [`hour`](duration.md#integer-hour), [`day`](duration.md#integer-day), [`week`](duration.md#integer-week), [`timeMeasure`](duration.md#integer-timemeasure)
-  - [Period](period.md#make-integer): [`month`](period.md#integer-month), [`year`](period.md#integer-year)
+  - [Duration](duration.md#make-integer): [`nanosecond`](duration.md#integer-nanosecond), [`microsecond`](duration.md#integer-microsecond), [`millisecond`](duration.md#integer-millisecond), [`second`](duration.md#integer-second), [`minute`](duration.md#integer-minute), [`hour`](duration.md#integer-hour), [`day`](duration.md#integer-day), [`week`](duration.md#integer-week), [`month`](duration.md#integer-month), [`year`](duration.md#integer-year), [`timeMeasure`](duration.md#integer-timemeasure)
   - [Rational](rational.md#make-integer): [`to`](rational.md#integer-to)
   - [Units.Data](units/data.md#make-integer): [`<`](units/data.md#integer-op-lt), [`>`](units/data.md#integer-op-gt), [`<=`](units/data.md#integer-op-lt-eq), [`>=`](units/data.md#integer-op-gt-eq)
 
@@ -14933,7 +14984,7 @@ end
 
 **Fields**
 
-  - `at` : [DateTime](date_time.md#record-datetime) (optional)
+  - `at` : [DateTime](date_time.md#record-datetime-datetime) (optional)
   - `onNow` : [Tick](#type-mock-tick)? (optional)
 
 Implements `Time.Clock`.
@@ -17296,17 +17347,135 @@ version: "0.4.0-rc.5-dev"
 source: period.kex
 title: Period
 entities:
-  - { kind: record, name: "Period" }
-  - { kind: make, name: "Integer" }
   - { kind: module, name: "Period" }
-  - { kind: make, name: "Period" }
 ---
 
 # Period
 
-Calendar spans such as `1.month` and `2.year`, whose length depends on the date they are added to. Elapsed time is a `Duration`, in duration.kex.
+## module `Period`
+
+### `zero`
+
+```kex
+zero -> Period
+```
+
+Returns the empty span.
+
+**Returns**: the zero span
+
+**Examples**
+
+```kex
+Period.zero().iso     # => "P0D"
+Period.zero().zero?   # => true
+```
+
+### `of`
+
+```kex
+of(years: Integer, months: Integer, days: Integer) -> Period
+```
+
+Returns a span of the given years, months and days.
+
+**Parameters**
+
+  - `years` — whole years
+  - `months` — whole months
+  - `days` — whole days
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+Period.of(1, 2, 3).iso   # => "P1Y2M3D"
+```
+
+### `years`
+
+```kex
+years(count: Integer) -> Period
+```
+
+Returns a span of `count` calendar years.
+
+**Parameters**
+
+  - `count` — how many years
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+(Date.of(2024, 2, 29).try + Period.years(1)).iso   # => "2025-02-28"
+```
+
+### `months`
+
+```kex
+months(count: Integer) -> Period
+```
+
+Returns a span of `count` calendar months.
+
+**Parameters**
+
+  - `count` — how many months
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+(Date.of(2026, 1, 31).try + Period.months(1)).iso   # => "2026-02-28"
+```
+
+### `days`
+
+```kex
+days(count: Integer) -> Period
+```
+
+Returns a span of `count` calendar days.
+
+**Parameters**
+
+  - `count` — how many days
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+Period.days(10).iso   # => "P10D"
+```
+
+### `weeks`
+
+```kex
+weeks(count: Integer) -> Period
+```
+
+Returns a span of `count` weeks, stored as `count * 7` days.
+
+**Parameters**
+
+  - `count` — how many weeks
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+Period.weeks(2).iso   # => "P14D"
+```
 
 ## record `Period`
+
+Calendar spans such as `1.month` and `2.year`, whose length depends on the date they are added to. Elapsed time is a `Duration`, in duration.kex.
 
 A span of calendar years, months and days.
 
@@ -17512,175 +17681,6 @@ Period.zero().iso        # => "P0D"
 
   - [`to`](showable.md#showable-to) — 
 
-## extends `Integer`
-
-More functions for [`Integer`](integer.md#make-integer), added by this module.
-
-The calendar spans `1.month` and `2.year` on `Integer`.
-
-These return a `Period`. The fixed time units (`5.second`, `90.minute`, `2.week`) return a `Duration` and live in units.kex; `4.week` is always 28 days.
-
-### `month`
-
-```kex
-month -> Period
-```
-
-Returns a `Period` of this many calendar months.
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-(Date.of(2026, 7, 30).try + 1.month).iso   # => "2026-08-30"
-```
-
-_The calendar clamps a day that does not exist_
-
-```kex
-(Date.of(2026, 1, 31).try + 1.month).iso   # => "2026-02-28"
-```
-
-### `year`
-
-```kex
-year -> Period
-```
-
-Returns a `Period` of this many calendar years.
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-(Date.of(2024, 2, 29).try + 1.year).iso   # => "2025-02-28"
-```
-
-## module `Period`
-
-Constructors for `Period`.
-
-### `zero`
-
-```kex
-zero -> Period
-```
-
-Returns the empty span.
-
-**Returns**: the zero span
-
-**Examples**
-
-```kex
-Period.zero().iso     # => "P0D"
-Period.zero().zero?   # => true
-```
-
-### `of`
-
-```kex
-of(years: Integer, months: Integer, days: Integer) -> Period
-```
-
-Returns a span of the given years, months and days.
-
-**Parameters**
-
-  - `years` — whole years
-  - `months` — whole months
-  - `days` — whole days
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-Period.of(1, 2, 3).iso   # => "P1Y2M3D"
-```
-
-### `years`
-
-```kex
-years(count: Integer) -> Period
-```
-
-Returns a span of `count` calendar years.
-
-**Parameters**
-
-  - `count` — how many years
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-(Date.of(2024, 2, 29).try + Period.years(1)).iso   # => "2025-02-28"
-```
-
-### `months`
-
-```kex
-months(count: Integer) -> Period
-```
-
-Returns a span of `count` calendar months.
-
-**Parameters**
-
-  - `count` — how many months
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-(Date.of(2026, 1, 31).try + Period.months(1)).iso   # => "2026-02-28"
-```
-
-### `days`
-
-```kex
-days(count: Integer) -> Period
-```
-
-Returns a span of `count` calendar days.
-
-**Parameters**
-
-  - `count` — how many days
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-Period.days(10).iso   # => "P10D"
-```
-
-### `weeks`
-
-```kex
-weeks(count: Integer) -> Period
-```
-
-Returns a span of `count` weeks, stored as `count * 7` days.
-
-**Parameters**
-
-  - `count` — how many weeks
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-Period.weeks(2).iso   # => "P14D"
-```
-
 
 ---
 
@@ -17695,11 +17695,11 @@ entities:
 
 # Prelude
 
-The standard-library modules every Kex source file sees without a `using`.
+The standard-library modules every Kex source file sees without a `using`. The standard-library modules every Kex source file sees without a `using`.
 
-The prelude holds everyday values and operations (`List`, `Map`, `String`, `Math`, `IO`), the protocols the language itself relies on (`Enumerable`, `Comparable`, `Showable`), and core runtime services such as processes and time. That is why `.map`, `<` and `inspect` work without importing the traits that define them.
+The prelude holds everyday values and operations (`List`, `Map`, `String`, `Math`, `IO`), the protocols the language itself relies on (`Enumerable`, `Comparable`, `Showable`), and core runtime services such as processes and timeouts. That is why `.map`, `<` and `inspect` work without importing the traits that define them.
 
-Every prelude name is in scope in every program, so a module belongs here only when most code needs it or the language depends on it. A module stays out of it when it grants a capability that should show up in a file's imports, or when most programs have no use for its names. The filesystem (`FS`), regular expressions (`Regex`), JSON, parser combinators (`Parsing`), bit operations (`Bits`), data structures such as `Data.Set`, hashing (`Digest`), command-line parsing (`OptionParser`), terminal styling (`Console`), the `Assert` helpers, tagged-literal validators (`TaggedValidation`), the sandboxed evaluator (`Evaluator`) and the error-message trait (`Errorable`) are all outside the prelude.
+Every prelude name is in scope in every program, so a module belongs here only when most code needs it or the language depends on it. A module stays out of it when it grants a capability that should show up in a file's imports, or when most programs have no use for its names. The filesystem (`FS`), regular expressions (`Regex`), JSON, parser combinators (`Parsing`), bit operations (`Bits`), data structures such as `Data.Set`, hashing (`Digest`), command-line parsing (`OptionParser`), terminal styling (`Console`), lazy streams (`Stream`), the `Assert` helpers, tagged-literal validators (`TaggedValidation`), the sandboxed evaluator (`Evaluator`), the error-message trait (`Errorable`) and the calendar (`Date`, `Time`, `DateTime`, `Period`, `DateFormat`) are all outside the prelude.
 
 A module outside the prelude needs no import to be used by its qualified name: `FS.File.read`, `JSON.parse` and `Data.Set.from` work as written. A `using` brings its names in, to call them bare:
 
@@ -17730,6 +17730,7 @@ entities:
   - { kind: type, name: "ProcessExitReason" }
   - { kind: record, name: "Reply" }
   - { kind: type, name: "From" }
+  - { kind: module, name: "CallError" }
   - { kind: type, name: "CallError" }
   - { kind: make, name: "CallError" }
   - { kind: record, name: "Server" }
@@ -17981,9 +17982,13 @@ Returns the waiting caller.
 
 **Returns**: the caller
 
-## type `CallError`
+## module `CallError`
 
-Why a call into a server failed: it timed out, the process is gone, or it crashed while handling the call.
+Why a call into a server failed: it timed out, the process is gone, or it crashed while handling the call. The constructors live in the module `CallError`, so they are always written with it, `CallError.Timeout`, and never collide with a `Timeout` of your own or `Net`'s.
+
+
+
+## type `CallError`
 
 **Variants**
 
@@ -17991,7 +17996,13 @@ Why a call into a server failed: it timed out, the process is gone, or it crashe
   - `NoProcess`
   - `CallFailed`
 
-Implements [`Errorable`](errorable.md#trait-errorable-errorable).
+
+
+## type `CallError`
+
+**Variants**
+
+  - `CallError`
 
 ### Functions
 
@@ -18008,7 +18019,7 @@ Returns the failure as a sentence for a person to read. It is the `Errorable` me
 **Examples**
 
 ```kex
-NoProcess.message   # => "the server process is not running"
+CallError.NoProcess.message   # => "the server process is not running"
 ```
 
 ## record `Server<X>`
@@ -21401,14 +21412,12 @@ version: "0.4.0-rc.5-dev"
 source: stream.kex
 title: Stream
 entities:
-  - { kind: type, name: "Stream" }
   - { kind: module, name: "Stream" }
-  - { kind: make, name: "Stream<A>" }
 ---
 
 # Stream
 
-## type `Stream<A>`
+## module `Stream`
 
 A lazy, potentially infinite sequence.
 
@@ -21424,6 +21433,66 @@ naturals.filter { |n| n.even? }.take(3)       # => [0, 2, 4]
 `map`, `filter` and `drop` return another stream, so a whole pipeline stays lazy until `take` turns it into a list.
 
 Streams suit generated sequences that you may read more than once. A file or socket can only be read once, so functions that read them return a `Feed`. A feed's `toStream` gives a stream that can be replayed, at the cost of keeping every value read so far, so use it only for small inputs.
+
+### `from`
+
+```kex
+from(start: A, step: (A -> A)) -> Stream<A>
+```
+
+Builds an infinite stream from a first element and a step function.
+
+The stream is `start`, then `step(start)`, then `step(step(start))`, and so on. Nothing is computed until you take from it.
+
+**Parameters**
+
+  - `start` — the first element
+  - `step` — produces the next element from the current one
+
+**Returns**: the generated stream
+
+**Examples**
+
+_Counting up_
+
+```kex
+let naturals = Stream.from(0) { |n| n + 1 }
+naturals.take(5)   # => [0, 1, 2, 3, 4]
+```
+
+_Powers of two_
+
+```kex
+let powers = Stream.from(1) { |n| n * 2 }
+powers.take(6)     # => [1, 2, 4, 8, 16, 32]
+```
+
+_A geometric decay_
+
+```kex
+Stream.from(1.0) { |x| x / 2.0 }.take(4)
+# => [1.0, 0.5, 0.25, 0.125]
+```
+
+### `empty` (constant)
+
+```kex
+empty : Stream<A>
+```
+
+Returns the stream with no elements.
+
+**Examples**
+
+```kex
+Stream.empty.take(3)   # => []
+```
+
+
+
+## type `Stream<A>`
+
+A lazy, potentially infinite sequence. `Stream.from` makes one.
 
 ### Functions
 
@@ -21601,66 +21670,6 @@ let total = Stream.from(1) { |n| n + 1 }
   .take(1000000)
   .sum
 ```
-
-## module `Stream`
-
-Constructors for `Stream`.
-
-### `from`
-
-```kex
-from(start: A, step: (A -> A)) -> Stream<A>
-```
-
-Builds an infinite stream from a first element and a step function.
-
-The stream is `start`, then `step(start)`, then `step(step(start))`, and so on. Nothing is computed until you take from it.
-
-**Parameters**
-
-  - `start` — the first element
-  - `step` — produces the next element from the current one
-
-**Returns**: the generated stream
-
-**Examples**
-
-_Counting up_
-
-```kex
-let naturals = Stream.from(0) { |n| n + 1 }
-naturals.take(5)   # => [0, 1, 2, 3, 4]
-```
-
-_Powers of two_
-
-```kex
-let powers = Stream.from(1) { |n| n * 2 }
-powers.take(6)     # => [1, 2, 4, 8, 16, 32]
-```
-
-_A geometric decay_
-
-```kex
-Stream.from(1.0) { |x| x / 2.0 }.take(4)
-# => [1.0, 0.5, 0.25, 0.125]
-```
-
-### `empty` (constant)
-
-```kex
-empty : Stream<A>
-```
-
-Returns the stream with no elements.
-
-**Examples**
-
-```kex
-Stream.empty.take(3)   # => []
-```
-
-
 
 
 ---
@@ -24199,6 +24208,64 @@ Template.render("Hi <%= name %>!", { "name": "Ada" })
 # => Ok("Hi Ada!")
 ```
 
+### `html`
+
+```kex
+html(source: String) -> Any
+```
+
+Compiles a template into a function that renders HTML, escaping every `<%= %>` value with `Template.escapeHtml`.
+
+The compiler does the work: `source` must be known while compiling, almost always `Kex.embed(path)` or a string literal, and the call is replaced by a reference to a new function generated from the template. The function takes the template's `params`, in the order the frontmatter lists them, and returns a `String`; a `Block<String>` parameter is passed as a block. Its control tags are real Kex, type-checked with the rest of the program. Call it as `Template.html(...)`, with the module written out.
+
+**Parameters**
+
+  - `source` — the template's full text, known at compile time
+
+**Returns**: the generated function, taking the template's parameters
+
+**Examples**
+
+_With views/greet.html.ket holding a one-parameter template_
+
+```kex
+#   ---
+#   params: [name]
+#   ---
+#   Hi <%= name %>!
+let greet = Template.html(Kex.embed("views/greet.html.ket"))
+greet("<Ada>")   # => "Hi &lt;Ada&gt;!"
+```
+
+### `text`
+
+```kex
+text(source: String) -> Any
+```
+
+Compiles a template into a function that renders plain text, inserting every `<%= %>` value as is.
+
+It works as `Template.html` does, for output that is not HTML, such as Markdown or a configuration file: `source` must be known while compiling, and the call is replaced by the function generated from the template.
+
+**Parameters**
+
+  - `source` — the template's full text, known at compile time
+
+**Returns**: the generated function, taking the template's parameters
+
+**Examples**
+
+_With greet.md.ket holding a one-parameter template_
+
+```kex
+#   ---
+#   params: [name]
+#   ---
+#   Hi <%= name %>!
+let greet = Template.text(Kex.embed("greet.md.ket"))
+greet("<Ada>")   # => "Hi <Ada>!"
+```
+
 ## type `Node`
 
 One piece of a scanned template: plain text, or one kind of tag with the text inside it.
@@ -24512,14 +24579,474 @@ version: "0.4.0-rc.5-dev"
 source: time.kex
 title: Time
 entities:
-  - { kind: type, name: "TimeError" }
-  - { kind: record, name: "Time" }
   - { kind: module, name: "Time" }
-  - { kind: make, name: "Time" }
-  - { kind: make, name: "TimeError" }
 ---
 
 # Time
+
+## module `Time`
+
+### `of`
+
+```kex
+of(hour: Integer, minute: Integer, second: Integer, nanosecond: Integer) -> Result<Time, TimeError>
+```
+
+Builds a time of day, checking every field.
+
+A second of 60 is rejected, since leap seconds are not modeled.
+
+**Parameters**
+
+  - `hour` — the hour, 0 through 23
+  - `minute` — the minute, 0 through 59
+  - `second` — the second, 0 through 59
+  - `nanosecond` — the fraction of a second, 0 through 999999999; 0 if omitted
+
+**Returns**: the time, or an `InvalidTime` error
+
+**Examples**
+
+```kex
+Time.of(14, 3, 0).map { |t| t.iso }   # => Ok("14:03:00")
+Time.of(25, 0, 0)                     # => Error(InvalidTime(25, 0, 0))
+```
+
+_With a fraction of a second_
+
+```kex
+Time.of(14, 3, 0, 123456789).map { |t| t.iso }
+# => Ok("14:03:00.123456789")
+```
+
+### `midnight`
+
+```kex
+midnight -> Time
+```
+
+Returns midnight, 00:00:00.
+
+**Returns**: 00:00:00
+
+**Examples**
+
+```kex
+Time.midnight().iso                   # => "00:00:00"
+(Time.midnight() - 1.second).iso     # => "23:59:59"
+```
+
+### `fromSecondsSinceMidnight`
+
+```kex
+fromSecondsSinceMidnight(count: Integer, nanosecond: Integer) -> Time
+```
+
+The one-argument form is declared first: the interpreter resolves an overloaded module function to its last definition regardless of arity, so a delegating overload placed second would call itself.
+
+Builds a time of day from a number of seconds since midnight.
+
+The count wraps around the day, so 86400 is midnight again and -1 is 23:59:59. Unlike `Time.of`, it cannot fail.
+
+**Parameters**
+
+  - `count` — seconds since midnight
+  - `nanosecond` — the fraction of a second; 0 if omitted. Whole seconds in it carry into `count`.
+
+**Returns**: the time of day
+
+**Examples**
+
+```kex
+Time.fromSecondsSinceMidnight(50580).iso   # => "14:03:00"
+Time.fromSecondsSinceMidnight(86400).iso   # => "00:00:00"
+Time.fromSecondsSinceMidnight(-1).iso      # => "23:59:59"
+```
+
+### `parse`
+
+```kex
+parse(text: String) -> Result<Time, TimeError>
+```
+
+Parses an ISO 8601 time of day: `14:03`, `14:03:00` or `14:03:00.123456789`.
+
+Each field must have two digits. Anything else is an `InvalidFormat` error, and an out-of-range field is `InvalidTime`.
+
+**Parameters**
+
+  - `text` — the text to parse
+
+**Returns**: the time, or why it could not be read
+
+**Examples**
+
+```kex
+Time.parse("14:03").map { |t| t.iso }   # => Ok("14:03:00")
+Time.parse("xx")                        # => Error(InvalidFormat("xx"))
+```
+
+### `now` (foul)
+
+```kex
+now -> Time
+```
+
+Returns the current time of day in this machine's zone.
+
+It reads `Time.Clock`, so a test can fix it by replacing that capability.
+
+**Returns**: the current time of day
+
+**Examples**
+
+```kex
+Time.now().iso   # such as "14:03:00"
+```
+
+### `utcNow` (foul)
+
+```kex
+utcNow -> Time
+```
+
+Returns the current time of day in UTC.
+
+**Returns**: the current UTC time of day
+
+**Examples**
+
+```kex
+Time.utcNow().iso   # such as "12:03:00"
+```
+
+### `parseOffset`
+
+```kex
+parseOffset(text: String) -> Result<Duration, TimeError>
+```
+
+Parses an ISO 8601 zone designator, such as `Z`, `02:00` or -05:30, into an offset from UTC.
+
+`Z` and the empty string both mean UTC. Otherwise the text must be a sign and two-digit hours and minutes, separated by a colon.
+
+**Parameters**
+
+  - `text` — the zone designator
+
+**Returns**: the offset, or an `InvalidFormat` error
+
+**Examples**
+
+```kex
+Time.parseOffset("+02:00").map { |d| d.wholeSeconds }   # => Ok(7200)
+Time.parseOffset("-05:30").map { |d| d.wholeSeconds }   # => Ok(-19800)
+Time.parseOffset("Z").map { |d| d.wholeSeconds }        # => Ok(0)
+```
+
+### `momentAt` (foul)
+
+```kex
+momentAt(nanos: Integer) -> DateTime
+```
+
+Returns the instant `nanos` nanoseconds after the Unix epoch, with the offset this machine's zone has at that instant.
+
+It is `foul` because the machine's zone is outside the program.
+
+An offset with seconds, such as a zone's local mean time before it adopted standard time (-04:56:02), is cut to whole minutes: ISO 8601 cannot write the seconds, and an instant rendered at one offset but written with another would name a different moment.
+
+**Parameters**
+
+  - `nanos` — nanoseconds since the Unix epoch
+
+**Returns**: that instant, in the local zone
+
+### `leapYear?`
+
+```kex
+leapYear?(year: Integer) -> Bool
+```
+
+The functions below are public because the make blocks at file level call them, and they are useful on their own too.
+
+Returns `true` when `year` is a leap year in the proleptic Gregorian calendar.
+
+**Parameters**
+
+  - `year` — the calendar year
+
+**Returns**: `true` for a leap year
+
+**Examples**
+
+```kex
+Time.leapYear?(2024)   # => true
+Time.leapYear?(1900)   # => false
+Time.leapYear?(2000)   # => true
+```
+
+### `daysInMonth`
+
+```kex
+daysInMonth(year: Integer, month: Integer) -> Result<Integer, TimeError>
+```
+
+Returns the number of days in a month of a given year.
+
+The year comes first, as in `Date.of(year, month, day)`. A month outside 1 through 12 gives `Error(InvalidDate(year, month, 1))`.
+
+**Parameters**
+
+  - `year` — the calendar year, which decides February's length
+  - `month` — the month, 1 through 12
+
+**Returns**: the number of days, or an `InvalidDate` error
+
+**Examples**
+
+```kex
+Time.daysInMonth(2024, 2)   # => Ok(29)
+Time.daysInMonth(2023, 2)   # => Ok(28)
+Time.daysInMonth(2026, 13)  # => Error(InvalidDate(2026, 13, 1))
+```
+
+### `daysInValidMonth`
+
+```kex
+daysInValidMonth(year: Integer, month: Integer) -> Integer
+```
+
+Returns the number of days in a month that is known to be 1 through 12.
+
+Use `daysInMonth` for a month from outside the program.
+
+**Parameters**
+
+  - `year` — the calendar year
+  - `month` — the month, which must be 1 through 12
+
+**Returns**: the number of days
+
+**Examples**
+
+```kex
+Time.daysInValidMonth(2024, 2)   # => 29
+```
+
+### `daysFromCivil`
+
+```kex
+daysFromCivil(year: Integer, month: Integer, day: Integer) -> Integer
+```
+
+Returns the number of days from 1970-01-01 to a calendar date, negative for earlier dates.
+
+It uses Howard Hinnant's algorithms, which are exact across the whole proleptic Gregorian calendar.
+
+**Parameters**
+
+  - `year` — the calendar year
+  - `month` — the month, 1 through 12
+  - `day` — the day of the month
+
+**Returns**: days since the Unix epoch
+
+**Examples**
+
+```kex
+Time.daysFromCivil(1970, 1, 1)   # => 0
+Time.daysFromCivil(2026, 7, 30)  # => 20664
+```
+
+### `civilFromDays`
+
+```kex
+civilFromDays(epochDay: Integer) -> Date
+```
+
+Returns the date a number of days after 1970-01-01; the inverse of `daysFromCivil`.
+
+**Parameters**
+
+  - `epochDay` — days since the Unix epoch
+
+**Returns**: the calendar date
+
+**Examples**
+
+```kex
+Time.civilFromDays(0).iso       # => "1970-01-01"
+Time.civilFromDays(20664).iso   # => "2026-07-30"
+```
+
+### `weekdayFromEpochDay`
+
+```kex
+weekdayFromEpochDay(epochDay: Integer) -> Weekday
+```
+
+Returns the weekday of the date a number of days after 1970-01-01.
+
+**Parameters**
+
+  - `epochDay` — days since the Unix epoch
+
+**Returns**: the day of the week
+
+**Examples**
+
+```kex
+Time.weekdayFromEpochDay(0)   # => Weekday.Thursday   (1970-01-01 was a Thursday)
+```
+
+### `weekdayNumber`
+
+```kex
+weekdayNumber(weekday: Weekday) -> Integer
+```
+
+Returns the ISO number of a weekday: 1 for Monday through 7 for Sunday.
+
+`weekday.number` reads better.
+
+**Parameters**
+
+  - `weekday` — the day of the week
+
+**Returns**: its ISO number, 1 through 7
+
+**Examples**
+
+```kex
+Time.weekdayNumber(Weekday.Monday)   # => 1
+```
+
+### `weekdayName`
+
+```kex
+weekdayName(weekday: Weekday) -> String
+```
+
+Returns the English name of a weekday.
+
+`weekday.name` reads better.
+
+**Parameters**
+
+  - `weekday` — the day of the week
+
+**Returns**: its English name
+
+**Examples**
+
+```kex
+Time.weekdayName(Weekday.Sunday)   # => "Sunday"
+```
+
+### `formatDate`
+
+```kex
+formatDate(value: Date) -> String
+```
+
+### `formatDateTime`
+
+```kex
+formatDateTime(value: DateTime) -> String
+```
+
+### `formatTime`
+
+```kex
+formatTime(value: Time) -> String
+```
+
+### `formatFraction`
+
+```kex
+formatFraction(nanosecond: Integer) -> String
+```
+
+Formats a fraction of a second for ISO 8601 output: 3, 6 or 9 digits, whichever is the shortest that loses nothing, with a leading `.`. A fraction of 0 gives `""`, so `14:03:00` has no fraction.
+
+### `formatOffset`
+
+```kex
+formatOffset(offset: Duration) -> String
+```
+
+Formats an offset from UTC as ISO 8601 `±HH:MM`, or `Z` for UTC.
+
+### `withNanosecond`
+
+```kex
+withNanosecond(moment: DateTime, nanosecond: Integer) -> DateTime
+```
+
+### `pad2`
+
+```kex
+pad2(value: Integer) -> String
+```
+
+### `padTo`
+
+```kex
+padTo(value: Integer, width: Integer) -> String
+```
+
+Pads `value` with leading zeros to `width` digits. A wider value is left as it is, not cut.
+
+### `padYear`
+
+```kex
+padYear(value: Integer) -> String
+```
+
+Formats a year with at least four digits, as ISO 8601 does: a negative year (year 0 is 1 BC) is a minus sign and four digits, so -5 is `-0005`. A wider year is written as it is.
+
+### `digitsIn`
+
+```kex
+digitsIn(fragment: String, whole: String) -> Result<Integer, TimeError>
+```
+
+Reads `fragment` as ASCII digits. On failure, the error names `whole`, the full input: `Time.parse("2:03 pm")` should report "2:03 pm", not "03 pm".
+
+### `fixedDigitsIn`
+
+```kex
+fixedDigitsIn(fragment: String, width: Integer, whole: String) -> Result<Integer, TimeError>
+```
+
+Reads `fragment` as exactly `width` ASCII digits, as `digitsIn` does. ISO 8601 fields have a fixed width: "14", never "2".
+
+### `digitsToInteger`
+
+```kex
+digitsToInteger(text: String) -> Result<Integer, TimeError>
+```
+
+Reads text of ASCII digits only. Unlike `Integer.parse`, it rejects a sign, which has no place inside an ISO 8601 field.
+
+### `parseFraction`
+
+```kex
+parseFraction(text: String, whole: String) -> Result<Integer, TimeError>
+```
+
+Reads the digits after a decimal point as nanoseconds: "5" is 500000000. Empty text, or more than nine digits, is an `InvalidFormat` error.
+
+### `splitOffset`
+
+```kex
+splitOffset(text: String) -> [String]
+```
+
+Splits text such as "14:03:00+02:00" into the time and the offset. With no offset, the offset part is "Z", for UTC.
+
+## type `TimeError`
 
 Calendar dates, times of day, and instants.
 
@@ -24554,8 +25081,6 @@ Zones are fixed offsets: UTC, an explicit one such as `02:00`, or the offset thi
 
 `Date` and `Weekday` are in date.kex, `DateTime` in date_time.kex, `Period` in period.kex, `Duration`'s functions in duration.kex and pattern formatting in date_format.kex. This file has `Time`, the clock, `TimeError`, and the calendar arithmetic the others use.
 
-## type `TimeError`
-
 The error for a date or time field out of range, or for text that is not a date or time.
 
 **Variants**
@@ -24564,11 +25089,11 @@ The error for a date or time field out of range, or for text that is not a date 
   - `InvalidTime(Integer, Integer, Integer)`
   - `InvalidFormat(String)`
 
-Implements [`Errorable`](errorable.md#trait-errorable-errorable), [`Showable`](showable.md#trait-showable).
+Implements [`Showable`](showable.md#trait-showable), [`Errorable`](errorable.md#trait-errorable-errorable).
 
 ### Functions
 
-#### `message`
+#### `message` (from Errorable)
 
 ```kex
 message -> String
@@ -24885,6 +25410,28 @@ Compares this time of day with `other`, nanoseconds included.
 Time.of(14, 3, 0).try.compare(Time.of(15, 0, 0).try)   # => Less
 ```
 
+#### `to`
+
+```kex
+to(String: Type, format: DateFormat) -> String?
+```
+
+Writes the time of day by a CLDR pattern. Patterns are described at `Date.format`.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+
+**Returns**: the text, or `None` when the pattern asks for a date or an offset field, which a time of day does not have
+
+**Examples**
+
+```kex
+Time.of(14, 3, 0).try.to(String, Date.format`HH:mm`)     # => Just("14:03")
+Time.of(14, 3, 0).try.to(String, Date.format`h:mm a`)    # => Just("2:03 PM")
+```
+
 ### From [`Comparable`](comparable.md#trait-comparable)
 
   - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
@@ -24898,471 +25445,6 @@ Time.of(14, 3, 0).try.compare(Time.of(15, 0, 0).try)   # => Less
 ### Defined in other modules
 
   - [Culture](culture.md#make-time): [`to`](culture.md#time-to)
-  - [DateFormat](date_format.md#make-time): [`to`](date_format.md#time-to)
-
-## module `Time`
-
-Functions for building times of day, the clock capability, and the calendar arithmetic the other time types use.
-
-### `of`
-
-```kex
-of(hour: Integer, minute: Integer, second: Integer, nanosecond: Integer) -> Result<Time, TimeError>
-```
-
-Builds a time of day, checking every field.
-
-A second of 60 is rejected, since leap seconds are not modeled.
-
-**Parameters**
-
-  - `hour` — the hour, 0 through 23
-  - `minute` — the minute, 0 through 59
-  - `second` — the second, 0 through 59
-  - `nanosecond` — the fraction of a second, 0 through 999999999; 0 if omitted
-
-**Returns**: the time, or an `InvalidTime` error
-
-**Examples**
-
-```kex
-Time.of(14, 3, 0).map { |t| t.iso }   # => Ok("14:03:00")
-Time.of(25, 0, 0)                     # => Error(InvalidTime(25, 0, 0))
-```
-
-_With a fraction of a second_
-
-```kex
-Time.of(14, 3, 0, 123456789).map { |t| t.iso }
-# => Ok("14:03:00.123456789")
-```
-
-### `midnight`
-
-```kex
-midnight -> Time
-```
-
-Returns midnight, 00:00:00.
-
-**Returns**: 00:00:00
-
-**Examples**
-
-```kex
-Time.midnight().iso                   # => "00:00:00"
-(Time.midnight() - 1.second).iso     # => "23:59:59"
-```
-
-### `fromSecondsSinceMidnight`
-
-```kex
-fromSecondsSinceMidnight(count: Integer, nanosecond: Integer) -> Time
-```
-
-The one-argument form is declared first: the interpreter resolves an overloaded module function to its last definition regardless of arity, so a delegating overload placed second would call itself.
-
-Builds a time of day from a number of seconds since midnight.
-
-The count wraps around the day, so 86400 is midnight again and -1 is 23:59:59. Unlike `Time.of`, it cannot fail.
-
-**Parameters**
-
-  - `count` — seconds since midnight
-  - `nanosecond` — the fraction of a second; 0 if omitted. Whole seconds in it carry into `count`.
-
-**Returns**: the time of day
-
-**Examples**
-
-```kex
-Time.fromSecondsSinceMidnight(50580).iso   # => "14:03:00"
-Time.fromSecondsSinceMidnight(86400).iso   # => "00:00:00"
-Time.fromSecondsSinceMidnight(-1).iso      # => "23:59:59"
-```
-
-### `parse`
-
-```kex
-parse(text: String) -> Result<Time, TimeError>
-```
-
-Parses an ISO 8601 time of day: `14:03`, `14:03:00` or `14:03:00.123456789`.
-
-Each field must have two digits. Anything else is an `InvalidFormat` error, and an out-of-range field is `InvalidTime`.
-
-**Parameters**
-
-  - `text` — the text to parse
-
-**Returns**: the time, or why it could not be read
-
-**Examples**
-
-```kex
-Time.parse("14:03").map { |t| t.iso }   # => Ok("14:03:00")
-Time.parse("xx")                        # => Error(InvalidFormat("xx"))
-```
-
-### `now` (foul)
-
-```kex
-now -> Time
-```
-
-Returns the current time of day in this machine's zone.
-
-It reads `Time.Clock`, so a test can fix it by replacing that capability.
-
-**Returns**: the current time of day
-
-**Examples**
-
-```kex
-Time.now().iso   # such as "14:03:00"
-```
-
-### `utcNow` (foul)
-
-```kex
-utcNow -> Time
-```
-
-Returns the current time of day in UTC.
-
-**Returns**: the current UTC time of day
-
-**Examples**
-
-```kex
-Time.utcNow().iso   # such as "12:03:00"
-```
-
-### `parseOffset`
-
-```kex
-parseOffset(text: String) -> Result<Duration, TimeError>
-```
-
-Parses an ISO 8601 zone designator, such as `Z`, `02:00` or -05:30, into an offset from UTC.
-
-`Z` and the empty string both mean UTC. Otherwise the text must be a sign and two-digit hours and minutes, separated by a colon.
-
-**Parameters**
-
-  - `text` — the zone designator
-
-**Returns**: the offset, or an `InvalidFormat` error
-
-**Examples**
-
-```kex
-Time.parseOffset("+02:00").map { |d| d.wholeSeconds }   # => Ok(7200)
-Time.parseOffset("-05:30").map { |d| d.wholeSeconds }   # => Ok(-19800)
-Time.parseOffset("Z").map { |d| d.wholeSeconds }        # => Ok(0)
-```
-
-### `momentAt` (foul)
-
-```kex
-momentAt(nanos: Integer) -> DateTime
-```
-
-Returns the instant `nanos` nanoseconds after the Unix epoch, with the offset this machine's zone has at that instant.
-
-It is `foul` because the machine's zone is outside the program.
-
-An offset with seconds, such as a zone's local mean time before it adopted standard time (-04:56:02), is cut to whole minutes: ISO 8601 cannot write the seconds, and an instant rendered at one offset but written with another would name a different moment.
-
-**Parameters**
-
-  - `nanos` — nanoseconds since the Unix epoch
-
-**Returns**: that instant, in the local zone
-
-### `leapYear?`
-
-```kex
-leapYear?(year: Integer) -> Bool
-```
-
-The functions below are public because the make blocks at file level call them, and they are useful on their own too.
-
-Returns `true` when `year` is a leap year in the proleptic Gregorian calendar.
-
-**Parameters**
-
-  - `year` — the calendar year
-
-**Returns**: `true` for a leap year
-
-**Examples**
-
-```kex
-Time.leapYear?(2024)   # => true
-Time.leapYear?(1900)   # => false
-Time.leapYear?(2000)   # => true
-```
-
-### `daysInMonth`
-
-```kex
-daysInMonth(year: Integer, month: Integer) -> Result<Integer, TimeError>
-```
-
-Returns the number of days in a month of a given year.
-
-The year comes first, as in `Date.of(year, month, day)`. A month outside 1 through 12 gives `Error(InvalidDate(year, month, 1))`.
-
-**Parameters**
-
-  - `year` — the calendar year, which decides February's length
-  - `month` — the month, 1 through 12
-
-**Returns**: the number of days, or an `InvalidDate` error
-
-**Examples**
-
-```kex
-Time.daysInMonth(2024, 2)   # => Ok(29)
-Time.daysInMonth(2023, 2)   # => Ok(28)
-Time.daysInMonth(2026, 13)  # => Error(InvalidDate(2026, 13, 1))
-```
-
-### `daysInValidMonth`
-
-```kex
-daysInValidMonth(year: Integer, month: Integer) -> Integer
-```
-
-Returns the number of days in a month that is known to be 1 through 12.
-
-Use `daysInMonth` for a month from outside the program.
-
-**Parameters**
-
-  - `year` — the calendar year
-  - `month` — the month, which must be 1 through 12
-
-**Returns**: the number of days
-
-**Examples**
-
-```kex
-Time.daysInValidMonth(2024, 2)   # => 29
-```
-
-### `daysFromCivil`
-
-```kex
-daysFromCivil(year: Integer, month: Integer, day: Integer) -> Integer
-```
-
-Returns the number of days from 1970-01-01 to a calendar date, negative for earlier dates.
-
-It uses Howard Hinnant's algorithms, which are exact across the whole proleptic Gregorian calendar.
-
-**Parameters**
-
-  - `year` — the calendar year
-  - `month` — the month, 1 through 12
-  - `day` — the day of the month
-
-**Returns**: days since the Unix epoch
-
-**Examples**
-
-```kex
-Time.daysFromCivil(1970, 1, 1)   # => 0
-Time.daysFromCivil(2026, 7, 30)  # => 20664
-```
-
-### `civilFromDays`
-
-```kex
-civilFromDays(epochDay: Integer) -> Date
-```
-
-Returns the date a number of days after 1970-01-01; the inverse of `daysFromCivil`.
-
-**Parameters**
-
-  - `epochDay` — days since the Unix epoch
-
-**Returns**: the calendar date
-
-**Examples**
-
-```kex
-Time.civilFromDays(0).iso       # => "1970-01-01"
-Time.civilFromDays(20664).iso   # => "2026-07-30"
-```
-
-### `weekdayFromEpochDay`
-
-```kex
-weekdayFromEpochDay(epochDay: Integer) -> Weekday
-```
-
-Returns the weekday of the date a number of days after 1970-01-01.
-
-**Parameters**
-
-  - `epochDay` — days since the Unix epoch
-
-**Returns**: the day of the week
-
-**Examples**
-
-```kex
-Time.weekdayFromEpochDay(0)   # => Thursday   (1970-01-01 was a Thursday)
-```
-
-### `weekdayNumber`
-
-```kex
-weekdayNumber -> Integer
-```
-
-Returns the ISO number of a weekday: 1 for Monday through 7 for Sunday.
-
-`weekday.number` reads better.
-
-**Parameters**
-
-  - `weekday` — the day of the week
-
-**Returns**: its ISO number, 1 through 7
-
-**Examples**
-
-```kex
-Time.weekdayNumber(Monday)   # => 1
-```
-
-### `weekdayName`
-
-```kex
-weekdayName -> String
-```
-
-Returns the English name of a weekday.
-
-`weekday.name` reads better.
-
-**Parameters**
-
-  - `weekday` — the day of the week
-
-**Returns**: its English name
-
-**Examples**
-
-```kex
-Time.weekdayName(Sunday)   # => "Sunday"
-```
-
-### `formatDate`
-
-```kex
-formatDate(value: Date) -> String
-```
-
-### `formatDateTime`
-
-```kex
-formatDateTime(value: DateTime) -> String
-```
-
-### `formatTime`
-
-```kex
-formatTime(value: Time) -> String
-```
-
-### `formatFraction`
-
-```kex
-formatFraction(nanosecond: Integer) -> String
-```
-
-Formats a fraction of a second for ISO 8601 output: 3, 6 or 9 digits, whichever is the shortest that loses nothing, with a leading `.`. A fraction of 0 gives `""`, so `14:03:00` has no fraction.
-
-### `formatOffset`
-
-```kex
-formatOffset(offset: Duration) -> String
-```
-
-Formats an offset from UTC as ISO 8601 `±HH:MM`, or `Z` for UTC.
-
-### `withNanosecond`
-
-```kex
-withNanosecond(moment: DateTime, nanosecond: Integer) -> DateTime
-```
-
-### `pad2`
-
-```kex
-pad2(value: Integer) -> String
-```
-
-### `padTo`
-
-```kex
-padTo(value: Integer, width: Integer) -> String
-```
-
-Pads `value` with leading zeros to `width` digits. A wider value is left as it is, not cut.
-
-### `padYear`
-
-```kex
-padYear(value: Integer) -> String
-```
-
-Formats a year with at least four digits, as ISO 8601 does: a negative year (year 0 is 1 BC) is a minus sign and four digits, so -5 is `-0005`. A wider year is written as it is.
-
-### `digitsIn`
-
-```kex
-digitsIn(fragment: String, whole: String) -> Result<Integer, TimeError>
-```
-
-Reads `fragment` as ASCII digits. On failure, the error names `whole`, the full input: `Time.parse("2:03 pm")` should report "2:03 pm", not "03 pm".
-
-### `fixedDigitsIn`
-
-```kex
-fixedDigitsIn(fragment: String, width: Integer, whole: String) -> Result<Integer, TimeError>
-```
-
-Reads `fragment` as exactly `width` ASCII digits, as `digitsIn` does. ISO 8601 fields have a fixed width: "14", never "2".
-
-### `digitsToInteger`
-
-```kex
-digitsToInteger(text: String) -> Result<Integer, TimeError>
-```
-
-Reads text of ASCII digits only. Unlike `Integer.parse`, it rejects a sign, which has no place inside an ISO 8601 field.
-
-### `parseFraction`
-
-```kex
-parseFraction(text: String, whole: String) -> Result<Integer, TimeError>
-```
-
-Reads the digits after a decimal point as nanoseconds: "5" is 500000000. Empty text, or more than nine digits, is an `InvalidFormat` error.
-
-### `splitOffset`
-
-```kex
-splitOffset(text: String) -> [String]
-```
-
-Splits text such as "14:03:00+02:00" into the time and the offset. With no offset, the offset part is "Z", for UTC.
 
 ## module `Time.Clock`
 
@@ -25387,66 +25469,6 @@ now -> DateTime
 Returns the current instant, with this machine's current UTC offset.
 
 **Returns**: the current instant
-
-## extends `Weekday`
-
-More functions for [`Weekday`](date.md#type-weekday), added by this module.
-
-### `number`
-
-```kex
-number -> Integer
-```
-
-Returns the weekday's ISO number: 1 for Monday through 7 for Sunday.
-
-**Returns**: the ISO number, 1 through 7
-
-**Examples**
-
-```kex
-Monday.number   # => 1
-Sunday.number   # => 7
-```
-
-### `name`
-
-```kex
-name -> String
-```
-
-Returns the weekday's English name.
-
-**Returns**: the name
-
-**Examples**
-
-```kex
-Date.of(2026, 7, 30).try.weekday.name   # => "Thursday"
-```
-
-### `weekend?`
-
-```kex
-weekend? -> Bool
-```
-
-Returns `true` for Saturday and Sunday.
-
-**Returns**: `true` on a weekend day
-
-**Examples**
-
-```kex
-Saturday.weekend?   # => true
-Monday.weekend?     # => false
-```
-
-_Counting working days in a range_
-
-```kex
-days.count { |d| !d.weekday.weekend? }
-```
 
 
 ---
@@ -26193,8 +26215,7 @@ Implements [`Inspectable`](showable.md#trait-inspectable), [`Showable`](showable
 ### Defined in other modules
 
   - [Culture](culture.md#make-time): [`to`](culture.md#time-to)
-  - [DateFormat](date_format.md#make-time): [`to`](date_format.md#time-to)
-  - [Time](time.md#make-time): [`inspectValue`](time.md#time-inspectvalue), [`showValue`](time.md#time-showvalue), [`secondsSinceMidnight`](time.md#time-secondssincemidnight), [`before?`](time.md#time-before?), [`after?`](time.md#time-after?), [`+`](time.md#time-op-plus), [`-`](time.md#time-op-minus), [`addSeconds`](time.md#time-addseconds), [`addMinutes`](time.md#time-addminutes), [`addHours`](time.md#time-addhours), [`until`](time.md#time-until), [`iso`](time.md#time-iso), [`compare`](time.md#time-compare)
+  - [Time](time.md#make-time): [`inspectValue`](time.md#time-inspectvalue), [`showValue`](time.md#time-showvalue), [`secondsSinceMidnight`](time.md#time-secondssincemidnight), [`before?`](time.md#time-before?), [`after?`](time.md#time-after?), [`+`](time.md#time-op-plus), [`-`](time.md#time-op-minus), [`addSeconds`](time.md#time-addseconds), [`addMinutes`](time.md#time-addminutes), [`addHours`](time.md#time-addhours), [`until`](time.md#time-until), [`iso`](time.md#time-iso), [`compare`](time.md#time-compare), [`to`](time.md#time-to)
 
 ## record `Data`
 

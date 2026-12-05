@@ -4,17 +4,263 @@ version: "0.4.0-rc.5-dev"
 source: date.kex
 title: Date
 entities:
-  - { kind: type, name: "Weekday" }
-  - { kind: record, name: "Date" }
   - { kind: module, name: "Date" }
-  - { kind: make, name: "Date" }
 ---
 
 # Date
 
-## type `Weekday`
+## module `Date`
 
-The days of the week, in ISO order: Monday is day 1.
+### `format`
+
+```kex
+format(parts: [String], values: [Any]) -> DateFormat
+```
+
+Builds a `DateFormat` from a CLDR pattern, for `to(String, format)` on a `Date`, a `Time` or a `DateTime`.
+
+The pattern is checked during compilation. For a pattern known only at run time, `DateFormat.parse` says where it goes wrong, and `to(String, format)` returns `None` for a bad one.
+
+Letters are fields, repeated for width. Quote letters meant literally, as in `'at'`, and write `''` for a quote itself. Anything else is written as it stands.
+
+- `yyyy` the year, `yy` its last two digits
+- `M` / `MM` the month number, `MMM` / `MMMM` its short / full name
+- `d` / `dd` the day of the month
+- `EEE` / `EEEE` the short / full weekday name
+- `H` / `HH` the hour 0-23, `h` / `hh` the hour 1-12, `a` AM or PM
+- `m` / `mm` minutes, `s` / `ss` seconds, `S` up to `SSSSSSSSS` the
+  fraction of a second
+- `XXX` the offset as `-05:00`, or `Z` for UTC; `xxx` the same without `Z`
+  (`XX` / `xx` write `-0500`, and one letter writes `-05`)
+
+Names come from the culture passed to `to(String, format, culture:)`, English without one.
+
+**Parameters**
+
+  - `parts` — the literal pieces of the tagged literal
+  - `values` — the interpolated values
+
+**Returns**: the format
+
+**Examples**
+
+```kex
+let d = Date.of(2026, 11, 7).try
+d.to(String, Date.format`yyyy-MM-dd`)        # => Just("2026-11-07")
+d.to(String, Date.format`EEE, d MMM yyyy`)   # => Just("Sat, 7 Nov 2026")
+d.to(String, Date.format`d MMMM yyyy`, culture: Culture.Culture.of("HU_HU").or(Culture.Culture.DEFAULT))
+# => Just("7 november 2026")
+```
+
+### `validateFormat`
+
+```kex
+validateFormat(source: String) -> [TaggedValidation.Issue]
+```
+
+Checks a `Date.format` pattern during compilation and reports the first character that does not fit.
+
+**Parameters**
+
+  - `source` — the pattern
+
+**Returns**: the problem found, if any
+
+### `of`
+
+```kex
+of(year: Integer, month: Integer, day: Integer) -> Result<Date, TimeError>
+```
+
+Builds a calendar date, checking that the day exists.
+
+The month must be 1 to 12 and the day must fit that month, so February 30th is an `InvalidDate` error. The record literal `Date { ... }` skips these checks; use `Date.of` for anything that comes from input.
+
+**Parameters**
+
+  - `year` — the calendar year
+  - `month` — the month, 1 through 12
+  - `day` — the day of the month
+
+**Returns**: the date, or why it is not one
+
+**Examples**
+
+```kex
+Date.of(2026, 7, 30).map { |d| d.iso }   # => Ok("2026-07-30")
+Date.of(2026, 13, 1)                     # => Error(InvalidDate(2026, 13, 1))
+Date.of(2023, 2, 29)                     # => Error(InvalidDate(2023, 2, 29))
+```
+
+_Taking the date or failing loudly_
+
+```kex
+let due = Date.of(year, month, day).try
+```
+
+### `fromEpochDay`
+
+```kex
+fromEpochDay(day: Integer) -> Date
+```
+
+Returns the date a number of days after 1970-01-01. A negative count gives a date before it.
+
+**Parameters**
+
+  - `day` — days since the Unix epoch
+
+**Returns**: the calendar date
+
+**Examples**
+
+```kex
+Date.fromEpochDay(0).iso       # => "1970-01-01"
+Date.fromEpochDay(20664).iso   # => "2026-07-30"
+```
+
+### `parse`
+
+```kex
+parse(text: String) -> Result<Date, TimeError>
+```
+
+Parses an ISO 8601 calendar date such as `2026-07-30`.
+
+The year needs at least four digits, the month and day exactly two. A leading `-` is a negative year, as `iso` writes one: `-0005-01-01`. Text of the wrong shape is `InvalidFormat`; a well-formed day that does not exist is `InvalidDate`.
+
+**Parameters**
+
+  - `text` — the text to parse
+
+**Returns**: the date, or why it could not be read
+
+**Examples**
+
+```kex
+Date.parse("2026-07-30").map { |d| d.iso }   # => Ok("2026-07-30")
+Date.parse("-0005-01-01").map { |d| d.year } # => Ok(-5)
+Date.parse("nope")                           # => Error(InvalidFormat("nope"))
+Date.parse("2026-02-30")                     # => Error(InvalidDate(2026, 2, 30))
+```
+
+### `now` (foul)
+
+```kex
+now -> Date
+```
+
+Returns today's date in this machine's zone, the same as `Date.today()`.
+
+It matches `Time.now()` and `DateTime.now()`; `Date.today()` usually reads better.
+
+**Returns**: today's date
+
+**Examples**
+
+```kex
+Date.now().iso   # => "2026-07-30"
+```
+
+### `today` (foul)
+
+```kex
+today -> Date
+```
+
+Returns today's date in this machine's zone.
+
+A test can fix the date by replacing `Time.Clock`.
+
+**Returns**: today's date
+
+**Examples**
+
+```kex
+Date.today().iso   # => "2026-07-30"
+```
+
+_Testing code that depends on today_
+
+```kex
+with Time.Clock = Mock.Clock { at: DateTime.parse("2026-07-30T00:00:00Z").try } do
+  Assert.equal(Date.today().iso, "2026-07-30")
+end
+```
+
+### `tomorrow` (foul)
+
+```kex
+tomorrow -> Date
+```
+
+Returns the day after today, in this machine's zone.
+
+**Returns**: tomorrow's date
+
+**Examples**
+
+```kex
+Date.tomorrow().iso   # => "2026-07-31"
+```
+
+### `yesterday` (foul)
+
+```kex
+yesterday -> Date
+```
+
+Returns the day before today, in this machine's zone.
+
+**Returns**: yesterday's date
+
+**Examples**
+
+```kex
+Date.yesterday().iso   # => "2026-07-29"
+```
+
+### `utcNow` (foul)
+
+```kex
+utcNow -> Date
+```
+
+Returns today's date in UTC, the same as `Date.utcToday()`.
+
+**Returns**: today's UTC date
+
+**Examples**
+
+```kex
+Date.utcNow().iso   # => "2026-07-30"
+```
+
+### `utcToday` (foul)
+
+```kex
+utcToday -> Date
+```
+
+Returns today's date in UTC, whatever this machine's zone is.
+
+**Returns**: today's UTC date
+
+**Examples**
+
+```kex
+Date.utcToday().iso   # => "2026-07-30"
+```
+
+## module `Date.Weekday`
+
+The days of the week, in ISO order: `Weekday.Monday` is day 1.
+
+The constructors live in the module `Weekday`, so they are always written with it: `Weekday.Monday` under `using Date`, `Date.Weekday.Monday` without one.
+
+
+
+## type `Weekday`
 
 **Variants**
 
@@ -26,9 +272,71 @@ The days of the week, in ISO order: Monday is day 1.
   - `Saturday`
   - `Sunday`
 
-### Defined in other modules
 
-  - [Time](time.md#make-weekday): [`number`](time.md#weekday-number), [`name`](time.md#weekday-name), [`weekend?`](time.md#weekday-weekend?)
+
+## type `Weekday`
+
+**Variants**
+
+  - `Weekday`
+
+### Functions
+
+#### `number`
+
+```kex
+number -> Integer
+```
+
+Returns the weekday's ISO number: 1 for Monday through 7 for Sunday.
+
+**Returns**: the ISO number, 1 through 7
+
+**Examples**
+
+```kex
+Weekday.Monday.number   # => 1
+Weekday.Sunday.number   # => 7
+```
+
+#### `name`
+
+```kex
+name -> String
+```
+
+Returns the weekday's English name.
+
+**Returns**: the name
+
+**Examples**
+
+```kex
+Date.of(2026, 7, 30).try.weekday.name   # => "Thursday"
+```
+
+#### `weekend?`
+
+```kex
+weekend? -> Bool
+```
+
+Returns `true` for Saturday and Sunday.
+
+**Returns**: `true` on a weekend day
+
+**Examples**
+
+```kex
+Weekday.Saturday.weekend?   # => true
+Weekday.Monday.weekend?     # => false
+```
+
+_Counting working days in a range_
+
+```kex
+days.count { |d| !d.weekday.weekend? }
+```
 
 ## record `Date`
 
@@ -622,6 +930,29 @@ Returns the day before this date.
 Date.of(2026, 3, 1).try.yesterday.iso   # => "2026-02-28"
 ```
 
+#### `to`
+
+```kex
+to(String: Type, format: DateFormat) -> String?
+```
+
+Writes the date by a CLDR pattern, with English month and weekday names. Patterns are described at `Date.format`.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+
+**Returns**: the text, or `None` when the pattern asks for a time field, which a date does not have
+
+**Examples**
+
+```kex
+Date.of(2026, 11, 7).try.to(String, Date.format`yyyy-MM-dd`)   # => Just("2026-11-07")
+Date.of(2026, 11, 7).try.to(String, Date.format`EEEE, d MMMM yyyy`)
+# => Just("Saturday, 7 November 2026")
+```
+
 ### From [`Comparable`](comparable.md#trait-comparable)
 
   - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
@@ -635,249 +966,3 @@ Date.of(2026, 3, 1).try.yesterday.iso   # => "2026-02-28"
 ### Defined in other modules
 
   - [Culture](culture.md#make-date): [`to`](culture.md#date-to)
-  - [DateFormat](date_format.md#make-date): [`to`](date_format.md#date-to)
-
-## module `Date`
-
-Building calendar dates, and asking what today is.
-
-### `format`
-
-```kex
-format(parts: [String], values: [Any]) -> DateFormat
-```
-
-Builds a `DateFormat` from a CLDR pattern, for `to(String, format)` on a `Date`, a `Time` or a `DateTime`.
-
-The pattern is checked during compilation. For a pattern known only at run time, `DateFormat.parse` says where it goes wrong, and `to(String, format)` returns `None` for a bad one.
-
-Letters are fields, repeated for width. Quote letters meant literally, as in `'at'`, and write `''` for a quote itself. Anything else is written as it stands.
-
-- `yyyy` the year, `yy` its last two digits
-- `M` / `MM` the month number, `MMM` / `MMMM` its short / full name
-- `d` / `dd` the day of the month
-- `EEE` / `EEEE` the short / full weekday name
-- `H` / `HH` the hour 0-23, `h` / `hh` the hour 1-12, `a` AM or PM
-- `m` / `mm` minutes, `s` / `ss` seconds, `S` up to `SSSSSSSSS` the
-  fraction of a second
-- `XXX` the offset as `-05:00`, or `Z` for UTC; `xxx` the same without `Z`
-  (`XX` / `xx` write `-0500`, and one letter writes `-05`)
-
-Names come from the culture passed to `to(String, format, culture:)`, English without one.
-
-**Parameters**
-
-  - `parts` — the literal pieces of the tagged literal
-  - `values` — the interpolated values
-
-**Returns**: the format
-
-**Examples**
-
-```kex
-let d = Date.of(2026, 11, 7).try
-d.to(String, Date.format`yyyy-MM-dd`)        # => Just("2026-11-07")
-d.to(String, Date.format`EEE, d MMM yyyy`)   # => Just("Sat, 7 Nov 2026")
-d.to(String, Date.format`d MMMM yyyy`, culture: Culture.Culture.of("HU_HU").or(Culture.Culture.DEFAULT))
-# => Just("7 november 2026")
-```
-
-### `validateFormat`
-
-```kex
-validateFormat(source: String) -> [TaggedValidation.Issue]
-```
-
-Checks a `Date.format` pattern during compilation and reports the first character that does not fit.
-
-**Parameters**
-
-  - `source` — the pattern
-
-**Returns**: the problem found, if any
-
-### `of`
-
-```kex
-of(year: Integer, month: Integer, day: Integer) -> Result<Date, TimeError>
-```
-
-Builds a calendar date, checking that the day exists.
-
-The month must be 1 to 12 and the day must fit that month, so February 30th is an `InvalidDate` error. The record literal `Date { ... }` skips these checks; use `Date.of` for anything that comes from input.
-
-**Parameters**
-
-  - `year` — the calendar year
-  - `month` — the month, 1 through 12
-  - `day` — the day of the month
-
-**Returns**: the date, or why it is not one
-
-**Examples**
-
-```kex
-Date.of(2026, 7, 30).map { |d| d.iso }   # => Ok("2026-07-30")
-Date.of(2026, 13, 1)                     # => Error(InvalidDate(2026, 13, 1))
-Date.of(2023, 2, 29)                     # => Error(InvalidDate(2023, 2, 29))
-```
-
-_Taking the date or failing loudly_
-
-```kex
-let due = Date.of(year, month, day).try
-```
-
-### `fromEpochDay`
-
-```kex
-fromEpochDay(day: Integer) -> Date
-```
-
-Returns the date a number of days after 1970-01-01. A negative count gives a date before it.
-
-**Parameters**
-
-  - `day` — days since the Unix epoch
-
-**Returns**: the calendar date
-
-**Examples**
-
-```kex
-Date.fromEpochDay(0).iso       # => "1970-01-01"
-Date.fromEpochDay(20664).iso   # => "2026-07-30"
-```
-
-### `parse`
-
-```kex
-parse(text: String) -> Result<Date, TimeError>
-```
-
-Parses an ISO 8601 calendar date such as `2026-07-30`.
-
-The year needs at least four digits, the month and day exactly two. A leading `-` is a negative year, as `iso` writes one: `-0005-01-01`. Text of the wrong shape is `InvalidFormat`; a well-formed day that does not exist is `InvalidDate`.
-
-**Parameters**
-
-  - `text` — the text to parse
-
-**Returns**: the date, or why it could not be read
-
-**Examples**
-
-```kex
-Date.parse("2026-07-30").map { |d| d.iso }   # => Ok("2026-07-30")
-Date.parse("-0005-01-01").map { |d| d.year } # => Ok(-5)
-Date.parse("nope")                           # => Error(InvalidFormat("nope"))
-Date.parse("2026-02-30")                     # => Error(InvalidDate(2026, 2, 30))
-```
-
-### `now` (foul)
-
-```kex
-now -> Date
-```
-
-Returns today's date in this machine's zone, the same as `Date.today()`.
-
-It matches `Time.now()` and `DateTime.now()`; `Date.today()` usually reads better.
-
-**Returns**: today's date
-
-**Examples**
-
-```kex
-Date.now().iso   # => "2026-07-30"
-```
-
-### `today` (foul)
-
-```kex
-today -> Date
-```
-
-Returns today's date in this machine's zone.
-
-A test can fix the date by replacing `Time.Clock`.
-
-**Returns**: today's date
-
-**Examples**
-
-```kex
-Date.today().iso   # => "2026-07-30"
-```
-
-_Testing code that depends on today_
-
-```kex
-with Time.Clock = Mock.Clock { at: DateTime.parse("2026-07-30T00:00:00Z").try } do
-  Assert.equal(Date.today().iso, "2026-07-30")
-end
-```
-
-### `tomorrow` (foul)
-
-```kex
-tomorrow -> Date
-```
-
-Returns the day after today, in this machine's zone.
-
-**Returns**: tomorrow's date
-
-**Examples**
-
-```kex
-Date.tomorrow().iso   # => "2026-07-31"
-```
-
-### `yesterday` (foul)
-
-```kex
-yesterday -> Date
-```
-
-Returns the day before today, in this machine's zone.
-
-**Returns**: yesterday's date
-
-**Examples**
-
-```kex
-Date.yesterday().iso   # => "2026-07-29"
-```
-
-### `utcNow` (foul)
-
-```kex
-utcNow -> Date
-```
-
-Returns today's date in UTC, the same as `Date.utcToday()`.
-
-**Returns**: today's UTC date
-
-**Examples**
-
-```kex
-Date.utcNow().iso   # => "2026-07-30"
-```
-
-### `utcToday` (foul)
-
-```kex
-utcToday -> Date
-```
-
-Returns today's date in UTC, whatever this machine's zone is.
-
-**Returns**: today's UTC date
-
-**Examples**
-
-```kex
-Date.utcToday().iso   # => "2026-07-30"
-```

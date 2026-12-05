@@ -56,9 +56,9 @@ symbol -> String
 
 More functions for [`Integer`](integer.md#make-integer), added by this module.
 
-Time measures from an `Integer`: `5.second`, `90.minute`, `2.week`.
+Time measures from an `Integer`: `5.second`, `90.minute`, `2.week`, and the calendar spans `1.month` and `2.year`.
 
-The measure is shown in the unit you named, so `90.minute` prints as minutes, though it holds 5,400,000,000,000 nanoseconds.
+The measure is shown in the unit you named, so `90.minute` prints as minutes, though it holds 5,400,000,000,000 nanoseconds. `1.month` and `2.year` answer a `Period` (period.kex) instead: a month or a year has no fixed length, so it is not a `Duration`.
 
 ### `nanosecond`
 
@@ -186,6 +186,44 @@ This many weeks, as a `Duration`.
 
 ```kex
 2.week.to(String)   # => Just("2.0 wk")
+```
+
+### `month`
+
+```kex
+month -> Period.Period
+```
+
+Returns a `Period` of this many calendar months. A month has no fixed length, so this is a calendar span rather than a `Duration`.
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+(Date.of(2026, 7, 30).try + 1.month).iso   # => "2026-08-30"
+```
+
+_The calendar clamps a day that does not exist_
+
+```kex
+(Date.of(2026, 1, 31).try + 1.month).iso   # => "2026-02-28"
+```
+
+### `year`
+
+```kex
+year -> Period.Period
+```
+
+Returns a `Period` of this many calendar years.
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+(Date.of(2024, 2, 29).try + 1.year).iso   # => "2025-02-28"
 ```
 
 ### `timeMeasure`

@@ -230,11 +230,15 @@ Returns a `Stream` drawn from the feed.
 
 The stream keeps every element it reads, so it can be walked again. Use it only for a source small enough to hold. Like `items`, it consumes the feed: read the elements from the stream, not from the feed.
 
+`Stream` is outside the prelude, so call the stream's functions after a `using Stream`.
+
 **Returns**: the remaining elements, as a stream
 
 **Examples**
 
 ```kex
+using Stream
+
 let lines = FS.File.feed("small.txt").or(Feed.empty).toStream
 lines.take(2)   # => ["one", "two"]
 lines.take(2)   # => ["one", "two"]

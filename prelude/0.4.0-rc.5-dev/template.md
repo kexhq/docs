@@ -248,6 +248,64 @@ Template.render("Hi <%= name %>!", { "name": "Ada" })
 # => Ok("Hi Ada!")
 ```
 
+### `html`
+
+```kex
+html(source: String) -> Any
+```
+
+Compiles a template into a function that renders HTML, escaping every `<%= %>` value with `Template.escapeHtml`.
+
+The compiler does the work: `source` must be known while compiling, almost always `Kex.embed(path)` or a string literal, and the call is replaced by a reference to a new function generated from the template. The function takes the template's `params`, in the order the frontmatter lists them, and returns a `String`; a `Block<String>` parameter is passed as a block. Its control tags are real Kex, type-checked with the rest of the program. Call it as `Template.html(...)`, with the module written out.
+
+**Parameters**
+
+  - `source` — the template's full text, known at compile time
+
+**Returns**: the generated function, taking the template's parameters
+
+**Examples**
+
+_With views/greet.html.ket holding a one-parameter template_
+
+```kex
+#   ---
+#   params: [name]
+#   ---
+#   Hi <%= name %>!
+let greet = Template.html(Kex.embed("views/greet.html.ket"))
+greet("<Ada>")   # => "Hi &lt;Ada&gt;!"
+```
+
+### `text`
+
+```kex
+text(source: String) -> Any
+```
+
+Compiles a template into a function that renders plain text, inserting every `<%= %>` value as is.
+
+It works as `Template.html` does, for output that is not HTML, such as Markdown or a configuration file: `source` must be known while compiling, and the call is replaced by the function generated from the template.
+
+**Parameters**
+
+  - `source` — the template's full text, known at compile time
+
+**Returns**: the generated function, taking the template's parameters
+
+**Examples**
+
+_With greet.md.ket holding a one-parameter template_
+
+```kex
+#   ---
+#   params: [name]
+#   ---
+#   Hi <%= name %>!
+let greet = Template.text(Kex.embed("greet.md.ket"))
+greet("<Ada>")   # => "Hi <Ada>!"
+```
+
 ## type `Node`
 
 One piece of a scanned template: plain text, or one kind of tag with the text inside it.

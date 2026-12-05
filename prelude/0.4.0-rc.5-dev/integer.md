@@ -531,8 +531,7 @@ countTo(limit, block)
 
   - [Algebra](algebra.md#make-integer): [`identity`](algebra.md#integer-identity), [`combine`](algebra.md#integer-combine), [`inverse`](algebra.md#integer-inverse)
   - [Blankable](blankable.md#make-integer): [`blank?`](blankable.md#integer-blank?)
-  - [Duration](duration.md#make-integer): [`nanosecond`](duration.md#integer-nanosecond), [`microsecond`](duration.md#integer-microsecond), [`millisecond`](duration.md#integer-millisecond), [`second`](duration.md#integer-second), [`minute`](duration.md#integer-minute), [`hour`](duration.md#integer-hour), [`day`](duration.md#integer-day), [`week`](duration.md#integer-week), [`timeMeasure`](duration.md#integer-timemeasure)
-  - [Period](period.md#make-integer): [`month`](period.md#integer-month), [`year`](period.md#integer-year)
+  - [Duration](duration.md#make-integer): [`nanosecond`](duration.md#integer-nanosecond), [`microsecond`](duration.md#integer-microsecond), [`millisecond`](duration.md#integer-millisecond), [`second`](duration.md#integer-second), [`minute`](duration.md#integer-minute), [`hour`](duration.md#integer-hour), [`day`](duration.md#integer-day), [`week`](duration.md#integer-week), [`month`](duration.md#integer-month), [`year`](duration.md#integer-year), [`timeMeasure`](duration.md#integer-timemeasure)
   - [Rational](rational.md#make-integer): [`to`](rational.md#integer-to)
   - [Units.Data](units/data.md#make-integer): [`<`](units/data.md#integer-op-lt), [`>`](units/data.md#integer-op-gt), [`<=`](units/data.md#integer-op-lt-eq), [`>=`](units/data.md#integer-op-gt-eq)
 

@@ -320,7 +320,7 @@ end
 
 **Fields**
 
-  - `at` : [DateTime](date_time.md#record-datetime) (optional)
+  - `at` : [DateTime](date_time.md#record-datetime-datetime) (optional)
   - `onNow` : [Tick](#type-mock-tick)? (optional)
 
 Implements `Time.Clock`.

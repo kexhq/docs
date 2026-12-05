@@ -4,17 +4,135 @@ version: "0.4.0-rc.5-dev"
 source: period.kex
 title: Period
 entities:
-  - { kind: record, name: "Period" }
-  - { kind: make, name: "Integer" }
   - { kind: module, name: "Period" }
-  - { kind: make, name: "Period" }
 ---
 
 # Period
 
-Calendar spans such as `1.month` and `2.year`, whose length depends on the date they are added to. Elapsed time is a `Duration`, in duration.kex.
+## module `Period`
+
+### `zero`
+
+```kex
+zero -> Period
+```
+
+Returns the empty span.
+
+**Returns**: the zero span
+
+**Examples**
+
+```kex
+Period.zero().iso     # => "P0D"
+Period.zero().zero?   # => true
+```
+
+### `of`
+
+```kex
+of(years: Integer, months: Integer, days: Integer) -> Period
+```
+
+Returns a span of the given years, months and days.
+
+**Parameters**
+
+  - `years` — whole years
+  - `months` — whole months
+  - `days` — whole days
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+Period.of(1, 2, 3).iso   # => "P1Y2M3D"
+```
+
+### `years`
+
+```kex
+years(count: Integer) -> Period
+```
+
+Returns a span of `count` calendar years.
+
+**Parameters**
+
+  - `count` — how many years
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+(Date.of(2024, 2, 29).try + Period.years(1)).iso   # => "2025-02-28"
+```
+
+### `months`
+
+```kex
+months(count: Integer) -> Period
+```
+
+Returns a span of `count` calendar months.
+
+**Parameters**
+
+  - `count` — how many months
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+(Date.of(2026, 1, 31).try + Period.months(1)).iso   # => "2026-02-28"
+```
+
+### `days`
+
+```kex
+days(count: Integer) -> Period
+```
+
+Returns a span of `count` calendar days.
+
+**Parameters**
+
+  - `count` — how many days
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+Period.days(10).iso   # => "P10D"
+```
+
+### `weeks`
+
+```kex
+weeks(count: Integer) -> Period
+```
+
+Returns a span of `count` weeks, stored as `count * 7` days.
+
+**Parameters**
+
+  - `count` — how many weeks
+
+**Returns**: the calendar span
+
+**Examples**
+
+```kex
+Period.weeks(2).iso   # => "P14D"
+```
 
 ## record `Period`
+
+Calendar spans such as `1.month` and `2.year`, whose length depends on the date they are added to. Elapsed time is a `Duration`, in duration.kex.
 
 A span of calendar years, months and days.
 
@@ -219,172 +337,3 @@ Period.zero().iso        # => "P0D"
 ### From [`Showable`](showable.md#trait-showable)
 
   - [`to`](showable.md#showable-to) — 
-
-## extends `Integer`
-
-More functions for [`Integer`](integer.md#make-integer), added by this module.
-
-The calendar spans `1.month` and `2.year` on `Integer`.
-
-These return a `Period`. The fixed time units (`5.second`, `90.minute`, `2.week`) return a `Duration` and live in units.kex; `4.week` is always 28 days.
-
-### `month`
-
-```kex
-month -> Period
-```
-
-Returns a `Period` of this many calendar months.
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-(Date.of(2026, 7, 30).try + 1.month).iso   # => "2026-08-30"
-```
-
-_The calendar clamps a day that does not exist_
-
-```kex
-(Date.of(2026, 1, 31).try + 1.month).iso   # => "2026-02-28"
-```
-
-### `year`
-
-```kex
-year -> Period
-```
-
-Returns a `Period` of this many calendar years.
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-(Date.of(2024, 2, 29).try + 1.year).iso   # => "2025-02-28"
-```
-
-## module `Period`
-
-Constructors for `Period`.
-
-### `zero`
-
-```kex
-zero -> Period
-```
-
-Returns the empty span.
-
-**Returns**: the zero span
-
-**Examples**
-
-```kex
-Period.zero().iso     # => "P0D"
-Period.zero().zero?   # => true
-```
-
-### `of`
-
-```kex
-of(years: Integer, months: Integer, days: Integer) -> Period
-```
-
-Returns a span of the given years, months and days.
-
-**Parameters**
-
-  - `years` — whole years
-  - `months` — whole months
-  - `days` — whole days
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-Period.of(1, 2, 3).iso   # => "P1Y2M3D"
-```
-
-### `years`
-
-```kex
-years(count: Integer) -> Period
-```
-
-Returns a span of `count` calendar years.
-
-**Parameters**
-
-  - `count` — how many years
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-(Date.of(2024, 2, 29).try + Period.years(1)).iso   # => "2025-02-28"
-```
-
-### `months`
-
-```kex
-months(count: Integer) -> Period
-```
-
-Returns a span of `count` calendar months.
-
-**Parameters**
-
-  - `count` — how many months
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-(Date.of(2026, 1, 31).try + Period.months(1)).iso   # => "2026-02-28"
-```
-
-### `days`
-
-```kex
-days(count: Integer) -> Period
-```
-
-Returns a span of `count` calendar days.
-
-**Parameters**
-
-  - `count` — how many days
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-Period.days(10).iso   # => "P10D"
-```
-
-### `weeks`
-
-```kex
-weeks(count: Integer) -> Period
-```
-
-Returns a span of `count` weeks, stored as `count * 7` days.
-
-**Parameters**
-
-  - `count` — how many weeks
-
-**Returns**: the calendar span
-
-**Examples**
-
-```kex
-Period.weeks(2).iso   # => "P14D"
-```

@@ -9,6 +9,7 @@ entities:
   - { kind: type, name: "ProcessExitReason" }
   - { kind: record, name: "Reply" }
   - { kind: type, name: "From" }
+  - { kind: module, name: "CallError" }
   - { kind: type, name: "CallError" }
   - { kind: make, name: "CallError" }
   - { kind: record, name: "Server" }
@@ -260,9 +261,13 @@ Returns the waiting caller.
 
 **Returns**: the caller
 
-## type `CallError`
+## module `CallError`
 
-Why a call into a server failed: it timed out, the process is gone, or it crashed while handling the call.
+Why a call into a server failed: it timed out, the process is gone, or it crashed while handling the call. The constructors live in the module `CallError`, so they are always written with it, `CallError.Timeout`, and never collide with a `Timeout` of your own or `Net`'s.
+
+
+
+## type `CallError`
 
 **Variants**
 
@@ -270,7 +275,13 @@ Why a call into a server failed: it timed out, the process is gone, or it crashe
   - `NoProcess`
   - `CallFailed`
 
-Implements [`Errorable`](errorable.md#trait-errorable-errorable).
+
+
+## type `CallError`
+
+**Variants**
+
+  - `CallError`
 
 ### Functions
 
@@ -287,7 +298,7 @@ Returns the failure as a sentence for a person to read. It is the `Errorable` me
 **Examples**
 
 ```kex
-NoProcess.message   # => "the server process is not running"
+CallError.NoProcess.message   # => "the server process is not running"
 ```
 
 ## record `Server<X>`

@@ -151,7 +151,7 @@ How a culture writes dates and times: the layout `to(String, culture:)` uses on 
   - `dateSeparator` : [Char](char.md#make-char)
   - `timeSeparator` : [Char](char.md#make-char)
   - `twelveHour?` : [Bool](bool.md#make-bool) (optional)
-  - `names` : [TimeNames](date_format.md#record-timenames)? (optional)
+  - `names` : [TimeNames](date_format.md#record-dateformat-timenames)? (optional)
 
 
 
@@ -339,7 +339,7 @@ let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 
 ## extends `Date`
 
-More functions for [`Date`](date.md#record-date), added by this module.
+More functions for [`Date`](date.md#record-date-date), added by this module.
 
 Date and time rendering in a culture, for `using Culture`.
 
@@ -369,7 +369,7 @@ Date.of(2026, 11, 7).try.to(String, Date.format`yyyy. MMMM d.`, culture: hu)
 
 ## extends `Time`
 
-More functions for [`Time`](time.md#record-time), added by this module.
+More functions for [`Time`](time.md#record-time-time), added by this module.
 
 ### `to`
 
@@ -389,7 +389,7 @@ Writes the time of day by a CLDR pattern, with `culture`'s day-period names.
 
 ## extends `DateTime`
 
-More functions for [`DateTime`](date_time.md#record-datetime), added by this module.
+More functions for [`DateTime`](date_time.md#record-datetime-datetime), added by this module.
 
 ### `to`
 
