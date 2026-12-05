@@ -6,6 +6,8 @@ title: FileHandle
 entities:
   - { kind: type, name: "ReadError" }
   - { kind: type, name: "WriteError" }
+  - { kind: make, name: "ReadError" }
+  - { kind: make, name: "WriteError" }
   - { kind: trait, name: "Readable" }
   - { kind: trait, name: "Writable" }
   - { kind: trait, name: "Closeable" }
@@ -32,7 +34,25 @@ Why a read failed.
   - `ReadFailed`
   - `InvalidUtf8(Integer)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message`
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read. It is the `Errorable` message (`using Errorable`).
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+InvalidUtf8(3).message   # => "the input is not valid UTF-8 at byte 3"
+```
 
 ## type `WriteError`
 
@@ -42,7 +62,25 @@ Why a write failed. `WriteFailed` carries the reason: `"closed"` for a closed ha
 
   - `WriteFailed(String)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message`
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read, with the reason `WriteFailed` carries. It is the `Errorable` message (`using Errorable`).
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+WriteFailed("enospc").message   # => "the write failed: enospc"
+```
 
 ## trait `Readable`
 
@@ -50,11 +88,11 @@ A source of bytes and text.
 
 `IO.in` and file handles opened for reading are `Readable`. Take this trait as a parameter type when a function should read from either.
 
-`readLine`, `read` and `readBytes` return a `Result`, so a failed read can be told from the end of the input. `getLine` returns `None` in both cases, which is usually enough for interactive code. `get` returns the next chunk of raw bytes.
+Every read returns a `Result`, so a failed read can be told from the end of the input: `Ok(None)` (or an empty value for `read` and `readBytes`) at the end, `Error` when the read failed. `get` returns the next chunk of raw bytes.
 
 ```kex
-foul firstLine(source: Readable) -> String do
-  source.getLine.or("(empty)")
+foul firstLine(source: Readable) -> Result<String, ReadError> do
+  source.readLine.try.or("(empty)")
 end
 
 firstLine(IO.in)
@@ -85,25 +123,15 @@ Reads the next line, without its newline.
 
 **Returns**: the next line, `Ok(None)` at end of input, or the failure
 
-#### `getLine`
+#### `readChar`
 
 ```kex
-getLine -> String?
+readChar -> Result<String?, ReadError>
 ```
 
-Reads the next line, without its newline. Unlike `readLine`, it returns `None` both at the end of the input and on a failed read.
+Reads the next character, a whole UTF-8 sequence.
 
-**Returns**: the next line, or `None` at end of input or on failure
-
-#### `getChar`
-
-```kex
-getChar -> String?
-```
-
-Reads the next character, a whole UTF-8 sequence. It returns `None` both at the end of the input and on a failed read.
-
-**Returns**: the next character, or `None` at end of input or on failure
+**Returns**: the next character, `Ok(None)` at end of input, or the failure
 
 #### `read`
 
@@ -298,7 +326,7 @@ seek(offset: Integer) -> Result<Void, ReadError>
 
 Moves the handle's position to `offset` bytes from the start of the file.
 
-Reads and writes share one position, so after `seek(0)` a `getLine` reads the first line again and a `print` overwrites from the start.
+Reads and writes share one position, so after `seek(0)` a `readLine` reads the first line again and a `print` overwrites from the start.
 
 **Parameters**
 
@@ -311,9 +339,9 @@ Reads and writes share one position, so after `seek(0)` a `getLine` reads the fi
 _Reading the first line twice_
 
 ```kex
-let first = handle.getLine
+let first = handle.readLine
 handle.seek(0)
-handle.getLine == first   # => true
+handle.readLine == first   # => true
 ```
 
 #### `reset` (foul)
@@ -413,36 +441,20 @@ foul echo(handle: FileHandle<CanRead, W>) -> Void do
 end
 ```
 
-#### `getLine` (foul) (from Readable)
+#### `readChar` (foul) (from Readable)
 
 ```kex
-getLine -> String?
-```
-
-Reads the next line from the handle, without its newline.
-
-**Returns**: the next line, or `None` at end of file or on failure
-
-**Examples**
-
-```kex
-let header = handle.getLine.or("")
-```
-
-#### `getChar` (foul) (from Readable)
-
-```kex
-getChar -> String?
+readChar -> Result<String?, ReadError>
 ```
 
 Reads one character from the handle, a whole Unicode scalar value rather than one byte, as a one-character `String`.
 
-**Returns**: the next character, or `None` at end of file or on failure
+**Returns**: the next character, `Ok(None)` at end of file, or the failure
 
 **Examples**
 
 ```kex
-let firstChar = handle.getChar.or("")
+let firstChar = handle.readChar.try.or("")
 ```
 
 #### `read` (foul) (from Readable)
@@ -466,7 +478,7 @@ let body = handle.read.or("")
 _Skipping a header line, then taking the rest_
 
 ```kex
-handle.getLine
+handle.readLine
 let body = handle.read.or("")
 ```
 

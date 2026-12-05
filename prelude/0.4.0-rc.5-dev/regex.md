@@ -294,15 +294,15 @@ splitLimit(s: String, re: Regex, limit: Integer) -> [String]
 
 Splits `s` on `re`, with a limit on the fields.
 
-A positive `limit` is the most fields to return, and the last one holds the rest of the string unsplit. A negative `limit` keeps trailing empty fields, which are dropped otherwise.
+A positive `limit` is the most fields to return, and the last one holds the rest of the string unsplit; zero or a negative `limit` means no limit.
 
-`s.split(re, limit)` is the same call, and takes a String separator too. Without a limit, use `s.split(re)`. It follows Ruby: trailing empty fields are dropped, leading ones kept, and the text of capture groups is included between the fields.
+`s.split(re, limit)` is the same call, and takes a String separator too. Without a limit, use `s.split(re)`. As for a String separator, every field is kept, empty ones at the ends included (pass `trim: true` to `split` to drop them), and the text of capture groups is included between the fields.
 
 **Parameters**
 
   - `s` — the text to split
   - `re` — the separator pattern
-  - `limit` — the field cap; negative keeps trailing empty fields
+  - `limit` — the field cap, or zero for none
 
 **Returns**: the fields
 
@@ -312,18 +312,13 @@ _Plain splitting needs no limit_
 
 ```kex
 "a, b ,c".split(re`\s*,\s*`)   # => ["a", "b", "c"]
+"a,b,,".split(re`,`)            # => ["a", "b", "", ""]
 ```
 
 _Splitting off just the first field_
 
 ```kex
 Regex.splitLimit("a,b,c", re`,`, 2)    # => ["a", "b,c"]
-```
-
-_Keeping the trailing empty fields_
-
-```kex
-Regex.splitLimit("a,b,,", re`,`, -1)   # => ["a", "b", "", ""]
 ```
 
 ## record `Regex`
@@ -408,7 +403,19 @@ regex("(")
   - `position` : [Integer](integer.md#make-integer)
   - `message` : [String](string.md#make-string)
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the error's `message` field, the text for a person to read.
+
+**Returns**: the message
 
 ## record `Match`
 

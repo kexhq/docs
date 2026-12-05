@@ -5,20 +5,13 @@ source: units.kex
 title: Units
 entities:
   - { kind: trait, name: "Unit" }
-  - { kind: function, name: "measureKind" }
-  - { kind: function, name: "measureSymbol" }
-  - { kind: function, name: "measureFactor" }
   - { kind: record, name: "UnitDefinition" }
   - { kind: make, name: "UnitDefinition" }
   - { kind: module, name: "Quantity" }
   - { kind: record, name: "Measure" }
-  - { kind: type, name: "Duration" }
-  - { kind: type, name: "TimeUnit" }
-  - { kind: make, name: "TimeUnit" }
-  - { kind: make, name: "Integer" }
-  - { kind: make, name: "Float" }
   - { kind: make, name: "Measure<D>" }
   - { kind: make, name: "Measure<Quantity.Length>" }
+  - { kind: type, name: "TimeUnit" }
   - { kind: module, name: "Units" }
 ---
 
@@ -35,15 +28,15 @@ Numbers that carry a unit.
 90.minute.to(String, in: Hour)            # => Just("1.5 h")
 ```
 
-The time units, `nanosecond` through `week`, are in the prelude. Units for other dimensions are in opt-in modules under `Units`, such as `Units.SI` and `Units.Data`, and use the same `Measure`.
+The time units, `nanosecond` through `week`, are in the prelude (see duration.kex). Units for other dimensions are in opt-in modules under `Units`, such as `Units.SI` and `Units.Data`, and use the same `Measure`.
 
-A time measure is a `Duration`, the span type that `Time`, `Date` and `DateTime` take: +Date.today() + 3.day+.
+A time measure is a `Duration`, the span type that `Time`, `Date` and `DateTime` take: +Date.today() + 3.day+. Its `canonical` value is an exact Integer count of nanoseconds; every other dimension holds a Float.
 
 ## trait `Unit`
 
 The trait every unit implements: its conversion factor to the base unit of its dimension, the dimension, and its symbol.
 
-Implemented by [`UnitDefinition`](#make-unitdefinition), [`TimeUnit`](#make-timeunit), [`DataUnit`](units/data.md#make-dataunit), [`SIPrefix`](units/si.md#make-siprefix), [`SIUnit`](units/si.md#make-siunit).
+Implemented by [`TimeUnit`](duration.md#make-timeunit), [`UnitDefinition`](#make-unitdefinition), [`DataUnit`](units/data.md#make-dataunit), [`SIPrefix`](units/si.md#make-siprefix), [`SIUnit`](units/si.md#make-siunit).
 
 ### Required functions
 
@@ -53,14 +46,14 @@ Implemented by [`UnitDefinition`](#make-unitdefinition), [`TimeUnit`](#make-time
 factor -> Float
 ```
 
-Returns how many base units one of this unit is: `60.0` for a minute, since the base unit of time is the second.
+Returns how many base units one of this unit is: `60000000000.0` for a minute, since the base unit of time is the nanosecond, and `1000.0` for a kilometre.
 
 **Returns**: the conversion factor
 
 **Examples**
 
 ```kex
-Minute.factor   # => 60.0
+Minute.factor   # => 60000000000.0
 ```
 
 #### `kind`
@@ -96,66 +89,6 @@ Minute.symbol   # => "min"
 ```
 
 
-
-## function `measureKind`
-
-```kex
-measureKind(measure: Measure<D>) -> Atom
-```
-
-Returns the dimension of a measure, as an atom.
-
-**Parameters**
-
-  - `measure` — the measure to inspect
-
-**Returns**: the dimension tag
-
-**Examples**
-
-```kex
-measureKind(5.second)   # => :time
-```
-
-## function `measureSymbol`
-
-```kex
-measureSymbol(measure: Measure<D>) -> String
-```
-
-Returns the symbol of a measure's unit.
-
-**Parameters**
-
-  - `measure` — the measure to inspect
-
-**Returns**: the unit's symbol
-
-**Examples**
-
-```kex
-measureSymbol(5.minute)   # => "min"
-```
-
-## function `measureFactor`
-
-```kex
-measureFactor(measure: Measure<D>) -> Float
-```
-
-Returns the conversion factor of a measure's unit to its base unit.
-
-**Parameters**
-
-  - `measure` — the measure to inspect
-
-**Returns**: the conversion factor
-
-**Examples**
-
-```kex
-measureFactor(5.minute)   # => 60.0
-```
 
 ## record `UnitDefinition`
 
@@ -305,7 +238,7 @@ Every unit module uses this record. `canonical` holds the value in the dimension
 
 **Fields**
 
-  - `canonical` : [Float](float.md#make-float)
+  - `canonical` : [Number](number.md#make-number)
   - `value` : [Float](float.md#make-float)
   - `unit` : [UnitDefinition](#record-unitdefinition)
 
@@ -323,16 +256,46 @@ Measures of different dimensions are never equal, and ordering them, as in `1.se
 factor -> Float
 ```
 
+Returns the conversion factor of the measure's unit to its base unit.
+
+**Returns**: the conversion factor
+
+**Examples**
+
+```kex
+5.minute.factor   # => 60.0
+```
+
 #### `kind`
 
 ```kex
 kind -> Atom
 ```
 
+Returns the dimension of the measure, as an atom.
+
+**Returns**: the dimension tag
+
+**Examples**
+
+```kex
+5.second.kind   # => :time
+```
+
 #### `symbol`
 
 ```kex
 symbol -> String
+```
+
+Returns the symbol of the measure's unit.
+
+**Returns**: the unit's symbol
+
+**Examples**
+
+```kex
+5.minute.symbol   # => "min"
 ```
 
 #### `to`
@@ -407,7 +370,7 @@ scale(multiplier: Number) -> This
 
 Multiplies the measure by a plain number, keeping its unit.
 
-Three times a two-second interval is six seconds, shown in seconds.
+Three times a two-second span is six seconds, shown in seconds. A time measure stays a whole number of nanoseconds, rounded to the nearest; a `Duration` is usually scaled with `*` instead (duration.kex).
 
 **Parameters**
 
@@ -418,8 +381,8 @@ Three times a two-second interval is six seconds, shown in seconds.
 **Examples**
 
 ```kex
-2.second.scale(3).to(String)     # => Just("6.0 s")
-1.hour.scale(0.5).to(String)  # => Just("0.5 h")
+2.second.scale(3).to(String)    # => Just("6.0 s")
+1.hour.scale(0.5).to(String)    # => Just("0.5 h")
 ```
 
 #### `raisedUnit`
@@ -458,26 +421,6 @@ Units from opt-in modules such as `Units.SI` and `Units.Data` work too. Converti
 ```kex
 1.day.convertTo(Hour).map { |m| m.showValue }     # => Ok("24.0 h")
 90.minute.convertTo(Hour).map { |m| m.showValue } # => Ok("1.5 h")
-```
-
-#### `convert`
-
-```kex
-convert(unit: TimeUnit) -> Result<This, String>
-```
-
-Converts the measure to another time unit; `convertTo` for time units only.
-
-**Parameters**
-
-  - `unit` — the time unit to convert to
-
-**Returns**: the converted measure, or why it could not be
-
-**Examples**
-
-```kex
-90.minute.convert(Hour).map { |m| m.showValue }   # => Ok("1.5 h")
 ```
 
 #### `+`
@@ -528,10 +471,26 @@ As with +++, the result is shown in the left operand's unit.
 #### `inOwnUnit`
 
 ```kex
-inOwnUnit(total: Float) -> This
+inOwnUnit(total: Number) -> This
 ```
 
 Returns a measure of `total` base units, shown in this measure's unit.
+
+#### `floatOf`
+
+```kex
+floatOf(canonical: Number) -> Float
+```
+
+A canonical value as a Float, for display and conversion.
+
+#### `exactIn`
+
+```kex
+exactIn(unit: UnitDefinition, total: Number) -> Number
+```
+
+A scaled canonical value kept exact where the dimension is: time holds whole nanoseconds, so a fractional product is rounded to the nearest.
 
 #### `scaledValue`
 
@@ -679,37 +638,25 @@ Returns the length cubed, which is a volume and converts to litres.
 
 ### Defined in other modules
 
-  - [Duration](duration.md#make-measure-quantity-time): [`wholeNanoseconds`](duration.md#measure-quantity-time-wholenanoseconds), [`wholeMicroseconds`](duration.md#measure-quantity-time-wholemicroseconds), [`negated`](duration.md#measure-quantity-time-negated), [`*`](duration.md#measure-quantity-time-op-times), [`/`](duration.md#measure-quantity-time-op-div), [`abs`](duration.md#measure-quantity-time-abs), [`zero?`](duration.md#measure-quantity-time-zero?), [`negative?`](duration.md#measure-quantity-time-negative?), [`positive?`](duration.md#measure-quantity-time-positive?), [`shorterThan?`](duration.md#measure-quantity-time-shorterthan?), [`longerThan?`](duration.md#measure-quantity-time-longerthan?), [`seconds`](duration.md#measure-quantity-time-seconds), [`wholeMilliseconds`](duration.md#measure-quantity-time-wholemilliseconds), [`wholeSeconds`](duration.md#measure-quantity-time-wholeseconds), [`wholeMinutes`](duration.md#measure-quantity-time-wholeminutes), [`wholeHours`](duration.md#measure-quantity-time-wholehours), [`wholeDays`](duration.md#measure-quantity-time-wholedays), [`wholeWeeks`](duration.md#measure-quantity-time-wholeweeks), [`iso`](duration.md#measure-quantity-time-iso)
+  - [Duration](duration.md#make-measure-quantity-time): [`wholeNanoseconds`](duration.md#measure-quantity-time-wholenanoseconds), [`wholeMicroseconds`](duration.md#measure-quantity-time-wholemicroseconds), [`wholeMilliseconds`](duration.md#measure-quantity-time-wholemilliseconds), [`wholeSeconds`](duration.md#measure-quantity-time-wholeseconds), [`wholeMinutes`](duration.md#measure-quantity-time-wholeminutes), [`wholeHours`](duration.md#measure-quantity-time-wholehours), [`wholeDays`](duration.md#measure-quantity-time-wholedays), [`wholeWeeks`](duration.md#measure-quantity-time-wholeweeks), [`seconds`](duration.md#measure-quantity-time-seconds), [`negated`](duration.md#measure-quantity-time-negated), [`abs`](duration.md#measure-quantity-time-abs), [`zero?`](duration.md#measure-quantity-time-zero?), [`negative?`](duration.md#measure-quantity-time-negative?), [`positive?`](duration.md#measure-quantity-time-positive?), [`*`](duration.md#measure-quantity-time-op-times), [`/`](duration.md#measure-quantity-time-op-div), [`iso`](duration.md#measure-quantity-time-iso), [`nearestNanosecond`](duration.md#measure-quantity-time-nearestnanosecond)
   - [Units.Data](units/data.md#make-measure): [`to`](units/data.md#measure-to), [`<`](units/data.md#measure-op-lt), [`>`](units/data.md#measure-op-gt), [`<=`](units/data.md#measure-op-lt-eq), [`>=`](units/data.md#measure-op-gt-eq)
   - [Units.SI](units/si.md#make-measure): [`to`](units/si.md#measure-to), [`rescaled`](units/si.md#measure-rescaled), [`prefixScaled`](units/si.md#measure-prefixscaled)
-  - [Units.SI](units/si.md#make-measure-quantity-mass): [`*`](units/si.md#measure-quantity-mass-op-times), [`times`](units/si.md#measure-quantity-mass-times)
-  - [Units.SI](units/si.md#make-measure-quantity-acceleration): [`*`](units/si.md#measure-quantity-acceleration-op-times), [`times`](units/si.md#measure-quantity-acceleration-times)
-  - [Units.SI](units/si.md#make-measure-quantity-force): [`*`](units/si.md#measure-quantity-force-op-times), [`times`](units/si.md#measure-quantity-force-times), [`/`](units/si.md#measure-quantity-force-op-div), [`per`](units/si.md#measure-quantity-force-per)
-  - [Units.SI](units/si.md#make-measure-quantity-length): [`*`](units/si.md#measure-quantity-length-op-times), [`times`](units/si.md#measure-quantity-length-times), [`/`](units/si.md#measure-quantity-length-op-div), [`per`](units/si.md#measure-quantity-length-per)
-  - [Units.SI](units/si.md#make-measure-quantity-area): [`*`](units/si.md#measure-quantity-area-op-times), [`times`](units/si.md#measure-quantity-area-times)
-  - [Units.SI](units/si.md#make-measure-quantity-speed): [`/`](units/si.md#measure-quantity-speed-op-div), [`per`](units/si.md#measure-quantity-speed-per)
-  - [Units.SI](units/si.md#make-measure-quantity-voltage): [`*`](units/si.md#measure-quantity-voltage-op-times), [`times`](units/si.md#measure-quantity-voltage-times), [`/`](units/si.md#measure-quantity-voltage-op-div), [`per`](units/si.md#measure-quantity-voltage-per)
-  - [Units.SI](units/si.md#make-measure-quantity-current): [`*`](units/si.md#measure-quantity-current-op-times), [`times`](units/si.md#measure-quantity-current-times)
-  - [Units.SI](units/si.md#make-measure-quantity-resistance): [`*`](units/si.md#measure-quantity-resistance-op-times), [`times`](units/si.md#measure-quantity-resistance-times)
-  - [Units.SI](units/si.md#make-measure-quantity-power): [`*`](units/si.md#measure-quantity-power-op-times), [`times`](units/si.md#measure-quantity-power-times)
-  - [Units.SI](units/si.md#make-measure-quantity-time): [`*`](units/si.md#measure-quantity-time-op-times), [`times`](units/si.md#measure-quantity-time-times)
-  - [Units.SI](units/si.md#make-measure-quantity-energy): [`/`](units/si.md#measure-quantity-energy-op-div), [`per`](units/si.md#measure-quantity-energy-per)
-
-## type `Duration`
-
-A span of time, which is any measure of time.
-
-`Time`, `Date` and `DateTime` take one: +Date.today() + 3.day+.
-
-**Variants**
-
-  - `Measure(Quantity.Time)`
-
-
+  - [Units.SI](units/si.md#make-measure-quantity-mass): [`*`](units/si.md#measure-quantity-mass-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-acceleration): [`*`](units/si.md#measure-quantity-acceleration-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-force): [`*`](units/si.md#measure-quantity-force-op-times), [`/`](units/si.md#measure-quantity-force-op-div)
+  - [Units.SI](units/si.md#make-measure-quantity-length): [`*`](units/si.md#measure-quantity-length-op-times), [`/`](units/si.md#measure-quantity-length-op-div)
+  - [Units.SI](units/si.md#make-measure-quantity-area): [`*`](units/si.md#measure-quantity-area-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-speed): [`/`](units/si.md#measure-quantity-speed-op-div)
+  - [Units.SI](units/si.md#make-measure-quantity-voltage): [`*`](units/si.md#measure-quantity-voltage-op-times), [`/`](units/si.md#measure-quantity-voltage-op-div)
+  - [Units.SI](units/si.md#make-measure-quantity-current): [`*`](units/si.md#measure-quantity-current-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-resistance): [`*`](units/si.md#measure-quantity-resistance-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-power): [`*`](units/si.md#measure-quantity-power-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-time): [`*`](units/si.md#measure-quantity-time-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-energy): [`/`](units/si.md#measure-quantity-energy-op-div)
 
 ## type `TimeUnit`
 
-The units of time, from nanoseconds to weeks. The base unit is the second.
+The units of time, from nanoseconds to weeks. The base unit is the nanosecond: a time measure holds a whole number of them. Their factors and symbols are in duration.kex; the type is declared here, ahead of the `Units` names below, so that `let Hour = Hour` names the constructor.
 
 **Variants**
 
@@ -724,277 +671,9 @@ The units of time, from nanoseconds to weeks. The base unit is the second.
 
 Implements [`Unit`](#trait-unit).
 
-### Functions
+### Defined in other modules
 
-#### `factor` (from Unit)
-
-```kex
-factor -> Float
-```
-
-#### `kind` (from Unit)
-
-```kex
-kind -> Atom
-```
-
-#### `symbol` (from Unit)
-
-```kex
-symbol -> String
-```
-
-## extends `Integer`
-
-More functions for [`Integer`](integer.md#make-integer), added by this module.
-
-Time measures from an `Integer`: `5.second`, `90.minute`, `2.week`.
-
-The measure is shown in the unit you named, so `90.minute` prints as minutes, though it holds 5400 seconds as its base value.
-
-### `nanosecond`
-
-```kex
-nanosecond -> Measure<Quantity.Time>
-```
-
-This many nanoseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in nanoseconds
-
-**Examples**
-
-```kex
-100.nanosecond.to(String)   # => Just("100.0 ns")
-```
-
-### `microsecond`
-
-```kex
-microsecond -> Measure<Quantity.Time>
-```
-
-This many microseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in microseconds
-
-**Examples**
-
-```kex
-250.microsecond.to(String)   # => Just("250.0 μs")
-```
-
-### `millisecond`
-
-```kex
-millisecond -> Measure<Quantity.Time>
-```
-
-This many milliseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in milliseconds
-
-**Examples**
-
-```kex
-500.millisecond.to(String)   # => Just("500.0 ms")
-```
-
-### `second`
-
-```kex
-second -> Measure<Quantity.Time>
-```
-
-Returns this many seconds, as a `Measure`. The second is the base unit of time.
-
-**Returns**: the quantity, displayed in seconds
-
-**Examples**
-
-```kex
-5.second.to(String)   # => Just("5.0 s")
-```
-
-### `minute`
-
-```kex
-minute -> Measure<Quantity.Time>
-```
-
-This many minutes, as a `Measure`.
-
-**Returns**: the quantity, displayed in minutes
-
-**Examples**
-
-```kex
-90.minute.to(String, in: Hour)   # => Just("1.5 h")
-```
-
-### `hour`
-
-```kex
-hour -> Measure<Quantity.Time>
-```
-
-This many hours, as a `Measure`.
-
-**Returns**: the quantity, displayed in hours
-
-**Examples**
-
-```kex
-(1.hour + 30.minute).showValue   # => "1.5 h"
-```
-
-### `day`
-
-```kex
-day -> Measure<Quantity.Time>
-```
-
-This many days, as a `Measure`.
-
-**Returns**: the quantity, displayed in days
-
-**Examples**
-
-```kex
-1.day.convertTo(Hour).map { |m| m.showValue }   # => Ok("24.0 h")
-```
-
-### `week`
-
-```kex
-week -> Measure<Quantity.Time>
-```
-
-This many weeks, as a `Measure`.
-
-**Returns**: the quantity, displayed in weeks
-
-**Examples**
-
-```kex
-2.week.to(String)   # => Just("2.0 wk")
-```
-
-### `timeMeasure`
-
-```kex
-timeMeasure(unit: TimeUnit) -> Measure<Quantity.Time>
-```
-
-## extends `Float`
-
-More functions for [`Float`](float.md#make-float), added by this module.
-
-Time measures from a `Float`, for fractional amounts: `1.5.hour`, `0.25.second`.
-
-### `nanosecond`
-
-```kex
-nanosecond -> Measure<Quantity.Time>
-```
-
-This many nanoseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in nanoseconds
-
-### `microsecond`
-
-```kex
-microsecond -> Measure<Quantity.Time>
-```
-
-This many microseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in microseconds
-
-### `millisecond`
-
-```kex
-millisecond -> Measure<Quantity.Time>
-```
-
-This many milliseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in milliseconds
-
-**Examples**
-
-```kex
-2.5.millisecond.to(String)   # => Just("2.5 ms")
-```
-
-### `second`
-
-```kex
-second -> Measure<Quantity.Time>
-```
-
-This many seconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in seconds
-
-**Examples**
-
-```kex
-0.25.second.to(String)   # => Just("0.25 s")
-```
-
-### `minute`
-
-```kex
-minute -> Measure<Quantity.Time>
-```
-
-This many minutes, as a `Measure`.
-
-**Returns**: the quantity, displayed in minutes
-
-### `hour`
-
-```kex
-hour -> Measure<Quantity.Time>
-```
-
-This many hours, as a `Measure`.
-
-**Returns**: the quantity, displayed in hours
-
-**Examples**
-
-```kex
-1.5.hour.to(String)   # => Just("1.5 h")
-```
-
-### `day`
-
-```kex
-day -> Measure<Quantity.Time>
-```
-
-This many days, as a `Measure`.
-
-**Returns**: the quantity, displayed in days
-
-### `week`
-
-```kex
-week -> Measure<Quantity.Time>
-```
-
-This many weeks, as a `Measure`.
-
-**Returns**: the quantity, displayed in weeks
-
-### `timeMeasure`
-
-```kex
-timeMeasure(unit: TimeUnit) -> Measure<Quantity.Time>
-```
+  - [Duration](duration.md#make-timeunit): [`factor`](duration.md#timeunit-factor), [`kind`](duration.md#timeunit-kind), [`symbol`](duration.md#timeunit-symbol)
 
 ## module `Units`
 

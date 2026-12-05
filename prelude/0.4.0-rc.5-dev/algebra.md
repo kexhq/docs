@@ -445,13 +445,13 @@ Applies `f` to each value and joins the containers it returns.
 
 ## trait `Applicable<F>`
 
-Containers whose values can be combined with another container's when neither depends on the other. `with` applies a function to the values of both. A list combines every pair. An `Optional` or a `Result` combines the two values or returns the first failure. A `Validation` combines the values or collects every failure, which suits checking several independent inputs.
+Containers whose values can be combined with another container's when neither depends on the other. `mapWith` applies a function to the values of both. A list combines every pair. An `Optional` or a `Result` combines the two values or returns the first failure. A `Validation` combines the values or collects every failure, which suits checking several independent inputs.
 
 ```kex
-[1, 2].with([10, 20]) { |a, b| a + b }       # => [11, 21, 12, 22]
-Just(1).with(Just(2)) { |a, b| a + b }       # => Just(3)
-name.checked.with(email.checked) do |n, e|
-  Signup { name: n, email: e }               # every failed check, or a Signup
+[1, 2].mapWith([10, 20]) { |a, b| a + b }       # => [11, 21, 12, 22]
+Just(1).mapWith(Just(2)) { |a, b| a + b }       # => Just(3)
+name.checked.mapWith(email.checked) do |n, e|
+  Signup { name: n, email: e }                  # every failed check, or a Signup
 end
 ```
 
@@ -477,10 +477,10 @@ Returns the container holding only `value`.
 
 **Returns**: the container
 
-#### `with`
+#### `mapWith`
 
 ```kex
-with(other: F<A>, f: F<B>) -> (A -> B -> C) -> F<C>
+mapWith(other: F<A>, f: F<B>) -> (A -> B -> C) -> F<C>
 ```
 
 Applies `f` to this container's values and `other`'s.

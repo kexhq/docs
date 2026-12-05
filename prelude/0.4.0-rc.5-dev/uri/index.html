@@ -1233,6 +1233,11 @@ base<span class="tok-op">.</span><span class="tok-method">resolve</span><span cl
 <div class="param"><dt><a class="xref" href="#uri-scheme"><code>scheme</code></a></dt><dd>Returns the scheme in lowercase, or <code>None</code> for a relative reference.</dd></div>
 <div class="param"><dt><a class="xref" href="#uri-host"><code>host</code></a></dt><dd>Returns the host, or <code>None</code> when the URI has none.</dd></div>
 <div class="param"><dt><a class="xref" href="#uri-query"><code>query</code></a></dt><dd>Returns the query, or <code>None</code> when the URI has no <code>?</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#uri-port"><code>port</code></a></dt><dd>Returns the port, or <code>None</code> when the authority names none.</dd></div>
+<div class="param"><dt><a class="xref" href="#uri-path"><code>path</code></a></dt><dd>Returns the path as written, with its percent escapes.</dd></div>
+<div class="param"><dt><a class="xref" href="#uri-pathsegments"><code>pathSegments</code></a></dt><dd>Returns the path's segments, decoded, without the leading <code>/</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#uri-fragment"><code>fragment</code></a></dt><dd>Returns the fragment as written, after the <code>#</code>, or <code>None</code> when there is no <code>#</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#uri-userinfo"><code>userinfo</code></a></dt><dd>Returns the user information before the host's <code>@</code>, as written, or <code>None</code> when there is none.</dd></div>
 <div class="param"><dt><a class="xref" href="#uri-showvalue"><code>showValue</code></a></dt><dd>Renders the URI with any password in it replaced by <code>***</code>.</dd></div>
 <div class="param"><dt><a class="xref" href="#uri-inspectvalue"><code>inspectValue</code></a></dt><dd>Renders the URI with any password in it replaced by <code>***</code>, as <code>showValue</code> does.</dd></div>
 </dl>
@@ -1332,6 +1337,64 @@ base<span class="tok-op">.</span><span class="tok-method">resolve</span><span cl
 <p class="returns"><strong>Returns</strong> the query, or <code>None</code></p>
 
 </div>
+<div class="fn" id="uri-port">
+<div class="fn-head">
+<h4><a class="self" href="#uri-port"><code>port</code></a> <a class="permalink" href="#uri-port" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">port</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer?</span></span></code></pre>
+</div>
+<p>Returns the port, or <code>None</code> when the authority names none.</p>
+<p>A default port is not filled in: <code>http://example.com/</code> has <code>None</code>.</p>
+<p class="returns"><strong>Returns</strong> the port, from 0 to 65535, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">http://localhost:8080/</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">port</span>   <span class="tok-comment"># =&gt; Just(8080)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="uri-path">
+<div class="fn-head">
+<h4><a class="self" href="#uri-path"><code>path</code></a> <a class="permalink" href="#uri-path" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">path</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Returns the path as written, with its percent escapes.</p>
+<p class="returns"><strong>Returns</strong> the path, or <code>&quot;&quot;</code> when there is none</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">https://example.com/a%20b/c?x=1</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">path</span>   <span class="tok-comment"># =&gt; &quot;/a%20b/c&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="uri-pathsegments">
+<div class="fn-head">
+<h4><a class="self" href="#uri-pathsegments"><code>pathSegments</code></a> <a class="permalink" href="#uri-pathsegments" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">pathSegments</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">[</span><a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">]</span></span></code></pre>
+</div>
+<p>Returns the path's segments, decoded, without the leading <code>/</code>.</p>
+<p>An empty path has no segments, and <code>/</code> has one empty one, so the result is what <code>URL.build</code> takes. A segment whose escapes do not decode to UTF-8 text, such as <code>%FF</code>, is kept as written.</p>
+<p class="returns"><strong>Returns</strong> the decoded segments</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">https://example.com/users/a%2Fb%20c</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">pathSegments</span>
+<span class="tok-comment"># =&gt; [&quot;users&quot;, &quot;a/b c&quot;]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="uri-fragment">
+<div class="fn-head">
+<h4><a class="self" href="#uri-fragment"><code>fragment</code></a> <a class="permalink" href="#uri-fragment" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">fragment</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span></span></code></pre>
+</div>
+<p>Returns the fragment as written, after the <code>#</code>, or <code>None</code> when there is no <code>#</code>.</p>
+<p class="returns"><strong>Returns</strong> the fragment, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">https://example.com/guide#install</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">fragment</span>   <span class="tok-comment"># =&gt; Just(&quot;install&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="uri-userinfo">
+<div class="fn-head">
+<h4><a class="self" href="#uri-userinfo"><code>userinfo</code></a> <a class="permalink" href="#uri-userinfo" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">userinfo</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span></span></code></pre>
+</div>
+<p>Returns the user information before the host's <code>@</code>, as written, or <code>None</code> when there is none. It may hold a password: <code>showValue</code> and <code>inspectValue</code> hide it, but this does not.</p>
+<p class="returns"><strong>Returns</strong> the user information, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">ftp://ada@example.com/</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">userinfo</span>   <span class="tok-comment"># =&gt; Just(&quot;ada&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
 <div class="fn" id="uri-showvalue">
 <div class="fn-head">
 <h4><a class="self" href="#uri-showvalue"><code>showValue</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/showable/#showable-showvalue" title="Implements Showable.showValue">Showable</a> <a class="permalink" href="#uri-showvalue" title="Copy link" aria-label="Copy link">#</a></h4>
@@ -1417,6 +1480,11 @@ base<span class="tok-op">.</span><span class="tok-method">resolve</span><span cl
 <div class="param"><dt><a class="xref" href="#url-scheme"><code>scheme</code></a></dt><dd>Returns the scheme in lowercase.</dd></div>
 <div class="param"><dt><a class="xref" href="#url-host"><code>host</code></a></dt><dd>Returns the host.</dd></div>
 <div class="param"><dt><a class="xref" href="#url-query"><code>query</code></a></dt><dd>Returns the query, or <code>None</code> when the URL has no <code>?</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#url-port"><code>port</code></a></dt><dd>Returns the port, or <code>None</code> when the authority names none.</dd></div>
+<div class="param"><dt><a class="xref" href="#url-path"><code>path</code></a></dt><dd>Returns the path as written, with its percent escapes.</dd></div>
+<div class="param"><dt><a class="xref" href="#url-pathsegments"><code>pathSegments</code></a></dt><dd>Returns the path's segments, decoded, without the leading <code>/</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#url-fragment"><code>fragment</code></a></dt><dd>Returns the fragment as written, after the <code>#</code>, or <code>None</code> when there is no <code>#</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#url-userinfo"><code>userinfo</code></a></dt><dd>Returns the user information before the host's <code>@</code>, as written, or <code>None</code> when there is none.</dd></div>
 <div class="param"><dt><a class="xref" href="#url-showvalue"><code>showValue</code></a></dt><dd>Renders the URL with any password in it replaced by <code>***</code>.</dd></div>
 <div class="param"><dt><a class="xref" href="#url-inspectvalue"><code>inspectValue</code></a></dt><dd>Renders the URL with any password in it replaced by <code>***</code>, as <code>showValue</code> does.</dd></div>
 </dl>
@@ -1510,6 +1578,64 @@ base<span class="tok-op">.</span><span class="tok-method">resolve</span><span cl
 <p class="returns"><strong>Returns</strong> the query, or <code>None</code></p>
 
 </div>
+<div class="fn" id="url-port">
+<div class="fn-head">
+<h4><a class="self" href="#url-port"><code>port</code></a> <a class="permalink" href="#url-port" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">port</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer?</span></span></code></pre>
+</div>
+<p>Returns the port, or <code>None</code> when the authority names none.</p>
+<p>A default port is not filled in: <code>http://example.com/</code> has <code>None</code>.</p>
+<p class="returns"><strong>Returns</strong> the port, from 0 to 65535, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">http://localhost:8080/</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">port</span>   <span class="tok-comment"># =&gt; Just(8080)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="url-path">
+<div class="fn-head">
+<h4><a class="self" href="#url-path"><code>path</code></a> <a class="permalink" href="#url-path" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">path</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Returns the path as written, with its percent escapes.</p>
+<p class="returns"><strong>Returns</strong> the path, or <code>&quot;&quot;</code> when there is none</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">https://example.com/a%20b/c?x=1</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">path</span>   <span class="tok-comment"># =&gt; &quot;/a%20b/c&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="url-pathsegments">
+<div class="fn-head">
+<h4><a class="self" href="#url-pathsegments"><code>pathSegments</code></a> <a class="permalink" href="#url-pathsegments" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">pathSegments</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">[</span><a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">]</span></span></code></pre>
+</div>
+<p>Returns the path's segments, decoded, without the leading <code>/</code>.</p>
+<p>An empty path has no segments, and <code>/</code> has one empty one, so the result is what <code>URL.build</code> takes. A segment whose escapes do not decode to UTF-8 text, such as <code>%FF</code>, is kept as written.</p>
+<p class="returns"><strong>Returns</strong> the decoded segments</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">https://example.com/users/a%2Fb%20c</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">pathSegments</span>
+<span class="tok-comment"># =&gt; [&quot;users&quot;, &quot;a/b c&quot;]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="url-fragment">
+<div class="fn-head">
+<h4><a class="self" href="#url-fragment"><code>fragment</code></a> <a class="permalink" href="#url-fragment" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">fragment</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span></span></code></pre>
+</div>
+<p>Returns the fragment as written, after the <code>#</code>, or <code>None</code> when there is no <code>#</code>.</p>
+<p class="returns"><strong>Returns</strong> the fragment, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">https://example.com/guide#install</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">fragment</span>   <span class="tok-comment"># =&gt; Just(&quot;install&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="url-userinfo">
+<div class="fn-head">
+<h4><a class="self" href="#url-userinfo"><code>userinfo</code></a> <a class="permalink" href="#url-userinfo" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">userinfo</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span></span></code></pre>
+</div>
+<p>Returns the user information before the host's <code>@</code>, as written, or <code>None</code> when there is none. It may hold a password: <code>showValue</code> and <code>inspectValue</code> hide it, but this does not.</p>
+<p class="returns"><strong>Returns</strong> the user information, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">ftp://ada@example.com/</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">userinfo</span>   <span class="tok-comment"># =&gt; Just(&quot;ada&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
 <div class="fn" id="url-showvalue">
 <div class="fn-head">
 <h4><a class="self" href="#url-showvalue"><code>showValue</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/showable/#showable-showvalue" title="Implements Showable.showValue">Showable</a> <a class="permalink" href="#url-showvalue" title="Copy link" aria-label="Copy link">#</a></h4>
@@ -1601,7 +1727,22 @@ base<span class="tok-op">.</span><span class="tok-method">resolve</span><span cl
 <div class="field"><dt><code>message</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string">String</a></code></dd></div>
 <div class="field"><dt><code>position</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer">Integer</a>?</code></dd></div>
 </dl>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.5-dev/errorable/#trait-errorable-errorable"><code>Errorable</code></a>.</p>
+<section class="members" id="make-urierror">
+<h3>Functions</h3>
 
+<div class="functions">
+<div class="fn" id="urierror-message">
+<div class="fn-head">
+<h4><a class="self" href="#urierror-message"><code>message</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/errorable/#errorable-errorable-message" title="Implements Errorable.message">Errorable</a> <a class="permalink" href="#urierror-message" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">message</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Returns the error's <code>message</code> field, the text for a person to read.</p>
+<p class="returns"><strong>Returns</strong> the message</p>
+
+</div>
+</div>
+</section>
 </section>
 <section class="entity" id="type-uri-urierrorkind">
 <h2><span class="kind kind-type">type</span> <code>URIErrorKind</code> <a class="permalink" href="#type-uri-urierrorkind" title="Copy link" aria-label="Copy link">#</a></h2>
@@ -1646,20 +1787,23 @@ base<span class="tok-op">.</span><span class="tok-method">resolve</span><span cl
 <pre class="code sig"><code><span class="sig-line"><span class="tok-fn">build</span><span class="tok-punct">(</span>scheme<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> host<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> path<span class="tok-op">:</span> <span class="tok-punct">[</span><a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">]</span><span class="tok-punct">,</span> query<span class="tok-op">:</span> <a class="xref" href="#record-uri-query"><span class="tok-type">Query</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="#record-uri-url"><span class="tok-type">URL</span></a><span class="tok-punct">,</span> <a class="xref" href="#record-uri-urierror"><span class="tok-type">URIError</span></a><span class="tok-op">&gt;</span></span></code></pre>
 </div>
 <p>Builds a URL from a scheme, a host, path segments and a query.</p>
-<p>Pass the path segments and query values unencoded. Each segment is encoded on its own, so a <code>/</code> inside a value stays part of that segment. The scheme and host are lowercased. The host must be ASCII: an international name has to be given in its <code>xn--</code> form.</p>
+<p>Pass the path segments and query values unencoded. Each segment is encoded on its own, so a <code>/</code> inside a value stays part of that segment. The scheme and host are lowercased, and an international host name is converted to its ASCII <code>xn--</code> form with IDNA, as <code>URI.fromIRI</code> converts one.</p>
 <h5>Parameters</h5>
 <dl class="params">
 <div class="param"><dt><code>scheme</code></dt><dd>the URL scheme, such as <code>https</code></dd></div>
-<div class="param"><dt><code>host</code></dt><dd>the host name, in ASCII</dd></div>
+<div class="param"><dt><code>host</code></dt><dd>the host name</dd></div>
 <div class="param"><dt><code>path</code></dt><dd>the path segments, unencoded</dd></div>
 <div class="param"><dt><code>query</code></dt><dd>the query entries, unencoded</dd></div>
 </dl>
-<p class="returns"><strong>Returns</strong> the URL, or why it is invalid</p>
+<p class="returns"><strong>Returns</strong> the URL, or why it is invalid: an <code>InvalidAuthority</code> error for a host name IDNA cannot convert</p>
 <h5>Examples</h5>
 <p class="caption"><em>Building an API URL from a name a user supplied</em></p>
 <div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">build</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">https</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">api.example.com</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">users</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">a/b c</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-punct">,</span>
   <span class="tok-type">Query</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">include</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">profile</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">string</span>
 <span class="tok-comment"># =&gt; &quot;https://api.example.com/users/a%2Fb%20c?include=profile&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>An international host name</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">URL</span><span class="tok-op">.</span><span class="tok-method">build</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">https</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">münich.example</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-punct">]</span><span class="tok-punct">,</span> <span class="tok-type">Query</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">string</span>
+<span class="tok-comment"># =&gt; &quot;https://xn--mnich-kva.example&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
 </div>
@@ -1753,7 +1897,7 @@ base<span class="tok-op">.</span><span class="tok-method">resolve</span><span cl
         </article>
       </main>
       <aside class="toc" aria-label="On this page">
-        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-uri">URI</a></li><li class="toc-nested"><a href="#record-uri-uri">URI</a></li><li class="toc-member"><a href="#uri-string">string</a></li><li class="toc-member"><a href="#uri-normalize">normalize</a></li><li class="toc-member"><a href="#uri-equivalent?">equivalent?</a></li><li class="toc-member"><a href="#uri-resolve">resolve</a></li><li class="toc-member"><a href="#uri-scheme">scheme</a></li><li class="toc-member"><a href="#uri-host">host</a></li><li class="toc-member"><a href="#uri-query">query</a></li><li class="toc-member"><a href="#uri-showvalue">showValue</a></li><li class="toc-member"><a href="#uri-inspectvalue">inspectValue</a></li><li class="toc-nested"><a href="#module-uri-uri">URI.URI</a></li><li class="toc-member"><a href="#function-uri-uri-parse">parse</a></li><li class="toc-member"><a href="#function-uri-uri-fromiri">fromIRI</a></li><li class="toc-nested"><a href="#record-uri-url">URL</a></li><li class="toc-member"><a href="#url-string">string</a></li><li class="toc-member"><a href="#url-normalize">normalize</a></li><li class="toc-member"><a href="#url-equivalent?">equivalent?</a></li><li class="toc-member"><a href="#url-resolve">resolve</a></li><li class="toc-member"><a href="#url-scheme">scheme</a></li><li class="toc-member"><a href="#url-host">host</a></li><li class="toc-member"><a href="#url-query">query</a></li><li class="toc-member"><a href="#url-showvalue">showValue</a></li><li class="toc-member"><a href="#url-inspectvalue">inspectValue</a></li><li class="toc-nested"><a href="#record-uri-host">Host</a></li><li class="toc-nested"><a href="#record-uri-query">Query</a></li><li class="toc-member"><a href="#query-encode">encode</a></li><li class="toc-nested"><a href="#record-uri-form">Form</a></li><li class="toc-member"><a href="#form-encode">encode</a></li><li class="toc-nested"><a href="#record-uri-urierror">URIError</a></li><li class="toc-nested"><a href="#type-uri-urierrorkind">URIErrorKind</a></li><li class="toc-nested"><a href="#module-uri-url">URI.URL</a></li><li class="toc-member"><a href="#function-uri-url-parse">parse</a></li><li class="toc-member"><a href="#function-uri-url-build">build</a></li><li class="toc-nested"><a href="#module-uri-query">URI.Query</a></li><li class="toc-member"><a href="#function-uri-query-from">from</a></li><li class="toc-member"><a href="#function-uri-query-parse">parse</a></li><li class="toc-nested"><a href="#module-uri-form">URI.Form</a></li><li class="toc-member"><a href="#function-uri-form-from">from</a></li><li class="toc-member"><a href="#function-uri-form-parse">parse</a></li></ul></nav>
+        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-uri">URI</a></li><li class="toc-nested"><a href="#record-uri-uri">URI</a></li><li class="toc-member"><a href="#uri-string">string</a></li><li class="toc-member"><a href="#uri-normalize">normalize</a></li><li class="toc-member"><a href="#uri-equivalent?">equivalent?</a></li><li class="toc-member"><a href="#uri-resolve">resolve</a></li><li class="toc-member"><a href="#uri-scheme">scheme</a></li><li class="toc-member"><a href="#uri-host">host</a></li><li class="toc-member"><a href="#uri-query">query</a></li><li class="toc-member"><a href="#uri-port">port</a></li><li class="toc-member"><a href="#uri-path">path</a></li><li class="toc-member"><a href="#uri-pathsegments">pathSegments</a></li><li class="toc-member"><a href="#uri-fragment">fragment</a></li><li class="toc-member"><a href="#uri-userinfo">userinfo</a></li><li class="toc-member"><a href="#uri-showvalue">showValue</a></li><li class="toc-member"><a href="#uri-inspectvalue">inspectValue</a></li><li class="toc-nested"><a href="#module-uri-uri">URI.URI</a></li><li class="toc-member"><a href="#function-uri-uri-parse">parse</a></li><li class="toc-member"><a href="#function-uri-uri-fromiri">fromIRI</a></li><li class="toc-nested"><a href="#record-uri-url">URL</a></li><li class="toc-member"><a href="#url-string">string</a></li><li class="toc-member"><a href="#url-normalize">normalize</a></li><li class="toc-member"><a href="#url-equivalent?">equivalent?</a></li><li class="toc-member"><a href="#url-resolve">resolve</a></li><li class="toc-member"><a href="#url-scheme">scheme</a></li><li class="toc-member"><a href="#url-host">host</a></li><li class="toc-member"><a href="#url-query">query</a></li><li class="toc-member"><a href="#url-port">port</a></li><li class="toc-member"><a href="#url-path">path</a></li><li class="toc-member"><a href="#url-pathsegments">pathSegments</a></li><li class="toc-member"><a href="#url-fragment">fragment</a></li><li class="toc-member"><a href="#url-userinfo">userinfo</a></li><li class="toc-member"><a href="#url-showvalue">showValue</a></li><li class="toc-member"><a href="#url-inspectvalue">inspectValue</a></li><li class="toc-nested"><a href="#record-uri-host">Host</a></li><li class="toc-nested"><a href="#record-uri-query">Query</a></li><li class="toc-member"><a href="#query-encode">encode</a></li><li class="toc-nested"><a href="#record-uri-form">Form</a></li><li class="toc-member"><a href="#form-encode">encode</a></li><li class="toc-nested"><a href="#record-uri-urierror">URIError</a></li><li class="toc-member"><a href="#urierror-message">message</a></li><li class="toc-nested"><a href="#type-uri-urierrorkind">URIErrorKind</a></li><li class="toc-nested"><a href="#module-uri-url">URI.URL</a></li><li class="toc-member"><a href="#function-uri-url-parse">parse</a></li><li class="toc-member"><a href="#function-uri-url-build">build</a></li><li class="toc-nested"><a href="#module-uri-query">URI.Query</a></li><li class="toc-member"><a href="#function-uri-query-from">from</a></li><li class="toc-member"><a href="#function-uri-query-parse">parse</a></li><li class="toc-nested"><a href="#module-uri-form">URI.Form</a></li><li class="toc-member"><a href="#function-uri-form-from">from</a></li><li class="toc-member"><a href="#function-uri-form-parse">parse</a></li></ul></nav>
       </aside>
     </div>
     <footer class="foot">

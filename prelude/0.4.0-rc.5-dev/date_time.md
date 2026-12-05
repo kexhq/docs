@@ -416,7 +416,7 @@ started.until(DateTime.utcNow()).wholeSeconds
 _Enforcing a deadline_
 
 ```kex
-if started.until(DateTime.utcNow()).longerThan?(30.second)
+if started.until(DateTime.utcNow()) > 30.second
   IO.printError("timed out")
 end
 ```

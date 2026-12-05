@@ -56,17 +56,17 @@ The error for a date or time field out of range, or for text that is not a date 
   - `InvalidTime(Integer, Integer, Integer)`
   - `InvalidFormat(String)`
 
-Implements [`Errorable`](errorable.md#trait-errorable), [`Showable`](showable.md#trait-showable).
+Implements [`Errorable`](errorable.md#trait-errorable-errorable), [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
-#### `message` (from Errorable)
+#### `message`
 
 ```kex
 message -> String
 ```
 
-Returns the error as a sentence for a person to read.
+Returns the error as a sentence for a person to read. It is the `Errorable` message (`using Errorable`).
 
 **Returns**: the message
 
@@ -793,16 +793,6 @@ Formats an offset from UTC as ISO 8601 `±HH:MM`, or `Z` for UTC.
 ```kex
 withNanosecond(moment: DateTime, nanosecond: Integer) -> DateTime
 ```
-
-### `truncatedBy`
-
-```kex
-truncatedBy(seconds: Float, unit: Float) -> Integer
-```
-
-Returns how many whole +unit+s fit in `seconds`.
-
-Both are rounded to the nanosecond first, since a `Duration` holds Float seconds: 7 nanoseconds is 7e-9 seconds, and dividing that by 1e-9 gives 6.999..., which would truncate to 6.
 
 ### `pad2`
 

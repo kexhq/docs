@@ -362,13 +362,13 @@ Returns the one-element list `[value]`. This is `Monad`'s `wrap`.
 List.wrap(1)   # => [1]
 ```
 
-#### `with` (from Applicable)
+#### `mapWith` (from Applicable)
 
 ```kex
-with(other: [Y], f: (X -> Y -> Z)) -> [Z]
+mapWith(other: [Y], f: (X -> Y -> Z)) -> [Z]
 ```
 
-Applies `f` to every pairing of an element of this list with an element of `other`, walking `other` fully for each element of this list. This is `Applicable`'s `with`.
+Applies `f` to every pairing of an element of this list with an element of `other`, walking `other` fully for each element of this list. This is `Applicable`'s `mapWith`.
 
 **Parameters**
 
@@ -380,7 +380,7 @@ Applies `f` to every pairing of an element of this list with an element of `othe
 **Examples**
 
 ```kex
-[1, 2].with([10, 20]) { |a, b| a + b }   # => [11, 21, 12, 22]
+[1, 2].mapWith([10, 20]) { |a, b| a + b }   # => [11, 21, 12, 22]
 ```
 
 #### `at`

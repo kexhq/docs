@@ -508,13 +508,13 @@ Applies `f` to each value and joins the containers it returns.
 
 ## trait `Applicable<F>`
 
-Containers whose values can be combined with another container's when neither depends on the other. `with` applies a function to the values of both. A list combines every pair. An `Optional` or a `Result` combines the two values or returns the first failure. A `Validation` combines the values or collects every failure, which suits checking several independent inputs.
+Containers whose values can be combined with another container's when neither depends on the other. `mapWith` applies a function to the values of both. A list combines every pair. An `Optional` or a `Result` combines the two values or returns the first failure. A `Validation` combines the values or collects every failure, which suits checking several independent inputs.
 
 ```kex
-[1, 2].with([10, 20]) { |a, b| a + b }       # => [11, 21, 12, 22]
-Just(1).with(Just(2)) { |a, b| a + b }       # => Just(3)
-name.checked.with(email.checked) do |n, e|
-  Signup { name: n, email: e }               # every failed check, or a Signup
+[1, 2].mapWith([10, 20]) { |a, b| a + b }       # => [11, 21, 12, 22]
+Just(1).mapWith(Just(2)) { |a, b| a + b }       # => Just(3)
+name.checked.mapWith(email.checked) do |n, e|
+  Signup { name: n, email: e }                  # every failed check, or a Signup
 end
 ```
 
@@ -540,10 +540,10 @@ Returns the container holding only `value`.
 
 **Returns**: the container
 
-#### `with`
+#### `mapWith`
 
 ```kex
-with(other: F<A>, f: F<B>) -> (A -> B -> C) -> F<C>
+mapWith(other: F<A>, f: F<B>) -> (A -> B -> C) -> F<C>
 ```
 
 Applies `f` to this container's values and `other`'s.
@@ -1856,7 +1856,7 @@ A string of spaces is blank but not `empty?`. For user input, `blank?` is usuall
 _Rejecting an empty answer_
 
 ```kex
-let name = IO.getLine.or("")
+let name = IO.readLine.try.or("")
 if name.blank?
   IO.printError("a name is required")
 end
@@ -1984,7 +1984,7 @@ entities:
 
 ## type `Char`
 
-Implements [`Discrete`](range.md#trait-discrete).
+Implements [`Comparable`](comparable.md#trait-comparable), [`Discrete`](range.md#trait-discrete).
 
 A single Unicode character.
 
@@ -2237,7 +2237,19 @@ _A hexadecimal-digit test_
 let hex?(c: Char) -> Bool = c.digit? || c.lowerCase.in?('a'..'f')
 ```
 
+### From [`Comparable`](comparable.md#trait-comparable)
 
+  - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
+  - [`min`](comparable.md#comparable-min) — Returns the smaller of this value and `other`, or this value when they are equal.
+  - [`clamp`](comparable.md#comparable-clamp) — Returns this value limited to `low`..`high`: `low` when it is below, `high` when it is above, and the value itself otherwise.
+  - [`<`](comparable.md#comparable-op-lt) — Returns `true` when this value orders before `other`.
+  - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
+  - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
+  - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
+
+### Defined in other modules
+
+  - [Comparable](comparable.md#make-char): [`compare`](comparable.md#char-compare)
 
 
 ---
@@ -2252,6 +2264,7 @@ entities:
   - { kind: trait, name: "Comparable" }
   - { kind: make, name: "Number" }
   - { kind: make, name: "String" }
+  - { kind: make, name: "Char" }
   - { kind: make, name: "Binary" }
   - { kind: make, name: "Ordering" }
 ---
@@ -2394,7 +2407,7 @@ Types that have a total order.
 
 `Number` (both `Integer` and `Float`), `String` and `Measure` implement it. A type that implements `compare` gets `max`, `min`, `clamp` and the operators `<`, `>`, `<=` and `>=`.
 
-Implemented by [`Number`](#make-number), [`String`](#make-string), [`Binary`](#make-binary), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Version`](kex.md#make-version), [`Rational`](rational.md#make-rational), [`Time`](time.md#make-time), [`Measure<D>`](units.md#make-measure).
+Implemented by [`Number`](#make-number), [`String`](#make-string), [`Char`](#make-char), [`Binary`](#make-binary), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Version`](kex.md#make-version), [`Rational`](rational.md#make-rational), [`Time`](time.md#make-time), [`Measure<D>`](units.md#make-measure).
 
 ### Required functions
 
@@ -2632,6 +2645,36 @@ Compares this string with `other` character by character, by codepoint, the orde
 "apple".compare("banana")   # => Less
 "kex".compare("kex")        # => Equal
 "cherry".compare("apple")   # => Greater
+```
+
+## extends `Char`
+
+More functions for [`Char`](char.md#make-char), added by this module.
+
+Implements [`Comparable`](#trait-comparable).
+
+Characters order by codepoint.
+
+### `compare` (from Comparable)
+
+```kex
+compare(other: Char) -> Ordering
+```
+
+Compares this character with `other` by codepoint, the order `<` and `>` use.
+
+**Parameters**
+
+  - `other` — the character to compare against
+
+**Returns**: how this character orders against `other`
+
+**Examples**
+
+```kex
+'a'.compare('b')   # => Less
+'k'.compare('k')   # => Equal
+'z'.compare('A')   # => Greater
 ```
 
 ## extends `Binary`
@@ -3558,7 +3601,7 @@ Converts `value` to the type `t`, or `None` if it cannot be represented.
 
 Pass the type name itself as `t`: `String`, `Integer`, `Float`, `List`. Conversion to `String` uses `showValue`, so it works for every value.
 
-Most failed conversions need no explanation, so `to` returns an `Optional`. When you need to know where a parse gave up and on what, use `Integer.parse` or `Float.parse`, which return a `Result` with a `ParseError`.
+Most failed conversions need no explanation, so `to` returns an `Optional`. When you need to know where a parse gave up and on what, use `Integer.parse` or `Float.parse`, which return a `Result` with a `NumberParseError`.
 
 **Parameters**
 
@@ -3826,7 +3869,7 @@ Integer.parse("1 500", culture: hu)    # => Ok(1500)
 ### `parse`
 
 ```kex
-parse(text: String, radix: Integer, culture: Culture) -> Result<Integer, ParseError<Integer>>
+parse(text: String, radix: Integer, culture: Culture) -> Result<Integer, NumberParseError<Integer>>
 ```
 
 Parses `text` as an integer written in `culture`: an optional sign, then decimal digits. Group separators must follow the culture's grouping; digits with no separator read in every culture. Otherwise the grammar is `Integer.parse`'s.
@@ -3852,7 +3895,7 @@ Integer.parse("1 50", culture: hu)    # => Error(BadGrouping(2))
 ### `parse`
 
 ```kex
-parse(text: String, culture: Culture) -> Result<Float, ParseError<Float>>
+parse(text: String, culture: Culture) -> Result<Float, NumberParseError<Float>>
 ```
 
 Parses `text` as a float written in `culture`: digits grouped by its rules if separators appear, an optional decimal part after its decimal separator, and an optional exponent. Otherwise the grammar is `Float.parse`'s.
@@ -3876,7 +3919,7 @@ Float.parse("1,44", culture: hu)   # => Ok(1.44)
 ### `parse`
 
 ```kex
-parse(text: String, culture: Culture) -> Result<Number, ParseError<Number>>
+parse(text: String, culture: Culture) -> Result<Number, NumberParseError<Number>>
 ```
 
 Parses `text` as an `Integer` or a `Float` written in `culture`, whichever it describes: a fraction or an exponent makes it a `Float`.
@@ -4897,7 +4940,6 @@ entities:
   - { kind: make, name: "Date" }
   - { kind: make, name: "Time" }
   - { kind: make, name: "DateTime" }
-  - { kind: record, name: "PatternError" }
 ---
 
 # DateFormat
@@ -5088,17 +5130,6 @@ Writes the instant by a CLDR pattern, at its own offset. Patterns are described 
 DateTime.parse("2026-07-30T14:03:00+02:00").try.to(String, Date.format`yyyy-MM-dd HH:mm XXX`)
 # => Just("2026-07-30 14:03 +02:00")
 ```
-
-## record `PatternError`
-
-The error `NumberFormat.parse` and `DateFormat.parse` return for a pattern they cannot read. It says where the pattern goes wrong and why, for the pattern's author to fix.
-
-**Fields**
-
-  - `position` : [Integer](integer.md#make-integer)
-  - `message` : [String](string.md#make-string)
-
-
 
 
 ---
@@ -5521,7 +5552,7 @@ started.until(DateTime.utcNow()).wholeSeconds
 _Enforcing a deadline_
 
 ```kex
-if started.until(DateTime.utcNow()).longerThan?(30.second)
+if started.until(DateTime.utcNow()) > 30.second
   IO.printError("timed out")
 end
 ```
@@ -5870,13 +5901,309 @@ version: "0.4.0-rc.5-dev"
 source: duration.kex
 title: Duration
 entities:
+  - { kind: type, name: "Duration" }
+  - { kind: make, name: "TimeUnit" }
+  - { kind: make, name: "Integer" }
+  - { kind: make, name: "Float" }
   - { kind: make, name: "Measure<Quantity.Time>" }
   - { kind: module, name: "Duration" }
 ---
 
 # Duration
 
-Elapsed time. A `Duration` is a `Measure<Quantity.Time>` (see units.kex) holding a number of seconds. This file adds the functions a span of time has beyond those of every measure, its ISO 8601 form, and the `Duration` module for zero spans and UTC offsets.
+Elapsed time. A `Duration` is a `Measure<Quantity.Time>` (see units.kex) whose `canonical` value is an exact `Integer` count of nanoseconds, so a span of centuries adds back to the nanosecond it came from. This file declares the type, the time units' factors (`TimeUnit` itself is in units.kex, beside the `Units` names for it), the `5.second` constructors, the functions a span has beyond those of every measure, its ISO 8601 form, and the `Duration` module for zero spans and UTC offsets.
+
+## type `Duration`
+
+A span of time, which is any measure of time.
+
+`Time`, `Date` and `DateTime` take one: +Date.today() + 3.day+. Every timeout takes one too: `Task.sleep(500.millisecond)`.
+
+**Variants**
+
+  - `Measure(Quantity.Time)`
+
+
+
+## extends `TimeUnit`
+
+More functions for [`TimeUnit`](units.md#type-timeunit), added by this module.
+
+Implements [`Unit`](units.md#trait-unit).
+
+### `factor` (from Unit)
+
+```kex
+factor -> Float
+```
+
+### `kind` (from Unit)
+
+```kex
+kind -> Atom
+```
+
+### `symbol` (from Unit)
+
+```kex
+symbol -> String
+```
+
+## extends `Integer`
+
+More functions for [`Integer`](integer.md#make-integer), added by this module.
+
+Time measures from an `Integer`: `5.second`, `90.minute`, `2.week`.
+
+The measure is shown in the unit you named, so `90.minute` prints as minutes, though it holds 5,400,000,000,000 nanoseconds.
+
+### `nanosecond`
+
+```kex
+nanosecond -> Duration
+```
+
+This many nanoseconds, as a `Duration`.
+
+**Returns**: the span, displayed in nanoseconds
+
+**Examples**
+
+```kex
+100.nanosecond.to(String)   # => Just("100.0 ns")
+```
+
+### `microsecond`
+
+```kex
+microsecond -> Duration
+```
+
+This many microseconds, as a `Duration`.
+
+**Returns**: the span, displayed in microseconds
+
+**Examples**
+
+```kex
+250.microsecond.to(String)   # => Just("250.0 μs")
+```
+
+### `millisecond`
+
+```kex
+millisecond -> Duration
+```
+
+This many milliseconds, as a `Duration`.
+
+**Returns**: the span, displayed in milliseconds
+
+**Examples**
+
+```kex
+500.millisecond.to(String)   # => Just("500.0 ms")
+```
+
+### `second`
+
+```kex
+second -> Duration
+```
+
+This many seconds, as a `Duration`.
+
+**Returns**: the span, displayed in seconds
+
+**Examples**
+
+```kex
+5.second.to(String)   # => Just("5.0 s")
+```
+
+### `minute`
+
+```kex
+minute -> Duration
+```
+
+This many minutes, as a `Duration`.
+
+**Returns**: the span, displayed in minutes
+
+**Examples**
+
+```kex
+90.minute.to(String, in: Hour)   # => Just("1.5 h")
+```
+
+### `hour`
+
+```kex
+hour -> Duration
+```
+
+This many hours, as a `Duration`.
+
+**Returns**: the span, displayed in hours
+
+**Examples**
+
+```kex
+(1.hour + 30.minute).showValue   # => "1.5 h"
+```
+
+### `day`
+
+```kex
+day -> Duration
+```
+
+This many days, as a `Duration`.
+
+**Returns**: the span, displayed in days
+
+**Examples**
+
+```kex
+1.day.convertTo(Hour).map { |m| m.showValue }   # => Ok("24.0 h")
+```
+
+### `week`
+
+```kex
+week -> Duration
+```
+
+This many weeks, as a `Duration`.
+
+**Returns**: the span, displayed in weeks
+
+**Examples**
+
+```kex
+2.week.to(String)   # => Just("2.0 wk")
+```
+
+### `timeMeasure`
+
+```kex
+timeMeasure(nanosPerUnit: Integer, unit: TimeUnit) -> Duration
+```
+
+This many units of `nanosPerUnit` nanoseconds each, shown in `unit`.
+
+## extends `Float`
+
+More functions for [`Float`](float.md#make-float), added by this module.
+
+Time measures from a `Float`, for fractional amounts: `1.5.hour`, `0.25.second`. The span is rounded to the nearest nanosecond.
+
+### `nanosecond`
+
+```kex
+nanosecond -> Duration
+```
+
+This many nanoseconds, as a `Duration`.
+
+**Returns**: the span, displayed in nanoseconds
+
+### `microsecond`
+
+```kex
+microsecond -> Duration
+```
+
+This many microseconds, as a `Duration`.
+
+**Returns**: the span, displayed in microseconds
+
+### `millisecond`
+
+```kex
+millisecond -> Duration
+```
+
+This many milliseconds, as a `Duration`.
+
+**Returns**: the span, displayed in milliseconds
+
+**Examples**
+
+```kex
+2.5.millisecond.to(String)   # => Just("2.5 ms")
+```
+
+### `second`
+
+```kex
+second -> Duration
+```
+
+This many seconds, as a `Duration`.
+
+**Returns**: the span, displayed in seconds
+
+**Examples**
+
+```kex
+0.25.second.to(String)   # => Just("0.25 s")
+```
+
+### `minute`
+
+```kex
+minute -> Duration
+```
+
+This many minutes, as a `Duration`.
+
+**Returns**: the span, displayed in minutes
+
+### `hour`
+
+```kex
+hour -> Duration
+```
+
+This many hours, as a `Duration`.
+
+**Returns**: the span, displayed in hours
+
+**Examples**
+
+```kex
+1.5.hour.to(String)   # => Just("1.5 h")
+```
+
+### `day`
+
+```kex
+day -> Duration
+```
+
+This many days, as a `Duration`.
+
+**Returns**: the span, displayed in days
+
+### `week`
+
+```kex
+week -> Duration
+```
+
+This many weeks, as a `Duration`.
+
+**Returns**: the span, displayed in weeks
+
+### `timeMeasure`
+
+```kex
+timeMeasure(unit: TimeUnit) -> Duration
+```
+
+This many +unit+s, rounded to the nearest nanosecond.
 
 ## extends `Measure<Quantity.Time>`
 
@@ -5890,200 +6217,26 @@ Functions on a `Duration` beyond those every measure has.
 wholeNanoseconds -> Integer
 ```
 
+Returns the span as a whole number of nanoseconds, exactly.
+
+**Returns**: the nanoseconds
+
+**Examples**
+
+```kex
+7.nanosecond.wholeNanoseconds   # => 7
+1.5.second.wholeNanoseconds     # => 1500000000
+```
+
 ### `wholeMicroseconds`
 
 ```kex
 wholeMicroseconds -> Integer
 ```
 
-### `negated`
+Returns the whole microseconds in the span, truncated toward zero.
 
-```kex
-negated -> Duration
-```
-
-Returns the same span with its sign flipped.
-
-**Returns**: the negated span
-
-**Examples**
-
-```kex
-90.minute.negated.negative?   # => true
-```
-
-### `*`
-
-```kex
-*(factor: Number) -> Duration
-```
-
-Multiplies the span by a plain number.
-
-The span must come first: write `1.day * 3`, not `3 * 1.day`.
-
-**Parameters**
-
-  - `factor` — the factor to multiply by
-
-**Returns**: the scaled span
-
-**Examples**
-
-```kex
-(90.minute * 2).wholeHours   # => 3
-```
-
-### `/`
-
-```kex
-/(divisor: Number) -> Duration
-```
-
-Divides the span by a plain number.
-
-**Parameters**
-
-  - `divisor` — the number to divide by
-
-**Returns**: the scaled span
-
-**Examples**
-
-```kex
-(90.minute / 2).wholeMinutes   # => 45
-```
-
-### `abs`
-
-```kex
-abs -> Duration
-```
-
-Returns the span's length without its sign.
-
-**Returns**: the absolute span
-
-**Examples**
-
-```kex
-(1.hour - 90.minute).abs.wholeMinutes   # => 30
-```
-
-### `zero?`
-
-```kex
-zero? -> Bool
-```
-
-Returns `true` when the span is exactly zero.
-
-**Returns**: `true` for a zero span
-
-**Examples**
-
-```kex
-Duration.zero().zero?   # => true
-```
-
-### `negative?`
-
-```kex
-negative? -> Bool
-```
-
-Returns `true` when the span points backwards.
-
-`until` returns a negative span when the other moment is earlier, so this tells you which came first.
-
-**Returns**: `true` for a negative span
-
-**Examples**
-
-```kex
-date.until(other).negative?   # => true when `other` is earlier
-```
-
-### `positive?`
-
-```kex
-positive? -> Bool
-```
-
-Returns `true` when the span points forwards.
-
-**Returns**: `true` for a positive span
-
-**Examples**
-
-```kex
-90.minute.positive?   # => true
-```
-
-### `shorterThan?`
-
-```kex
-shorterThan?(other: Duration) -> Bool
-```
-
-Returns `true` when this span is shorter than `other`.
-
-**Parameters**
-
-  - `other` — the span to compare against
-
-**Returns**: `true` when this span is shorter
-
-**Examples**
-
-```kex
-30.minute.shorterThan?(1.hour)   # => true
-```
-
-_Enforcing a timeout_
-
-```kex
-if started.until(DateTime.utcNow()).longerThan?(30.second)
-  IO.printError("timed out")
-end
-```
-
-### `longerThan?`
-
-```kex
-longerThan?(other: Duration) -> Bool
-```
-
-Returns `true` when this span is longer than `other`.
-
-**Parameters**
-
-  - `other` — the span to compare against
-
-**Returns**: `true` when this span is longer
-
-**Examples**
-
-```kex
-90.minute.longerThan?(1.hour)   # => true
-```
-
-### `seconds`
-
-```kex
-seconds -> Float
-```
-
-Returns the span's length in seconds, fraction included. `wholeSeconds` gives an Integer.
-
-**Returns**: the seconds
-
-**Examples**
-
-```kex
-1.5.minute.seconds        # => 90.0
-500.millisecond.seconds   # => 0.5
-```
+**Returns**: the microseconds
 
 ### `wholeMilliseconds`
 
@@ -6185,6 +6338,150 @@ Returns the whole weeks in the span, truncated toward zero.
 14.day.wholeWeeks   # => 2
 ```
 
+### `seconds`
+
+```kex
+seconds -> Float
+```
+
+Returns the span's length in seconds, fraction included. `wholeSeconds` gives an Integer.
+
+**Returns**: the seconds
+
+**Examples**
+
+```kex
+1.5.minute.seconds        # => 90.0
+500.millisecond.seconds   # => 0.5
+```
+
+### `negated`
+
+```kex
+negated -> Duration
+```
+
+Returns the same span with its sign flipped.
+
+**Returns**: the negated span
+
+**Examples**
+
+```kex
+90.minute.negated.negative?   # => true
+```
+
+### `abs`
+
+```kex
+abs -> Duration
+```
+
+Returns the span's length without its sign.
+
+**Returns**: the absolute span
+
+**Examples**
+
+```kex
+(1.hour - 90.minute).abs.wholeMinutes   # => 30
+```
+
+### `zero?`
+
+```kex
+zero? -> Bool
+```
+
+Returns `true` when the span is exactly zero.
+
+**Returns**: `true` for a zero span
+
+**Examples**
+
+```kex
+Duration.zero().zero?   # => true
+```
+
+### `negative?`
+
+```kex
+negative? -> Bool
+```
+
+Returns `true` when the span points backwards.
+
+`until` returns a negative span when the other moment is earlier, so this tells you which came first.
+
+**Returns**: `true` for a negative span
+
+**Examples**
+
+```kex
+date.until(other).negative?   # => true when `other` is earlier
+```
+
+### `positive?`
+
+```kex
+positive? -> Bool
+```
+
+Returns `true` when the span points forwards.
+
+**Returns**: `true` for a positive span
+
+**Examples**
+
+```kex
+90.minute.positive?   # => true
+```
+
+### `*`
+
+```kex
+*(factor: Number) -> Duration
+```
+
+Multiplies the span by a plain number.
+
+The span must come first: write `1.day * 3`, not `3 * 1.day`. The result is rounded to the nearest nanosecond.
+
+**Parameters**
+
+  - `factor` — the factor to multiply by
+
+**Returns**: the scaled span
+
+**Examples**
+
+```kex
+(90.minute * 2).wholeHours   # => 3
+(1.day * 0.5).showValue      # => "0.5 d"
+```
+
+### `/`
+
+```kex
+/(divisor: Number) -> Duration
+```
+
+Divides the span by a plain number.
+
+An Integer divisor truncates toward zero, as Integer `/` does; a Float one rounds to the nearest nanosecond.
+
+**Parameters**
+
+  - `divisor` — the number to divide by
+
+**Returns**: the scaled span
+
+**Examples**
+
+```kex
+(90.minute / 2).wholeMinutes   # => 45
+```
+
 ### `iso`
 
 ```kex
@@ -6195,6 +6492,8 @@ Returns the span in ISO 8601 form, in hours, minutes and seconds.
 
 Fractions of a second are written as a `Time`'s `iso` writes them. A zero span is `PT0S`, and a negative one starts with `-`.
 
+String interpolation shows a span as every measure shows, as value and unit (`"90.0 s"`); `iso` gives the standard form.
+
 **Returns**: the ISO 8601 duration
 
 **Examples**
@@ -6203,8 +6502,16 @@ Fractions of a second are written as a `Time`'s `iso` writes them. A zero span i
 90.minute.iso          # => "PT1H30M"
 500.millisecond.iso    # => "PT0.500S"
 (-2).second.iso        # => "-PT2S"
-Duration.zero().iso     # => "PT0S"
+Duration.zero().iso    # => "PT0S"
 ```
+
+### `nearestNanosecond`
+
+```kex
+nearestNanosecond(total: Number) -> Integer
+```
+
+A nanosecond count as an Integer: a span's canonical value always is one, and a Float (from a fractional factor, or a Measure built by hand) is rounded to the nearest.
 
 ## module `Duration`
 
@@ -7349,24 +7656,34 @@ version: "0.4.0-rc.5-dev"
 source: errorable.kex
 title: Errorable
 entities:
-  - { kind: trait, name: "Errorable" }
+  - { kind: module, name: "Errorable" }
 ---
 
 # Errorable
 
-## trait `Errorable`
+## module `Errorable`
 
 `Errorable`: the trait for error values that carry a message.
 
 An error type implements it by supplying `message`. A handler that only needs to show or log the error can then take any `Errorable`.
 
+It is not in the prelude: bring it in with `using Errorable` to name the trait, as a parameter type or in a `make`. Every standard-library error type implements it: the prelude's `NumberParseError<T>`, `TimeError`, `ReadError`, `WriteError`, `CallError` and `PatternError` here, and the others (`FS.FileError`, `JSON.JSONError`, `Net.NetError`, ...) beside their declarations. Their `message` answers without the `using`. `.try` and `rescue` do not need it; they pass any error along.
+
 ```kex
+using Errorable
+
 foul report(e: Errorable) -> Void do
   IO.printError("error: ${e.message}")
 end
 ```
 
-Implemented by [`ParseError<T>`](number.md#make-parseerror), [`TimeError`](time.md#make-timeerror).
+
+
+## trait `Errorable`
+
+The trait for error values that carry a message, for a person to read.
+
+Implemented by [`NumberParseError<T>`](#make-numberparseerror), [`TimeError`](#make-timeerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`CallError`](#make-callerror), [`PatternError`](#make-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
 
 ### Required functions
 
@@ -7389,6 +7706,64 @@ IO.printError("error: ${e.message}")
 ```
 
 
+
+## extends `NumberParseError<T>`
+
+More functions for [`NumberParseError`](number.md#type-numberparseerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+The prelude's error types. Each one's `message` is declared beside the type, so it answers without this module; these blocks say that it is the `Errorable` message.
+
+
+
+## extends `TimeError`
+
+More functions for [`TimeError`](time.md#type-timeerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+
+
+## extends `ReadError`
+
+More functions for [`ReadError`](file_handle.md#type-readerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+
+
+## extends `WriteError`
+
+More functions for [`WriteError`](file_handle.md#type-writeerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+
+
+## extends `CallError`
+
+More functions for [`CallError`](process.md#type-callerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+
+
+## extends `PatternError`
+
+More functions for [`PatternError`](number_format.md#record-patternerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the error's `message` field, the text for a person to read.
+
+**Returns**: the message
 
 
 ---
@@ -7725,7 +8100,7 @@ let rules = FS.File.feed("rules.txt")
   .items
 ```
 
-#### `toStream`
+#### `toStream` (foul)
 
 ```kex
 toStream -> Stream<A>
@@ -7733,7 +8108,7 @@ toStream -> Stream<A>
 
 Returns a `Stream` drawn from the feed.
 
-The stream keeps every element it reads, so it can be walked again. Use it only for a source small enough to hold.
+The stream keeps every element it reads, so it can be walked again. Use it only for a source small enough to hold. Like `items`, it consumes the feed: read the elements from the stream, not from the feed.
 
 **Returns**: the remaining elements, as a stream
 
@@ -7802,6 +8177,8 @@ title: FileHandle
 entities:
   - { kind: type, name: "ReadError" }
   - { kind: type, name: "WriteError" }
+  - { kind: make, name: "ReadError" }
+  - { kind: make, name: "WriteError" }
   - { kind: trait, name: "Readable" }
   - { kind: trait, name: "Writable" }
   - { kind: trait, name: "Closeable" }
@@ -7828,7 +8205,25 @@ Why a read failed.
   - `ReadFailed`
   - `InvalidUtf8(Integer)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message`
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read. It is the `Errorable` message (`using Errorable`).
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+InvalidUtf8(3).message   # => "the input is not valid UTF-8 at byte 3"
+```
 
 ## type `WriteError`
 
@@ -7838,7 +8233,25 @@ Why a write failed. `WriteFailed` carries the reason: `"closed"` for a closed ha
 
   - `WriteFailed(String)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message`
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read, with the reason `WriteFailed` carries. It is the `Errorable` message (`using Errorable`).
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+WriteFailed("enospc").message   # => "the write failed: enospc"
+```
 
 ## trait `Readable`
 
@@ -7846,11 +8259,11 @@ A source of bytes and text.
 
 `IO.in` and file handles opened for reading are `Readable`. Take this trait as a parameter type when a function should read from either.
 
-`readLine`, `read` and `readBytes` return a `Result`, so a failed read can be told from the end of the input. `getLine` returns `None` in both cases, which is usually enough for interactive code. `get` returns the next chunk of raw bytes.
+Every read returns a `Result`, so a failed read can be told from the end of the input: `Ok(None)` (or an empty value for `read` and `readBytes`) at the end, `Error` when the read failed. `get` returns the next chunk of raw bytes.
 
 ```kex
-foul firstLine(source: Readable) -> String do
-  source.getLine.or("(empty)")
+foul firstLine(source: Readable) -> Result<String, ReadError> do
+  source.readLine.try.or("(empty)")
 end
 
 firstLine(IO.in)
@@ -7881,25 +8294,15 @@ Reads the next line, without its newline.
 
 **Returns**: the next line, `Ok(None)` at end of input, or the failure
 
-#### `getLine`
+#### `readChar`
 
 ```kex
-getLine -> String?
+readChar -> Result<String?, ReadError>
 ```
 
-Reads the next line, without its newline. Unlike `readLine`, it returns `None` both at the end of the input and on a failed read.
+Reads the next character, a whole UTF-8 sequence.
 
-**Returns**: the next line, or `None` at end of input or on failure
-
-#### `getChar`
-
-```kex
-getChar -> String?
-```
-
-Reads the next character, a whole UTF-8 sequence. It returns `None` both at the end of the input and on a failed read.
-
-**Returns**: the next character, or `None` at end of input or on failure
+**Returns**: the next character, `Ok(None)` at end of input, or the failure
 
 #### `read`
 
@@ -8094,7 +8497,7 @@ seek(offset: Integer) -> Result<Void, ReadError>
 
 Moves the handle's position to `offset` bytes from the start of the file.
 
-Reads and writes share one position, so after `seek(0)` a `getLine` reads the first line again and a `print` overwrites from the start.
+Reads and writes share one position, so after `seek(0)` a `readLine` reads the first line again and a `print` overwrites from the start.
 
 **Parameters**
 
@@ -8107,9 +8510,9 @@ Reads and writes share one position, so after `seek(0)` a `getLine` reads the fi
 _Reading the first line twice_
 
 ```kex
-let first = handle.getLine
+let first = handle.readLine
 handle.seek(0)
-handle.getLine == first   # => true
+handle.readLine == first   # => true
 ```
 
 #### `reset` (foul)
@@ -8209,36 +8612,20 @@ foul echo(handle: FileHandle<CanRead, W>) -> Void do
 end
 ```
 
-#### `getLine` (foul) (from Readable)
+#### `readChar` (foul) (from Readable)
 
 ```kex
-getLine -> String?
-```
-
-Reads the next line from the handle, without its newline.
-
-**Returns**: the next line, or `None` at end of file or on failure
-
-**Examples**
-
-```kex
-let header = handle.getLine.or("")
-```
-
-#### `getChar` (foul) (from Readable)
-
-```kex
-getChar -> String?
+readChar -> Result<String?, ReadError>
 ```
 
 Reads one character from the handle, a whole Unicode scalar value rather than one byte, as a one-character `String`.
 
-**Returns**: the next character, or `None` at end of file or on failure
+**Returns**: the next character, `Ok(None)` at end of file, or the failure
 
 **Examples**
 
 ```kex
-let firstChar = handle.getChar.or("")
+let firstChar = handle.readChar.try.or("")
 ```
 
 #### `read` (foul) (from Readable)
@@ -8262,7 +8649,7 @@ let body = handle.read.or("")
 _Skipping a header line, then taking the rest_
 
 ```kex
-handle.getLine
+handle.readLine
 let body = handle.read.or("")
 ```
 
@@ -8666,7 +9053,7 @@ Returns `true` when the number is less than zero.
 ### Defined in other modules
 
   - [Blankable](blankable.md#make-float): [`blank?`](blankable.md#float-blank?)
-  - [Units](units.md#make-float): [`nanosecond`](units.md#float-nanosecond), [`microsecond`](units.md#float-microsecond), [`millisecond`](units.md#float-millisecond), [`second`](units.md#float-second), [`minute`](units.md#float-minute), [`hour`](units.md#float-hour), [`day`](units.md#float-day), [`week`](units.md#float-week), [`timeMeasure`](units.md#float-timemeasure)
+  - [Duration](duration.md#make-float): [`nanosecond`](duration.md#float-nanosecond), [`microsecond`](duration.md#float-microsecond), [`millisecond`](duration.md#float-millisecond), [`second`](duration.md#float-second), [`minute`](duration.md#float-minute), [`hour`](duration.md#float-hour), [`day`](duration.md#float-day), [`week`](duration.md#float-week), [`timeMeasure`](duration.md#float-timemeasure)
 
 ## module `Float`
 
@@ -8675,7 +9062,7 @@ Reading floating-point numbers out of text.
 ### `parse`
 
 ```kex
-parse(text: String) -> Result<Float, ParseError<Float>>
+parse(text: String) -> Result<Float, NumberParseError<Float>>
 ```
 
 Parses `text` as a float: an optional sign, digits, an optional decimal part after a `.`, and an optional exponent (`e3`, `E-2`). A whole number parses too: `"5"` gives `5.0`. For text written with a culture's separators, see `Culture`'s `parse(Float, text)`.
@@ -8772,7 +9159,7 @@ permissionMode(permissions: [Permission]) -> Integer
 
 Returns the POSIX mode `FS.File.changePermission` gives a file.
 
-The owner gets every listed permission, and everyone else gets the same without `Writable`.
+The owner gets every listed permission, and everyone else gets the same without `Permission.Writable`.
 
 **Parameters**
 
@@ -8783,7 +9170,7 @@ The owner gets every listed permission, and everyone else gets the same without 
 **Examples**
 
 ```kex
-FS.permissionMode([FS.Readable, FS.Writable])   # => 420, which is 0o644
+FS.permissionMode([FS.Permission.Readable, FS.Permission.Writable])   # => 420 (0o644)
 ```
 
 ## type `FilePath`
@@ -8809,15 +9196,27 @@ How to open a file: `Read` to read it, `Write` to replace it, `Append` to add to
 
 
 
-## type `Permission`
+## module `FS.Permission`
 
-Something a file may allow, for `FS.File.changePermission`.
+Something a file may allow, for `FS.File.changePermission`. The constructors live in the module `FS.Permission`, so they are always written with it, `Permission.Readable` (or `FS.Permission.Readable`), and never collide with the `Readable` and `Writable` traits.
+
+
+
+## type `Permission`
 
 **Variants**
 
   - `Readable`
   - `Writable`
   - `Executable`
+
+
+
+## type `Permission`
+
+**Variants**
+
+  - `Permission`
 
 
 
@@ -8872,7 +9271,26 @@ FS.File.read("nowhere.txt")   # => Error(ReadFailed("nowhere.txt", NotFound))
   - `ModeFailed(FilePath, FileErrorReason)`
   - `InvalidUtf8(FilePath, Integer)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read: the operation, the path and the reason.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+FS.File.read("nowhere.txt").mapError(~message)
+# => Error("cannot read nowhere.txt: no such file or directory")
+```
 
 ## type `FileKind`
 
@@ -8933,7 +9351,7 @@ _Reading a file line by line_
 ```kex
 match FS.File.open("log.txt", FS.Read) do
   Ok(handle) => do
-    IO.printLine(handle.getLine.or(""))
+    IO.printLine(handle.readLine.try.or(""))
     handle.close
   end
   Error(e) => IO.printError("cannot open: ${e}")
@@ -9292,7 +9710,7 @@ changePermission(path: FilePath, permissions: [Permission]) -> Result<Void, File
 
 Sets what may be done with the file at `path`, in a way that works on every system.
 
-The file gets exactly the listed permissions, and loses any left out. The owner gets all of them and everyone else the same without `Writable`: on POSIX that is `0o755` for all three, `0o644` for `[Readable, Writable]` and `0o444` for `[Readable]`. On Windows only `Writable` has an effect, through the read-only attribute.
+The file gets exactly the listed permissions, and loses any left out. The owner gets all of them and everyone else the same without `Permission.Writable`: on POSIX that is `0o755` for all three, `0o644` for `[Permission.Readable, Permission.Writable]` and `0o444` for `[Permission.Readable]`. On Windows only `Permission.Writable` has an effect, through the read-only attribute.
 
 Use `changeMode` for exact POSIX bits, such as a file only its owner may read.
 
@@ -9308,14 +9726,14 @@ Use `changeMode` for exact POSIX bits, such as a file only its owner may read.
 _Making a file read-only_
 
 ```kex
-FS.File.changePermission("report.txt", [FS.Readable])   # => Ok(())
+FS.File.changePermission("report.txt", [FS.Permission.Readable])   # => Ok(())
 ```
 
 _Writing a script and running it_
 
 ```kex
 FS.File.write(script, "#!/bin/sh\necho hello\n")
-FS.File.changePermission(script, [FS.Readable, FS.Writable, FS.Executable])
+FS.File.changePermission(script, [FS.Permission.Readable, FS.Permission.Writable, FS.Permission.Executable])
 Process.run(script, [])
 ```
 
@@ -10599,18 +11017,20 @@ Returns the integer unchanged. The `Integer` counterpart of `Float.round`.
 ### `pow`
 
 ```kex
-pow(exponent: Integer) -> Integer
+pow(exponent: Integer) -> Integer | Rational
 ```
 
 Raises the integer to an integer power, exactly. `2.pow(100)` is the whole 31-digit number; `Math.pow` returns a `Float`.
 
-A negative exponent gives the reciprocal truncated toward zero, as `/` does: `0` for any base but `1` and `-1`.
+A negative exponent gives the exact reciprocal, a `Rational`, as Ruby's `2 ** -1` does: `2.pow(-1)` is `1/2`. Zero to a negative power raises the division-by-zero error `1 / 0` raises.
+
+The result type is `Integer | Rational`. With an exponent the checker knows, such as a literal, it is the one the call answers: `2.pow(10)` is an `Integer` and `2.pow(-1)` a `Rational`. With any other exponent, `match` on the result. `^` answers a `Float` for a negative exponent instead: `2 ^ -1` is `0.5`.
 
 **Parameters**
 
   - `exponent` — the power to raise to
 
-**Returns**: `this` multiplied by itself `exponent` times
+**Returns**: `this` multiplied by itself `exponent` times, or the reciprocal of that for a negative `exponent`
 
 **Examples**
 
@@ -10618,6 +11038,8 @@ A negative exponent gives the reciprocal truncated toward zero, as `/` does: `0`
 2.pow(10)    # => 1024
 2.pow(100)   # => 1267650600228229401496703205376
 (-3).pow(3)  # => -27
+2.pow(-1).showValue      # => "1/2"
+(-2).pow(-3).showValue   # => "-1/8"
 ```
 
 ### `div`
@@ -10763,6 +11185,14 @@ Returns `true` when the number is less than zero.
 0.negative?   # => false
 ```
 
+### `power`
+
+```kex
+power(exponent: Integer) -> Integer
+```
+
+`this` to the non-negative `exponent`, by squaring.
+
 ### `countTo`
 
 ```kex
@@ -10779,21 +11209,21 @@ countTo(limit, block)
 
   - [Algebra](algebra.md#make-integer): [`identity`](algebra.md#integer-identity), [`combine`](algebra.md#integer-combine), [`inverse`](algebra.md#integer-inverse)
   - [Blankable](blankable.md#make-integer): [`blank?`](blankable.md#integer-blank?)
+  - [Duration](duration.md#make-integer): [`nanosecond`](duration.md#integer-nanosecond), [`microsecond`](duration.md#integer-microsecond), [`millisecond`](duration.md#integer-millisecond), [`second`](duration.md#integer-second), [`minute`](duration.md#integer-minute), [`hour`](duration.md#integer-hour), [`day`](duration.md#integer-day), [`week`](duration.md#integer-week), [`timeMeasure`](duration.md#integer-timemeasure)
   - [Period](period.md#make-integer): [`month`](period.md#integer-month), [`year`](period.md#integer-year)
   - [Rational](rational.md#make-integer): [`to`](rational.md#integer-to)
-  - [Units](units.md#make-integer): [`nanosecond`](units.md#integer-nanosecond), [`microsecond`](units.md#integer-microsecond), [`millisecond`](units.md#integer-millisecond), [`second`](units.md#integer-second), [`minute`](units.md#integer-minute), [`hour`](units.md#integer-hour), [`day`](units.md#integer-day), [`week`](units.md#integer-week), [`timeMeasure`](units.md#integer-timemeasure)
   - [Units.Data](units/data.md#make-integer): [`<`](units/data.md#integer-op-lt), [`>`](units/data.md#integer-op-gt), [`<=`](units/data.md#integer-op-lt-eq), [`>=`](units/data.md#integer-op-gt-eq)
 
 ## module `Integer`
 
 Reading integers out of text.
 
-`"42".to(Integer)` returns an `Optional`. Use `parse` when the caller needs to know why the text is not a number: its `ParseError` has one case per reason.
+`"42".to(Integer)` returns an `Optional`. Use `parse` when the caller needs to know why the text is not a number: its `NumberParseError` has one case per reason.
 
 ### `parse`
 
 ```kex
-parse(text: String, radix: Integer = …) -> Result<Integer, ParseError<Integer>>
+parse(text: String, radix: Integer = …) -> Result<Integer, NumberParseError<Integer>>
 ```
 
 Parses `text` as an integer: an optional sign, then digits in `radix`. For text written with a culture's digit grouping, see `Culture`'s `parse(Integer, text)`.
@@ -10845,7 +11275,7 @@ Console input and output.
 ```kex
 main do
   IO.print("name? ")
-  let name = IO.getLine.or("world")
+  let name = IO.readLine.try.or("world")
   IO.printLine("hello, ${name.trim}")
 end
 ```
@@ -10910,7 +11340,7 @@ _A prompt the answer is typed next to_
 
 ```kex
 IO.print("continue? [y/N] ")
-let answer = IO.getLine.or("n")
+let answer = IO.readLine.try.or("n")
 ```
 
 ### `inspect`
@@ -10949,39 +11379,25 @@ IO.inspect("hi")     # stderr: "hi" : String
 IO.inspect((1..4))   # stderr: 1..4 : Range
 ```
 
-### `getLine` (foul)
-
-```kex
-getLine -> String?
-```
-
-Reads one line from stdin, without its line ending.
-
-Returns `None` at the end of the input and also when the read fails, which is usually what interactive code wants. Use `IO.readLine` to tell the two apart. Same as `IO.in.getLine`.
-
-**Returns**: the line, or `None` at end of input or on failure
-
-**Examples**
-
-_Reading an answer with a default_
-
-```kex
-let answer = IO.getLine.or("")
-```
-
 ### `readLine` (foul)
 
 ```kex
 readLine -> Result<String?, ReadError>
 ```
 
-Reads one line from stdin, without its line ending, and reports a failed read as an error.
+Reads one line from stdin, without its line ending.
 
 Returns `Ok(None)` at the end of the input, and an `Error` only when the input cannot be read as text. Same as `IO.in.readLine`.
 
 **Returns**: the line, `Ok(None)` at end of input, or why it could not be read
 
 **Examples**
+
+_Reading an answer with a default, at the end of input or not_
+
+```kex
+let answer = IO.readLine.try.or("")
+```
 
 _Copying stdin to stdout line by line_
 
@@ -10998,22 +11414,22 @@ foul echoAll -> Void do
 end
 ```
 
-### `getChar` (foul)
+### `readChar` (foul)
 
 ```kex
-getChar -> String?
+readChar -> Result<String?, ReadError>
 ```
 
 Reads one character from stdin, as a one-character `String`.
 
-Same as `IO.in.getChar`.
+Returns `Ok(None)` at the end of the input, and an `Error` when the read fails. Same as `IO.in.readChar`.
 
-**Returns**: the character, or `None` at end of input or on failure
+**Returns**: the character, `Ok(None)` at end of input, or why it could not be read
 
 **Examples**
 
 ```kex
-let key = IO.getChar.or("")
+let key = IO.readChar.try.or("")
 IO.printLine("you pressed ${key}")
 ```
 
@@ -11098,15 +11514,15 @@ IO.error.printLine("config file not found")
 in : FileHandle<CanRead, CannotWrite>
 ```
 
-Standard input, as a handle: where `IO.getLine`, `IO.readLine` and `IO.getChar` read from.
+Standard input, as a handle: where `IO.readLine` and `IO.readChar` read from.
 
 **Examples**
 
 _One function for reading a file or a pipe_
 
 ```kex
-foul firstLine(source: Readable) -> String do
-  source.getLine.or("(empty)")
+foul firstLine(source: Readable) -> Result<String, ReadError> do
+  source.readLine.try.or("(empty)")
 end
 
 firstLine(IO.in)
@@ -11274,7 +11690,25 @@ JSON.parse("// c\n1")  # => Error(UnexpectedCharacter("/", 0))
   - `TrailingInput(Integer)`
   - `UnknownOption(Atom)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+JSON.parse("[1, 2").mapError(~message)   # => Error("unexpected end of input at 5")
+```
 
 
 ---
@@ -11294,13 +11728,13 @@ entities:
 
 ## module `Kex`
 
-The running toolchain: its backend, version and optional features.
+The running toolchain: its backend and version, and what every module is.
 
 ```kex
-Kex.BACKEND                  # => Interpreter
-Kex.BACKEND.compiled?        # => false
-Kex.VERSION.release          # => "0.4.0"
-Kex.Feature.has?(Kex.FileSystem)   # => true
+Kex.BACKEND                        # => Interpreter
+Kex.BACKEND.compiled?              # => false
+Kex.VERSION.release                # => "0.4.0"
+Net.Socket.TLS.module.supported?   # => false under `kex -R`
 ```
 
 ### `BACKEND` (constant)
@@ -11412,6 +11846,8 @@ let stamp = Kex.hash(paths.map { |path| (path, FS.File.info(path).try) })
 
 The backend running the program: the tree-walking `Interpreter` or the `Beam` virtual machine.
 
+It names the backend. To ask whether something works here, ask the module: `FS.module.supported?`, `Process.module.supports?(:run)`.
+
 **Variants**
 
   - `Interpreter`
@@ -11467,18 +11903,46 @@ Returns `true` for the BEAM virtual machine, which the web server and clustering
 Kex.BACKEND.beam?   # => true under `kex file.kex`
 ```
 
-## type `Feature`
+## record `FunctionInfo`
 
-A capability that some builds leave out. Check it with `Kex.Feature.has?` before relying on it.
+One public function of a module, as `X.module` lists it: one entry for each arity it is declared at.
 
-`FileSystem` means the program can read and write the host's files (`FS`). `ExternalPrograms` means it can run other programs (`Process.run`, `Process.stream`); the browser build cannot.
+```kex
+Math.module.functions.any? { |f| f.name == "sqrt" }   # => true
+```
 
-Kex's own processes (`spawn`, `receive`) exist on every backend. Networking support is reported separately by `Net.Support.current`.
+**Fields**
 
-**Variants**
+  - `name` : [String](string.md#make-string)
+  - `arity` : [Integer](integer.md#make-integer)
+  - `signature` : [String](string.md#make-string)
 
-  - `FileSystem`
-  - `ExternalPrograms`
+
+
+## record `Module`
+
+A module, as the compiler describes it. Every module has one, the program's own included: `X.module`, where `module` is a keyword. Nothing declares it.
+
+`name` and `functions` are the same on every backend. `supported?`, `whyNot` and `unsupported` answer for the backend and the machine running the program: a function is supported when every intrinsic it reaches, through the functions it calls, exists here and is usable now (the interpreter has no sockets; TLS needs Erlang's `ssl` application).
+
+`X.module.supports?(:f)` asks the same about one function. The literal atom names a public function of `X`, every overload of it: a name `X` does not declare is a check error.
+
+```kex
+Net.Socket.TLS.module.name                  # => "Net.Socket.TLS"
+Net.Socket.TLS.module.supported?            # => false under `kex -R`
+Net.Socket.TLS.module.supports?(:connect)  # => true on BEAM with ssl
+Process.module.supports?(:run)             # => true, except in a browser
+```
+
+`whyNot` says why, for the first function that cannot run: on BEAM without `ssl`, `Just("the ssl application is not available")`.
+
+**Fields**
+
+  - `name` : [String](string.md#make-string)
+  - `functions` : [FunctionInfo]
+  - `supported?` : [Bool](bool.md#make-bool)
+  - `whyNot` : [String](string.md#make-string)?
+  - `unsupported` : [FunctionInfo]
 
 
 
@@ -11645,46 +12109,6 @@ A failure inside the call returns an `Error` describing it, as does a function t
 ```kex
 theme.call(:render, [context])   # => Ok("<html>...")
 ```
-
-## module `Kex.Feature`
-
-Which optional capabilities this build includes. Networking is reported separately by `Net.Support`.
-
-### `has?`
-
-```kex
-has?(f: Feature) -> Bool
-```
-
-Returns `true` when this build includes `f`.
-
-**Parameters**
-
-  - `f` — the capability to ask about
-
-**Returns**: `true` when it is available
-
-**Examples**
-
-```kex
-Kex.Feature.has?(Kex.ExternalPrograms)   # => true, except in a browser
-```
-
-### `list` (constant)
-
-```kex
-list : [Feature]
-```
-
-Returns every optional capability this build includes.
-
-**Examples**
-
-```kex
-Kex.Feature.list   # => [FileSystem, ExternalPrograms]
-```
-
-
 
 ## function `followedBy`
 
@@ -12108,13 +12532,13 @@ Returns the one-element list `[value]`. This is `Monad`'s `wrap`.
 List.wrap(1)   # => [1]
 ```
 
-#### `with` (from Applicable)
+#### `mapWith` (from Applicable)
 
 ```kex
-with(other: [Y], f: (X -> Y -> Z)) -> [Z]
+mapWith(other: [Y], f: (X -> Y -> Z)) -> [Z]
 ```
 
-Applies `f` to every pairing of an element of this list with an element of `other`, walking `other` fully for each element of this list. This is `Applicable`'s `with`.
+Applies `f` to every pairing of an element of this list with an element of `other`, walking `other` fully for each element of this list. This is `Applicable`'s `mapWith`.
 
 **Parameters**
 
@@ -12126,7 +12550,7 @@ Applies `f` to every pairing of an element of this list with an element of `othe
 **Examples**
 
 ```kex
-[1, 2].with([10, 20]) { |a, b| a + b }   # => [11, 21, 12, 22]
+[1, 2].mapWith([10, 20]) { |a, b| a + b }   # => [11, 21, 12, 22]
 ```
 
 #### `at`
@@ -14821,9 +15245,9 @@ Assert.equal(Mock.IO.output(), "done\n")
 input(first: String, second: String, third: String, fourth: String) -> Void
 ```
 
-Queues the lines `IO.getLine` will return, in order.
+Queues the lines `IO.readLine` will return, in order.
 
-Takes a list, or up to four lines as separate arguments. Calls add to the queue. Once it is empty, `IO.getLine` returns `None` and `IO.readLine` returns `Ok(None)`, as at the end of real input.
+Takes a list, or up to four lines as separate arguments. Calls add to the queue. Once it is empty, `IO.readLine` returns `Ok(None)`, as at the end of real input.
 
 **Parameters**
 
@@ -14859,13 +15283,13 @@ entities:
 
 ## module `Net`
 
-Networking values shared by the network modules: ports, a report of which transports this build supports, and the error type they all return.
+Networking values shared by the network modules: ports and the error type they all return. Whether a transport works here is its module's question: `Net.Socket.TLS.module.supported?`.
 
 ```kex
 using Net
 
 let https = Port.from(443).try
-if Support.current.tls.usable? then https.string else "TLS unavailable" end
+if Net.Socket.TLS.module.supported? then https.string else "TLS unavailable" end
 ```
 
 
@@ -14900,39 +15324,6 @@ _Building an address for display_
 IO.printLine("listening on 127.0.0.1:${port.string}")
 ```
 
-## record `SupportValue`
-
-Whether a networking feature is built in, and whether it can be used here.
-
-`compiled?` describes the build. `usable?` also takes the running environment into account: a browser build can contain an HTTP client while browser policy still blocks a lower-level transport.
-
-**Fields**
-
-  - `compiled?` : [Bool](bool.md#make-bool)
-  - `usable?` : [Bool](bool.md#make-bool)
-
-
-
-## record `SupportReport`
-
-The networking features of the running build, one `SupportValue` each.
-
-Consult it to pick a transport at run time. A program that needs one feature can check that field at startup and stop with a clear message. The tree-walk interpreter (`kex -R`) reports every feature as unavailable. On BEAM every feature is compiled in, and `usable?` is checked against the running system: TLS needs OTP's `ssl` application, the HTTP client its `inets`, and Unix-domain sockets a Unix operating system.
-
-**Fields**
-
-  - `dns` : [SupportValue](#record-net-supportvalue)
-  - `tcp` : [SupportValue](#record-net-supportvalue)
-  - `udp` : [SupportValue](#record-net-supportvalue)
-  - `unix` : [SupportValue](#record-net-supportvalue)
-  - `tls` : [SupportValue](#record-net-supportvalue)
-  - `httpClient` : [SupportValue](#record-net-supportvalue)
-  - `httpServer` : [SupportValue](#record-net-supportvalue)
-  - `webSocketClient` : [SupportValue](#record-net-supportvalue)
-  - `webSocketServer` : [SupportValue](#record-net-supportvalue)
-
-
-
 ## module `Net.Port`
 
 Construction of `Port` values.
@@ -14959,30 +15350,6 @@ _Reading a listen port from the environment_
 let number = ENV.get("PORT").into { |text| text.to(Integer) }.or(8080)
 let port = Port.from(number).try
 ```
-
-## module `Net.Support`
-
-Run-time discovery of the optional network transports and protocols.
-
-### `current` (constant)
-
-```kex
-current : SupportReport
-```
-
-Returns which networking features this build contains and which are usable now.
-
-**Examples**
-
-_Explaining why an HTTP-dependent command cannot run_
-
-```kex
-if !Support.current.httpClient.usable?
-  die("this Kex build cannot make HTTP requests here")
-end
-```
-
-
 
 ## type `NetOperation`
 
@@ -15041,7 +15408,19 @@ Branch on `kind`; it does not change between backends. `message` is text for a p
   - `phase` : [String](string.md#make-string)?
   - `progress` : [Integer](integer.md#make-integer)?
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the error's `message` field, the text for a person to read.
+
+**Returns**: the message
 
 
 ---
@@ -15280,15 +15659,15 @@ version: "0.4.0-rc.5-dev"
 source: number.kex
 title: Number
 entities:
-  - { kind: type, name: "ParseError" }
-  - { kind: make, name: "ParseError<T>" }
+  - { kind: type, name: "NumberParseError" }
+  - { kind: make, name: "NumberParseError<T>" }
   - { kind: module, name: "Number" }
   - { kind: make, name: "Number" }
 ---
 
 # Number
 
-## type `ParseError<T>`
+## type `NumberParseError<T>`
 
 The reason `Integer.parse`, `Float.parse` or `Number.parse` could not read a number, with one case per reason. Positions count characters from the start of the text.
 
@@ -15312,17 +15691,19 @@ Use `parse` when the reason matters. `to(Integer)` only returns `None`.
   - `BadRadix(Integer)`
   - `BadCulture`
 
-Implements [`Errorable`](errorable.md#trait-errorable).
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
 ### Functions
 
-#### `message` (from Errorable)
+#### `message`
 
 ```kex
 message -> String
 ```
 
-Returns the failure as a sentence for a person to read.
+Returns the failure as a sentence for a person to read. It is the `Errorable` message (`using Errorable`).
+
+**Returns**: the message
 
 **Examples**
 
@@ -15337,7 +15718,7 @@ Reading a number from text that may hold either an integer or a float, and writi
 ### `parse`
 
 ```kex
-parse(text: String) -> Result<Number, ParseError<Number>>
+parse(text: String) -> Result<Number, NumberParseError<Number>>
 ```
 
 Parses `text` as an `Integer` or a `Float`, whichever it describes. A fraction or an exponent makes it a `Float`; otherwise the grammar is `Float.parse`'s.
@@ -15361,7 +15742,7 @@ Number.parse("x")      # => Error(NoDigits(0))
 ### `readNumber`
 
 ```kex
-readNumber(text: String, decimal: Char, groups: (Char, [Integer])?, radix: Integer, fractional: Bool, convert: (String -> String -> T?)) -> Result<T, ParseError<T>>
+readNumber(text: String, decimal: Char, groups: (Char, [Integer])?, radix: Integer, fractional: Bool, convert: (String -> String -> T?)) -> Result<T, NumberParseError<T>>
 ```
 
 Reads the number in `text` with the grammar `Integer.parse`, `Float.parse` and `Number.parse` share. Most callers want one of those.
@@ -15491,6 +15872,7 @@ entities:
   - { kind: record, name: "NumberFormat" }
   - { kind: module, name: "NumberFormat" }
   - { kind: make, name: "Number" }
+  - { kind: record, name: "PatternError" }
 ---
 
 # NumberFormat
@@ -15590,6 +15972,21 @@ trailingZeros(text: String, width: Integer) -> String
 ```
 
 `text` with exactly `width` characters if it is shorter, or with its trailing zeros dropped down to `width` characters if it is longer.
+
+## record `PatternError`
+
+The error `NumberFormat.parse` and `DateFormat.parse` return for a pattern they cannot read. It says where the pattern goes wrong and why, for the pattern's author to fix.
+
+**Fields**
+
+  - `position` : [Integer](integer.md#make-integer)
+  - `message` : [String](string.md#make-string)
+
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
+
+### Defined in other modules
+
+  - [Errorable](errorable.md#make-patternerror): [`message`](errorable.md#patternerror-message)
 
 
 ---
@@ -15750,31 +16147,6 @@ This is the test `commandFor` uses: `"docs build"` opens `["docs", "build", "src
 ```kex
 OptionParser.opensWith?(["docs", "build"], "docs")   # => true
 OptionParser.opensWith?(["docs"], "docs build")      # => false
-```
-
-### `errorMessage`
-
-```kex
-errorMessage(error: OptionParseError) -> String
-```
-
-Returns a parse error as a message for the user.
-
-`OptionConfig.run` uses it. Call it when you handle a `parse` result yourself.
-
-**Parameters**
-
-  - `error` — the failure to describe
-
-**Returns**: the message to show
-
-**Examples**
-
-```kex
-OptionParser.errorMessage(UnknownOption("--nope"))
-# => "unknown option '--nope'"
-OptionParser.errorMessage(MissingValue("output"))
-# => "--output requires a value"
 ```
 
 ### `parse`
@@ -16021,7 +16393,7 @@ Use it when the tool has no commands, or to look at the result before deciding w
 ```kex
 match config.parse(args) do
   Ok(options) => IO.printLine(options.value("name", "world"))
-  Error(e)    => IO.printError(OptionParser.errorMessage(e))
+  Error(e)    => IO.printError(e.message)
 end
 ```
 
@@ -16089,7 +16461,7 @@ Returns the tool's help text: its name and description, its options, and its com
 **Examples**
 
 ```kex
-IO.printError("${OptionParser.errorMessage(error)}\n\n${cli.help}")
+IO.printError("${error.message}\n\n${cli.help}")
 ```
 
 ## record `ParsedOptions`
@@ -16172,7 +16544,7 @@ let times = options.integerValue("times").or(1)
 
 Why a command line could not be parsed.
 
-`OptionParser.errorMessage` turns one into a message for the user, and `OptionConfig.run` prints that message for you.
+Its `message` (`Errorable`) is the text to show the user, and `OptionConfig.run` prints that message for you.
 
 **Variants**
 
@@ -16182,7 +16554,26 @@ Why a command line could not be parsed.
   - `MissingRequired(String)`
   - `InvalidInteger(String, String)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a message for the user. `OptionConfig.run` prints it; call it when you handle a `parse` result yourself.
+
+**Returns**: the message to show
+
+**Examples**
+
+```kex
+OptionParser.UnknownOption("--nope").message   # => "unknown option '--nope'"
+OptionParser.MissingValue("output").message    # => "--output requires a value"
+```
 
 
 ---
@@ -16368,13 +16759,13 @@ users.get(id)
   .or("unknown")
 ```
 
-#### `with` (from Applicable)
+#### `mapWith` (from Applicable)
 
 ```kex
-with(other: Y?, f: (X -> Y -> Z)) -> Z?
+mapWith(other: Y?, f: (X -> Y -> Z)) -> Z?
 ```
 
-Applies `f` to this value and `other`'s when both are present, and returns `None` otherwise. This is `Applicable`'s `with`.
+Applies `f` to this value and `other`'s when both are present, and returns `None` otherwise. This is `Applicable`'s `mapWith`.
 
 **Parameters**
 
@@ -16386,8 +16777,8 @@ Applies `f` to this value and `other`'s when both are present, and returns `None
 **Examples**
 
 ```kex
-Just(1).with(Just(2)) { |a, b| a + b }   # => Just(3)
-Just(1).with(None) { |a, b| a + b }      # => None
+Just(1).mapWith(Just(2)) { |a, b| a + b }   # => Just(3)
+Just(1).mapWith(None) { |a, b| a + b }      # => None
 ```
 
 #### `wrap` (from Monad, Applicable)
@@ -16431,36 +16822,32 @@ Just(4).filter { |n| n.even? }   # => Just(4)
 Just(3).filter { |n| n.even? }   # => None
 ```
 
-#### `result`
+#### `to`
 
 ```kex
-result(error: E) -> Result<X, E>
+to(Result, _compute: Block<E>) -> Result<X, E>
 ```
 
-Converts to a `Result`, with `error` standing in for a missing value: the counterpart of `Result`'s `optional`.
+Converts to a `Result`, with the error `compute` answers standing in for a missing value. `compute` runs only on `None`, so the error may be costly to build.
 
 **Parameters**
 
-  - `error` — the error when there is no value
+  - `compute` — computes the error when there is no value
 
-**Returns**: `Ok` of the value, or `Error(error)`
+**Returns**: `Ok` of the value, or `Error` of what `compute` answers
 
 **Examples**
 
 ```kex
-Just(1).result("missing")   # => Ok(1)
-None.result("missing")      # => Error("missing")
+Just(1).to(Result) { "missing" }   # => Ok(1)
+None.to(Result) { "missing" }      # => Error("missing")
 ```
 
-_Turning a lookup into a step of a +Result+ chain_
+_An error that says what was looked for_
 
 ```kex
-ENV.get("PORT").result("PORT is not set").into { |raw| Integer.parse(raw).mapError(~message) }
+users.get(id).to(Result) { "no user ${id}" }
 ```
-
-### From [`Showable`](showable.md#trait-showable)
-
-  - [`to`](showable.md#showable-to) — 
 
 ### Defined in other modules
 
@@ -16522,11 +16909,30 @@ Input { input: "abc" }.string("abd")  # => Error(Expected("abd", 0))
   - `Expected(String, Integer)`
   - `NoMatch(Integer)`
 
-Implements [`Errorable`](errorable.md#trait-errorable).
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
+
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+Input { input: "abc" }.string("abd").mapError(~message)
+# => Error("expected abd at 0")
+```
 
 ### Defined in other modules
 
-  - [Number](number.md#make-parseerror): [`message`](number.md#parseerror-message)
+  - [Kex.AST](kex/ast.md#make-parseerror): [`message`](kex/ast.md#parseerror-message)
 
 ## record `Input`
 
@@ -17293,7 +17699,7 @@ The standard-library modules every Kex source file sees without a `using`.
 
 The prelude holds everyday values and operations (`List`, `Map`, `String`, `Math`, `IO`), the protocols the language itself relies on (`Enumerable`, `Comparable`, `Showable`), and core runtime services such as processes and time. That is why `.map`, `<` and `inspect` work without importing the traits that define them.
 
-Every prelude name is in scope in every program, so a module belongs here only when most code needs it or the language depends on it. A module stays out of it when it grants a capability that should show up in a file's imports, or when most programs have no use for its names. The filesystem (`FS`), regular expressions (`Regex`), JSON, parser combinators (`Parsing`), bit operations (`Bits`), data structures such as `Data.Set`, hashing (`Digest`), command-line parsing (`OptionParser`) and the sandboxed evaluator (`Evaluator`) are all outside the prelude.
+Every prelude name is in scope in every program, so a module belongs here only when most code needs it or the language depends on it. A module stays out of it when it grants a capability that should show up in a file's imports, or when most programs have no use for its names. The filesystem (`FS`), regular expressions (`Regex`), JSON, parser combinators (`Parsing`), bit operations (`Bits`), data structures such as `Data.Set`, hashing (`Digest`), command-line parsing (`OptionParser`), terminal styling (`Console`), the `Assert` helpers, tagged-literal validators (`TaggedValidation`), the sandboxed evaluator (`Evaluator`) and the error-message trait (`Errorable`) are all outside the prelude.
 
 A module outside the prelude needs no import to be used by its qualified name: `FS.File.read`, `JSON.parse` and `Data.Set.from` work as written. A `using` brings its names in, to call them bare:
 
@@ -17325,6 +17731,7 @@ entities:
   - { kind: record, name: "Reply" }
   - { kind: type, name: "From" }
   - { kind: type, name: "CallError" }
+  - { kind: make, name: "CallError" }
   - { kind: record, name: "Server" }
   - { kind: module, name: "Process" }
   - { kind: record, name: "ProcessResult" }
@@ -17584,7 +17991,25 @@ Why a call into a server failed: it timed out, the process is gone, or it crashe
   - `NoProcess`
   - `CallFailed`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message`
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read. It is the `Errorable` message (`using Errorable`).
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+NoProcess.message   # => "the server process is not running"
+```
 
 ## record `Server<X>`
 
@@ -17602,16 +18027,16 @@ Returned by `Process.spawn`. Each `slot` in the type's `serving` block becomes a
 #### `within`
 
 ```kex
-within(timeout: Integer) -> Server<X>
+within(timeout: Duration | Integer) -> Server<X>
 ```
 
-Returns a handle on the same server with a different call timeout, in milliseconds.
+Returns a handle on the same server with a different call timeout: a Duration, or Integer milliseconds. The handle keeps it as milliseconds (`timeout`), a Duration rounded up to the next whole one and a negative timeout as zero.
 
 The server and other handles on it are unchanged, so one slow call can be given longer without affecting anyone else.
 
 **Parameters**
 
-  - `timeout` — the call timeout in milliseconds
+  - `timeout` — the call timeout: a Duration, or Integer milliseconds
 
 **Returns**: a view of the server with that timeout
 
@@ -17620,7 +18045,7 @@ The server and other handles on it are unchanged, so one slow call can be given 
 _Giving one call longer to answer_
 
 ```kex
-api.within(30000).rebuildIndex()
+api.within(30000).rebuildIndex()     # or api.within(30.second)
 ```
 
 #### `link`
@@ -17705,7 +18130,7 @@ api.stop()
 
 ```kex
 run(command: String, args: [String]) -> Result<ProcessResult, String>
-run(command: String, args: [String], timeoutMs: Integer) -> Result<ProcessResult, String>
+run(command: String, args: [String], timeout: Duration | Integer) -> Result<ProcessResult, String>
 ```
 
 Runs an executable with a list of arguments and captures its output.
@@ -18085,16 +18510,14 @@ let roll = Random.integer(1..6)
 ### `float` (foul)
 
 ```kex
-float(range: Range<Float> = …) -> Float
+float(range: Range<Float>) -> Float
 ```
 
-Draws a float from `range`, which includes its lower bound and excludes its upper one.
-
-The range defaults to `0.0..1.0`. The bounds must be finite and strictly ascending.
+Draws a float from `range`, both ends included, as Ruby's `rand(1.0..2.0)` does. The bounds must be finite and ascending.
 
 **Parameters**
 
-  - `range` — the bounds, upper one excluded
+  - `range` — the bounds, both included
 
 **Returns**: the float
 
@@ -18267,13 +18690,13 @@ let (roll, advanced) = Random.seeded(42).integer(1..6)   # roll is 2
 float(range: Range<Float>) -> (Float, Generator)
 ```
 
-Draws a float from `range`, which includes its lower bound and excludes its upper one.
+Draws a float from `range`, both ends included, as Ruby's `rand(1.0..2.0)` does. The bounds must be finite and ascending; a range of one float is allowed and still advances the generator.
 
-Without an argument the range is `0.0..1.0`. The bounds must be finite and strictly ascending.
+Without an argument the float is at least `0.0` and below `1.0`, as Ruby's `rand` is.
 
 **Parameters**
 
-  - `range` — the bounds, upper one excluded
+  - `range` — the bounds, both included
 
 **Returns**: the float and the advanced generator
 
@@ -19032,8 +19455,6 @@ Rational numbers: exact fractions of two integers.
 A `Rational` is held in lowest terms with a positive denominator, so every value has one representation and `==` compares values: `Rational.from(2, 4)` equals `Rational.from(1, 2)`. Both parts are arbitrary-precision integers, so arithmetic never rounds. Convert to a `Float` with `to(Float)` when an approximation will do.
 
 ```kex
-using Rational
-
 let third = Rational.from(1, 3)
 (third + third + third) == Rational.ONE   # => true
 (third * 2).showValue                     # => "2/3"
@@ -19070,6 +19491,23 @@ Renders the fraction as `n/d`, or as `n` alone when it is an integer.
 ```kex
 Rational.from(-3, 4).showValue   # => "-3/4"
 Rational.from(4, 2).showValue    # => "2"
+```
+
+#### `inspectValue`
+
+```kex
+inspectValue(_: Bool) -> String
+```
+
+Renders the fraction as `n/d` (as Ruby inspects `(1/2)`), the denominator kept even when it is 1, so a whole Rational never inspects like an Integer.
+
+**Returns**: the fraction's text
+
+**Examples**
+
+```kex
+Rational.from(1, 2).inspected   # => "1/2"
+Rational.from(4, 2).inspected   # => "2/1"
 ```
 
 #### `compare` (from Comparable)
@@ -19552,6 +19990,14 @@ Raises the fraction to an integer power, exactly. A negative power is the power 
 (Rational.from(2, 3) ^ -2).showValue   # => "9/4"
 ```
 
+#### `wholePower`
+
+```kex
+wholePower(base: Integer, exponent: Integer) -> Integer
+```
+
+`base` to an `exponent` of at least zero. `^` is typed `Integer | Float` for an exponent known only when run; one of at least zero is always an Integer.
+
 ### From [`Comparable`](comparable.md#trait-comparable)
 
   - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
@@ -19568,7 +20014,7 @@ Raises the fraction to an integer power, exactly. A negative power is the power 
 
 ## module `Rational.Rational`
 
-The type's own functions: `Rational.Rational.from`, or `Rational.from` under `using Rational`.
+The type's own functions, `Rational.from` and the rest. `Rational` is in the prelude, as the type `Integer.pow` answers for a negative exponent.
 
 ### `ZERO` (constant)
 
@@ -19943,15 +20389,15 @@ splitLimit(s: String, re: Regex, limit: Integer) -> [String]
 
 Splits `s` on `re`, with a limit on the fields.
 
-A positive `limit` is the most fields to return, and the last one holds the rest of the string unsplit. A negative `limit` keeps trailing empty fields, which are dropped otherwise.
+A positive `limit` is the most fields to return, and the last one holds the rest of the string unsplit; zero or a negative `limit` means no limit.
 
-`s.split(re, limit)` is the same call, and takes a String separator too. Without a limit, use `s.split(re)`. It follows Ruby: trailing empty fields are dropped, leading ones kept, and the text of capture groups is included between the fields.
+`s.split(re, limit)` is the same call, and takes a String separator too. Without a limit, use `s.split(re)`. As for a String separator, every field is kept, empty ones at the ends included (pass `trim: true` to `split` to drop them), and the text of capture groups is included between the fields.
 
 **Parameters**
 
   - `s` — the text to split
   - `re` — the separator pattern
-  - `limit` — the field cap; negative keeps trailing empty fields
+  - `limit` — the field cap, or zero for none
 
 **Returns**: the fields
 
@@ -19961,18 +20407,13 @@ _Plain splitting needs no limit_
 
 ```kex
 "a, b ,c".split(re`\s*,\s*`)   # => ["a", "b", "c"]
+"a,b,,".split(re`,`)            # => ["a", "b", "", ""]
 ```
 
 _Splitting off just the first field_
 
 ```kex
 Regex.splitLimit("a,b,c", re`,`, 2)    # => ["a", "b,c"]
-```
-
-_Keeping the trailing empty fields_
-
-```kex
-Regex.splitLimit("a,b,,", re`,`, -1)   # => ["a", "b", "", ""]
 ```
 
 ## record `Regex`
@@ -20057,7 +20498,19 @@ regex("(")
   - `position` : [Integer](integer.md#make-integer)
   - `message` : [String](string.md#make-string)
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the error's `message` field, the text for a person to read.
+
+**Returns**: the message
 
 ## record `Match`
 
@@ -20303,13 +20756,13 @@ Integer.parse(raw)
   .into { |n| n < 65536 then Ok(n) else Error("out of range") }
 ```
 
-#### `with`
+#### `mapWith`
 
 ```kex
-with(other: Result<Y, E>, f: (X -> Y -> Z)) -> Result<Z, E>
+mapWith(other: Result<Y, E>, f: (X -> Y -> Z)) -> Result<Z, E>
 ```
 
-Applies `f` to this success and `other`'s, or returns the first error. This is `Applicable`'s `with`.
+Applies `f` to this success and `other`'s, or returns the first error. This is `Applicable`'s `mapWith`.
 
 **Parameters**
 
@@ -20321,14 +20774,14 @@ Applies `f` to this success and `other`'s, or returns the first error. This is `
 **Examples**
 
 ```kex
-Ok(1).with(Ok(2)) { |a, b| a + b }           # => Ok(3)
-Ok(1).with(Error("no")) { |a, b| a + b }     # => Error("no")
+Ok(1).mapWith(Ok(2)) { |a, b| a + b }           # => Ok(3)
+Ok(1).mapWith(Error("no")) { |a, b| a + b }     # => Error("no")
 ```
 
-#### `optional`
+#### `to`
 
 ```kex
-optional -> X?
+to(Optional) -> X?
 ```
 
 Converts the result to an `Optional`, dropping the error.
@@ -20340,15 +20793,15 @@ Use it when the caller only cares whether there is a value, or the code that fol
 **Examples**
 
 ```kex
-Ok(42).optional          # => Just(42)
-Error("oops").optional   # => None
+Ok(42).to(Optional)          # => Just(42)
+Error("oops").to(Optional)   # => None
 ```
 
 _Keeping only the values that parsed_
 
 ```kex
 ["1", "x", "3"]
-  .map { |s| Integer.parse(s).optional }
+  .map { |s| Integer.parse(s).to(Optional) }
   .filter(~set?)
   .map { |o| o.or(0) }    # => [1, 3]
 ```
@@ -20380,7 +20833,7 @@ Ok(1).mapError { |code| "HTTP ${code}" }        # => Ok(1)
 error -> E?
 ```
 
-Returns the error wrapped in `Just`, or `None` for a success; the counterpart of `optional`.
+Returns the error wrapped in `Just`, or `None` for a success; the counterpart of `to(Optional)`.
 
 **Returns**: the error, or `None`
 
@@ -20459,10 +20912,6 @@ Returns `Ok(value)`. This is `Monad`'s `wrap`.
 ```kex
 Result.wrap(1)   # => Ok(1)
 ```
-
-### From [`Showable`](showable.md#trait-showable)
-
-  - [`to`](showable.md#showable-to) — 
 
 ### Defined in other modules
 
@@ -21236,7 +21685,7 @@ Text. A `String` is an immutable sequence of Unicode characters; functions that 
 
 A `String` is its own type, not a list of characters. It is `Enumerable`, so `each`, `reduce` and `find` walk it one `Char` at a time. Sequence functions return whichever type is more useful: `take`, `drop` and `sort` return a `String`, while `first` and `last` return a `Char`. Use `chars` to get a `[Char]`.
 
-Every String function works on codepoints, on both backends: `count`, `at`, `indexOf`, `contains?`, `split` and `replace` all see an `e` followed by a combining accent as two characters. Only `graphemeCount` counts what a reader sees as one character.
+Every String function works on codepoints (Unicode scalar values), as in Ruby, and on both backends alike: `count`, `at`, `chars`, `indexOf`, `contains?`, `split`, `replace` and `reverse` all see an `e` followed by a combining accent as two characters, and `"\r\n"` as two. Only `graphemes` and `graphemeCount` work on extended grapheme clusters, the characters a reader sees.
 
 ```kex
 let line = "  Hello, World  "
@@ -21835,6 +22284,33 @@ e.count           # => 2 (two codepoints: 'e' and the combining mark)
 e.graphemeCount   # => 1 (one character on screen)
 ```
 
+### `graphemes`
+
+```kex
+graphemes -> [String]
+```
+
+Splits the string into its user-perceived characters: extended grapheme clusters (Unicode UAX #29), each as a string.
+
+This is the one String function that does not work on codepoints. A letter with a combining mark, an emoji built from several codepoints and `"\r\n"` are each one grapheme. `graphemes.count` is `graphemeCount`.
+
+**Returns**: the grapheme clusters, in order
+
+**Examples**
+
+```kex
+"hi".graphemes       # => ["h", "i"]
+"a\r\nb".graphemes   # => ["a", "\r\n", "b"]
+```
+
+_A base character plus a combining mark stays together_
+
+```kex
+let e = "e" + String.fromCodepoint(0x301).or("")
+e.chars.count       # => 2
+e.graphemes.count   # => 1
+```
+
 ### `empty?`
 
 ```kex
@@ -22041,9 +22517,9 @@ _Text length and storage length differ_
 split -> [String]
 ```
 
-Splits the string into words, on runs of whitespace, as Ruby's bare `split` does.
+Splits the string into words, on runs of whitespace.
 
-Leading and trailing whitespace is ignored, so no word is empty. Whitespace is what `Char.space?` and `trim` call whitespace. Use `chars` for the characters, or `split("")` for them as one-character strings.
+Leading and trailing whitespace is ignored, so no word is empty: this is `split(" ", trim: true)` for every kind of whitespace. Whitespace is what `Char.space?` and `trim` call whitespace. Use `chars` for the characters, or `split("")` for them as one-character strings.
 
 **Returns**: the words, in order
 
@@ -22062,18 +22538,17 @@ FS.File.read("essay.txt").or("").split.count
 
 ```kex
 split(sep: String | Regex) -> [String]
-split(sep: String | Regex, limit: Integer) -> [String]
 ```
 
 Splits the string on every occurrence of `sep`, which may be a literal string or a `Regex`.
 
-It follows Ruby's rules for both kinds of separator. Empty fields at the start and in the middle are kept, empty fields at the end are dropped, and the empty string has no fields at all. An empty `sep` splits into characters. Pass a limit, as in `split(sep, -1)`, to keep the trailing empty fields.
+Every field is kept, the empty ones included, for both kinds of separator: `n` separators always give +n + 1+ fields, so `"a,b,,"` gives four and the empty string gives one empty field, as Elixir's `String.split` does. `split(sep, trim: true)` drops every empty field instead, and `split(sep, limit)` gives at most `limit` fields. An empty `sep` splits into characters, and the text of a `Regex`'s capture groups is included between the fields.
 
 **Parameters**
 
   - `sep` — the separator to split on
 
-**Returns**: the parts, in order
+**Returns**: the fields, in order
 
 **Examples**
 
@@ -22090,12 +22565,20 @@ _Splitting on a pattern (needs +using Regex+)_
 "a1b22c".split(re`[0-9]+`)   # => ["a", "b", "c"]
 ```
 
-_Empty fields at the end are dropped_
+_Every field is kept, unless +trim+ drops the empty ones_
 
 ```kex
-",a,,".split(",")   # => ["", "a"]
-"".split(",")       # => []
-"abc".split("")     # => ["a", "b", "c"]
+",a,,".split(",")               # => ["", "a", "", ""]
+",a,,".split(",", trim: true)   # => ["a"]
+"".split(",")                   # => [""]
+"abc".split("")                 # => ["a", "b", "c"]
+```
+
+_Splitting off the first field only_
+
+```kex
+"a,b,c".split(",", 2)       # => ["a", "b,c"]
+"--name=".split("=", 2)     # => ["--name", ""]
 ```
 
 ### `lines`
@@ -22106,7 +22589,7 @@ lines -> [String]
 
 Splits the string into lines on `\n`.
 
-A single trailing newline is dropped, so a file that ends in one gives no final empty line. A Windows `\r\n` counts as one line ending, so no line keeps a stray `\r`. `FS.File.readLines`, `FileHandle.getLine` and file feeds split lines the same way.
+A single trailing newline is dropped, so a file that ends in one gives no final empty line. A Windows `\r\n` counts as one line ending, so no line keeps a stray `\r`. `FS.File.readLines`, `FileHandle.readLine` and file feeds split lines the same way.
 
 **Returns**: the lines, without their newlines
 
@@ -22265,7 +22748,7 @@ Removes leading and trailing whitespace, leaving whitespace inside the string al
 _Cleaning up user input_
 
 ```kex
-let name = IO.getLine.or("").trim
+let name = IO.readLine.try.or("").trim
 ```
 
 ### `trimStart`
@@ -23360,16 +23843,16 @@ Task.start do 1 + 1 end.await   # => Ok(2)
 ```
 
 ```kex
-await(timeout: Integer) -> Result<X, Any>
+await(timeout: Duration | Integer) -> Result<X, Any>
 ```
 
-Waits for the task's result, giving up after `timeout` milliseconds.
+Waits for the task's result, giving up after `timeout`: a Duration, or Integer milliseconds.
 
 Returns `Error(:timeout)` if the task has not finished in time. The task keeps running.
 
 **Parameters**
 
-  - `timeout` — how long to wait, in milliseconds
+  - `timeout` — how long to wait: a Duration, or Integer milliseconds
 
 **Returns**: the result or failure reason
 
@@ -23377,7 +23860,8 @@ Returns `Error(:timeout)` if the task has not finished in time. The task keeps r
 
 ```kex
 let t = Task.start do Task.sleep(2.second) end
-t.await(100)   # => Error(:timeout)
+t.await(100)               # => Error(:timeout)
+t.await(100.millisecond)   # the same, as a Duration
 ```
 
 ## module `Task`
@@ -23387,19 +23871,19 @@ Running work in another process and collecting the answer.
 ### `sleep` (foul)
 
 ```kex
-sleep(duration: Duration) -> Void
+sleep(duration: Duration | Integer) -> Void
 ```
 
-Suspends the calling process for `duration`. A negative duration counts as zero.
+Suspends the calling process for `duration`, a Duration, or Integer milliseconds. A negative duration counts as zero.
 
 **Parameters**
 
-  - `duration` — how long to sleep
+  - `duration` — how long to sleep: a Duration, or Integer milliseconds
 
 **Examples**
 
 ```kex
-Task.sleep(500.millisecond)
+Task.sleep(500)   # or Task.sleep(500.millisecond)
 ```
 
 ### `start` (foul)
@@ -23756,7 +24240,26 @@ The reason a template could not be scanned or rendered.
   - `UndefinedVariable(String)`
   - `UnsupportedControl(String)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+Template.render("<%= name", {}).mapError(~message)
+# => Error("unterminated tag at 3")
+```
 
 ## record `TemplateParam`
 
@@ -24061,17 +24564,17 @@ The error for a date or time field out of range, or for text that is not a date 
   - `InvalidTime(Integer, Integer, Integer)`
   - `InvalidFormat(String)`
 
-Implements [`Errorable`](errorable.md#trait-errorable), [`Showable`](showable.md#trait-showable).
+Implements [`Errorable`](errorable.md#trait-errorable-errorable), [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
-#### `message` (from Errorable)
+#### `message`
 
 ```kex
 message -> String
 ```
 
-Returns the error as a sentence for a person to read.
+Returns the error as a sentence for a person to read. It is the `Errorable` message (`using Errorable`).
 
 **Returns**: the message
 
@@ -24798,16 +25301,6 @@ Formats an offset from UTC as ISO 8601 `±HH:MM`, or `Z` for UTC.
 ```kex
 withNanosecond(moment: DateTime, nanosecond: Integer) -> DateTime
 ```
-
-### `truncatedBy`
-
-```kex
-truncatedBy(seconds: Float, unit: Float) -> Integer
-```
-
-Returns how many whole +unit+s fit in `seconds`.
-
-Both are rounded to the nanosecond first, since a `Duration` holds Float seconds: 7 nanoseconds is 7e-9 seconds, and dividing that by 1e-9 gives 6.999..., which would truncate to 6.
 
 ### `pad2`
 
@@ -25544,20 +26037,13 @@ source: units.kex
 title: Units
 entities:
   - { kind: trait, name: "Unit" }
-  - { kind: function, name: "measureKind" }
-  - { kind: function, name: "measureSymbol" }
-  - { kind: function, name: "measureFactor" }
   - { kind: record, name: "UnitDefinition" }
   - { kind: make, name: "UnitDefinition" }
   - { kind: module, name: "Quantity" }
   - { kind: record, name: "Measure" }
-  - { kind: type, name: "Duration" }
-  - { kind: type, name: "TimeUnit" }
-  - { kind: make, name: "TimeUnit" }
-  - { kind: make, name: "Integer" }
-  - { kind: make, name: "Float" }
   - { kind: make, name: "Measure<D>" }
   - { kind: make, name: "Measure<Quantity.Length>" }
+  - { kind: type, name: "TimeUnit" }
   - { kind: module, name: "Units" }
 ---
 
@@ -25574,15 +26060,15 @@ Numbers that carry a unit.
 90.minute.to(String, in: Hour)            # => Just("1.5 h")
 ```
 
-The time units, `nanosecond` through `week`, are in the prelude. Units for other dimensions are in opt-in modules under `Units`, such as `Units.SI` and `Units.Data`, and use the same `Measure`.
+The time units, `nanosecond` through `week`, are in the prelude (see duration.kex). Units for other dimensions are in opt-in modules under `Units`, such as `Units.SI` and `Units.Data`, and use the same `Measure`.
 
-A time measure is a `Duration`, the span type that `Time`, `Date` and `DateTime` take: +Date.today() + 3.day+.
+A time measure is a `Duration`, the span type that `Time`, `Date` and `DateTime` take: +Date.today() + 3.day+. Its `canonical` value is an exact Integer count of nanoseconds; every other dimension holds a Float.
 
 ## trait `Unit`
 
 The trait every unit implements: its conversion factor to the base unit of its dimension, the dimension, and its symbol.
 
-Implemented by [`UnitDefinition`](#make-unitdefinition), [`TimeUnit`](#make-timeunit), [`DataUnit`](units/data.md#make-dataunit), [`SIPrefix`](units/si.md#make-siprefix), [`SIUnit`](units/si.md#make-siunit).
+Implemented by [`TimeUnit`](duration.md#make-timeunit), [`UnitDefinition`](#make-unitdefinition), [`DataUnit`](units/data.md#make-dataunit), [`SIPrefix`](units/si.md#make-siprefix), [`SIUnit`](units/si.md#make-siunit).
 
 ### Required functions
 
@@ -25592,14 +26078,14 @@ Implemented by [`UnitDefinition`](#make-unitdefinition), [`TimeUnit`](#make-time
 factor -> Float
 ```
 
-Returns how many base units one of this unit is: `60.0` for a minute, since the base unit of time is the second.
+Returns how many base units one of this unit is: `60000000000.0` for a minute, since the base unit of time is the nanosecond, and `1000.0` for a kilometre.
 
 **Returns**: the conversion factor
 
 **Examples**
 
 ```kex
-Minute.factor   # => 60.0
+Minute.factor   # => 60000000000.0
 ```
 
 #### `kind`
@@ -25635,66 +26121,6 @@ Minute.symbol   # => "min"
 ```
 
 
-
-## function `measureKind`
-
-```kex
-measureKind(measure: Measure<D>) -> Atom
-```
-
-Returns the dimension of a measure, as an atom.
-
-**Parameters**
-
-  - `measure` — the measure to inspect
-
-**Returns**: the dimension tag
-
-**Examples**
-
-```kex
-measureKind(5.second)   # => :time
-```
-
-## function `measureSymbol`
-
-```kex
-measureSymbol(measure: Measure<D>) -> String
-```
-
-Returns the symbol of a measure's unit.
-
-**Parameters**
-
-  - `measure` — the measure to inspect
-
-**Returns**: the unit's symbol
-
-**Examples**
-
-```kex
-measureSymbol(5.minute)   # => "min"
-```
-
-## function `measureFactor`
-
-```kex
-measureFactor(measure: Measure<D>) -> Float
-```
-
-Returns the conversion factor of a measure's unit to its base unit.
-
-**Parameters**
-
-  - `measure` — the measure to inspect
-
-**Returns**: the conversion factor
-
-**Examples**
-
-```kex
-measureFactor(5.minute)   # => 60.0
-```
 
 ## record `UnitDefinition`
 
@@ -25844,7 +26270,7 @@ Every unit module uses this record. `canonical` holds the value in the dimension
 
 **Fields**
 
-  - `canonical` : [Float](float.md#make-float)
+  - `canonical` : [Number](number.md#make-number)
   - `value` : [Float](float.md#make-float)
   - `unit` : [UnitDefinition](#record-unitdefinition)
 
@@ -25862,16 +26288,46 @@ Measures of different dimensions are never equal, and ordering them, as in `1.se
 factor -> Float
 ```
 
+Returns the conversion factor of the measure's unit to its base unit.
+
+**Returns**: the conversion factor
+
+**Examples**
+
+```kex
+5.minute.factor   # => 60.0
+```
+
 #### `kind`
 
 ```kex
 kind -> Atom
 ```
 
+Returns the dimension of the measure, as an atom.
+
+**Returns**: the dimension tag
+
+**Examples**
+
+```kex
+5.second.kind   # => :time
+```
+
 #### `symbol`
 
 ```kex
 symbol -> String
+```
+
+Returns the symbol of the measure's unit.
+
+**Returns**: the unit's symbol
+
+**Examples**
+
+```kex
+5.minute.symbol   # => "min"
 ```
 
 #### `to`
@@ -25946,7 +26402,7 @@ scale(multiplier: Number) -> This
 
 Multiplies the measure by a plain number, keeping its unit.
 
-Three times a two-second interval is six seconds, shown in seconds.
+Three times a two-second span is six seconds, shown in seconds. A time measure stays a whole number of nanoseconds, rounded to the nearest; a `Duration` is usually scaled with `*` instead (duration.kex).
 
 **Parameters**
 
@@ -25957,8 +26413,8 @@ Three times a two-second interval is six seconds, shown in seconds.
 **Examples**
 
 ```kex
-2.second.scale(3).to(String)     # => Just("6.0 s")
-1.hour.scale(0.5).to(String)  # => Just("0.5 h")
+2.second.scale(3).to(String)    # => Just("6.0 s")
+1.hour.scale(0.5).to(String)    # => Just("0.5 h")
 ```
 
 #### `raisedUnit`
@@ -25997,26 +26453,6 @@ Units from opt-in modules such as `Units.SI` and `Units.Data` work too. Converti
 ```kex
 1.day.convertTo(Hour).map { |m| m.showValue }     # => Ok("24.0 h")
 90.minute.convertTo(Hour).map { |m| m.showValue } # => Ok("1.5 h")
-```
-
-#### `convert`
-
-```kex
-convert(unit: TimeUnit) -> Result<This, String>
-```
-
-Converts the measure to another time unit; `convertTo` for time units only.
-
-**Parameters**
-
-  - `unit` — the time unit to convert to
-
-**Returns**: the converted measure, or why it could not be
-
-**Examples**
-
-```kex
-90.minute.convert(Hour).map { |m| m.showValue }   # => Ok("1.5 h")
 ```
 
 #### `+`
@@ -26067,10 +26503,26 @@ As with +++, the result is shown in the left operand's unit.
 #### `inOwnUnit`
 
 ```kex
-inOwnUnit(total: Float) -> This
+inOwnUnit(total: Number) -> This
 ```
 
 Returns a measure of `total` base units, shown in this measure's unit.
+
+#### `floatOf`
+
+```kex
+floatOf(canonical: Number) -> Float
+```
+
+A canonical value as a Float, for display and conversion.
+
+#### `exactIn`
+
+```kex
+exactIn(unit: UnitDefinition, total: Number) -> Number
+```
+
+A scaled canonical value kept exact where the dimension is: time holds whole nanoseconds, so a fractional product is rounded to the nearest.
 
 #### `scaledValue`
 
@@ -26218,37 +26670,25 @@ Returns the length cubed, which is a volume and converts to litres.
 
 ### Defined in other modules
 
-  - [Duration](duration.md#make-measure-quantity-time): [`wholeNanoseconds`](duration.md#measure-quantity-time-wholenanoseconds), [`wholeMicroseconds`](duration.md#measure-quantity-time-wholemicroseconds), [`negated`](duration.md#measure-quantity-time-negated), [`*`](duration.md#measure-quantity-time-op-times), [`/`](duration.md#measure-quantity-time-op-div), [`abs`](duration.md#measure-quantity-time-abs), [`zero?`](duration.md#measure-quantity-time-zero?), [`negative?`](duration.md#measure-quantity-time-negative?), [`positive?`](duration.md#measure-quantity-time-positive?), [`shorterThan?`](duration.md#measure-quantity-time-shorterthan?), [`longerThan?`](duration.md#measure-quantity-time-longerthan?), [`seconds`](duration.md#measure-quantity-time-seconds), [`wholeMilliseconds`](duration.md#measure-quantity-time-wholemilliseconds), [`wholeSeconds`](duration.md#measure-quantity-time-wholeseconds), [`wholeMinutes`](duration.md#measure-quantity-time-wholeminutes), [`wholeHours`](duration.md#measure-quantity-time-wholehours), [`wholeDays`](duration.md#measure-quantity-time-wholedays), [`wholeWeeks`](duration.md#measure-quantity-time-wholeweeks), [`iso`](duration.md#measure-quantity-time-iso)
+  - [Duration](duration.md#make-measure-quantity-time): [`wholeNanoseconds`](duration.md#measure-quantity-time-wholenanoseconds), [`wholeMicroseconds`](duration.md#measure-quantity-time-wholemicroseconds), [`wholeMilliseconds`](duration.md#measure-quantity-time-wholemilliseconds), [`wholeSeconds`](duration.md#measure-quantity-time-wholeseconds), [`wholeMinutes`](duration.md#measure-quantity-time-wholeminutes), [`wholeHours`](duration.md#measure-quantity-time-wholehours), [`wholeDays`](duration.md#measure-quantity-time-wholedays), [`wholeWeeks`](duration.md#measure-quantity-time-wholeweeks), [`seconds`](duration.md#measure-quantity-time-seconds), [`negated`](duration.md#measure-quantity-time-negated), [`abs`](duration.md#measure-quantity-time-abs), [`zero?`](duration.md#measure-quantity-time-zero?), [`negative?`](duration.md#measure-quantity-time-negative?), [`positive?`](duration.md#measure-quantity-time-positive?), [`*`](duration.md#measure-quantity-time-op-times), [`/`](duration.md#measure-quantity-time-op-div), [`iso`](duration.md#measure-quantity-time-iso), [`nearestNanosecond`](duration.md#measure-quantity-time-nearestnanosecond)
   - [Units.Data](units/data.md#make-measure): [`to`](units/data.md#measure-to), [`<`](units/data.md#measure-op-lt), [`>`](units/data.md#measure-op-gt), [`<=`](units/data.md#measure-op-lt-eq), [`>=`](units/data.md#measure-op-gt-eq)
   - [Units.SI](units/si.md#make-measure): [`to`](units/si.md#measure-to), [`rescaled`](units/si.md#measure-rescaled), [`prefixScaled`](units/si.md#measure-prefixscaled)
-  - [Units.SI](units/si.md#make-measure-quantity-mass): [`*`](units/si.md#measure-quantity-mass-op-times), [`times`](units/si.md#measure-quantity-mass-times)
-  - [Units.SI](units/si.md#make-measure-quantity-acceleration): [`*`](units/si.md#measure-quantity-acceleration-op-times), [`times`](units/si.md#measure-quantity-acceleration-times)
-  - [Units.SI](units/si.md#make-measure-quantity-force): [`*`](units/si.md#measure-quantity-force-op-times), [`times`](units/si.md#measure-quantity-force-times), [`/`](units/si.md#measure-quantity-force-op-div), [`per`](units/si.md#measure-quantity-force-per)
-  - [Units.SI](units/si.md#make-measure-quantity-length): [`*`](units/si.md#measure-quantity-length-op-times), [`times`](units/si.md#measure-quantity-length-times), [`/`](units/si.md#measure-quantity-length-op-div), [`per`](units/si.md#measure-quantity-length-per)
-  - [Units.SI](units/si.md#make-measure-quantity-area): [`*`](units/si.md#measure-quantity-area-op-times), [`times`](units/si.md#measure-quantity-area-times)
-  - [Units.SI](units/si.md#make-measure-quantity-speed): [`/`](units/si.md#measure-quantity-speed-op-div), [`per`](units/si.md#measure-quantity-speed-per)
-  - [Units.SI](units/si.md#make-measure-quantity-voltage): [`*`](units/si.md#measure-quantity-voltage-op-times), [`times`](units/si.md#measure-quantity-voltage-times), [`/`](units/si.md#measure-quantity-voltage-op-div), [`per`](units/si.md#measure-quantity-voltage-per)
-  - [Units.SI](units/si.md#make-measure-quantity-current): [`*`](units/si.md#measure-quantity-current-op-times), [`times`](units/si.md#measure-quantity-current-times)
-  - [Units.SI](units/si.md#make-measure-quantity-resistance): [`*`](units/si.md#measure-quantity-resistance-op-times), [`times`](units/si.md#measure-quantity-resistance-times)
-  - [Units.SI](units/si.md#make-measure-quantity-power): [`*`](units/si.md#measure-quantity-power-op-times), [`times`](units/si.md#measure-quantity-power-times)
-  - [Units.SI](units/si.md#make-measure-quantity-time): [`*`](units/si.md#measure-quantity-time-op-times), [`times`](units/si.md#measure-quantity-time-times)
-  - [Units.SI](units/si.md#make-measure-quantity-energy): [`/`](units/si.md#measure-quantity-energy-op-div), [`per`](units/si.md#measure-quantity-energy-per)
-
-## type `Duration`
-
-A span of time, which is any measure of time.
-
-`Time`, `Date` and `DateTime` take one: +Date.today() + 3.day+.
-
-**Variants**
-
-  - `Measure(Quantity.Time)`
-
-
+  - [Units.SI](units/si.md#make-measure-quantity-mass): [`*`](units/si.md#measure-quantity-mass-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-acceleration): [`*`](units/si.md#measure-quantity-acceleration-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-force): [`*`](units/si.md#measure-quantity-force-op-times), [`/`](units/si.md#measure-quantity-force-op-div)
+  - [Units.SI](units/si.md#make-measure-quantity-length): [`*`](units/si.md#measure-quantity-length-op-times), [`/`](units/si.md#measure-quantity-length-op-div)
+  - [Units.SI](units/si.md#make-measure-quantity-area): [`*`](units/si.md#measure-quantity-area-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-speed): [`/`](units/si.md#measure-quantity-speed-op-div)
+  - [Units.SI](units/si.md#make-measure-quantity-voltage): [`*`](units/si.md#measure-quantity-voltage-op-times), [`/`](units/si.md#measure-quantity-voltage-op-div)
+  - [Units.SI](units/si.md#make-measure-quantity-current): [`*`](units/si.md#measure-quantity-current-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-resistance): [`*`](units/si.md#measure-quantity-resistance-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-power): [`*`](units/si.md#measure-quantity-power-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-time): [`*`](units/si.md#measure-quantity-time-op-times)
+  - [Units.SI](units/si.md#make-measure-quantity-energy): [`/`](units/si.md#measure-quantity-energy-op-div)
 
 ## type `TimeUnit`
 
-The units of time, from nanoseconds to weeks. The base unit is the second.
+The units of time, from nanoseconds to weeks. The base unit is the nanosecond: a time measure holds a whole number of them. Their factors and symbols are in duration.kex; the type is declared here, ahead of the `Units` names below, so that `let Hour = Hour` names the constructor.
 
 **Variants**
 
@@ -26263,277 +26703,9 @@ The units of time, from nanoseconds to weeks. The base unit is the second.
 
 Implements [`Unit`](#trait-unit).
 
-### Functions
+### Defined in other modules
 
-#### `factor` (from Unit)
-
-```kex
-factor -> Float
-```
-
-#### `kind` (from Unit)
-
-```kex
-kind -> Atom
-```
-
-#### `symbol` (from Unit)
-
-```kex
-symbol -> String
-```
-
-## extends `Integer`
-
-More functions for [`Integer`](integer.md#make-integer), added by this module.
-
-Time measures from an `Integer`: `5.second`, `90.minute`, `2.week`.
-
-The measure is shown in the unit you named, so `90.minute` prints as minutes, though it holds 5400 seconds as its base value.
-
-### `nanosecond`
-
-```kex
-nanosecond -> Measure<Quantity.Time>
-```
-
-This many nanoseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in nanoseconds
-
-**Examples**
-
-```kex
-100.nanosecond.to(String)   # => Just("100.0 ns")
-```
-
-### `microsecond`
-
-```kex
-microsecond -> Measure<Quantity.Time>
-```
-
-This many microseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in microseconds
-
-**Examples**
-
-```kex
-250.microsecond.to(String)   # => Just("250.0 μs")
-```
-
-### `millisecond`
-
-```kex
-millisecond -> Measure<Quantity.Time>
-```
-
-This many milliseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in milliseconds
-
-**Examples**
-
-```kex
-500.millisecond.to(String)   # => Just("500.0 ms")
-```
-
-### `second`
-
-```kex
-second -> Measure<Quantity.Time>
-```
-
-Returns this many seconds, as a `Measure`. The second is the base unit of time.
-
-**Returns**: the quantity, displayed in seconds
-
-**Examples**
-
-```kex
-5.second.to(String)   # => Just("5.0 s")
-```
-
-### `minute`
-
-```kex
-minute -> Measure<Quantity.Time>
-```
-
-This many minutes, as a `Measure`.
-
-**Returns**: the quantity, displayed in minutes
-
-**Examples**
-
-```kex
-90.minute.to(String, in: Hour)   # => Just("1.5 h")
-```
-
-### `hour`
-
-```kex
-hour -> Measure<Quantity.Time>
-```
-
-This many hours, as a `Measure`.
-
-**Returns**: the quantity, displayed in hours
-
-**Examples**
-
-```kex
-(1.hour + 30.minute).showValue   # => "1.5 h"
-```
-
-### `day`
-
-```kex
-day -> Measure<Quantity.Time>
-```
-
-This many days, as a `Measure`.
-
-**Returns**: the quantity, displayed in days
-
-**Examples**
-
-```kex
-1.day.convertTo(Hour).map { |m| m.showValue }   # => Ok("24.0 h")
-```
-
-### `week`
-
-```kex
-week -> Measure<Quantity.Time>
-```
-
-This many weeks, as a `Measure`.
-
-**Returns**: the quantity, displayed in weeks
-
-**Examples**
-
-```kex
-2.week.to(String)   # => Just("2.0 wk")
-```
-
-### `timeMeasure`
-
-```kex
-timeMeasure(unit: TimeUnit) -> Measure<Quantity.Time>
-```
-
-## extends `Float`
-
-More functions for [`Float`](float.md#make-float), added by this module.
-
-Time measures from a `Float`, for fractional amounts: `1.5.hour`, `0.25.second`.
-
-### `nanosecond`
-
-```kex
-nanosecond -> Measure<Quantity.Time>
-```
-
-This many nanoseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in nanoseconds
-
-### `microsecond`
-
-```kex
-microsecond -> Measure<Quantity.Time>
-```
-
-This many microseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in microseconds
-
-### `millisecond`
-
-```kex
-millisecond -> Measure<Quantity.Time>
-```
-
-This many milliseconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in milliseconds
-
-**Examples**
-
-```kex
-2.5.millisecond.to(String)   # => Just("2.5 ms")
-```
-
-### `second`
-
-```kex
-second -> Measure<Quantity.Time>
-```
-
-This many seconds, as a `Measure`.
-
-**Returns**: the quantity, displayed in seconds
-
-**Examples**
-
-```kex
-0.25.second.to(String)   # => Just("0.25 s")
-```
-
-### `minute`
-
-```kex
-minute -> Measure<Quantity.Time>
-```
-
-This many minutes, as a `Measure`.
-
-**Returns**: the quantity, displayed in minutes
-
-### `hour`
-
-```kex
-hour -> Measure<Quantity.Time>
-```
-
-This many hours, as a `Measure`.
-
-**Returns**: the quantity, displayed in hours
-
-**Examples**
-
-```kex
-1.5.hour.to(String)   # => Just("1.5 h")
-```
-
-### `day`
-
-```kex
-day -> Measure<Quantity.Time>
-```
-
-This many days, as a `Measure`.
-
-**Returns**: the quantity, displayed in days
-
-### `week`
-
-```kex
-week -> Measure<Quantity.Time>
-```
-
-This many weeks, as a `Measure`.
-
-**Returns**: the quantity, displayed in weeks
-
-### `timeMeasure`
-
-```kex
-timeMeasure(unit: TimeUnit) -> Measure<Quantity.Time>
-```
+  - [Duration](duration.md#make-timeunit): [`factor`](duration.md#timeunit-factor), [`kind`](duration.md#timeunit-kind), [`symbol`](duration.md#timeunit-symbol)
 
 ## module `Units`
 
@@ -26732,6 +26904,91 @@ A URI ending in a bare `?` has a query with no entries, which is not the same as
 
 **Returns**: the query, or `None`
 
+#### `port`
+
+```kex
+port -> Integer?
+```
+
+Returns the port, or `None` when the authority names none.
+
+A default port is not filled in: `http://example.com/` has `None`.
+
+**Returns**: the port, from 0 to 65535, or `None`
+
+**Examples**
+
+```kex
+URL.parse("http://localhost:8080/").try.port   # => Just(8080)
+```
+
+#### `path`
+
+```kex
+path -> String
+```
+
+Returns the path as written, with its percent escapes.
+
+**Returns**: the path, or `""` when there is none
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/a%20b/c?x=1").try.path   # => "/a%20b/c"
+```
+
+#### `pathSegments`
+
+```kex
+pathSegments -> [String]
+```
+
+Returns the path's segments, decoded, without the leading `/`.
+
+An empty path has no segments, and `/` has one empty one, so the result is what `URL.build` takes. A segment whose escapes do not decode to UTF-8 text, such as `%FF`, is kept as written.
+
+**Returns**: the decoded segments
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/users/a%2Fb%20c").try.pathSegments
+# => ["users", "a/b c"]
+```
+
+#### `fragment`
+
+```kex
+fragment -> String?
+```
+
+Returns the fragment as written, after the `#`, or `None` when there is no `#`.
+
+**Returns**: the fragment, or `None`
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/guide#install").try.fragment   # => Just("install")
+```
+
+#### `userinfo`
+
+```kex
+userinfo -> String?
+```
+
+Returns the user information before the host's `@`, as written, or `None` when there is none. It may hold a password: `showValue` and `inspectValue` hide it, but this does not.
+
+**Returns**: the user information, or `None`
+
+**Examples**
+
+```kex
+URL.parse("ftp://ada@example.com/").try.userinfo   # => Just("ada")
+```
+
 #### `showValue` (from Showable)
 
 ```kex
@@ -26916,6 +27173,91 @@ Returns the query, or `None` when the URL has no `?`.
 
 **Returns**: the query, or `None`
 
+#### `port`
+
+```kex
+port -> Integer?
+```
+
+Returns the port, or `None` when the authority names none.
+
+A default port is not filled in: `http://example.com/` has `None`.
+
+**Returns**: the port, from 0 to 65535, or `None`
+
+**Examples**
+
+```kex
+URL.parse("http://localhost:8080/").try.port   # => Just(8080)
+```
+
+#### `path`
+
+```kex
+path -> String
+```
+
+Returns the path as written, with its percent escapes.
+
+**Returns**: the path, or `""` when there is none
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/a%20b/c?x=1").try.path   # => "/a%20b/c"
+```
+
+#### `pathSegments`
+
+```kex
+pathSegments -> [String]
+```
+
+Returns the path's segments, decoded, without the leading `/`.
+
+An empty path has no segments, and `/` has one empty one, so the result is what `URL.build` takes. A segment whose escapes do not decode to UTF-8 text, such as `%FF`, is kept as written.
+
+**Returns**: the decoded segments
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/users/a%2Fb%20c").try.pathSegments
+# => ["users", "a/b c"]
+```
+
+#### `fragment`
+
+```kex
+fragment -> String?
+```
+
+Returns the fragment as written, after the `#`, or `None` when there is no `#`.
+
+**Returns**: the fragment, or `None`
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/guide#install").try.fragment   # => Just("install")
+```
+
+#### `userinfo`
+
+```kex
+userinfo -> String?
+```
+
+Returns the user information before the host's `@`, as written, or `None` when there is none. It may hold a password: `showValue` and `inspectValue` hide it, but this does not.
+
+**Returns**: the user information, or `None`
+
+**Examples**
+
+```kex
+URL.parse("ftp://ada@example.com/").try.userinfo   # => Just("ada")
+```
+
 #### `showValue` (from Showable)
 
 ```kex
@@ -27014,7 +27356,19 @@ The error returned when a URI cannot be parsed, converted or resolved: its `kind
   - `message` : [String](string.md#make-string)
   - `position` : [Integer](integer.md#make-integer)?
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the error's `message` field, the text for a person to read.
+
+**Returns**: the message
 
 ## type `URIErrorKind`
 
@@ -27068,16 +27422,16 @@ build(scheme: String, host: String, path: [String], query: Query) -> Result<URL,
 
 Builds a URL from a scheme, a host, path segments and a query.
 
-Pass the path segments and query values unencoded. Each segment is encoded on its own, so a `/` inside a value stays part of that segment. The scheme and host are lowercased. The host must be ASCII: an international name has to be given in its `xn--` form.
+Pass the path segments and query values unencoded. Each segment is encoded on its own, so a `/` inside a value stays part of that segment. The scheme and host are lowercased, and an international host name is converted to its ASCII `xn--` form with IDNA, as `URI.fromIRI` converts one.
 
 **Parameters**
 
   - `scheme` — the URL scheme, such as `https`
-  - `host` — the host name, in ASCII
+  - `host` — the host name
   - `path` — the path segments, unencoded
   - `query` — the query entries, unencoded
 
-**Returns**: the URL, or why it is invalid
+**Returns**: the URL, or why it is invalid: an `InvalidAuthority` error for a host name IDNA cannot convert
 
 **Examples**
 
@@ -27087,6 +27441,13 @@ _Building an API URL from a name a user supplied_
 URL.build("https", "api.example.com", ["users", "a/b c"],
   Query.from([("include", Just("profile"))])).try.string
 # => "https://api.example.com/users/a%2Fb%20c?include=profile"
+```
+
+_An international host name_
+
+```kex
+URL.build("https", "münich.example", [], Query.from([])).try.string
+# => "https://xn--mnich-kva.example"
 ```
 
 ## module `URI.Query`
@@ -27215,21 +27576,21 @@ Nothing here is in scope until `using Validation`.
 ```kex
 using Validation
 
-Valid(1).with(Invalid(["b"])) { |a, b| a + b }   # => Invalid(["b"])
+Valid(1).mapWith(Invalid(["b"])) { |a, b| a + b }   # => Invalid(["b"])
 ```
 
 
 
 ## type `Validation<T, E>`
 
-The outcome of several independent checks: `Valid` with the value, or `Invalid` with every failure. Combining +Result+s stops at the first error; combining +Validation+s with `with` collects all of them, so a form or a config file can report every problem at once:
+The outcome of several independent checks: `Valid` with the value, or `Invalid` with every failure. Combining +Result+s stops at the first error; combining +Validation+s with `mapWith` collects all of them, so a form or a config file can report every problem at once:
 
 ```kex
 let checkedName(name: String) -> Validation<String, String> do
   return name.empty? then Invalid(["name is empty"]) else Valid(name)
 end
 
-checkedName("").with(checkedEmail("x")) do |n, e|
+checkedName("").mapWith(checkedEmail("x")) do |n, e|
   Signup { name: n, email: e }
 end
 # => Invalid(["name is empty", "email has no @"])
@@ -27266,13 +27627,13 @@ Applies `f` to the value when valid, and leaves the failures of an `Invalid` as 
 Valid(2).map { |n| n * 10 }   # => Valid(20)
 ```
 
-#### `with`
+#### `mapWith`
 
 ```kex
-with(other: Validation<Y, E>, f: (X -> Y -> Z)) -> Validation<Z, E>
+mapWith(other: Validation<Y, E>, f: (X -> Y -> Z)) -> Validation<Z, E>
 ```
 
-Applies `f` to this value and `other`'s when both are valid. Otherwise it returns the failures of both, this one's first. This is `Applicable`'s `with`.
+Applies `f` to this value and `other`'s when both are valid. Otherwise it returns the failures of both, this one's first. This is `Applicable`'s `mapWith`.
 
 **Parameters**
 
@@ -27284,14 +27645,14 @@ Applies `f` to this value and `other`'s when both are valid. Otherwise it return
 **Examples**
 
 ```kex
-Valid(1).with(Valid(2)) { |a, b| a + b }                   # => Valid(3)
-Invalid(["a"]).with(Invalid(["b"])) { |a, b| a + b }       # => Invalid(["a", "b"])
+Valid(1).mapWith(Valid(2)) { |a, b| a + b }                   # => Valid(3)
+Invalid(["a"]).mapWith(Invalid(["b"])) { |a, b| a + b }       # => Invalid(["a", "b"])
 ```
 
-#### `result`
+#### `to`
 
 ```kex
-result -> Result<X, [E]>
+to(Result) -> Result<X, [E]>
 ```
 
 Converts to a `Result`: `Ok` with the value, or `Error` with the list of failures.
@@ -27301,7 +27662,7 @@ Converts to a `Result`: `Ok` with the value, or `Error` with the list of failure
 **Examples**
 
 ```kex
-Invalid(["a", "b"]).result   # => Error(["a", "b"])
+Invalid(["a", "b"]).to(Result)   # => Error(["a", "b"])
 ```
 
 ### On `Validation<_, E>`
@@ -30220,11 +30581,23 @@ Why a source file could not be parsed.
   - `message` : [String](../string.md#make-string)
   - `location` : [Location](#record-kex-ast-location)?
 
-Implements [`Errorable`](../errorable.md#trait-errorable).
+Implements [`Errorable`](../errorable.md#trait-errorable-errorable).
+
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the error's `message` field, the text for a person to read.
+
+**Returns**: the message
 
 ### Defined in other modules
 
-  - [Number](../number.md#make-parseerror): [`message`](../number.md#parseerror-message)
+  - [Parsing](../parsing.md#make-parseerror): [`message`](../parsing.md#parseerror-message)
 
 ## record `SyntaxToken`
 
@@ -31697,6 +32070,7 @@ HTTP connection-pool bounds and idle lifetime.
   - `perOrigin` : [Integer](../integer.md#make-integer) (optional)
   - `total` : [Integer](../integer.md#make-integer) (optional)
   - `queuedRequests` : [Integer](../integer.md#make-integer) (optional)
+  - `idleExpiry` : Duration (optional)
   - `idleExpiryMilliseconds` : [Integer](../integer.md#make-integer) (optional)
 
 
@@ -32780,24 +33154,6 @@ match connection.readLine.try do
 end
 ```
 
-### `getLine` (foul)
-
-```kex
-getLine(connection: TCPConnection) -> String?
-```
-
-Reads the next line as text, without its line ending, or returns `None` at the end of the input or on any failure.
-
-Use `readLine` to tell the end of the input from an error.
-
-**Examples**
-
-_Printing one received line_
-
-```kex
-IO.printLine(connection.getLine.or("(closed)"))
-```
-
 ### `receiveChunk` (foul)
 
 ```kex
@@ -33493,24 +33849,6 @@ match connection.readLine.try do
 end
 ```
 
-### `getLine` (foul)
-
-```kex
-getLine(connection: UnixConnection) -> String?
-```
-
-Reads the next line as text, without its line ending, or returns `None` at the end of the input or on any failure.
-
-Use `readLine` to tell the end of the input from an error.
-
-**Examples**
-
-_Printing one received line_
-
-```kex
-IO.printLine(connection.getLine.or("(closed)"))
-```
-
 ### `receiveChunk` (foul)
 
 ```kex
@@ -34002,12 +34340,6 @@ printLine(connection, content)
 readLine(connection)
 ```
 
-#### `getLine` (foul)
-
-```kex
-getLine(connection)
-```
-
 #### `receiveChunk` (foul)
 
 ```kex
@@ -34210,12 +34542,6 @@ printLine(connection, content)
 
 ```kex
 readLine(connection)
-```
-
-#### `getLine` (foul)
-
-```kex
-getLine(connection)
 ```
 
 #### `receiveChunk` (foul)
@@ -35371,7 +35697,25 @@ scalar -> Result<Float, UnitError>
   - `ScaleOverflow`
   - `DimensionMismatch(Dimension, Dimension)`
 
+Implements [`Errorable`](../errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+Units.Dynamic.InvalidScale(-1.0).message   # => "the unit scale -1.0 is not positive and finite"
+```
 
 
 ---
@@ -35785,14 +36129,13 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 
 Products and quotients of measures, by dimension.
 
-Each is declared with the dimension of its result, so the checker knows that `2.newton * 3.meter` is a `Measure<Quantity.Energy>`. A product with no dimension declared here, such as `2.meter * 3.second`, is a type error. `times` and `per` are the named forms of `*` and `/`. A dimension of your own declares its products the same way, in its own module.
+Each is declared with the dimension of its result, so the checker knows that `2.newton * 3.meter` is a `Measure<Quantity.Energy>`. A product with no dimension declared here, such as `2.meter * 3.second`, is a type error. A dimension of your own declares its products the same way, in its own module.
 
 **Examples**
 
 ```kex
 (2.newton * 3.meter).to(String)         # => Just("6.0 J")
 (100.meter / 10.second).to(String)      # => Just("10.0 m/s")
-100.meter.per(10.second).to(String)     # => Just("10.0 m/s")
 (12.volt * 2.ampere).to(String)         # => Just("24.0 W")
 (40.meter * 51.meter).to(String)        # => Just("2040.0 m^2")
 (2.meter * (3.meter * 4.meter)).to(String)   # => Just("24.0 m^3")
@@ -35802,12 +36145,6 @@ Each is declared with the dimension of its result, so the checker knows that `2.
 
 ```kex
 *(other: Measure<Quantity.Acceleration>) -> Measure<Quantity.Force>
-```
-
-### `times`
-
-```kex
-times(other: Measure<Quantity.Acceleration>) -> Measure<Quantity.Force>
 ```
 
 ## extends `Measure<Quantity.Acceleration>`
@@ -35820,12 +36157,6 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 *(other: Measure<Quantity.Mass>) -> Measure<Quantity.Force>
 ```
 
-### `times`
-
-```kex
-times(other: Measure<Quantity.Mass>) -> Measure<Quantity.Force>
-```
-
 ## extends `Measure<Quantity.Force>`
 
 More functions for [`Measure`](../units.md#record-measure), added by this module.
@@ -35836,22 +36167,10 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 *(other: Measure<Quantity.Length>) -> Measure<Quantity.Energy>
 ```
 
-### `times`
-
-```kex
-times(other: Measure<Quantity.Length>) -> Measure<Quantity.Energy>
-```
-
 ### `/`
 
 ```kex
 /(other: Measure<Quantity.Length>) -> Measure<Quantity.Pressure>
-```
-
-### `per`
-
-```kex
-per(other: Measure<Quantity.Length>) -> Measure<Quantity.Pressure>
 ```
 
 ## extends `Measure<Quantity.Length>`
@@ -35864,22 +36183,10 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 *(other: Measure<Quantity.Force>) -> Measure<Quantity.Energy>
 ```
 
-### `times`
-
-```kex
-times(other: Measure<Quantity.Force>) -> Measure<Quantity.Energy>
-```
-
 ### `/`
 
 ```kex
 /(other: Measure<Quantity.Time>) -> Measure<Quantity.Speed>
-```
-
-### `per`
-
-```kex
-per(other: Measure<Quantity.Time>) -> Measure<Quantity.Speed>
 ```
 
 ## extends `Measure<Quantity.Area>`
@@ -35892,12 +36199,6 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 *(other: Measure<Quantity.Length>) -> Measure<Quantity.Volume>
 ```
 
-### `times`
-
-```kex
-times(other: Measure<Quantity.Length>) -> Measure<Quantity.Volume>
-```
-
 ## extends `Measure<Quantity.Speed>`
 
 More functions for [`Measure`](../units.md#record-measure), added by this module.
@@ -35906,12 +36207,6 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 
 ```kex
 /(other: Measure<Quantity.Time>) -> Measure<Quantity.Acceleration>
-```
-
-### `per`
-
-```kex
-per(other: Measure<Quantity.Time>) -> Measure<Quantity.Acceleration>
 ```
 
 ## extends `Measure<Quantity.Voltage>`
@@ -35924,22 +36219,10 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 *(other: Measure<Quantity.Current>) -> Measure<Quantity.Power>
 ```
 
-### `times`
-
-```kex
-times(other: Measure<Quantity.Current>) -> Measure<Quantity.Power>
-```
-
 ### `/`
 
 ```kex
 /(other: Measure<Quantity.Current>) -> Measure<Quantity.Resistance>
-```
-
-### `per`
-
-```kex
-per(other: Measure<Quantity.Current>) -> Measure<Quantity.Resistance>
 ```
 
 ## extends `Measure<Quantity.Current>`
@@ -35952,12 +36235,6 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 *(other: Measure<Quantity.Voltage>) -> Measure<Quantity.Power>
 ```
 
-### `times`
-
-```kex
-times(other: Measure<Quantity.Voltage>) -> Measure<Quantity.Power>
-```
-
 ## extends `Measure<Quantity.Resistance>`
 
 More functions for [`Measure`](../units.md#record-measure), added by this module.
@@ -35966,12 +36243,6 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 
 ```kex
 *(other: Measure<Quantity.Current>) -> Measure<Quantity.Voltage>
-```
-
-### `times`
-
-```kex
-times(other: Measure<Quantity.Current>) -> Measure<Quantity.Voltage>
 ```
 
 ## extends `Measure<Quantity.Power>`
@@ -35984,12 +36255,6 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 *(other: Measure<Quantity.Time>) -> Measure<Quantity.Energy>
 ```
 
-### `times`
-
-```kex
-times(other: Measure<Quantity.Time>) -> Measure<Quantity.Energy>
-```
-
 ## extends `Measure<Quantity.Time>`
 
 More functions for [`Measure`](../units.md#record-measure), added by this module.
@@ -36000,12 +36265,6 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 *(other: Measure<Quantity.Power>) -> Measure<Quantity.Energy>
 ```
 
-### `times`
-
-```kex
-times(other: Measure<Quantity.Power>) -> Measure<Quantity.Energy>
-```
-
 ## extends `Measure<Quantity.Energy>`
 
 More functions for [`Measure`](../units.md#record-measure), added by this module.
@@ -36014,12 +36273,6 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 
 ```kex
 /(other: Measure<Quantity.Time>) -> Measure<Quantity.Power>
-```
-
-### `per`
-
-```kex
-per(other: Measure<Quantity.Time>) -> Measure<Quantity.Power>
 ```
 
 
@@ -39046,7 +39299,7 @@ constantBinding?(info: Kex.AST.FunctionInfo) -> Bool
 
 Returns `true` for a binding with no parameter list that is not `foul`.
 
-A `foul` binding with no parameter list is a zero-argument function that Kex calls each time it is named: `IO.getLine` reads a new line every time, so it is documented as a function. `IO.out`, always the same handle, is a constant.
+A `foul` binding with no parameter list is a zero-argument function that Kex calls each time it is named: `IO.readLine` reads a new line every time, so it is documented as a function. `IO.out`, always the same handle, is a constant.
 
 ### `noteConstant`
 

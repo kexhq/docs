@@ -18,7 +18,7 @@ Text. A `String` is an immutable sequence of Unicode characters; functions that 
 
 A `String` is its own type, not a list of characters. It is `Enumerable`, so `each`, `reduce` and `find` walk it one `Char` at a time. Sequence functions return whichever type is more useful: `take`, `drop` and `sort` return a `String`, while `first` and `last` return a `Char`. Use `chars` to get a `[Char]`.
 
-Every String function works on codepoints, on both backends: `count`, `at`, `indexOf`, `contains?`, `split` and `replace` all see an `e` followed by a combining accent as two characters. Only `graphemeCount` counts what a reader sees as one character.
+Every String function works on codepoints (Unicode scalar values), as in Ruby, and on both backends alike: `count`, `at`, `chars`, `indexOf`, `contains?`, `split`, `replace` and `reverse` all see an `e` followed by a combining accent as two characters, and `"\r\n"` as two. Only `graphemes` and `graphemeCount` work on extended grapheme clusters, the characters a reader sees.
 
 ```kex
 let line = "  Hello, World  "
@@ -617,6 +617,33 @@ e.count           # => 2 (two codepoints: 'e' and the combining mark)
 e.graphemeCount   # => 1 (one character on screen)
 ```
 
+### `graphemes`
+
+```kex
+graphemes -> [String]
+```
+
+Splits the string into its user-perceived characters: extended grapheme clusters (Unicode UAX #29), each as a string.
+
+This is the one String function that does not work on codepoints. A letter with a combining mark, an emoji built from several codepoints and `"\r\n"` are each one grapheme. `graphemes.count` is `graphemeCount`.
+
+**Returns**: the grapheme clusters, in order
+
+**Examples**
+
+```kex
+"hi".graphemes       # => ["h", "i"]
+"a\r\nb".graphemes   # => ["a", "\r\n", "b"]
+```
+
+_A base character plus a combining mark stays together_
+
+```kex
+let e = "e" + String.fromCodepoint(0x301).or("")
+e.chars.count       # => 2
+e.graphemes.count   # => 1
+```
+
 ### `empty?`
 
 ```kex
@@ -823,9 +850,9 @@ _Text length and storage length differ_
 split -> [String]
 ```
 
-Splits the string into words, on runs of whitespace, as Ruby's bare `split` does.
+Splits the string into words, on runs of whitespace.
 
-Leading and trailing whitespace is ignored, so no word is empty. Whitespace is what `Char.space?` and `trim` call whitespace. Use `chars` for the characters, or `split("")` for them as one-character strings.
+Leading and trailing whitespace is ignored, so no word is empty: this is `split(" ", trim: true)` for every kind of whitespace. Whitespace is what `Char.space?` and `trim` call whitespace. Use `chars` for the characters, or `split("")` for them as one-character strings.
 
 **Returns**: the words, in order
 
@@ -844,18 +871,17 @@ FS.File.read("essay.txt").or("").split.count
 
 ```kex
 split(sep: String | Regex) -> [String]
-split(sep: String | Regex, limit: Integer) -> [String]
 ```
 
 Splits the string on every occurrence of `sep`, which may be a literal string or a `Regex`.
 
-It follows Ruby's rules for both kinds of separator. Empty fields at the start and in the middle are kept, empty fields at the end are dropped, and the empty string has no fields at all. An empty `sep` splits into characters. Pass a limit, as in `split(sep, -1)`, to keep the trailing empty fields.
+Every field is kept, the empty ones included, for both kinds of separator: `n` separators always give +n + 1+ fields, so `"a,b,,"` gives four and the empty string gives one empty field, as Elixir's `String.split` does. `split(sep, trim: true)` drops every empty field instead, and `split(sep, limit)` gives at most `limit` fields. An empty `sep` splits into characters, and the text of a `Regex`'s capture groups is included between the fields.
 
 **Parameters**
 
   - `sep` — the separator to split on
 
-**Returns**: the parts, in order
+**Returns**: the fields, in order
 
 **Examples**
 
@@ -872,12 +898,20 @@ _Splitting on a pattern (needs +using Regex+)_
 "a1b22c".split(re`[0-9]+`)   # => ["a", "b", "c"]
 ```
 
-_Empty fields at the end are dropped_
+_Every field is kept, unless +trim+ drops the empty ones_
 
 ```kex
-",a,,".split(",")   # => ["", "a"]
-"".split(",")       # => []
-"abc".split("")     # => ["a", "b", "c"]
+",a,,".split(",")               # => ["", "a", "", ""]
+",a,,".split(",", trim: true)   # => ["a"]
+"".split(",")                   # => [""]
+"abc".split("")                 # => ["a", "b", "c"]
+```
+
+_Splitting off the first field only_
+
+```kex
+"a,b,c".split(",", 2)       # => ["a", "b,c"]
+"--name=".split("=", 2)     # => ["--name", ""]
 ```
 
 ### `lines`
@@ -888,7 +922,7 @@ lines -> [String]
 
 Splits the string into lines on `\n`.
 
-A single trailing newline is dropped, so a file that ends in one gives no final empty line. A Windows `\r\n` counts as one line ending, so no line keeps a stray `\r`. `FS.File.readLines`, `FileHandle.getLine` and file feeds split lines the same way.
+A single trailing newline is dropped, so a file that ends in one gives no final empty line. A Windows `\r\n` counts as one line ending, so no line keeps a stray `\r`. `FS.File.readLines`, `FileHandle.readLine` and file feeds split lines the same way.
 
 **Returns**: the lines, without their newlines
 
@@ -1047,7 +1081,7 @@ Removes leading and trailing whitespace, leaving whitespace inside the string al
 _Cleaning up user input_
 
 ```kex
-let name = IO.getLine.or("").trim
+let name = IO.readLine.try.or("").trim
 ```
 
 ### `trimStart`

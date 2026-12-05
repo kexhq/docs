@@ -453,6 +453,7 @@ HTTP connection-pool bounds and idle lifetime.
   - `perOrigin` : [Integer](../integer.md#make-integer) (optional)
   - `total` : [Integer](../integer.md#make-integer) (optional)
   - `queuedRequests` : [Integer](../integer.md#make-integer) (optional)
+  - `idleExpiry` : Duration (optional)
   - `idleExpiryMilliseconds` : [Integer](../integer.md#make-integer) (optional)
 
 

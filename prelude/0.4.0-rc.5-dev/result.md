@@ -154,13 +154,13 @@ Integer.parse(raw)
   .into { |n| n < 65536 then Ok(n) else Error("out of range") }
 ```
 
-#### `with`
+#### `mapWith`
 
 ```kex
-with(other: Result<Y, E>, f: (X -> Y -> Z)) -> Result<Z, E>
+mapWith(other: Result<Y, E>, f: (X -> Y -> Z)) -> Result<Z, E>
 ```
 
-Applies `f` to this success and `other`'s, or returns the first error. This is `Applicable`'s `with`.
+Applies `f` to this success and `other`'s, or returns the first error. This is `Applicable`'s `mapWith`.
 
 **Parameters**
 
@@ -172,14 +172,14 @@ Applies `f` to this success and `other`'s, or returns the first error. This is `
 **Examples**
 
 ```kex
-Ok(1).with(Ok(2)) { |a, b| a + b }           # => Ok(3)
-Ok(1).with(Error("no")) { |a, b| a + b }     # => Error("no")
+Ok(1).mapWith(Ok(2)) { |a, b| a + b }           # => Ok(3)
+Ok(1).mapWith(Error("no")) { |a, b| a + b }     # => Error("no")
 ```
 
-#### `optional`
+#### `to`
 
 ```kex
-optional -> X?
+to(Optional) -> X?
 ```
 
 Converts the result to an `Optional`, dropping the error.
@@ -191,15 +191,15 @@ Use it when the caller only cares whether there is a value, or the code that fol
 **Examples**
 
 ```kex
-Ok(42).optional          # => Just(42)
-Error("oops").optional   # => None
+Ok(42).to(Optional)          # => Just(42)
+Error("oops").to(Optional)   # => None
 ```
 
 _Keeping only the values that parsed_
 
 ```kex
 ["1", "x", "3"]
-  .map { |s| Integer.parse(s).optional }
+  .map { |s| Integer.parse(s).to(Optional) }
   .filter(~set?)
   .map { |o| o.or(0) }    # => [1, 3]
 ```
@@ -231,7 +231,7 @@ Ok(1).mapError { |code| "HTTP ${code}" }        # => Ok(1)
 error -> E?
 ```
 
-Returns the error wrapped in `Just`, or `None` for a success; the counterpart of `optional`.
+Returns the error wrapped in `Just`, or `None` for a success; the counterpart of `to(Optional)`.
 
 **Returns**: the error, or `None`
 
@@ -310,10 +310,6 @@ Returns `Ok(value)`. This is `Monad`'s `wrap`.
 ```kex
 Result.wrap(1)   # => Ok(1)
 ```
-
-### From [`Showable`](showable.md#trait-showable)
-
-  - [`to`](showable.md#showable-to) — 
 
 ### Defined in other modules
 

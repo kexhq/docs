@@ -4,15 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Net | Standard Library 0.4.0-rc.5-dev | kex docs</title>
-    <meta name="description" content="Networking values shared by the network modules: ports, a report of which transports this build supports, and the error type they all return.">
+    <meta name="description" content="Networking values shared by the network modules: ports and the error type they all return.">
     <link rel="canonical" href="https://docs.kex.run/prelude/0.4.0-rc.5-dev/net/">
     <meta property="og:url" content="https://docs.kex.run/prelude/0.4.0-rc.5-dev/net/">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="kex docs">
     <meta property="og:title" content="Net">
     <meta name="twitter:title" content="Net">
-    <meta property="og:description" content="Networking values shared by the network modules: ports, a report of which transports this build supports, and the error type they all return.">
-    <meta name="twitter:description" content="Networking values shared by the network modules: ports, a report of which transports this build supports, and the error type they all return.">
+    <meta property="og:description" content="Networking values shared by the network modules: ports and the error type they all return.">
+    <meta name="twitter:description" content="Networking values shared by the network modules: ports and the error type they all return.">
     <meta property="og:image" content="https://docs.kex.run/social.png">
     <meta name="twitter:image" content="https://docs.kex.run/social.png">
     <meta name="twitter:card" content="summary_large_image">
@@ -1206,11 +1206,11 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
           <h1>Net</h1>
           <section class="entity" id="module-net">
 <h2><span class="kind kind-module">module</span> <code>Net</code> <a class="permalink" href="#module-net" title="Copy link" aria-label="Copy link">#</a></h2>
-<p>Networking values shared by the network modules: ports, a report of which transports this build supports, and the error type they all return.</p>
+<p>Networking values shared by the network modules: ports and the error type they all return. Whether a transport works here is its module's question: <code>Net.Socket.TLS.module.supported?</code>.</p>
 <div class="code-block"><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Net</span>
 
 <span class="tok-keyword">let</span> https <span class="tok-op">=</span> <span class="tok-type">Port</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">443</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
-<span class="tok-keyword">if</span> <span class="tok-type">Support</span><span class="tok-op">.</span><span class="tok-method">current</span><span class="tok-op">.</span><span class="tok-method">tls</span><span class="tok-op">.</span><span class="tok-method">usable?</span> <span class="tok-keyword">then</span> https<span class="tok-op">.</span><span class="tok-method">string</span> <span class="tok-keyword">else</span> <span class="tok-string">&quot;</span><span class="tok-string">TLS unavailable</span><span class="tok-string">&quot;</span> <span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<span class="tok-keyword">if</span> <span class="tok-type">Net</span><span class="tok-op">.</span><span class="tok-type">Socket</span><span class="tok-op">.</span><span class="tok-type">TLS</span><span class="tok-op">.</span><span class="tok-keyword">module</span><span class="tok-op">.</span><span class="tok-method">supported?</span> <span class="tok-keyword">then</span> https<span class="tok-op">.</span><span class="tok-method">string</span> <span class="tok-keyword">else</span> <span class="tok-string">&quot;</span><span class="tok-string">TLS unavailable</span><span class="tok-string">&quot;</span> <span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 </section>
 <section class="entity" id="record-net-port">
 <h2><span class="kind kind-record">record</span> <code>Port</code> <a class="permalink" href="#record-net-port" title="Copy link" aria-label="Copy link">#</a></h2>
@@ -1239,35 +1239,6 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 </div>
 </section>
 </section>
-<section class="entity" id="record-net-supportvalue">
-<h2><span class="kind kind-record">record</span> <code>SupportValue</code> <a class="permalink" href="#record-net-supportvalue" title="Copy link" aria-label="Copy link">#</a></h2>
-<p>Whether a networking feature is built in, and whether it can be used here.</p>
-<p><code>compiled?</code> describes the build. <code>usable?</code> also takes the running environment into account: a browser build can contain an HTTP client while browser policy still blocks a lower-level transport.</p>
-<h3>Fields</h3>
-<dl class="fields">
-<div class="field"><dt><code>compiled?</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/bool/#make-bool">Bool</a></code></dd></div>
-<div class="field"><dt><code>usable?</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/bool/#make-bool">Bool</a></code></dd></div>
-</dl>
-
-</section>
-<section class="entity" id="record-net-supportreport">
-<h2><span class="kind kind-record">record</span> <code>SupportReport</code> <a class="permalink" href="#record-net-supportreport" title="Copy link" aria-label="Copy link">#</a></h2>
-<p>The networking features of the running build, one <a class="xref" href="#record-net-supportvalue"><code>SupportValue</code></a> each.</p>
-<p>Consult it to pick a transport at run time. A program that needs one feature can check that field at startup and stop with a clear message. The tree-walk interpreter (<code>kex -R</code>) reports every feature as unavailable. On BEAM every feature is compiled in, and <code>usable?</code> is checked against the running system: TLS needs OTP's <code>ssl</code> application, the HTTP client its <code>inets</code>, and Unix-domain sockets a Unix operating system.</p>
-<h3>Fields</h3>
-<dl class="fields">
-<div class="field"><dt><code>dns</code></dt><dd><code><a class="xref" href="#record-net-supportvalue">SupportValue</a></code></dd></div>
-<div class="field"><dt><code>tcp</code></dt><dd><code><a class="xref" href="#record-net-supportvalue">SupportValue</a></code></dd></div>
-<div class="field"><dt><code>udp</code></dt><dd><code><a class="xref" href="#record-net-supportvalue">SupportValue</a></code></dd></div>
-<div class="field"><dt><code>unix</code></dt><dd><code><a class="xref" href="#record-net-supportvalue">SupportValue</a></code></dd></div>
-<div class="field"><dt><code>tls</code></dt><dd><code><a class="xref" href="#record-net-supportvalue">SupportValue</a></code></dd></div>
-<div class="field"><dt><code>httpClient</code></dt><dd><code><a class="xref" href="#record-net-supportvalue">SupportValue</a></code></dd></div>
-<div class="field"><dt><code>httpServer</code></dt><dd><code><a class="xref" href="#record-net-supportvalue">SupportValue</a></code></dd></div>
-<div class="field"><dt><code>webSocketClient</code></dt><dd><code><a class="xref" href="#record-net-supportvalue">SupportValue</a></code></dd></div>
-<div class="field"><dt><code>webSocketServer</code></dt><dd><code><a class="xref" href="#record-net-supportvalue">SupportValue</a></code></dd></div>
-</dl>
-
-</section>
 <section class="entity" id="module-net-port">
 <h2><span class="kind kind-module">module</span> <code>Net.Port</code> <a class="permalink" href="#module-net-port" title="Copy link" aria-label="Copy link">#</a></h2>
 <p>Construction of <a class="xref" href="#record-net-port"><code>Port</code></a> values.</p>
@@ -1287,26 +1258,6 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <p class="caption"><em>Reading a listen port from the environment</em></p>
 <div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> number <span class="tok-op">=</span> <span class="tok-type">ENV</span><span class="tok-op">.</span><span class="tok-method">get</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">PORT</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">into</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>text<span class="tok-op">|</span> text<span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-punct">)</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-number">8080</span><span class="tok-punct">)</span>
 <span class="tok-keyword">let</span> port <span class="tok-op">=</span> <span class="tok-type">Port</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span>number<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
-
-</div>
-</div>
-</section>
-
-<section class="entity" id="module-net-support">
-<h2><span class="kind kind-module">module</span> <code>Net.Support</code> <a class="permalink" href="#module-net-support" title="Copy link" aria-label="Copy link">#</a></h2>
-<p>Run-time discovery of the optional network transports and protocols.</p>
-<div class="functions">
-<div class="fn" id="constant-net-support-current">
-<div class="fn-head">
-<h3><a class="self" href="#constant-net-support-current"><code>current</code></a> <span class="tag-kind">constant</span> <a class="permalink" href="#constant-net-support-current" title="Copy link" aria-label="Copy link">#</a></h3>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">current</span> <span class="tok-op">:</span> <a class="xref" href="#record-net-supportreport"><span class="tok-type">SupportReport</span></a></span></code></pre>
-</div>
-<p>Returns which networking features this build contains and which are usable now.</p>
-<h5>Examples</h5>
-<p class="caption"><em>Explaining why an HTTP-dependent command cannot run</em></p>
-<div class="code-block"><pre class="code"><code><span class="tok-keyword">if</span> <span class="tok-op">!</span><span class="tok-type">Support</span><span class="tok-op">.</span><span class="tok-method">current</span><span class="tok-op">.</span><span class="tok-method">httpClient</span><span class="tok-op">.</span><span class="tok-method">usable?</span>
-  <span class="tok-fn">die</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">this Kex build cannot make HTTP requests here</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
-<span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
 </div>
@@ -1365,7 +1316,22 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <div class="field"><dt><code>phase</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string">String</a>?</code></dd></div>
 <div class="field"><dt><code>progress</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer">Integer</a>?</code></dd></div>
 </dl>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.5-dev/errorable/#trait-errorable-errorable"><code>Errorable</code></a>.</p>
+<section class="members" id="make-neterror">
+<h3>Functions</h3>
 
+<div class="functions">
+<div class="fn" id="neterror-message">
+<div class="fn-head">
+<h4><a class="self" href="#neterror-message"><code>message</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/errorable/#errorable-errorable-message" title="Implements Errorable.message">Errorable</a> <a class="permalink" href="#neterror-message" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">message</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Returns the error's <code>message</code> field, the text for a person to read.</p>
+<p class="returns"><strong>Returns</strong> the message</p>
+
+</div>
+</div>
+</section>
 </section>
 <h2 class="group">Submodules</h2>
 <ul class="prelude-list">
@@ -1379,7 +1345,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
         </article>
       </main>
       <aside class="toc" aria-label="On this page">
-        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-net">Net</a></li><li class="toc-nested"><a href="#record-net-port">Port</a></li><li class="toc-member"><a href="#port-string">string</a></li><li class="toc-nested"><a href="#record-net-supportvalue">SupportValue</a></li><li class="toc-nested"><a href="#record-net-supportreport">SupportReport</a></li><li class="toc-nested"><a href="#module-net-port">Net.Port</a></li><li class="toc-member"><a href="#function-net-port-from">from</a></li><li class="toc-nested"><a href="#module-net-support">Net.Support</a></li><li class="toc-member"><a href="#constant-net-support-current">current</a></li><li class="toc-nested"><a href="#type-net-netoperation">NetOperation</a></li><li class="toc-nested"><a href="#type-net-neterrorkind">NetErrorKind</a></li><li class="toc-nested"><a href="#record-net-neterror">NetError</a></li></ul></nav>
+        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-net">Net</a></li><li class="toc-nested"><a href="#record-net-port">Port</a></li><li class="toc-member"><a href="#port-string">string</a></li><li class="toc-nested"><a href="#module-net-port">Net.Port</a></li><li class="toc-member"><a href="#function-net-port-from">from</a></li><li class="toc-nested"><a href="#type-net-netoperation">NetOperation</a></li><li class="toc-nested"><a href="#type-net-neterrorkind">NetErrorKind</a></li><li class="toc-nested"><a href="#record-net-neterror">NetError</a></li><li class="toc-member"><a href="#neterror-message">message</a></li></ul></nav>
       </aside>
     </div>
     <footer class="foot">

@@ -46,16 +46,16 @@ Task.start do 1 + 1 end.await   # => Ok(2)
 ```
 
 ```kex
-await(timeout: Integer) -> Result<X, Any>
+await(timeout: Duration | Integer) -> Result<X, Any>
 ```
 
-Waits for the task's result, giving up after `timeout` milliseconds.
+Waits for the task's result, giving up after `timeout`: a Duration, or Integer milliseconds.
 
 Returns `Error(:timeout)` if the task has not finished in time. The task keeps running.
 
 **Parameters**
 
-  - `timeout` — how long to wait, in milliseconds
+  - `timeout` — how long to wait: a Duration, or Integer milliseconds
 
 **Returns**: the result or failure reason
 
@@ -63,7 +63,8 @@ Returns `Error(:timeout)` if the task has not finished in time. The task keeps r
 
 ```kex
 let t = Task.start do Task.sleep(2.second) end
-t.await(100)   # => Error(:timeout)
+t.await(100)               # => Error(:timeout)
+t.await(100.millisecond)   # the same, as a Duration
 ```
 
 ## module `Task`
@@ -73,19 +74,19 @@ Running work in another process and collecting the answer.
 ### `sleep` (foul)
 
 ```kex
-sleep(duration: Duration) -> Void
+sleep(duration: Duration | Integer) -> Void
 ```
 
-Suspends the calling process for `duration`. A negative duration counts as zero.
+Suspends the calling process for `duration`, a Duration, or Integer milliseconds. A negative duration counts as zero.
 
 **Parameters**
 
-  - `duration` — how long to sleep
+  - `duration` — how long to sleep: a Duration, or Integer milliseconds
 
 **Examples**
 
 ```kex
-Task.sleep(500.millisecond)
+Task.sleep(500)   # or Task.sleep(500.millisecond)
 ```
 
 ### `start` (foul)

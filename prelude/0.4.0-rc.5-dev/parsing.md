@@ -50,11 +50,30 @@ Input { input: "abc" }.string("abd")  # => Error(Expected("abd", 0))
   - `Expected(String, Integer)`
   - `NoMatch(Integer)`
 
-Implements [`Errorable`](errorable.md#trait-errorable).
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
+
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+Input { input: "abc" }.string("abd").mapError(~message)
+# => Error("expected abd at 0")
+```
 
 ### Defined in other modules
 
-  - [Number](number.md#make-parseerror): [`message`](number.md#parseerror-message)
+  - [Kex.AST](kex/ast.md#make-parseerror): [`message`](kex/ast.md#parseerror-message)
 
 ## record `Input`
 

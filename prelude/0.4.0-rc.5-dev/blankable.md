@@ -159,7 +159,7 @@ A string of spaces is blank but not `empty?`. For user input, `blank?` is usuall
 _Rejecting an empty answer_
 
 ```kex
-let name = IO.getLine.or("")
+let name = IO.readLine.try.or("")
 if name.blank?
   IO.printError("a name is required")
 end

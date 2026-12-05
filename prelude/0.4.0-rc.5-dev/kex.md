@@ -13,13 +13,13 @@ entities:
 
 ## module `Kex`
 
-The running toolchain: its backend, version and optional features.
+The running toolchain: its backend and version, and what every module is.
 
 ```kex
-Kex.BACKEND                  # => Interpreter
-Kex.BACKEND.compiled?        # => false
-Kex.VERSION.release          # => "0.4.0"
-Kex.Feature.has?(Kex.FileSystem)   # => true
+Kex.BACKEND                        # => Interpreter
+Kex.BACKEND.compiled?              # => false
+Kex.VERSION.release                # => "0.4.0"
+Net.Socket.TLS.module.supported?   # => false under `kex -R`
 ```
 
 ### `BACKEND` (constant)
@@ -131,6 +131,8 @@ let stamp = Kex.hash(paths.map { |path| (path, FS.File.info(path).try) })
 
 The backend running the program: the tree-walking `Interpreter` or the `Beam` virtual machine.
 
+It names the backend. To ask whether something works here, ask the module: `FS.module.supported?`, `Process.module.supports?(:run)`.
+
 **Variants**
 
   - `Interpreter`
@@ -186,18 +188,46 @@ Returns `true` for the BEAM virtual machine, which the web server and clustering
 Kex.BACKEND.beam?   # => true under `kex file.kex`
 ```
 
-## type `Feature`
+## record `FunctionInfo`
 
-A capability that some builds leave out. Check it with `Kex.Feature.has?` before relying on it.
+One public function of a module, as `X.module` lists it: one entry for each arity it is declared at.
 
-`FileSystem` means the program can read and write the host's files (`FS`). `ExternalPrograms` means it can run other programs (`Process.run`, `Process.stream`); the browser build cannot.
+```kex
+Math.module.functions.any? { |f| f.name == "sqrt" }   # => true
+```
 
-Kex's own processes (`spawn`, `receive`) exist on every backend. Networking support is reported separately by `Net.Support.current`.
+**Fields**
 
-**Variants**
+  - `name` : [String](string.md#make-string)
+  - `arity` : [Integer](integer.md#make-integer)
+  - `signature` : [String](string.md#make-string)
 
-  - `FileSystem`
-  - `ExternalPrograms`
+
+
+## record `Module`
+
+A module, as the compiler describes it. Every module has one, the program's own included: `X.module`, where `module` is a keyword. Nothing declares it.
+
+`name` and `functions` are the same on every backend. `supported?`, `whyNot` and `unsupported` answer for the backend and the machine running the program: a function is supported when every intrinsic it reaches, through the functions it calls, exists here and is usable now (the interpreter has no sockets; TLS needs Erlang's `ssl` application).
+
+`X.module.supports?(:f)` asks the same about one function. The literal atom names a public function of `X`, every overload of it: a name `X` does not declare is a check error.
+
+```kex
+Net.Socket.TLS.module.name                  # => "Net.Socket.TLS"
+Net.Socket.TLS.module.supported?            # => false under `kex -R`
+Net.Socket.TLS.module.supports?(:connect)  # => true on BEAM with ssl
+Process.module.supports?(:run)             # => true, except in a browser
+```
+
+`whyNot` says why, for the first function that cannot run: on BEAM without `ssl`, `Just("the ssl application is not available")`.
+
+**Fields**
+
+  - `name` : [String](string.md#make-string)
+  - `functions` : [FunctionInfo]
+  - `supported?` : [Bool](bool.md#make-bool)
+  - `whyNot` : [String](string.md#make-string)?
+  - `unsupported` : [FunctionInfo]
 
 
 
@@ -364,46 +394,6 @@ A failure inside the call returns an `Error` describing it, as does a function t
 ```kex
 theme.call(:render, [context])   # => Ok("<html>...")
 ```
-
-## module `Kex.Feature`
-
-Which optional capabilities this build includes. Networking is reported separately by `Net.Support`.
-
-### `has?`
-
-```kex
-has?(f: Feature) -> Bool
-```
-
-Returns `true` when this build includes `f`.
-
-**Parameters**
-
-  - `f` — the capability to ask about
-
-**Returns**: `true` when it is available
-
-**Examples**
-
-```kex
-Kex.Feature.has?(Kex.ExternalPrograms)   # => true, except in a browser
-```
-
-### `list` (constant)
-
-```kex
-list : [Feature]
-```
-
-Returns every optional capability this build includes.
-
-**Examples**
-
-```kex
-Kex.Feature.list   # => [FileSystem, ExternalPrograms]
-```
-
-
 
 ## function `followedBy`
 

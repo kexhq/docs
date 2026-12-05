@@ -4,24 +4,34 @@ version: "0.4.0-rc.5-dev"
 source: errorable.kex
 title: Errorable
 entities:
-  - { kind: trait, name: "Errorable" }
+  - { kind: module, name: "Errorable" }
 ---
 
 # Errorable
 
-## trait `Errorable`
+## module `Errorable`
 
 `Errorable`: the trait for error values that carry a message.
 
 An error type implements it by supplying `message`. A handler that only needs to show or log the error can then take any `Errorable`.
 
+It is not in the prelude: bring it in with `using Errorable` to name the trait, as a parameter type or in a `make`. Every standard-library error type implements it: the prelude's `NumberParseError<T>`, `TimeError`, `ReadError`, `WriteError`, `CallError` and `PatternError` here, and the others (`FS.FileError`, `JSON.JSONError`, `Net.NetError`, ...) beside their declarations. Their `message` answers without the `using`. `.try` and `rescue` do not need it; they pass any error along.
+
 ```kex
+using Errorable
+
 foul report(e: Errorable) -> Void do
   IO.printError("error: ${e.message}")
 end
 ```
 
-Implemented by [`ParseError<T>`](number.md#make-parseerror), [`TimeError`](time.md#make-timeerror).
+
+
+## trait `Errorable`
+
+The trait for error values that carry a message, for a person to read.
+
+Implemented by [`NumberParseError<T>`](#make-numberparseerror), [`TimeError`](#make-timeerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`CallError`](#make-callerror), [`PatternError`](#make-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
 
 ### Required functions
 
@@ -44,3 +54,61 @@ IO.printError("error: ${e.message}")
 ```
 
 
+
+## extends `NumberParseError<T>`
+
+More functions for [`NumberParseError`](number.md#type-numberparseerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+The prelude's error types. Each one's `message` is declared beside the type, so it answers without this module; these blocks say that it is the `Errorable` message.
+
+
+
+## extends `TimeError`
+
+More functions for [`TimeError`](time.md#type-timeerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+
+
+## extends `ReadError`
+
+More functions for [`ReadError`](file_handle.md#type-readerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+
+
+## extends `WriteError`
+
+More functions for [`WriteError`](file_handle.md#type-writeerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+
+
+## extends `CallError`
+
+More functions for [`CallError`](process.md#type-callerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+
+
+## extends `PatternError`
+
+More functions for [`PatternError`](number_format.md#record-patternerror), added by this module.
+
+Implements [`Errorable`](#trait-errorable-errorable).
+
+### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the error's `message` field, the text for a person to read.
+
+**Returns**: the message

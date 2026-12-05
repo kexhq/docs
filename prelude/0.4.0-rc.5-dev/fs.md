@@ -44,7 +44,7 @@ permissionMode(permissions: [Permission]) -> Integer
 
 Returns the POSIX mode `FS.File.changePermission` gives a file.
 
-The owner gets every listed permission, and everyone else gets the same without `Writable`.
+The owner gets every listed permission, and everyone else gets the same without `Permission.Writable`.
 
 **Parameters**
 
@@ -55,7 +55,7 @@ The owner gets every listed permission, and everyone else gets the same without 
 **Examples**
 
 ```kex
-FS.permissionMode([FS.Readable, FS.Writable])   # => 420, which is 0o644
+FS.permissionMode([FS.Permission.Readable, FS.Permission.Writable])   # => 420 (0o644)
 ```
 
 ## type `FilePath`
@@ -81,15 +81,27 @@ How to open a file: `Read` to read it, `Write` to replace it, `Append` to add to
 
 
 
-## type `Permission`
+## module `FS.Permission`
 
-Something a file may allow, for `FS.File.changePermission`.
+Something a file may allow, for `FS.File.changePermission`. The constructors live in the module `FS.Permission`, so they are always written with it, `Permission.Readable` (or `FS.Permission.Readable`), and never collide with the `Readable` and `Writable` traits.
+
+
+
+## type `Permission`
 
 **Variants**
 
   - `Readable`
   - `Writable`
   - `Executable`
+
+
+
+## type `Permission`
+
+**Variants**
+
+  - `Permission`
 
 
 
@@ -144,7 +156,26 @@ FS.File.read("nowhere.txt")   # => Error(ReadFailed("nowhere.txt", NotFound))
   - `ModeFailed(FilePath, FileErrorReason)`
   - `InvalidUtf8(FilePath, Integer)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read: the operation, the path and the reason.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+FS.File.read("nowhere.txt").mapError(~message)
+# => Error("cannot read nowhere.txt: no such file or directory")
+```
 
 ## type `FileKind`
 
@@ -205,7 +236,7 @@ _Reading a file line by line_
 ```kex
 match FS.File.open("log.txt", FS.Read) do
   Ok(handle) => do
-    IO.printLine(handle.getLine.or(""))
+    IO.printLine(handle.readLine.try.or(""))
     handle.close
   end
   Error(e) => IO.printError("cannot open: ${e}")
@@ -564,7 +595,7 @@ changePermission(path: FilePath, permissions: [Permission]) -> Result<Void, File
 
 Sets what may be done with the file at `path`, in a way that works on every system.
 
-The file gets exactly the listed permissions, and loses any left out. The owner gets all of them and everyone else the same without `Writable`: on POSIX that is `0o755` for all three, `0o644` for `[Readable, Writable]` and `0o444` for `[Readable]`. On Windows only `Writable` has an effect, through the read-only attribute.
+The file gets exactly the listed permissions, and loses any left out. The owner gets all of them and everyone else the same without `Permission.Writable`: on POSIX that is `0o755` for all three, `0o644` for `[Permission.Readable, Permission.Writable]` and `0o444` for `[Permission.Readable]`. On Windows only `Permission.Writable` has an effect, through the read-only attribute.
 
 Use `changeMode` for exact POSIX bits, such as a file only its owner may read.
 
@@ -580,14 +611,14 @@ Use `changeMode` for exact POSIX bits, such as a file only its owner may read.
 _Making a file read-only_
 
 ```kex
-FS.File.changePermission("report.txt", [FS.Readable])   # => Ok(())
+FS.File.changePermission("report.txt", [FS.Permission.Readable])   # => Ok(())
 ```
 
 _Writing a script and running it_
 
 ```kex
 FS.File.write(script, "#!/bin/sh\necho hello\n")
-FS.File.changePermission(script, [FS.Readable, FS.Writable, FS.Executable])
+FS.File.changePermission(script, [FS.Permission.Readable, FS.Permission.Writable, FS.Permission.Executable])
 Process.run(script, [])
 ```
 

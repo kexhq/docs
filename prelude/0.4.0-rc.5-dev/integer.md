@@ -339,18 +339,20 @@ Returns the integer unchanged. The `Integer` counterpart of `Float.round`.
 ### `pow`
 
 ```kex
-pow(exponent: Integer) -> Integer
+pow(exponent: Integer) -> Integer | Rational
 ```
 
 Raises the integer to an integer power, exactly. `2.pow(100)` is the whole 31-digit number; `Math.pow` returns a `Float`.
 
-A negative exponent gives the reciprocal truncated toward zero, as `/` does: `0` for any base but `1` and `-1`.
+A negative exponent gives the exact reciprocal, a `Rational`, as Ruby's `2 ** -1` does: `2.pow(-1)` is `1/2`. Zero to a negative power raises the division-by-zero error `1 / 0` raises.
+
+The result type is `Integer | Rational`. With an exponent the checker knows, such as a literal, it is the one the call answers: `2.pow(10)` is an `Integer` and `2.pow(-1)` a `Rational`. With any other exponent, `match` on the result. `^` answers a `Float` for a negative exponent instead: `2 ^ -1` is `0.5`.
 
 **Parameters**
 
   - `exponent` — the power to raise to
 
-**Returns**: `this` multiplied by itself `exponent` times
+**Returns**: `this` multiplied by itself `exponent` times, or the reciprocal of that for a negative `exponent`
 
 **Examples**
 
@@ -358,6 +360,8 @@ A negative exponent gives the reciprocal truncated toward zero, as `/` does: `0`
 2.pow(10)    # => 1024
 2.pow(100)   # => 1267650600228229401496703205376
 (-3).pow(3)  # => -27
+2.pow(-1).showValue      # => "1/2"
+(-2).pow(-3).showValue   # => "-1/8"
 ```
 
 ### `div`
@@ -503,6 +507,14 @@ Returns `true` when the number is less than zero.
 0.negative?   # => false
 ```
 
+### `power`
+
+```kex
+power(exponent: Integer) -> Integer
+```
+
+`this` to the non-negative `exponent`, by squaring.
+
 ### `countTo`
 
 ```kex
@@ -519,21 +531,21 @@ countTo(limit, block)
 
   - [Algebra](algebra.md#make-integer): [`identity`](algebra.md#integer-identity), [`combine`](algebra.md#integer-combine), [`inverse`](algebra.md#integer-inverse)
   - [Blankable](blankable.md#make-integer): [`blank?`](blankable.md#integer-blank?)
+  - [Duration](duration.md#make-integer): [`nanosecond`](duration.md#integer-nanosecond), [`microsecond`](duration.md#integer-microsecond), [`millisecond`](duration.md#integer-millisecond), [`second`](duration.md#integer-second), [`minute`](duration.md#integer-minute), [`hour`](duration.md#integer-hour), [`day`](duration.md#integer-day), [`week`](duration.md#integer-week), [`timeMeasure`](duration.md#integer-timemeasure)
   - [Period](period.md#make-integer): [`month`](period.md#integer-month), [`year`](period.md#integer-year)
   - [Rational](rational.md#make-integer): [`to`](rational.md#integer-to)
-  - [Units](units.md#make-integer): [`nanosecond`](units.md#integer-nanosecond), [`microsecond`](units.md#integer-microsecond), [`millisecond`](units.md#integer-millisecond), [`second`](units.md#integer-second), [`minute`](units.md#integer-minute), [`hour`](units.md#integer-hour), [`day`](units.md#integer-day), [`week`](units.md#integer-week), [`timeMeasure`](units.md#integer-timemeasure)
   - [Units.Data](units/data.md#make-integer): [`<`](units/data.md#integer-op-lt), [`>`](units/data.md#integer-op-gt), [`<=`](units/data.md#integer-op-lt-eq), [`>=`](units/data.md#integer-op-gt-eq)
 
 ## module `Integer`
 
 Reading integers out of text.
 
-`"42".to(Integer)` returns an `Optional`. Use `parse` when the caller needs to know why the text is not a number: its `ParseError` has one case per reason.
+`"42".to(Integer)` returns an `Optional`. Use `parse` when the caller needs to know why the text is not a number: its `NumberParseError` has one case per reason.
 
 ### `parse`
 
 ```kex
-parse(text: String, radix: Integer = …) -> Result<Integer, ParseError<Integer>>
+parse(text: String, radix: Integer = …) -> Result<Integer, NumberParseError<Integer>>
 ```
 
 Parses `text` as an integer: an optional sign, then digits in `radix`. For text written with a culture's digit grouping, see `Culture`'s `parse(Integer, text)`.

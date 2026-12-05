@@ -156,31 +156,6 @@ OptionParser.opensWith?(["docs", "build"], "docs")   # => true
 OptionParser.opensWith?(["docs"], "docs build")      # => false
 ```
 
-### `errorMessage`
-
-```kex
-errorMessage(error: OptionParseError) -> String
-```
-
-Returns a parse error as a message for the user.
-
-`OptionConfig.run` uses it. Call it when you handle a `parse` result yourself.
-
-**Parameters**
-
-  - `error` — the failure to describe
-
-**Returns**: the message to show
-
-**Examples**
-
-```kex
-OptionParser.errorMessage(UnknownOption("--nope"))
-# => "unknown option '--nope'"
-OptionParser.errorMessage(MissingValue("output"))
-# => "--output requires a value"
-```
-
 ### `parse`
 
 ```kex
@@ -425,7 +400,7 @@ Use it when the tool has no commands, or to look at the result before deciding w
 ```kex
 match config.parse(args) do
   Ok(options) => IO.printLine(options.value("name", "world"))
-  Error(e)    => IO.printError(OptionParser.errorMessage(e))
+  Error(e)    => IO.printError(e.message)
 end
 ```
 
@@ -493,7 +468,7 @@ Returns the tool's help text: its name and description, its options, and its com
 **Examples**
 
 ```kex
-IO.printError("${OptionParser.errorMessage(error)}\n\n${cli.help}")
+IO.printError("${error.message}\n\n${cli.help}")
 ```
 
 ## record `ParsedOptions`
@@ -576,7 +551,7 @@ let times = options.integerValue("times").or(1)
 
 Why a command line could not be parsed.
 
-`OptionParser.errorMessage` turns one into a message for the user, and `OptionConfig.run` prints that message for you.
+Its `message` (`Errorable`) is the text to show the user, and `OptionConfig.run` prints that message for you.
 
 **Variants**
 
@@ -586,4 +561,23 @@ Why a command line could not be parsed.
   - `MissingRequired(String)`
   - `InvalidInteger(String, String)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a message for the user. `OptionConfig.run` prints it; call it when you handle a `parse` result yourself.
+
+**Returns**: the message to show
+
+**Examples**
+
+```kex
+OptionParser.UnknownOption("--nope").message   # => "unknown option '--nope'"
+OptionParser.MissingValue("output").message    # => "--output requires a value"
+```

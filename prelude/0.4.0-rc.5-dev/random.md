@@ -94,16 +94,14 @@ let roll = Random.integer(1..6)
 ### `float` (foul)
 
 ```kex
-float(range: Range<Float> = …) -> Float
+float(range: Range<Float>) -> Float
 ```
 
-Draws a float from `range`, which includes its lower bound and excludes its upper one.
-
-The range defaults to `0.0..1.0`. The bounds must be finite and strictly ascending.
+Draws a float from `range`, both ends included, as Ruby's `rand(1.0..2.0)` does. The bounds must be finite and ascending.
 
 **Parameters**
 
-  - `range` — the bounds, upper one excluded
+  - `range` — the bounds, both included
 
 **Returns**: the float
 
@@ -276,13 +274,13 @@ let (roll, advanced) = Random.seeded(42).integer(1..6)   # roll is 2
 float(range: Range<Float>) -> (Float, Generator)
 ```
 
-Draws a float from `range`, which includes its lower bound and excludes its upper one.
+Draws a float from `range`, both ends included, as Ruby's `rand(1.0..2.0)` does. The bounds must be finite and ascending; a range of one float is allowed and still advances the generator.
 
-Without an argument the range is `0.0..1.0`. The bounds must be finite and strictly ascending.
+Without an argument the float is at least `0.0` and below `1.0`, as Ruby's `rand` is.
 
 **Parameters**
 
-  - `range` — the bounds, upper one excluded
+  - `range` — the bounds, both included
 
 **Returns**: the float and the advanced generator
 

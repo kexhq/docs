@@ -10,7 +10,6 @@ entities:
   - { kind: make, name: "Date" }
   - { kind: make, name: "Time" }
   - { kind: make, name: "DateTime" }
-  - { kind: record, name: "PatternError" }
 ---
 
 # DateFormat
@@ -201,14 +200,3 @@ Writes the instant by a CLDR pattern, at its own offset. Patterns are described 
 DateTime.parse("2026-07-30T14:03:00+02:00").try.to(String, Date.format`yyyy-MM-dd HH:mm XXX`)
 # => Just("2026-07-30 14:03 +02:00")
 ```
-
-## record `PatternError`
-
-The error `NumberFormat.parse` and `DateFormat.parse` return for a pattern they cannot read. It says where the pattern goes wrong and why, for the pattern's author to fix.
-
-**Fields**
-
-  - `position` : [Integer](integer.md#make-integer)
-  - `message` : [String](string.md#make-string)
-
-

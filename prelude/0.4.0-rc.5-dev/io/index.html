@@ -1210,7 +1210,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <p><a class="xref" href="#module-io"><code>IO</code></a> is a capability: its functions act on the outside world, so only <code>foul</code> code and <code>main</code> can call them. The exception is <code>inspect</code>, which writes a debugging view of a value and returns the value, so it can go in the middle of a chain.</p>
 <div class="code-block"><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
   <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">print</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">name? </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
-  <span class="tok-keyword">let</span> name <span class="tok-op">=</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">getLine</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">world</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">let</span> name <span class="tok-op">=</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">readLine</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">world</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
   <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hello, </span><span class="tok-string">${</span>name<span class="tok-op">.</span><span class="tok-method">trim</span><span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
 <span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 <section class="summary">
@@ -1218,13 +1218,12 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <div class="param"><dt><a class="xref" href="#function-io-printline"><code>printLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Writes <code>msg</code> to stdout followed by a newline.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-io-print"><code>print</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Writes <code>msg</code> to stdout without a newline.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-io-inspect"><code>inspect</code></a></dt><dd>Writes a colored rendering of <code>val</code> and its type to stderr, and returns <code>val</code> unchanged.</dd></div>
-<div class="param"><dt><a class="xref" href="#function-io-getline"><code>getLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads one line from stdin, without its line ending.</dd></div>
-<div class="param"><dt><a class="xref" href="#function-io-readline"><code>readLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads one line from stdin, without its line ending, and reports a failed read as an error.</dd></div>
-<div class="param"><dt><a class="xref" href="#function-io-getchar"><code>getChar</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads one character from stdin, as a one-character <code>String</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-io-readline"><code>readLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads one line from stdin, without its line ending.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-io-readchar"><code>readChar</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads one character from stdin, as a one-character <code>String</code>.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-io-printerror"><code>printError</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Writes <code>msg</code> to stderr followed by a newline.</dd></div>
 <div class="param"><dt><a class="xref" href="#constant-io-out"><code>out</code></a></dt><dd>Standard output, as a handle.</dd></div>
 <div class="param"><dt><a class="xref" href="#constant-io-error"><code>error</code></a></dt><dd>Standard error, as a handle: where <code>IO.printError</code> writes.</dd></div>
-<div class="param"><dt><a class="xref" href="#constant-io-in"><code>in</code></a></dt><dd>Standard input, as a handle: where <code>IO.getLine</code>, <code>IO.readLine</code> and <code>IO.getChar</code> read from.</dd></div>
+<div class="param"><dt><a class="xref" href="#constant-io-in"><code>in</code></a></dt><dd>Standard input, as a handle: where <code>IO.readLine</code> and <code>IO.readChar</code> read from.</dd></div>
 </dl>
 </section>
 <div class="functions">
@@ -1268,7 +1267,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span>         <span class="tok-comment"># stdout: hello world</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 <p class="caption"><em>A prompt the answer is typed next to</em></p>
 <div class="code-block"><pre class="code"><code><span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">print</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">continue? [y/N] </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
-<span class="tok-keyword">let</span> answer <span class="tok-op">=</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">getLine</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">n</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<span class="tok-keyword">let</span> answer <span class="tok-op">=</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">readLine</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">n</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
 <div class="fn" id="function-io-inspect">
@@ -1295,28 +1294,17 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-punct">)</span>   <span class="tok-comment"># stderr: 1..4 : Range</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
-<div class="fn" id="function-io-getline">
-<div class="fn-head">
-<h3><a class="self" href="#function-io-getline"><code>getLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-io-getline" title="Copy link" aria-label="Copy link">#</a></h3>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">getLine</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span></span></code></pre>
-</div>
-<p>Reads one line from stdin, without its line ending.</p>
-<p>Returns <code>None</code> at the end of the input and also when the read fails, which is usually what interactive code wants. Use <code>IO.readLine</code> to tell the two apart. Same as <code>IO.in.getLine</code>.</p>
-<p class="returns"><strong>Returns</strong> the line, or <code>None</code> at end of input or on failure</p>
-<h5>Examples</h5>
-<p class="caption"><em>Reading an answer with a default</em></p>
-<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> answer <span class="tok-op">=</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">getLine</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
-
-</div>
 <div class="fn" id="function-io-readline">
 <div class="fn-head">
 <h3><a class="self" href="#function-io-readline"><code>readLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-io-readline" title="Copy link" aria-label="Copy link">#</a></h3>
 <pre class="code sig"><code><span class="sig-line"><span class="tok-fn">readLine</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">String?</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/file_handle/#type-readerror"><span class="tok-type">ReadError</span></a><span class="tok-op">&gt;</span></span></code></pre>
 </div>
-<p>Reads one line from stdin, without its line ending, and reports a failed read as an error.</p>
+<p>Reads one line from stdin, without its line ending.</p>
 <p>Returns <code>Ok(None)</code> at the end of the input, and an <code>Error</code> only when the input cannot be read as text. Same as <code>IO.in.readLine</code>.</p>
 <p class="returns"><strong>Returns</strong> the line, <code>Ok(None)</code> at end of input, or why it could not be read</p>
 <h5>Examples</h5>
+<p class="caption"><em>Reading an answer with a default, at the end of input or not</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> answer <span class="tok-op">=</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">readLine</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 <p class="caption"><em>Copying stdin to stdout line by line</em></p>
 <div class="code-block"><pre class="code"><code><span class="tok-keyword">foul</span> echoAll <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span> <span class="tok-keyword">do</span>
   <span class="tok-keyword">match</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">readLine</span> <span class="tok-keyword">do</span>
@@ -1330,16 +1318,16 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
-<div class="fn" id="function-io-getchar">
+<div class="fn" id="function-io-readchar">
 <div class="fn-head">
-<h3><a class="self" href="#function-io-getchar"><code>getChar</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-io-getchar" title="Copy link" aria-label="Copy link">#</a></h3>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">getChar</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span></span></code></pre>
+<h3><a class="self" href="#function-io-readchar"><code>readChar</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-io-readchar" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">readChar</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">String?</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/file_handle/#type-readerror"><span class="tok-type">ReadError</span></a><span class="tok-op">&gt;</span></span></code></pre>
 </div>
 <p>Reads one character from stdin, as a one-character <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><code>String</code></a>.</p>
-<p>Same as <code>IO.in.getChar</code>.</p>
-<p class="returns"><strong>Returns</strong> the character, or <code>None</code> at end of input or on failure</p>
+<p>Returns <code>Ok(None)</code> at the end of the input, and an <code>Error</code> when the read fails. Same as <code>IO.in.readChar</code>.</p>
+<p class="returns"><strong>Returns</strong> the character, <code>Ok(None)</code> at end of input, or why it could not be read</p>
 <h5>Examples</h5>
-<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> key <span class="tok-op">=</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">getChar</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> key <span class="tok-op">=</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">readChar</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
 <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">you pressed </span><span class="tok-string">${</span>key<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
@@ -1397,11 +1385,11 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <h3><a class="self" href="#constant-io-in"><code>in</code></a> <span class="tag-kind">constant</span> <a class="permalink" href="#constant-io-in" title="Copy link" aria-label="Copy link">#</a></h3>
 <pre class="code sig"><code><span class="sig-line"><span class="tok-fn">in</span> <span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/file_handle/#type-filehandle"><span class="tok-type">FileHandle</span></a><span class="tok-op">&lt;</span><a class="xref" href="/prelude/0.4.0-rc.5-dev/file_handle/#type-canread"><span class="tok-type">CanRead</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/file_handle/#type-cannotwrite"><span class="tok-type">CannotWrite</span></a><span class="tok-op">&gt;</span></span></code></pre>
 </div>
-<p>Standard input, as a handle: where <code>IO.getLine</code>, <code>IO.readLine</code> and <code>IO.getChar</code> read from.</p>
+<p>Standard input, as a handle: where <code>IO.readLine</code> and <code>IO.readChar</code> read from.</p>
 <h5>Examples</h5>
 <p class="caption"><em>One function for reading a file or a pipe</em></p>
-<div class="code-block"><pre class="code"><code><span class="tok-keyword">foul</span> <span class="tok-fn">firstLine</span><span class="tok-punct">(</span>source<span class="tok-op">:</span> <span class="tok-type">Readable</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
-  source<span class="tok-op">.</span><span class="tok-method">getLine</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">(empty)</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">foul</span> <span class="tok-fn">firstLine</span><span class="tok-punct">(</span>source<span class="tok-op">:</span> <span class="tok-type">Readable</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Result</span><span class="tok-op">&lt;</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-type">ReadError</span><span class="tok-op">&gt;</span> <span class="tok-keyword">do</span>
+  source<span class="tok-op">.</span><span class="tok-method">readLine</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">(empty)</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
 <span class="tok-keyword">end</span>
 
 <span class="tok-fn">firstLine</span><span class="tok-punct">(</span><span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-keyword">in</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
@@ -1414,7 +1402,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
         </article>
       </main>
       <aside class="toc" aria-label="On this page">
-        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-io">IO</a></li><li class="toc-member"><a href="#function-io-printline">printLine</a></li><li class="toc-member"><a href="#function-io-print">print</a></li><li class="toc-member"><a href="#function-io-inspect">inspect</a></li><li class="toc-member"><a href="#function-io-getline">getLine</a></li><li class="toc-member"><a href="#function-io-readline">readLine</a></li><li class="toc-member"><a href="#function-io-getchar">getChar</a></li><li class="toc-member"><a href="#function-io-printerror">printError</a></li><li class="toc-member"><a href="#constant-io-out">out</a></li><li class="toc-member"><a href="#constant-io-error">error</a></li><li class="toc-member"><a href="#constant-io-in">in</a></li></ul></nav>
+        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-io">IO</a></li><li class="toc-member"><a href="#function-io-printline">printLine</a></li><li class="toc-member"><a href="#function-io-print">print</a></li><li class="toc-member"><a href="#function-io-inspect">inspect</a></li><li class="toc-member"><a href="#function-io-readline">readLine</a></li><li class="toc-member"><a href="#function-io-readchar">readChar</a></li><li class="toc-member"><a href="#function-io-printerror">printError</a></li><li class="toc-member"><a href="#constant-io-out">out</a></li><li class="toc-member"><a href="#constant-io-error">error</a></li><li class="toc-member"><a href="#constant-io-in">in</a></li></ul></nav>
       </aside>
     </div>
     <footer class="foot">

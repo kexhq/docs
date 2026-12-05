@@ -4,15 +4,15 @@ version: "0.4.0-rc.5-dev"
 source: number.kex
 title: Number
 entities:
-  - { kind: type, name: "ParseError" }
-  - { kind: make, name: "ParseError<T>" }
+  - { kind: type, name: "NumberParseError" }
+  - { kind: make, name: "NumberParseError<T>" }
   - { kind: module, name: "Number" }
   - { kind: make, name: "Number" }
 ---
 
 # Number
 
-## type `ParseError<T>`
+## type `NumberParseError<T>`
 
 The reason `Integer.parse`, `Float.parse` or `Number.parse` could not read a number, with one case per reason. Positions count characters from the start of the text.
 
@@ -36,17 +36,19 @@ Use `parse` when the reason matters. `to(Integer)` only returns `None`.
   - `BadRadix(Integer)`
   - `BadCulture`
 
-Implements [`Errorable`](errorable.md#trait-errorable).
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
 ### Functions
 
-#### `message` (from Errorable)
+#### `message`
 
 ```kex
 message -> String
 ```
 
-Returns the failure as a sentence for a person to read.
+Returns the failure as a sentence for a person to read. It is the `Errorable` message (`using Errorable`).
+
+**Returns**: the message
 
 **Examples**
 
@@ -61,7 +63,7 @@ Reading a number from text that may hold either an integer or a float, and writi
 ### `parse`
 
 ```kex
-parse(text: String) -> Result<Number, ParseError<Number>>
+parse(text: String) -> Result<Number, NumberParseError<Number>>
 ```
 
 Parses `text` as an `Integer` or a `Float`, whichever it describes. A fraction or an exponent makes it a `Float`; otherwise the grammar is `Float.parse`'s.
@@ -85,7 +87,7 @@ Number.parse("x")      # => Error(NoDigits(0))
 ### `readNumber`
 
 ```kex
-readNumber(text: String, decimal: Char, groups: (Char, [Integer])?, radix: Integer, fractional: Bool, convert: (String -> String -> T?)) -> Result<T, ParseError<T>>
+readNumber(text: String, decimal: Char, groups: (Char, [Integer])?, radix: Integer, fractional: Bool, convert: (String -> String -> T?)) -> Result<T, NumberParseError<T>>
 ```
 
 Reads the number in `text` with the grammar `Integer.parse`, `Float.parse` and `Number.parse` share. Most callers want one of those.

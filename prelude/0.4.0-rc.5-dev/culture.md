@@ -238,7 +238,7 @@ Integer.parse("1 500", culture: hu)    # => Ok(1500)
 ### `parse`
 
 ```kex
-parse(text: String, radix: Integer, culture: Culture) -> Result<Integer, ParseError<Integer>>
+parse(text: String, radix: Integer, culture: Culture) -> Result<Integer, NumberParseError<Integer>>
 ```
 
 Parses `text` as an integer written in `culture`: an optional sign, then decimal digits. Group separators must follow the culture's grouping; digits with no separator read in every culture. Otherwise the grammar is `Integer.parse`'s.
@@ -264,7 +264,7 @@ Integer.parse("1 50", culture: hu)    # => Error(BadGrouping(2))
 ### `parse`
 
 ```kex
-parse(text: String, culture: Culture) -> Result<Float, ParseError<Float>>
+parse(text: String, culture: Culture) -> Result<Float, NumberParseError<Float>>
 ```
 
 Parses `text` as a float written in `culture`: digits grouped by its rules if separators appear, an optional decimal part after its decimal separator, and an optional exponent. Otherwise the grammar is `Float.parse`'s.
@@ -288,7 +288,7 @@ Float.parse("1,44", culture: hu)   # => Ok(1.44)
 ### `parse`
 
 ```kex
-parse(text: String, culture: Culture) -> Result<Number, ParseError<Number>>
+parse(text: String, culture: Culture) -> Result<Number, NumberParseError<Number>>
 ```
 
 Parses `text` as an `Integer` or a `Float` written in `culture`, whichever it describes: a fraction or an exponent makes it a `Float`.

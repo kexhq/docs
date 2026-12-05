@@ -231,24 +231,6 @@ match connection.readLine.try do
 end
 ```
 
-### `getLine` (foul)
-
-```kex
-getLine(connection: TCPConnection) -> String?
-```
-
-Reads the next line as text, without its line ending, or returns `None` at the end of the input or on any failure.
-
-Use `readLine` to tell the end of the input from an error.
-
-**Examples**
-
-_Printing one received line_
-
-```kex
-IO.printLine(connection.getLine.or("(closed)"))
-```
-
 ### `receiveChunk` (foul)
 
 ```kex
@@ -944,24 +926,6 @@ match connection.readLine.try do
 end
 ```
 
-### `getLine` (foul)
-
-```kex
-getLine(connection: UnixConnection) -> String?
-```
-
-Reads the next line as text, without its line ending, or returns `None` at the end of the input or on any failure.
-
-Use `readLine` to tell the end of the input from an error.
-
-**Examples**
-
-_Printing one received line_
-
-```kex
-IO.printLine(connection.getLine.or("(closed)"))
-```
-
 ### `receiveChunk` (foul)
 
 ```kex
@@ -1453,12 +1417,6 @@ printLine(connection, content)
 readLine(connection)
 ```
 
-#### `getLine` (foul)
-
-```kex
-getLine(connection)
-```
-
 #### `receiveChunk` (foul)
 
 ```kex
@@ -1661,12 +1619,6 @@ printLine(connection, content)
 
 ```kex
 readLine(connection)
-```
-
-#### `getLine` (foul)
-
-```kex
-getLine(connection)
 ```
 
 #### `receiveChunk` (foul)

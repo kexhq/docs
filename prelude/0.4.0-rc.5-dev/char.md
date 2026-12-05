@@ -11,7 +11,7 @@ entities:
 
 ## type `Char`
 
-Implements [`Discrete`](range.md#trait-discrete).
+Implements [`Comparable`](comparable.md#trait-comparable), [`Discrete`](range.md#trait-discrete).
 
 A single Unicode character.
 
@@ -264,4 +264,16 @@ _A hexadecimal-digit test_
 let hex?(c: Char) -> Bool = c.digit? || c.lowerCase.in?('a'..'f')
 ```
 
+### From [`Comparable`](comparable.md#trait-comparable)
 
+  - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
+  - [`min`](comparable.md#comparable-min) — Returns the smaller of this value and `other`, or this value when they are equal.
+  - [`clamp`](comparable.md#comparable-clamp) — Returns this value limited to `low`..`high`: `low` when it is below, `high` when it is above, and the value itself otherwise.
+  - [`<`](comparable.md#comparable-op-lt) — Returns `true` when this value orders before `other`.
+  - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
+  - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
+  - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
+
+### Defined in other modules
+
+  - [Comparable](comparable.md#make-char): [`compare`](comparable.md#char-compare)

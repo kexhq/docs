@@ -155,4 +155,22 @@ JSON.parse("// c\n1")  # => Error(UnexpectedCharacter("/", 0))
   - `TrailingInput(Integer)`
   - `UnknownOption(Atom)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+JSON.parse("[1, 2").mapError(~message)   # => Error("unexpected end of input at 5")
+```

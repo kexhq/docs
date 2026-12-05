@@ -289,7 +289,26 @@ The reason a template could not be scanned or rendered.
   - `UndefinedVariable(String)`
   - `UnsupportedControl(String)`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+Template.render("<%= name", {}).mapError(~message)
+# => Error("unterminated tag at 3")
+```
 
 ## record `TemplateParam`
 

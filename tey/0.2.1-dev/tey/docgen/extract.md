@@ -233,7 +233,7 @@ constantBinding?(info: Kex.AST.FunctionInfo) -> Bool
 
 Returns `true` for a binding with no parameter list that is not `foul`.
 
-A `foul` binding with no parameter list is a zero-argument function that Kex calls each time it is named: `IO.getLine` reads a new line every time, so it is documented as a function. `IO.out`, always the same handle, is a constant.
+A `foul` binding with no parameter list is a zero-argument function that Kex calls each time it is named: `IO.readLine` reads a new line every time, so it is documented as a function. `IO.out`, always the same handle, is a constant.
 
 ### `noteConstant`
 

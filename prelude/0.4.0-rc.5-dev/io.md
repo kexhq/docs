@@ -18,7 +18,7 @@ Console input and output.
 ```kex
 main do
   IO.print("name? ")
-  let name = IO.getLine.or("world")
+  let name = IO.readLine.try.or("world")
   IO.printLine("hello, ${name.trim}")
 end
 ```
@@ -83,7 +83,7 @@ _A prompt the answer is typed next to_
 
 ```kex
 IO.print("continue? [y/N] ")
-let answer = IO.getLine.or("n")
+let answer = IO.readLine.try.or("n")
 ```
 
 ### `inspect`
@@ -122,39 +122,25 @@ IO.inspect("hi")     # stderr: "hi" : String
 IO.inspect((1..4))   # stderr: 1..4 : Range
 ```
 
-### `getLine` (foul)
-
-```kex
-getLine -> String?
-```
-
-Reads one line from stdin, without its line ending.
-
-Returns `None` at the end of the input and also when the read fails, which is usually what interactive code wants. Use `IO.readLine` to tell the two apart. Same as `IO.in.getLine`.
-
-**Returns**: the line, or `None` at end of input or on failure
-
-**Examples**
-
-_Reading an answer with a default_
-
-```kex
-let answer = IO.getLine.or("")
-```
-
 ### `readLine` (foul)
 
 ```kex
 readLine -> Result<String?, ReadError>
 ```
 
-Reads one line from stdin, without its line ending, and reports a failed read as an error.
+Reads one line from stdin, without its line ending.
 
 Returns `Ok(None)` at the end of the input, and an `Error` only when the input cannot be read as text. Same as `IO.in.readLine`.
 
 **Returns**: the line, `Ok(None)` at end of input, or why it could not be read
 
 **Examples**
+
+_Reading an answer with a default, at the end of input or not_
+
+```kex
+let answer = IO.readLine.try.or("")
+```
 
 _Copying stdin to stdout line by line_
 
@@ -171,22 +157,22 @@ foul echoAll -> Void do
 end
 ```
 
-### `getChar` (foul)
+### `readChar` (foul)
 
 ```kex
-getChar -> String?
+readChar -> Result<String?, ReadError>
 ```
 
 Reads one character from stdin, as a one-character `String`.
 
-Same as `IO.in.getChar`.
+Returns `Ok(None)` at the end of the input, and an `Error` when the read fails. Same as `IO.in.readChar`.
 
-**Returns**: the character, or `None` at end of input or on failure
+**Returns**: the character, `Ok(None)` at end of input, or why it could not be read
 
 **Examples**
 
 ```kex
-let key = IO.getChar.or("")
+let key = IO.readChar.try.or("")
 IO.printLine("you pressed ${key}")
 ```
 
@@ -271,15 +257,15 @@ IO.error.printLine("config file not found")
 in : FileHandle<CanRead, CannotWrite>
 ```
 
-Standard input, as a handle: where `IO.getLine`, `IO.readLine` and `IO.getChar` read from.
+Standard input, as a handle: where `IO.readLine` and `IO.readChar` read from.
 
 **Examples**
 
 _One function for reading a file or a pipe_
 
 ```kex
-foul firstLine(source: Readable) -> String do
-  source.getLine.or("(empty)")
+foul firstLine(source: Readable) -> Result<String, ReadError> do
+  source.readLine.try.or("(empty)")
 end
 
 firstLine(IO.in)

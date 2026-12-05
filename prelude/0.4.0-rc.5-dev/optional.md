@@ -179,13 +179,13 @@ users.get(id)
   .or("unknown")
 ```
 
-#### `with` (from Applicable)
+#### `mapWith` (from Applicable)
 
 ```kex
-with(other: Y?, f: (X -> Y -> Z)) -> Z?
+mapWith(other: Y?, f: (X -> Y -> Z)) -> Z?
 ```
 
-Applies `f` to this value and `other`'s when both are present, and returns `None` otherwise. This is `Applicable`'s `with`.
+Applies `f` to this value and `other`'s when both are present, and returns `None` otherwise. This is `Applicable`'s `mapWith`.
 
 **Parameters**
 
@@ -197,8 +197,8 @@ Applies `f` to this value and `other`'s when both are present, and returns `None
 **Examples**
 
 ```kex
-Just(1).with(Just(2)) { |a, b| a + b }   # => Just(3)
-Just(1).with(None) { |a, b| a + b }      # => None
+Just(1).mapWith(Just(2)) { |a, b| a + b }   # => Just(3)
+Just(1).mapWith(None) { |a, b| a + b }      # => None
 ```
 
 #### `wrap` (from Monad, Applicable)
@@ -242,36 +242,32 @@ Just(4).filter { |n| n.even? }   # => Just(4)
 Just(3).filter { |n| n.even? }   # => None
 ```
 
-#### `result`
+#### `to`
 
 ```kex
-result(error: E) -> Result<X, E>
+to(Result, _compute: Block<E>) -> Result<X, E>
 ```
 
-Converts to a `Result`, with `error` standing in for a missing value: the counterpart of `Result`'s `optional`.
+Converts to a `Result`, with the error `compute` answers standing in for a missing value. `compute` runs only on `None`, so the error may be costly to build.
 
 **Parameters**
 
-  - `error` — the error when there is no value
+  - `compute` — computes the error when there is no value
 
-**Returns**: `Ok` of the value, or `Error(error)`
+**Returns**: `Ok` of the value, or `Error` of what `compute` answers
 
 **Examples**
 
 ```kex
-Just(1).result("missing")   # => Ok(1)
-None.result("missing")      # => Error("missing")
+Just(1).to(Result) { "missing" }   # => Ok(1)
+None.to(Result) { "missing" }      # => Error("missing")
 ```
 
-_Turning a lookup into a step of a +Result+ chain_
+_An error that says what was looked for_
 
 ```kex
-ENV.get("PORT").result("PORT is not set").into { |raw| Integer.parse(raw).mapError(~message) }
+users.get(id).to(Result) { "no user ${id}" }
 ```
-
-### From [`Showable`](showable.md#trait-showable)
-
-  - [`to`](showable.md#showable-to) — 
 
 ### Defined in other modules
 

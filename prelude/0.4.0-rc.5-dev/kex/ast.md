@@ -375,11 +375,23 @@ Why a source file could not be parsed.
   - `message` : [String](../string.md#make-string)
   - `location` : [Location](#record-kex-ast-location)?
 
-Implements [`Errorable`](../errorable.md#trait-errorable).
+Implements [`Errorable`](../errorable.md#trait-errorable-errorable).
+
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the error's `message` field, the text for a person to read.
+
+**Returns**: the message
 
 ### Defined in other modules
 
-  - [Number](../number.md#make-parseerror): [`message`](../number.md#parseerror-message)
+  - [Parsing](../parsing.md#make-parseerror): [`message`](../parsing.md#parseerror-message)
 
 ## record `SyntaxToken`
 

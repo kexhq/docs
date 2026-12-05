@@ -20,8 +20,6 @@ Rational numbers: exact fractions of two integers.
 A `Rational` is held in lowest terms with a positive denominator, so every value has one representation and `==` compares values: `Rational.from(2, 4)` equals `Rational.from(1, 2)`. Both parts are arbitrary-precision integers, so arithmetic never rounds. Convert to a `Float` with `to(Float)` when an approximation will do.
 
 ```kex
-using Rational
-
 let third = Rational.from(1, 3)
 (third + third + third) == Rational.ONE   # => true
 (third * 2).showValue                     # => "2/3"
@@ -58,6 +56,23 @@ Renders the fraction as `n/d`, or as `n` alone when it is an integer.
 ```kex
 Rational.from(-3, 4).showValue   # => "-3/4"
 Rational.from(4, 2).showValue    # => "2"
+```
+
+#### `inspectValue`
+
+```kex
+inspectValue(_: Bool) -> String
+```
+
+Renders the fraction as `n/d` (as Ruby inspects `(1/2)`), the denominator kept even when it is 1, so a whole Rational never inspects like an Integer.
+
+**Returns**: the fraction's text
+
+**Examples**
+
+```kex
+Rational.from(1, 2).inspected   # => "1/2"
+Rational.from(4, 2).inspected   # => "2/1"
 ```
 
 #### `compare` (from Comparable)
@@ -540,6 +555,14 @@ Raises the fraction to an integer power, exactly. A negative power is the power 
 (Rational.from(2, 3) ^ -2).showValue   # => "9/4"
 ```
 
+#### `wholePower`
+
+```kex
+wholePower(base: Integer, exponent: Integer) -> Integer
+```
+
+`base` to an `exponent` of at least zero. `^` is typed `Integer | Float` for an exponent known only when run; one of at least zero is always an Integer.
+
 ### From [`Comparable`](comparable.md#trait-comparable)
 
   - [`max`](comparable.md#comparable-max) — Returns the larger of this value and `other`, or this value when they are equal.
@@ -556,7 +579,7 @@ Raises the fraction to an integer power, exactly. A negative power is the power 
 
 ## module `Rational.Rational`
 
-The type's own functions: `Rational.Rational.from`, or `Rational.from` under `using Rational`.
+The type's own functions, `Rational.from` and the rest. `Rational` is in the prelude, as the type `Integer.pow` answers for a negative exponent.
 
 ### `ZERO` (constant)
 

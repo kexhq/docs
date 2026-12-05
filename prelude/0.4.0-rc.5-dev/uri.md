@@ -150,6 +150,91 @@ A URI ending in a bare `?` has a query with no entries, which is not the same as
 
 **Returns**: the query, or `None`
 
+#### `port`
+
+```kex
+port -> Integer?
+```
+
+Returns the port, or `None` when the authority names none.
+
+A default port is not filled in: `http://example.com/` has `None`.
+
+**Returns**: the port, from 0 to 65535, or `None`
+
+**Examples**
+
+```kex
+URL.parse("http://localhost:8080/").try.port   # => Just(8080)
+```
+
+#### `path`
+
+```kex
+path -> String
+```
+
+Returns the path as written, with its percent escapes.
+
+**Returns**: the path, or `""` when there is none
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/a%20b/c?x=1").try.path   # => "/a%20b/c"
+```
+
+#### `pathSegments`
+
+```kex
+pathSegments -> [String]
+```
+
+Returns the path's segments, decoded, without the leading `/`.
+
+An empty path has no segments, and `/` has one empty one, so the result is what `URL.build` takes. A segment whose escapes do not decode to UTF-8 text, such as `%FF`, is kept as written.
+
+**Returns**: the decoded segments
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/users/a%2Fb%20c").try.pathSegments
+# => ["users", "a/b c"]
+```
+
+#### `fragment`
+
+```kex
+fragment -> String?
+```
+
+Returns the fragment as written, after the `#`, or `None` when there is no `#`.
+
+**Returns**: the fragment, or `None`
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/guide#install").try.fragment   # => Just("install")
+```
+
+#### `userinfo`
+
+```kex
+userinfo -> String?
+```
+
+Returns the user information before the host's `@`, as written, or `None` when there is none. It may hold a password: `showValue` and `inspectValue` hide it, but this does not.
+
+**Returns**: the user information, or `None`
+
+**Examples**
+
+```kex
+URL.parse("ftp://ada@example.com/").try.userinfo   # => Just("ada")
+```
+
 #### `showValue` (from Showable)
 
 ```kex
@@ -334,6 +419,91 @@ Returns the query, or `None` when the URL has no `?`.
 
 **Returns**: the query, or `None`
 
+#### `port`
+
+```kex
+port -> Integer?
+```
+
+Returns the port, or `None` when the authority names none.
+
+A default port is not filled in: `http://example.com/` has `None`.
+
+**Returns**: the port, from 0 to 65535, or `None`
+
+**Examples**
+
+```kex
+URL.parse("http://localhost:8080/").try.port   # => Just(8080)
+```
+
+#### `path`
+
+```kex
+path -> String
+```
+
+Returns the path as written, with its percent escapes.
+
+**Returns**: the path, or `""` when there is none
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/a%20b/c?x=1").try.path   # => "/a%20b/c"
+```
+
+#### `pathSegments`
+
+```kex
+pathSegments -> [String]
+```
+
+Returns the path's segments, decoded, without the leading `/`.
+
+An empty path has no segments, and `/` has one empty one, so the result is what `URL.build` takes. A segment whose escapes do not decode to UTF-8 text, such as `%FF`, is kept as written.
+
+**Returns**: the decoded segments
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/users/a%2Fb%20c").try.pathSegments
+# => ["users", "a/b c"]
+```
+
+#### `fragment`
+
+```kex
+fragment -> String?
+```
+
+Returns the fragment as written, after the `#`, or `None` when there is no `#`.
+
+**Returns**: the fragment, or `None`
+
+**Examples**
+
+```kex
+URL.parse("https://example.com/guide#install").try.fragment   # => Just("install")
+```
+
+#### `userinfo`
+
+```kex
+userinfo -> String?
+```
+
+Returns the user information before the host's `@`, as written, or `None` when there is none. It may hold a password: `showValue` and `inspectValue` hide it, but this does not.
+
+**Returns**: the user information, or `None`
+
+**Examples**
+
+```kex
+URL.parse("ftp://ada@example.com/").try.userinfo   # => Just("ada")
+```
+
 #### `showValue` (from Showable)
 
 ```kex
@@ -432,7 +602,19 @@ The error returned when a URI cannot be parsed, converted or resolved: its `kind
   - `message` : [String](string.md#make-string)
   - `position` : [Integer](integer.md#make-integer)?
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the error's `message` field, the text for a person to read.
+
+**Returns**: the message
 
 ## type `URIErrorKind`
 
@@ -486,16 +668,16 @@ build(scheme: String, host: String, path: [String], query: Query) -> Result<URL,
 
 Builds a URL from a scheme, a host, path segments and a query.
 
-Pass the path segments and query values unencoded. Each segment is encoded on its own, so a `/` inside a value stays part of that segment. The scheme and host are lowercased. The host must be ASCII: an international name has to be given in its `xn--` form.
+Pass the path segments and query values unencoded. Each segment is encoded on its own, so a `/` inside a value stays part of that segment. The scheme and host are lowercased, and an international host name is converted to its ASCII `xn--` form with IDNA, as `URI.fromIRI` converts one.
 
 **Parameters**
 
   - `scheme` — the URL scheme, such as `https`
-  - `host` — the host name, in ASCII
+  - `host` — the host name
   - `path` — the path segments, unencoded
   - `query` — the query entries, unencoded
 
-**Returns**: the URL, or why it is invalid
+**Returns**: the URL, or why it is invalid: an `InvalidAuthority` error for a host name IDNA cannot convert
 
 **Examples**
 
@@ -505,6 +687,13 @@ _Building an API URL from a name a user supplied_
 URL.build("https", "api.example.com", ["users", "a/b c"],
   Query.from([("include", Just("profile"))])).try.string
 # => "https://api.example.com/users/a%2Fb%20c?include=profile"
+```
+
+_An international host name_
+
+```kex
+URL.build("https", "münich.example", [], Query.from([])).try.string
+# => "https://xn--mnich-kva.example"
 ```
 
 ## module `URI.Query`

@@ -7,6 +7,7 @@ entities:
   - { kind: record, name: "NumberFormat" }
   - { kind: module, name: "NumberFormat" }
   - { kind: make, name: "Number" }
+  - { kind: record, name: "PatternError" }
 ---
 
 # NumberFormat
@@ -106,3 +107,18 @@ trailingZeros(text: String, width: Integer) -> String
 ```
 
 `text` with exactly `width` characters if it is shorter, or with its trailing zeros dropped down to `width` characters if it is longer.
+
+## record `PatternError`
+
+The error `NumberFormat.parse` and `DateFormat.parse` return for a pattern they cannot read. It says where the pattern goes wrong and why, for the pattern's author to fix.
+
+**Fields**
+
+  - `position` : [Integer](integer.md#make-integer)
+  - `message` : [String](string.md#make-string)
+
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
+
+### Defined in other modules
+
+  - [Errorable](errorable.md#make-patternerror): [`message`](errorable.md#patternerror-message)

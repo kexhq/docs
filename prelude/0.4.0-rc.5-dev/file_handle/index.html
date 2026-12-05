@@ -1213,7 +1213,24 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <li><code>ReadFailed</code></li>
 <li><code>InvalidUtf8(Integer)</code></li>
 </ul>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.5-dev/errorable/#trait-errorable-errorable"><code>Errorable</code></a>.</p>
+<section class="members" id="make-readerror">
+<h3>Functions</h3>
 
+<div class="functions">
+<div class="fn" id="readerror-message">
+<div class="fn-head">
+<h4><a class="self" href="#readerror-message"><code>message</code></a> <a class="permalink" href="#readerror-message" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">message</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Returns the failure as a sentence for a person to read. It is the <code>Errorable</code> message (<code>using Errorable</code>).</p>
+<p class="returns"><strong>Returns</strong> the message</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">InvalidUtf8</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">message</span>   <span class="tok-comment"># =&gt; &quot;the input is not valid UTF-8 at byte 3&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
 </section>
 <section class="entity" id="type-writeerror">
 <h2><span class="kind kind-type">type</span> <code>WriteError</code> <a class="permalink" href="#type-writeerror" title="Copy link" aria-label="Copy link">#</a></h2>
@@ -1222,15 +1239,32 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <ul class="variants">
 <li><code>WriteFailed(String)</code></li>
 </ul>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.5-dev/errorable/#trait-errorable-errorable"><code>Errorable</code></a>.</p>
+<section class="members" id="make-writeerror">
+<h3>Functions</h3>
 
+<div class="functions">
+<div class="fn" id="writeerror-message">
+<div class="fn-head">
+<h4><a class="self" href="#writeerror-message"><code>message</code></a> <a class="permalink" href="#writeerror-message" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">message</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Returns the failure as a sentence for a person to read, with the reason <code>WriteFailed</code> carries. It is the <code>Errorable</code> message (<code>using Errorable</code>).</p>
+<p class="returns"><strong>Returns</strong> the message</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">WriteFailed</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">enospc</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">message</span>   <span class="tok-comment"># =&gt; &quot;the write failed: enospc&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
 </section>
 <section class="entity" id="trait-readable">
 <h2><span class="kind kind-trait">trait</span> <code>Readable</code> <a class="permalink" href="#trait-readable" title="Copy link" aria-label="Copy link">#</a></h2>
 <p>A source of bytes and text.</p>
 <p><a class="xref" href="/prelude/0.4.0-rc.5-dev/io/#constant-io-in"><code>IO.in</code></a> and file handles opened for reading are <a class="xref" href="#trait-readable"><code>Readable</code></a>. Take this trait as a parameter type when a function should read from either.</p>
-<p><code>readLine</code>, <code>read</code> and <code>readBytes</code> return a <a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><code>Result</code></a>, so a failed read can be told from the end of the input. <code>getLine</code> returns <code>None</code> in both cases, which is usually enough for interactive code. <code>get</code> returns the next chunk of raw bytes.</p>
-<div class="code-block"><pre class="code"><code><span class="tok-keyword">foul</span> <span class="tok-fn">firstLine</span><span class="tok-punct">(</span>source<span class="tok-op">:</span> <span class="tok-type">Readable</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
-  source<span class="tok-op">.</span><span class="tok-method">getLine</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">(empty)</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<p>Every read returns a <a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><code>Result</code></a>, so a failed read can be told from the end of the input: <code>Ok(None)</code> (or an empty value for <code>read</code> and <code>readBytes</code>) at the end, <code>Error</code> when the read failed. <code>get</code> returns the next chunk of raw bytes.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">foul</span> <span class="tok-fn">firstLine</span><span class="tok-punct">(</span>source<span class="tok-op">:</span> <span class="tok-type">Readable</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Result</span><span class="tok-op">&lt;</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-type">ReadError</span><span class="tok-op">&gt;</span> <span class="tok-keyword">do</span>
+  source<span class="tok-op">.</span><span class="tok-method">readLine</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">(empty)</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
 <span class="tok-keyword">end</span>
 
 <span class="tok-fn">firstLine</span><span class="tok-punct">(</span><span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-keyword">in</span><span class="tok-punct">)</span>
@@ -1241,8 +1275,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <dl class="params index">
 <div class="param"><dt><a class="xref" href="#readable-get"><code>get</code></a></dt><dd>Reads the next chunk of bytes, as much as the source has ready up to its buffer size.</dd></div>
 <div class="param"><dt><a class="xref" href="#readable-readline"><code>readLine</code></a></dt><dd>Reads the next line, without its newline.</dd></div>
-<div class="param"><dt><a class="xref" href="#readable-getline"><code>getLine</code></a></dt><dd>Reads the next line, without its newline.</dd></div>
-<div class="param"><dt><a class="xref" href="#readable-getchar"><code>getChar</code></a></dt><dd>Reads the next character, a whole UTF-8 sequence.</dd></div>
+<div class="param"><dt><a class="xref" href="#readable-readchar"><code>readChar</code></a></dt><dd>Reads the next character, a whole UTF-8 sequence.</dd></div>
 <div class="param"><dt><a class="xref" href="#readable-read"><code>read</code></a></dt><dd>Reads everything remaining, as one <code>String</code>.</dd></div>
 <div class="param"><dt><a class="xref" href="#readable-readbytes"><code>readBytes</code></a></dt><dd>Reads everything remaining as raw bytes, without decoding it as text.</dd></div>
 <div class="param"><dt><a class="xref" href="#readable-eof?"><code>eof?</code></a></dt><dd>Returns <code>true</code> when the source has reached its end.</dd></div>
@@ -1270,22 +1303,13 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <p class="returns"><strong>Returns</strong> the next line, <code>Ok(None)</code> at end of input, or the failure</p>
 
 </div>
-<div class="fn" id="readable-getline">
+<div class="fn" id="readable-readchar">
 <div class="fn-head">
-<h4><a class="self" href="#readable-getline"><code>getLine</code></a> <a class="permalink" href="#readable-getline" title="Copy link" aria-label="Copy link">#</a></h4>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">getLine</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span></span></code></pre>
+<h4><a class="self" href="#readable-readchar"><code>readChar</code></a> <a class="permalink" href="#readable-readchar" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">readChar</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">String?</span><span class="tok-punct">,</span> <a class="xref" href="#type-readerror"><span class="tok-type">ReadError</span></a><span class="tok-op">&gt;</span></span></code></pre>
 </div>
-<p>Reads the next line, without its newline. Unlike <code>readLine</code>, it returns <code>None</code> both at the end of the input and on a failed read.</p>
-<p class="returns"><strong>Returns</strong> the next line, or <code>None</code> at end of input or on failure</p>
-
-</div>
-<div class="fn" id="readable-getchar">
-<div class="fn-head">
-<h4><a class="self" href="#readable-getchar"><code>getChar</code></a> <a class="permalink" href="#readable-getchar" title="Copy link" aria-label="Copy link">#</a></h4>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">getChar</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span></span></code></pre>
-</div>
-<p>Reads the next character, a whole UTF-8 sequence. It returns <code>None</code> both at the end of the input and on a failed read.</p>
-<p class="returns"><strong>Returns</strong> the next character, or <code>None</code> at end of input or on failure</p>
+<p>Reads the next character, a whole UTF-8 sequence.</p>
+<p class="returns"><strong>Returns</strong> the next character, <code>Ok(None)</code> at end of input, or the failure</p>
 
 </div>
 <div class="fn" id="readable-read">
@@ -1459,8 +1483,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <dl class="params index">
 <div class="param"><dt><a class="xref" href="#filehandle-canread-get"><code>get</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads the next chunk of bytes from the handle, up to 64 KiB.</dd></div>
 <div class="param"><dt><a class="xref" href="#filehandle-canread-readline"><code>readLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads the next line from the handle, without its newline.</dd></div>
-<div class="param"><dt><a class="xref" href="#filehandle-canread-getline"><code>getLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads the next line from the handle, without its newline.</dd></div>
-<div class="param"><dt><a class="xref" href="#filehandle-canread-getchar"><code>getChar</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads one character from the handle, a whole Unicode scalar value rather than one byte, as a one-character <code>String</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#filehandle-canread-readchar"><code>readChar</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads one character from the handle, a whole Unicode scalar value rather than one byte, as a one-character <code>String</code>.</dd></div>
 <div class="param"><dt><a class="xref" href="#filehandle-canread-read"><code>read</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads everything remaining in the file and returns it as one <code>String</code>.</dd></div>
 <div class="param"><dt><a class="xref" href="#filehandle-canread-readbytes"><code>readBytes</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads all remaining bytes from the handle without decoding them.</dd></div>
 <div class="param"><dt><a class="xref" href="#filehandle-canread-eof?"><code>eof?</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns <code>true</code> when the handle has reached the end of the file.</dd></div>
@@ -1485,7 +1508,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <pre class="code sig"><code><span class="sig-line"><span class="tok-fn">seek</span><span class="tok-punct">(</span>offset<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Void</span><span class="tok-punct">,</span> <a class="xref" href="#type-readerror"><span class="tok-type">ReadError</span></a><span class="tok-op">&gt;</span></span></code></pre>
 </div>
 <p>Moves the handle's position to <code>offset</code> bytes from the start of the file.</p>
-<p>Reads and writes share one position, so after <code>seek(0)</code> a <code>getLine</code> reads the first line again and a <code>print</code> overwrites from the start.</p>
+<p>Reads and writes share one position, so after <code>seek(0)</code> a <code>readLine</code> reads the first line again and a <code>print</code> overwrites from the start.</p>
 <h5>Parameters</h5>
 <dl class="params">
 <div class="param"><dt><code>offset</code></dt><dd>the byte offset to seek to, from the start of the file</dd></div>
@@ -1493,9 +1516,9 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <p class="returns"><strong>Returns</strong> <code>Ok</code> on success, or why the seek failed</p>
 <h5>Examples</h5>
 <p class="caption"><em>Reading the first line twice</em></p>
-<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> first <span class="tok-op">=</span> handle<span class="tok-op">.</span><span class="tok-method">getLine</span>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> first <span class="tok-op">=</span> handle<span class="tok-op">.</span><span class="tok-method">readLine</span>
 handle<span class="tok-op">.</span><span class="tok-method">seek</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span>
-handle<span class="tok-op">.</span><span class="tok-method">getLine</span> <span class="tok-op">==</span> first   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+handle<span class="tok-op">.</span><span class="tok-method">readLine</span> <span class="tok-op">==</span> first   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
 <div class="fn" id="filehandle-reset">
@@ -1576,26 +1599,15 @@ handle<span class="tok-op">.</span><span class="tok-method">reset</span>
 <span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
-<div class="fn" id="filehandle-canread-getline">
+<div class="fn" id="filehandle-canread-readchar">
 <div class="fn-head">
-<h4><a class="self" href="#filehandle-canread-getline"><code>getLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="tag-trait" href="#readable-getline" title="Implements Readable.getLine">Readable</a> <a class="permalink" href="#filehandle-canread-getline" title="Copy link" aria-label="Copy link">#</a></h4>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">getLine</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span></span></code></pre>
-</div>
-<p>Reads the next line from the handle, without its newline.</p>
-<p class="returns"><strong>Returns</strong> the next line, or <code>None</code> at end of file or on failure</p>
-<h5>Examples</h5>
-<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> header <span class="tok-op">=</span> handle<span class="tok-op">.</span><span class="tok-method">getLine</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
-
-</div>
-<div class="fn" id="filehandle-canread-getchar">
-<div class="fn-head">
-<h4><a class="self" href="#filehandle-canread-getchar"><code>getChar</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="tag-trait" href="#readable-getchar" title="Implements Readable.getChar">Readable</a> <a class="permalink" href="#filehandle-canread-getchar" title="Copy link" aria-label="Copy link">#</a></h4>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">getChar</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span></span></code></pre>
+<h4><a class="self" href="#filehandle-canread-readchar"><code>readChar</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="tag-trait" href="#readable-readchar" title="Implements Readable.readChar">Readable</a> <a class="permalink" href="#filehandle-canread-readchar" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">readChar</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">String?</span><span class="tok-punct">,</span> <a class="xref" href="#type-readerror"><span class="tok-type">ReadError</span></a><span class="tok-op">&gt;</span></span></code></pre>
 </div>
 <p>Reads one character from the handle, a whole Unicode scalar value rather than one byte, as a one-character <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><code>String</code></a>.</p>
-<p class="returns"><strong>Returns</strong> the next character, or <code>None</code> at end of file or on failure</p>
+<p class="returns"><strong>Returns</strong> the next character, <code>Ok(None)</code> at end of file, or the failure</p>
 <h5>Examples</h5>
-<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> firstChar <span class="tok-op">=</span> handle<span class="tok-op">.</span><span class="tok-method">getChar</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> firstChar <span class="tok-op">=</span> handle<span class="tok-op">.</span><span class="tok-method">readChar</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
 <div class="fn" id="filehandle-canread-read">
@@ -1609,7 +1621,7 @@ handle<span class="tok-op">.</span><span class="tok-method">reset</span>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> body <span class="tok-op">=</span> handle<span class="tok-op">.</span><span class="tok-method">read</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 <p class="caption"><em>Skipping a header line, then taking the rest</em></p>
-<div class="code-block"><pre class="code"><code>handle<span class="tok-op">.</span><span class="tok-method">getLine</span>
+<div class="code-block"><pre class="code"><code>handle<span class="tok-op">.</span><span class="tok-method">readLine</span>
 <span class="tok-keyword">let</span> body <span class="tok-op">=</span> handle<span class="tok-op">.</span><span class="tok-method">read</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
@@ -1762,7 +1774,7 @@ handle<span class="tok-op">.</span><span class="tok-method">printLine</span><spa
         </article>
       </main>
       <aside class="toc" aria-label="On this page">
-        <nav><p class="toc-heading">On this page</p><ul><li><a href="#type-readerror">ReadError</a></li><li><a href="#type-writeerror">WriteError</a></li><li><a href="#trait-readable">Readable</a></li><li class="toc-member"><a href="#readable-get">get</a></li><li class="toc-member"><a href="#readable-readline">readLine</a></li><li class="toc-member"><a href="#readable-getline">getLine</a></li><li class="toc-member"><a href="#readable-getchar">getChar</a></li><li class="toc-member"><a href="#readable-read">read</a></li><li class="toc-member"><a href="#readable-readbytes">readBytes</a></li><li class="toc-member"><a href="#readable-eof?">eof?</a></li><li><a href="#trait-writable">Writable</a></li><li class="toc-member"><a href="#writable-put">put</a></li><li class="toc-member"><a href="#writable-write">write</a></li><li class="toc-member"><a href="#writable-writeline">writeLine</a></li><li class="toc-member"><a href="#writable-print">print</a></li><li class="toc-member"><a href="#writable-printline">printLine</a></li><li><a href="#trait-closeable">Closeable</a></li><li class="toc-member"><a href="#closeable-close">close</a></li><li><a href="#type-filehandle">FileHandle</a></li><li class="toc-member"><a href="#filehandle-seek">seek</a></li><li class="toc-member"><a href="#filehandle-reset">reset</a></li><li class="toc-member"><a href="#filehandle-close">close</a></li><li class="toc-member"><a href="#filehandle-canread-get">get</a></li><li class="toc-member"><a href="#filehandle-canread-readline">readLine</a></li><li class="toc-member"><a href="#filehandle-canread-getline">getLine</a></li><li class="toc-member"><a href="#filehandle-canread-getchar">getChar</a></li><li class="toc-member"><a href="#filehandle-canread-read">read</a></li><li class="toc-member"><a href="#filehandle-canread-readbytes">readBytes</a></li><li class="toc-member"><a href="#filehandle-canread-eof?">eof?</a></li><li class="toc-member"><a href="#filehandle-canread-feed">feed</a></li><li class="toc-member"><a href="#filehandle-canwrite-put">put</a></li><li class="toc-member"><a href="#filehandle-canwrite-write">write</a></li><li class="toc-member"><a href="#filehandle-canwrite-writeline">writeLine</a></li><li class="toc-member"><a href="#filehandle-canwrite-printline">printLine</a></li><li class="toc-member"><a href="#filehandle-canwrite-print">print</a></li><li><a href="#type-canread">CanRead</a></li><li><a href="#type-cannotread">CannotRead</a></li><li><a href="#type-canwrite">CanWrite</a></li><li><a href="#type-cannotwrite">CannotWrite</a></li></ul></nav>
+        <nav><p class="toc-heading">On this page</p><ul><li><a href="#type-readerror">ReadError</a></li><li class="toc-member"><a href="#readerror-message">message</a></li><li><a href="#type-writeerror">WriteError</a></li><li class="toc-member"><a href="#writeerror-message">message</a></li><li><a href="#trait-readable">Readable</a></li><li class="toc-member"><a href="#readable-get">get</a></li><li class="toc-member"><a href="#readable-readline">readLine</a></li><li class="toc-member"><a href="#readable-readchar">readChar</a></li><li class="toc-member"><a href="#readable-read">read</a></li><li class="toc-member"><a href="#readable-readbytes">readBytes</a></li><li class="toc-member"><a href="#readable-eof?">eof?</a></li><li><a href="#trait-writable">Writable</a></li><li class="toc-member"><a href="#writable-put">put</a></li><li class="toc-member"><a href="#writable-write">write</a></li><li class="toc-member"><a href="#writable-writeline">writeLine</a></li><li class="toc-member"><a href="#writable-print">print</a></li><li class="toc-member"><a href="#writable-printline">printLine</a></li><li><a href="#trait-closeable">Closeable</a></li><li class="toc-member"><a href="#closeable-close">close</a></li><li><a href="#type-filehandle">FileHandle</a></li><li class="toc-member"><a href="#filehandle-seek">seek</a></li><li class="toc-member"><a href="#filehandle-reset">reset</a></li><li class="toc-member"><a href="#filehandle-close">close</a></li><li class="toc-member"><a href="#filehandle-canread-get">get</a></li><li class="toc-member"><a href="#filehandle-canread-readline">readLine</a></li><li class="toc-member"><a href="#filehandle-canread-readchar">readChar</a></li><li class="toc-member"><a href="#filehandle-canread-read">read</a></li><li class="toc-member"><a href="#filehandle-canread-readbytes">readBytes</a></li><li class="toc-member"><a href="#filehandle-canread-eof?">eof?</a></li><li class="toc-member"><a href="#filehandle-canread-feed">feed</a></li><li class="toc-member"><a href="#filehandle-canwrite-put">put</a></li><li class="toc-member"><a href="#filehandle-canwrite-write">write</a></li><li class="toc-member"><a href="#filehandle-canwrite-writeline">writeLine</a></li><li class="toc-member"><a href="#filehandle-canwrite-printline">printLine</a></li><li class="toc-member"><a href="#filehandle-canwrite-print">print</a></li><li><a href="#type-canread">CanRead</a></li><li><a href="#type-cannotread">CannotRead</a></li><li><a href="#type-canwrite">CanWrite</a></li><li><a href="#type-cannotwrite">CannotWrite</a></li></ul></nav>
       </aside>
     </div>
     <footer class="foot">

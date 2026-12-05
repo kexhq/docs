@@ -170,4 +170,22 @@ scalar -> Result<Float, UnitError>
   - `ScaleOverflow`
   - `DimensionMismatch(Dimension, Dimension)`
 
+Implements [`Errorable`](../errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read.
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+Units.Dynamic.InvalidScale(-1.0).message   # => "the unit scale -1.0 is not positive and finite"
+```

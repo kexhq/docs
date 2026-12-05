@@ -18,21 +18,21 @@ Nothing here is in scope until `using Validation`.
 ```kex
 using Validation
 
-Valid(1).with(Invalid(["b"])) { |a, b| a + b }   # => Invalid(["b"])
+Valid(1).mapWith(Invalid(["b"])) { |a, b| a + b }   # => Invalid(["b"])
 ```
 
 
 
 ## type `Validation<T, E>`
 
-The outcome of several independent checks: `Valid` with the value, or `Invalid` with every failure. Combining +Result+s stops at the first error; combining +Validation+s with `with` collects all of them, so a form or a config file can report every problem at once:
+The outcome of several independent checks: `Valid` with the value, or `Invalid` with every failure. Combining +Result+s stops at the first error; combining +Validation+s with `mapWith` collects all of them, so a form or a config file can report every problem at once:
 
 ```kex
 let checkedName(name: String) -> Validation<String, String> do
   return name.empty? then Invalid(["name is empty"]) else Valid(name)
 end
 
-checkedName("").with(checkedEmail("x")) do |n, e|
+checkedName("").mapWith(checkedEmail("x")) do |n, e|
   Signup { name: n, email: e }
 end
 # => Invalid(["name is empty", "email has no @"])
@@ -69,13 +69,13 @@ Applies `f` to the value when valid, and leaves the failures of an `Invalid` as 
 Valid(2).map { |n| n * 10 }   # => Valid(20)
 ```
 
-#### `with`
+#### `mapWith`
 
 ```kex
-with(other: Validation<Y, E>, f: (X -> Y -> Z)) -> Validation<Z, E>
+mapWith(other: Validation<Y, E>, f: (X -> Y -> Z)) -> Validation<Z, E>
 ```
 
-Applies `f` to this value and `other`'s when both are valid. Otherwise it returns the failures of both, this one's first. This is `Applicable`'s `with`.
+Applies `f` to this value and `other`'s when both are valid. Otherwise it returns the failures of both, this one's first. This is `Applicable`'s `mapWith`.
 
 **Parameters**
 
@@ -87,14 +87,14 @@ Applies `f` to this value and `other`'s when both are valid. Otherwise it return
 **Examples**
 
 ```kex
-Valid(1).with(Valid(2)) { |a, b| a + b }                   # => Valid(3)
-Invalid(["a"]).with(Invalid(["b"])) { |a, b| a + b }       # => Invalid(["a", "b"])
+Valid(1).mapWith(Valid(2)) { |a, b| a + b }                   # => Valid(3)
+Invalid(["a"]).mapWith(Invalid(["b"])) { |a, b| a + b }       # => Invalid(["a", "b"])
 ```
 
-#### `result`
+#### `to`
 
 ```kex
-result -> Result<X, [E]>
+to(Result) -> Result<X, [E]>
 ```
 
 Converts to a `Result`: `Ok` with the value, or `Error` with the list of failures.
@@ -104,7 +104,7 @@ Converts to a `Result`: `Ok` with the value, or `Error` with the list of failure
 **Examples**
 
 ```kex
-Invalid(["a", "b"]).result   # => Error(["a", "b"])
+Invalid(["a", "b"]).to(Result)   # => Error(["a", "b"])
 ```
 
 ### On `Validation<_, E>`

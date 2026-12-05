@@ -8,6 +8,7 @@ entities:
   - { kind: trait, name: "Comparable" }
   - { kind: make, name: "Number" }
   - { kind: make, name: "String" }
+  - { kind: make, name: "Char" }
   - { kind: make, name: "Binary" }
   - { kind: make, name: "Ordering" }
 ---
@@ -150,7 +151,7 @@ Types that have a total order.
 
 `Number` (both `Integer` and `Float`), `String` and `Measure` implement it. A type that implements `compare` gets `max`, `min`, `clamp` and the operators `<`, `>`, `<=` and `>=`.
 
-Implemented by [`Number`](#make-number), [`String`](#make-string), [`Binary`](#make-binary), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Version`](kex.md#make-version), [`Rational`](rational.md#make-rational), [`Time`](time.md#make-time), [`Measure<D>`](units.md#make-measure).
+Implemented by [`Number`](#make-number), [`String`](#make-string), [`Char`](#make-char), [`Binary`](#make-binary), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Version`](kex.md#make-version), [`Rational`](rational.md#make-rational), [`Time`](time.md#make-time), [`Measure<D>`](units.md#make-measure).
 
 ### Required functions
 
@@ -388,6 +389,36 @@ Compares this string with `other` character by character, by codepoint, the orde
 "apple".compare("banana")   # => Less
 "kex".compare("kex")        # => Equal
 "cherry".compare("apple")   # => Greater
+```
+
+## extends `Char`
+
+More functions for [`Char`](char.md#make-char), added by this module.
+
+Implements [`Comparable`](#trait-comparable).
+
+Characters order by codepoint.
+
+### `compare` (from Comparable)
+
+```kex
+compare(other: Char) -> Ordering
+```
+
+Compares this character with `other` by codepoint, the order `<` and `>` use.
+
+**Parameters**
+
+  - `other` — the character to compare against
+
+**Returns**: how this character orders against `other`
+
+**Examples**
+
+```kex
+'a'.compare('b')   # => Less
+'k'.compare('k')   # => Equal
+'z'.compare('A')   # => Greater
 ```
 
 ## extends `Binary`

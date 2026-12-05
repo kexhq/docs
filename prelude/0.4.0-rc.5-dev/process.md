@@ -10,6 +10,7 @@ entities:
   - { kind: record, name: "Reply" }
   - { kind: type, name: "From" }
   - { kind: type, name: "CallError" }
+  - { kind: make, name: "CallError" }
   - { kind: record, name: "Server" }
   - { kind: module, name: "Process" }
   - { kind: record, name: "ProcessResult" }
@@ -269,7 +270,25 @@ Why a call into a server failed: it timed out, the process is gone, or it crashe
   - `NoProcess`
   - `CallFailed`
 
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
+### Functions
+
+#### `message`
+
+```kex
+message -> String
+```
+
+Returns the failure as a sentence for a person to read. It is the `Errorable` message (`using Errorable`).
+
+**Returns**: the message
+
+**Examples**
+
+```kex
+NoProcess.message   # => "the server process is not running"
+```
 
 ## record `Server<X>`
 
@@ -287,16 +306,16 @@ Returned by `Process.spawn`. Each `slot` in the type's `serving` block becomes a
 #### `within`
 
 ```kex
-within(timeout: Integer) -> Server<X>
+within(timeout: Duration | Integer) -> Server<X>
 ```
 
-Returns a handle on the same server with a different call timeout, in milliseconds.
+Returns a handle on the same server with a different call timeout: a Duration, or Integer milliseconds. The handle keeps it as milliseconds (`timeout`), a Duration rounded up to the next whole one and a negative timeout as zero.
 
 The server and other handles on it are unchanged, so one slow call can be given longer without affecting anyone else.
 
 **Parameters**
 
-  - `timeout` — the call timeout in milliseconds
+  - `timeout` — the call timeout: a Duration, or Integer milliseconds
 
 **Returns**: a view of the server with that timeout
 
@@ -305,7 +324,7 @@ The server and other handles on it are unchanged, so one slow call can be given 
 _Giving one call longer to answer_
 
 ```kex
-api.within(30000).rebuildIndex()
+api.within(30000).rebuildIndex()     # or api.within(30.second)
 ```
 
 #### `link`
@@ -390,7 +409,7 @@ api.stop()
 
 ```kex
 run(command: String, args: [String]) -> Result<ProcessResult, String>
-run(command: String, args: [String], timeoutMs: Integer) -> Result<ProcessResult, String>
+run(command: String, args: [String], timeout: Duration | Integer) -> Result<ProcessResult, String>
 ```
 
 Runs an executable with a list of arguments and captures its output.

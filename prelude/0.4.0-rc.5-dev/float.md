@@ -209,7 +209,7 @@ Returns `true` when the number is less than zero.
 ### Defined in other modules
 
   - [Blankable](blankable.md#make-float): [`blank?`](blankable.md#float-blank?)
-  - [Units](units.md#make-float): [`nanosecond`](units.md#float-nanosecond), [`microsecond`](units.md#float-microsecond), [`millisecond`](units.md#float-millisecond), [`second`](units.md#float-second), [`minute`](units.md#float-minute), [`hour`](units.md#float-hour), [`day`](units.md#float-day), [`week`](units.md#float-week), [`timeMeasure`](units.md#float-timemeasure)
+  - [Duration](duration.md#make-float): [`nanosecond`](duration.md#float-nanosecond), [`microsecond`](duration.md#float-microsecond), [`millisecond`](duration.md#float-millisecond), [`second`](duration.md#float-second), [`minute`](duration.md#float-minute), [`hour`](duration.md#float-hour), [`day`](duration.md#float-day), [`week`](duration.md#float-week), [`timeMeasure`](duration.md#float-timemeasure)
 
 ## module `Float`
 
@@ -218,7 +218,7 @@ Reading floating-point numbers out of text.
 ### `parse`
 
 ```kex
-parse(text: String) -> Result<Float, ParseError<Float>>
+parse(text: String) -> Result<Float, NumberParseError<Float>>
 ```
 
 Parses `text` as a float: an optional sign, digits, an optional decimal part after a `.`, and an optional exponent (`e3`, `E-2`). A whole number parses too: `"5"` gives `5.0`. For text written with a culture's separators, see `Culture`'s `parse(Float, text)`.

@@ -632,9 +632,9 @@ Assert.equal(Mock.IO.output(), "done\n")
 input(first: String, second: String, third: String, fourth: String) -> Void
 ```
 
-Queues the lines `IO.getLine` will return, in order.
+Queues the lines `IO.readLine` will return, in order.
 
-Takes a list, or up to four lines as separate arguments. Calls add to the queue. Once it is empty, `IO.getLine` returns `None` and `IO.readLine` returns `Ok(None)`, as at the end of real input.
+Takes a list, or up to four lines as separate arguments. Calls add to the queue. Once it is empty, `IO.readLine` returns `Ok(None)`, as at the end of real input.
 
 **Parameters**
 

@@ -220,7 +220,7 @@ let rules = FS.File.feed("rules.txt")
   .items
 ```
 
-#### `toStream`
+#### `toStream` (foul)
 
 ```kex
 toStream -> Stream<A>
@@ -228,7 +228,7 @@ toStream -> Stream<A>
 
 Returns a `Stream` drawn from the feed.
 
-The stream keeps every element it reads, so it can be walked again. Use it only for a source small enough to hold.
+The stream keeps every element it reads, so it can be walked again. Use it only for a source small enough to hold. Like `items`, it consumes the feed: read the elements from the stream, not from the feed.
 
 **Returns**: the remaining elements, as a stream
 
