@@ -214,7 +214,7 @@ Why a process ended. The BEAM allows any term as an exit reason, so this is `Any
 
 ## type `Reply<T>`
 
-What a `slot` that may answer later returns: `Answer(value)` answers its sender now, `Deferred` answers later through `sender.answer`, and `Conclude(value)` answers and then stops the server.
+What a `slot` that may answer later returns: `Answer(value)` answers its sender now, `Deferred` answers later through `sender.reply`, and `Conclude(value)` answers and then stops the server.
 
 A slot declared `-> T` always answers at once with its value, and cannot defer or stop. Either way its sender sees `T or! MessageError`.
 
@@ -398,10 +398,10 @@ A sender waiting on a slot's answer, for a slot that answers later. It is an ord
 
 ### Functions
 
-#### `answer` (foul)
+#### `reply` (foul)
 
 ```kex
-answer(value: A) -> Void
+reply(value: A) -> Void
 ```
 
 Sends `value` to the waiting sender as its answer.
@@ -421,7 +421,7 @@ foul async slot putDown do
   match @waiting do
     [] => new.taken? = false
     [waiter | rest] => do
-      waiter.answer(true)
+      waiter.reply(true)
       new.waiting = rest
     end
   end
