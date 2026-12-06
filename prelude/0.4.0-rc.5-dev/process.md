@@ -7,10 +7,11 @@ entities:
   - { kind: type, name: "Reference" }
   - { kind: type, name: "Process" }
   - { kind: type, name: "ProcessExitReason" }
-  - { kind: record, name: "Reply" }
-  - { kind: type, name: "From" }
+  - { kind: type, name: "Reply" }
   - { kind: module, name: "MessageError" }
   - { kind: type, name: "MessageError" }
+  - { kind: module, name: "SlotError" }
+  - { kind: type, name: "SlotError" }
   - { kind: make, name: "MessageError" }
   - { kind: type, name: "Async" }
   - { kind: type, name: "StopCause" }
@@ -19,12 +20,19 @@ entities:
   - { kind: type, name: "Sender" }
   - { kind: type, name: "Timer" }
   - { kind: type, name: "Watch" }
+  - { kind: type, name: "SlotMessage" }
+  - { kind: type, name: "Delivery" }
+  - { kind: record, name: "Delayed" }
   - { kind: record, name: "Server" }
   - { kind: module, name: "Process" }
   - { kind: record, name: "ProcessResult" }
   - { kind: make, name: "Process<X>" }
   - { kind: make, name: "Server<X>" }
-  - { kind: make, name: "From<X>" }
+  - { kind: module, name: "Server" }
+  - { kind: make, name: "Delayed<X>" }
+  - { kind: make, name: "Timer" }
+  - { kind: make, name: "Watch" }
+  - { kind: make, name: "Sender<A>" }
   - { kind: make, name: "Reference" }
 ---
 
@@ -42,15 +50,15 @@ record RateLimiter do
 end
 
 serving RateLimiter do
-  slot allowed? -> Reply<Bool> do
+  slot allowed? -> Bool do
     let allowed = @remaining > 0
     new.remaining = allowed then @remaining - 1 else @remaining
-    return { new, reply: allowed }
+    allowed
   end
 end
 
 let api = Process.spawn(RateLimiter { remaining: 2 })
-api.allowed?()   # => Ok(true)
+api.allowed?   # => Ok(true)
 ```
 
 `Process.run` and `Process.stream` run an external program:
@@ -204,69 +212,32 @@ Why a process ended. The BEAM allows any term as an exit reason, so this is `Any
 
 
 
-## record `Reply<A>`
+## type `Reply<T>`
 
-What a synchronous `slot` returns: the reply for the caller, and optionally a new state and a reason to stop.
+What a `slot` that may answer later returns: `Answer(value)` answers its sender now, `Deferred` answers later through `sender.answer`, and `Conclude(value)` answers and then stops the server.
 
-`reply` goes back to the caller at once. A slot may leave it out only when it answers later with `from.reply(...)`. `new` is the next state; leave it out to keep the current one. `stop` ends the server after the transition. Inside a `serving X` block the checker narrows `new` from `Any?` to `X?`.
+A slot declared `-> T` always answers at once with its value, and cannot defer or stop. Either way its sender sees `T or! MessageError`.
 
 ```kex
-slot allowed? -> Reply<Bool> do
-  let allowed = @remaining > 0
-  new.remaining = allowed then @remaining - 1 else @remaining
-  return { new, reply: allowed }
+slot pickUp -> Reply<Bool> do
+  if @taken?
+    new.waiting = @waiting.push(sender)
+    return Deferred
+  end
+  new.taken? = true
+  Answer(true)
 end
 
-slot stop -> Reply<Integer> = { stop: :normal, reply: @remaining }
+slot close -> Reply<Integer> = Conclude(@remaining)
 ```
 
-**Fields**
+**Variants**
 
-  - `reply` : A
-  - `new` : Any? (optional)
-  - `stop` : [ProcessExitReason](#type-processexitreason)? (optional)
+  - `Answer(T)`
+  - `Deferred`
+  - `Conclude(T)`
 
 
-
-## type `From<A>`
-
-A caller still waiting for its reply, for a slot that answers later. Call `reply` on it when the answer is ready.
-
-### Functions
-
-#### `reply` (foul)
-
-```kex
-reply(value: X) -> Void
-```
-
-Sends `value` as the reply to the waiting caller.
-
-A slot that cannot reply at once, because it is waiting on something else, leaves `reply` out of its `Reply` and calls this later.
-
-**Parameters**
-
-  - `value` — the answer to send
-
-**Examples**
-
-_Answering after the work is done_
-
-```kex
-Task.start do
-  from.reply(expensiveThing())
-end
-```
-
-#### `pid`
-
-```kex
-pid -> Process<A>
-```
-
-Returns the waiting caller.
-
-**Returns**: the caller
 
 ## module `MessageError`
 
@@ -318,6 +289,37 @@ Returns the failure as a sentence for a person to read. It is the `Errorable` me
 ```kex
 MessageError.NoProcess.message   # => "the server process is not running"
 ```
+
+## module `SlotError`
+
+What a sender of a slot that can refuse (one answering `T or! E`) gets on failure, in one level: the slot's own error (`Refused`), or no answer at all (`Failed`, with why). Like `MessageError`'s, the constructors are written with the type.
+
+```kex
+match account.withdraw(100) do
+  Ok(left)                                  => IO.printLine(left)
+  Error(SlotError.Refused(Overdrawn))       => IO.printLine("not enough")
+  Error(SlotError.Failed(_))                => IO.printLine("no answer")
+end
+```
+
+
+
+## type `SlotError<E>`
+
+**Variants**
+
+  - `Refused(E)`
+  - `Failed(MessageError)`
+
+
+
+## type `SlotError<E>`
+
+**Variants**
+
+  - `SlotError(E)`
+
+
 
 ## type `Async`
 
@@ -394,19 +396,116 @@ Renders the crash as its `message`, so `"${crash}"` reads as a sentence.
 
 A sender waiting on a slot's answer, for a slot that answers later. It is an ordinary value: a slot may keep it in its state, hand it to a `Task` or send it to another process, and answer it later.
 
+### Functions
 
+#### `answer` (foul)
+
+```kex
+answer(value: A) -> Void
+```
+
+Sends `value` to the waiting sender as its answer.
+
+A slot declared `-> Reply<T>` that returned `Deferred` answers later through the `sender` it kept. Answering is an effect, so the slot or function that does it is `foul`.
+
+**Parameters**
+
+  - `value` — the answer
+
+**Examples**
+
+_Answering a sender kept in the state_
+
+```kex
+foul async slot putDown do
+  match @waiting do
+    [] => new.taken? = false
+    [waiter | rest] => do
+      waiter.answer(true)
+      new.waiting = rest
+    end
+  end
+end
+```
 
 ## type `Timer`
 
 A message a server scheduled to itself, which can be cancelled before it is delivered.
 
+### Functions
 
+#### `cancel` (foul)
+
+```kex
+cancel -> Void
+```
+
+Stops the timer if its message has not been delivered yet.
+
+```kex
+@idle.cancel
+```
+
+**Examples**
+
+```kex
+
+```
 
 ## type `Watch`
 
 A server watching another process, to be told when it dies. The watch can be removed.
 
+### Functions
 
+#### `stop` (foul)
+
+```kex
+stop -> Void
+```
+
+Removes the watch: the watched process ending sends nothing any more.
+
+## type `SlotMessage<X>`
+
+A message to a server whose state is `X`: one of its async slots with its arguments, written `~slotName(args)` inside its `serving` block. It is data, not a function, so a server can keep it, and it survives a code reload.
+
+```kex
+let watch = self.watch(sender, ~senderGone(sender))
+```
+
+
+
+## type `Delivery`
+
+A message on its way to a server, as a timer holds it: which server, and what it will receive. `Process.Timers` schedules one.
+
+
+
+## record `Delayed<X>`
+
+A view of a server that sends it its `async slot` messages after a delay: `self.after(1.second).refill` sends `refill` in a second and returns the `Timer`. Only async slots are offered, since nobody can wait for a timer.
+
+**Fields**
+
+  - `server` : [Server](#record-server)<X>
+  - `delay` : [Integer](integer.md#make-integer)
+
+### Functions
+
+#### `deliver` (foul)
+
+```kex
+deliver(message: SlotMessage<X>) -> Timer
+```
+
+Schedules `message` for the server after the view's delay, through `Process.Timers`. `self.after(d).slot(args)` calls it.
+
+**Parameters**
+
+  - `message` — the message to send
+
+**Returns**: the timer, which `cancel` stops
 
 ## record `Server<X>`
 
@@ -491,6 +590,54 @@ Returns `true` when the server is still running.
 
 ```kex
 api.alive?   # => true
+```
+
+#### `after`
+
+```kex
+after(delay: Duration | Integer) -> Delayed<X>
+```
+
+Returns a view of the server that sends its `async slot` messages after `delay`: `self.after(1.second).refill` sends `refill` in a second, and returns the `Timer`. Building the view sends nothing.
+
+**Parameters**
+
+  - `delay` — how long each message waits, a Duration or Integer milliseconds
+
+**Returns**: the delayed view
+
+**Examples**
+
+_A server that refills itself every second_
+
+```kex
+foul async slot refill do
+  new.remaining = @limit
+  self.after(1.second).refill
+end
+```
+
+#### `watch` (foul)
+
+```kex
+watch(target: Process<A>, message: SlotMessage<X>) -> Watch
+```
+
+Watches `target`: when it ends, this server receives `message`, one of its own async slots, as `~senderGone(sender)` is. A target that has already ended sends it at once. A server watches through `self`.
+
+**Parameters**
+
+  - `target` — the process to watch
+  - `message` — what this server receives when it ends
+
+**Returns**: the watch, which `stop` removes
+
+**Examples**
+
+_Forgetting a waiting sender that died_
+
+```kex
+let watch = self.watch(sender, ~senderGone(sender))
 ```
 
 ## module `Process`
@@ -778,6 +925,37 @@ Empties the slot and returns what it held.
 
 **Returns**: the value it held, or `None` when it held none
 
+## module `Process.Timers`
+
+Where a server's timers wait. `self.after(d).slot` schedules its message here, so a test can replace it, `with Process.Timers = Mock.Timers { ... } do ... end`, and fire timers on demand instead of sleeping.
+
+### `schedule` (foul)
+
+```kex
+schedule(after: Integer, delivery: Delivery) -> Timer
+```
+
+Delivers `delivery` after `after` milliseconds, and returns its timer.
+
+**Parameters**
+
+  - `after` — milliseconds to wait
+  - `delivery` — the server and the message it will receive
+
+**Returns**: the timer, which `cancel` stops
+
+### `cancel` (foul)
+
+```kex
+cancel(timer: Timer) -> Void
+```
+
+Stops `timer` if its message has not been delivered yet.
+
+**Parameters**
+
+  - `timer` — the timer to stop
+
 ## module `Process.Shared`
 
 ### `named`
@@ -807,3 +985,32 @@ The exit status and output of an external command.
   - `stderr` : [String](string.md#make-string)
 
 
+
+## module `Server`
+
+Finding the servers `Supervisor.register` started.
+
+### `of`
+
+```kex
+of(kind: Type<X>, as: Atom) -> Server<X>
+```
+
+Returns a handle on the server of the type `kind` names that `Supervisor.register` registered.
+
+The handle names the registration, not one process: after the supervisor restarts the server, the handle reaches the new one. While none is running, its slots answer `MessageError.NoProcess`.
+
+`as: name` and `key: k` find the servers `Supervisor.register` registered with the same label.
+
+**Parameters**
+
+  - `kind` — the server's state type
+
+**Returns**: a handle on the registered server
+
+**Examples**
+
+```kex
+let limiter = Server.of(RateLimiter)
+limiter.allowed?   # => Ok(true)
+```

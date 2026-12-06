@@ -333,6 +333,90 @@ Implements `Time.Clock`.
 now
 ```
 
+## record `Timers`
+
+A stand-in for the `Process.Timers` capability, for `with Process.Timers = Mock.Timers {} do ... end`. A server started inside the block schedules its `self.after(d)` messages here instead of on the clock, and they wait until the test fires them: no sleeping, and no race.
+
+```kex
+with Process.Timers = Mock.Timers {} do
+  let limiter = Process.spawn(RateLimiter { limit: 2, remaining: 0 })
+  Mock.Timers {}.fireAll   # delivers the pending refill
+  assert(limiter.allowed?.or(false))
+end
+```
+
+The messages wait in a `Process.Shared` store named `store`, so every process sees the same ones. Fired or not, they stay until `fireAll` or `clear`.
+
+**Fields**
+
+  - `store` : [String](string.md#make-string) (optional)
+
+Implements `Process.Timers`.
+
+### Functions
+
+#### `schedule` (foul)
+
+```kex
+schedule(after: Integer, delivery: Delivery) -> Timer
+```
+
+Keeps `delivery` until the test fires it; `after` is not waited for.
+
+#### `cancel` (foul)
+
+```kex
+cancel(timer: Timer) -> Void
+```
+
+Drops `timer`'s message if it has not been fired yet.
+
+#### `fireAll` (foul)
+
+```kex
+fireAll -> Integer
+```
+
+Delivers every scheduled message now, oldest first, and returns how many it delivered. A message a delivery schedules in turn waits for the next `fireAll`.
+
+**Returns**: the number delivered
+
+**Examples**
+
+```kex
+Mock.Timers {}.fireAll   # => 1
+```
+
+#### `pending` (foul)
+
+```kex
+pending -> Integer
+```
+
+Returns how many scheduled messages are waiting.
+
+**Returns**: the number waiting
+
+#### `clear` (foul)
+
+```kex
+clear -> Void
+```
+
+Drops every waiting message.
+
+#### `waiting` (foul)
+
+```kex
+waiting -> [(Integer, Delivery)]
+```
+
+#### `keep` (foul)
+
+```kex
+keep(pending: [(Integer, Delivery)]) -> Void
+```
+
 ## module `Mock.FS`
 
 A global stand-in for the filesystem: files a test declares here are what the real `FS.File` reads.
