@@ -70,7 +70,7 @@ Error("no").showValue        # => "Error(\"no\")"
 ["a", "b"].showValue         # => "[\"a\", \"b\"]"
 ```
 
-Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Period`](period.md#make-period), [`Crash`](process.md#make-crash), [`Rational`](rational.md#make-rational), [`Regex`](regex.md#make-regex), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`UnorderedSet<A>`](data/set.md#make-unorderedset), [`Stack<A>`](data/stack.md#make-stack), [`Headers`](net/http.md#make-headers).
+Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Period`](period.md#make-period), [`Crash`](process.md#make-crash), [`Rational`](rational.md#make-rational), [`Regex`](regex.md#make-regex), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`Stack<A>`](data/stack.md#make-stack), [`UnorderedSet<A>`](data/unordered_set.md#make-unorderedset), [`Headers`](net/http.md#make-headers).
 
 ### Provided functions
 

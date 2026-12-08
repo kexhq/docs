@@ -394,21 +394,21 @@ Returns the elements as a list in ascending order, whatever the step.
 ```
 
 ```kex
-sort(comparator: (A -> A -> Bool)) -> [A]
+sort(comparator: (A -> A -> Ordering)) -> [A]
 ```
 
 Returns the elements as a list, ordered by `comparator`.
 
 **Parameters**
 
-  - `comparator` — `true` when the first should come first
+  - `comparator` — `Less` when the first should come first
 
 **Returns**: the sorted elements
 
 **Examples**
 
 ```kex
-(1..4).sort { |a, b| a > b }   # => [4, 3, 2, 1]
+(1..4).sort { |a, b| b.compare(a) }   # => [4, 3, 2, 1]
 ```
 
 #### `at`

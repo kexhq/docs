@@ -644,15 +644,27 @@ Pairs each element of this list with the corresponding element of `other`. Stops
 #### `sort`
 
 ```kex
-sort(comp: (X -> X -> Bool)) -> [X]
+sort(comp: (X -> X -> Ordering)) -> [X]
 ```
 
-Returns the elements sorted by a comparator, which returns `true` when its first argument belongs before its second.
+Returns the elements sorted by a comparator, which answers an `Ordering` the way `compare` does: `Less` when its first argument belongs before its second. The sort is stable: elements it calls `Equal` keep their order.
+
+**Parameters**
+
+  - `comp` — how two elements order
+
+**Returns**: the sorted elements
 
 **Examples**
 
 ```kex
-[3, 1, 2].sort { |a, b| a > b }   # => [3, 2, 1]
+[3, 1, 2].sort { |a, b| b.compare(a) }   # => [3, 2, 1]
+```
+
+_Oldest first, then by name_
+
+```kex
+people.sort { |a, b| a.age.compare(b.age).thenBy { a.name.compare(b.name) } }
 ```
 
 ```kex

@@ -182,7 +182,7 @@ Compares this value with `other`, returning `Less`, `Equal` or `Greater`.
 _Sorting with an explicit comparison_
 
 ```kex
-people.sort { |a, b| a.age.compare(b.age) == Less }
+people.sort { |a, b| a.age.compare(b.age) }
 ```
 
 ### Provided functions

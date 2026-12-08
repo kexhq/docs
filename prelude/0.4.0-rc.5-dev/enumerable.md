@@ -34,7 +34,7 @@ When an item is a pair, as a `Map` entry is, a block with two parameters receive
 
 `sort`, `min` and `max` need items with an order of their own, and `sum` needs numbers, so they are not defaults here: a default would apply to every item type. Each collection defines them where its items allow, as `make A is Comparable => Queue<A>` does.
 
-Implemented by [`[X]`](list.md#make-list), [`Map<K, V>`](map.md#make-map), [`Range<A>`](range.md#make-range), [`String`](string.md#make-string), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`UnorderedSet<A>`](data/set.md#make-unorderedset), [`Stack<A>`](data/stack.md#make-stack).
+Implemented by [`[X]`](list.md#make-list), [`Map<K, V>`](map.md#make-map), [`Range<A>`](range.md#make-range), [`String`](string.md#make-string), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`Stack<A>`](data/stack.md#make-stack), [`UnorderedSet<A>`](data/unordered_set.md#make-unorderedset).
 
 ### Required functions
 

@@ -360,7 +360,7 @@ Use it to reach the `List` functions that maps do not have, such as `sort`.
 _Sorting entries by value_
 
 ```kex
-scores.entries.sort { |x, y| x.items.last.or(0) > y.items.last.or(0) }
+scores.entries.sort { |x, y| y.items.last.or(0).compare(x.items.last.or(0)) }
 ```
 
 #### `items` (from Enumerable)
