@@ -218,7 +218,7 @@ readLine(connection: TCPConnection) -> Result<String?, NetError>
 
 Reads the next line as text, without its line ending.
 
-Returns `Ok(None)` at the end of the input, as `FileHandle.readLine` does. A line longer than 64 KiB is a `Limit` error, and one that is not valid UTF-8 is a `Parse` error.
+Returns `Ok(None)` at the end of the input, as `FileHandle.readLine` does. A last line without a newline is still returned, and the end of the input comes on the next call. A line longer than 64 KiB is a `Limit` error, and one that is not valid UTF-8 is a `Parse` error.
 
 **Examples**
 
@@ -293,7 +293,7 @@ receiveLine(connection: TCPConnection, limit: Integer, timeout: Duration) -> Res
 
 Receives bytes up to and including a newline, reading at most `limit` bytes.
 
-The newline is kept. `readLine` returns the line as text instead.
+The newline is kept. `readLine` returns the line as text instead. When the stream ends after a last line without a newline, that line is returned without one, and the next call is a `Closed` error.
 
 **Examples**
 
@@ -496,7 +496,7 @@ parse(address: String) -> Result<Endpoint, NetError>
 
 Parses a `"host:port"` address into an endpoint.
 
-Only the port is checked here. An unknown host is reported when it is used, as a `Resolve` error. The port is whatever follows the last colon, so an IPv6 address is written without brackets.
+An unknown host is reported when it is used, as a `Resolve` error. Write an IPv6 address in brackets, `"[::1]:8080"`; the endpoint's host is then `::1`. Without them, the port is whatever follows the last colon.
 
 **Returns**: the endpoint, or a `Parse` error
 
@@ -741,7 +741,7 @@ parse(address: String) -> Result<Endpoint, NetError>
 
 Parses a `"host:port"` address into an endpoint.
 
-Only the port is checked here. An unknown host is reported when it is used, as a `Resolve` error. The port is whatever follows the last colon, so an IPv6 address is written without brackets.
+An unknown host is reported when it is used, as a `Resolve` error. Write an IPv6 address in brackets, `"[::1]:8080"`; the endpoint's host is then `::1`. Without them, the port is whatever follows the last colon.
 
 **Returns**: the endpoint, or a `Parse` error
 
@@ -913,7 +913,7 @@ readLine(connection: UnixConnection) -> Result<String?, NetError>
 
 Reads the next line as text, without its line ending.
 
-Returns `Ok(None)` at the end of the input, as `FileHandle.readLine` does. A line longer than 64 KiB is a `Limit` error, and one that is not valid UTF-8 is a `Parse` error.
+Returns `Ok(None)` at the end of the input, as `FileHandle.readLine` does. A last line without a newline is still returned, and the end of the input comes on the next call. A line longer than 64 KiB is a `Limit` error, and one that is not valid UTF-8 is a `Parse` error.
 
 **Examples**
 
@@ -965,6 +965,8 @@ receiveLine(connection: UnixConnection, limit: Integer) -> Result<Binary, NetErr
 ```
 
 Receives bytes up to and including a newline, reading at most `limit` bytes.
+
+When the stream ends after a last line without a newline, that line is returned without one, and the next call is a `Closed` error.
 
 ### `shutdownWrite` (foul)
 
