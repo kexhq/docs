@@ -15,7 +15,7 @@ entities:
 
 An error type implements it by supplying `message`. A handler that only needs to show or log the error can then take any `Errorable`.
 
-It is not in the prelude: bring it in with `using Errorable` to name the trait, as a parameter type or in a `make`. Every standard-library error type implements it: the prelude's `NumberParseError<T>`, `ReadError`, `WriteError`, `MessageError`, `Crash` and `PatternError` here, and the others (`Time.TimeError`, `FS.FileError`, `JSON.JSONError`, `Net.NetError`, ...) beside their declarations. Their `message` answers without the `using`. `.try` and `rescue` do not need it; they pass any error along.
+It is not in the prelude: bring it in with `using Errorable` to name the trait, as a parameter type or in a `make`. Every standard-library error type implements it: the prelude's `NumberParseError<T>`, `ReadError`, `WriteError`, `MessageError`, `Crash` and `NumberFormat.PatternError` here, and the others (`Time.TimeError`, `FS.FileError`, `JSON.JSONError`, `Net.NetError`, ...) beside their declarations. Their `message` answers without the `using`. `.try` and `rescue` do not need it; they pass any error along.
 
 ```kex
 using Errorable
@@ -31,7 +31,7 @@ end
 
 The trait for error values that carry a message, for a person to read.
 
-Implemented by [`NumberParseError<T>`](#make-numberparseerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`MessageError.MessageError`](#make-messageerror-messageerror), [`Crash`](#make-crash), [`PatternError`](#make-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`TimeError`](time.md#make-timeerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
+Implemented by [`NumberParseError.NumberParseError<T>`](#make-numberparseerror-numberparseerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`MessageError.MessageError`](#make-messageerror-messageerror), [`Crash`](#make-crash), [`NumberFormat.PatternError`](#make-numberformat-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`TimeError`](time.md#make-timeerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
 
 ### Required functions
 
@@ -55,9 +55,9 @@ IO.printError("error: ${e.message}")
 
 
 
-## extends `NumberParseError<T>`
+## extends `NumberParseError.NumberParseError<T>`
 
-More functions for [`NumberParseError`](number.md#type-numberparseerror), added by this module.
+More functions for [`NumberParseError.NumberParseError`](number.md#), added by this module.
 
 Implements [`Errorable`](#trait-errorable-errorable).
 
@@ -97,9 +97,9 @@ Implements [`Errorable`](#trait-errorable-errorable).
 
 
 
-## extends `PatternError`
+## extends `NumberFormat.PatternError`
 
-More functions for [`PatternError`](number_format.md#record-patternerror), added by this module.
+More functions for [`NumberFormat.PatternError`](number_format.md#), added by this module.
 
 Implements [`Errorable`](#trait-errorable-errorable).
 

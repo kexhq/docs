@@ -311,7 +311,7 @@ symbol -> String
 
 A decimal prefix applied to a unit, which makes another unit.
 
-`Kilo(Meter)` is the kilometre and `Kilo(Watt * Hour)` the kilowatt-hour. Use one as the target of `convertTo` or `to(String, in:)`. To write a measure in a prefixed unit, use the prefixed name: `5.kilometer`.
+`Kilo(Meter)` is the kilometre and `Kilo(Watt * TimeUnit.Hour)` the kilowatt-hour. Use one as the target of `convertTo` or `to(String, in:)`. To write a measure in a prefixed unit, use the prefixed name: `5.kilometer`.
 
 ```kex
 5000.meter.convertTo(Kilo(Meter)).map(&.showValue)   # => Ok("5.0 km")

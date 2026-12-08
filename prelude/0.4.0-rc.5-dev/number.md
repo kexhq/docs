@@ -2,30 +2,37 @@
 package: prelude
 version: "0.4.0-rc.5-dev"
 source: number.kex
-title: Number
+title: NumberParseError
 entities:
+  - { kind: module, name: "NumberParseError" }
   - { kind: type, name: "NumberParseError" }
   - { kind: make, name: "NumberParseError<T>" }
   - { kind: module, name: "Number" }
   - { kind: make, name: "Number" }
 ---
 
-# Number
+# NumberParseError
 
-## type `NumberParseError<T>`
+## module `NumberParseError`
 
 The reason `Integer.parse`, `Float.parse` or `Number.parse` could not read a number, with one case per reason. Positions count characters from the start of the text.
+
+The constructors live in the module `NumberParseError`, so they are always written with it, `NumberParseError.NoDigits`, and never collide with a `NoDigits` of your own.
 
 ```kex
 match Integer.parse(text) do
   Ok(n) => Money(n, Currency.DEFAULT)
-  Error(Trailing(n, unit)) => Money(n, unit.trim)
-  Error(NoDigits(_)) => die("no amount in ${text}")
+  Error(NumberParseError.Trailing(n, unit)) => Money(n, unit.trim)
+  Error(NumberParseError.NoDigits(_)) => die("no amount in ${text}")
   Error(e) => die(e.message)
 end
 ```
 
 Use `parse` when the reason matters. `to(Integer)` only returns `None`.
+
+
+
+## type `NumberParseError<T>`
 
 **Variants**
 
@@ -36,7 +43,13 @@ Use `parse` when the reason matters. `to(Integer)` only returns `None`.
   - `BadRadix(Integer)`
   - `BadCulture`
 
-Implements [`Errorable`](errorable.md#trait-errorable-errorable).
+
+
+## type `NumberParseError<T>`
+
+**Variants**
+
+  - `NumberParseError(T)`
 
 ### Functions
 
@@ -81,7 +94,7 @@ Use it for input such as a config value or a CSV column that may hold either kin
 ```kex
 Number.parse("42")     # => Ok(42)
 Number.parse("3.5")    # => Ok(3.5)
-Number.parse("x")      # => Error(NoDigits(0))
+Number.parse("x")      # => Error(NumberParseError.NoDigits(0))
 ```
 
 ### `readNumber`
@@ -94,7 +107,7 @@ Reads the number in `text` with the grammar `Integer.parse`, `Float.parse` and `
 
 The grammar is an optional sign, then digits in `radix` (letters above 9 in either case). Once a separator appears, groups must follow `groups` (`(separator, sizes)`, or `None` for no grouping); digits with no separator always read. When `fractional` is true, a decimal part after `decimal` and an exponent (`e3`, `E-2`) may follow.
 
-`convert` gets the sign and digits without separators (`"-1500"`), and the fraction and exponent in canonical form (`".5e3"`, `".0e3"` for an exponent alone, `""` for neither). When it returns `None` the result is `OutOfRange`. A number followed by more text is `Trailing`.
+`convert` gets the sign and digits without separators (`"-1500"`), and the fraction and exponent in canonical form (`".5e3"`, `".0e3"` for an exponent alone, `""` for neither). When it returns `None` the result is `NumberParseError.OutOfRange`. A number followed by more text is `NumberParseError.Trailing`.
 
 **Parameters**
 
@@ -111,7 +124,7 @@ The grammar is an optional sign, then digits in `radix` (letters above 9 in eith
 
 ```kex
 Number.readNumber("1 500 Ft", ',', Just((' ', [3])), 10, false) { |digits, _| digits.to(Integer) }
-# => Error(Trailing(1500, " Ft"))
+# => Error(NumberParseError.Trailing(1500, " Ft"))
 ```
 
 ### `format`
@@ -149,20 +162,6 @@ The integer part always has at least one digit, so `#.00` writes `0.50`, never `
 2.0.to(String, Number.format`#.##`)   # => Just("2")
 7.to(String, Number.format`000`)      # => Just("007")
 ```
-
-### `validateFormat`
-
-```kex
-validateFormat(source: String) -> [TaggedValidation.Issue]
-```
-
-Checks a `Number.format` pattern during compilation and reports the first character that does not fit.
-
-**Parameters**
-
-  - `source` — the pattern
-
-**Returns**: the problem found, if any
 
 ## type `Number`
 

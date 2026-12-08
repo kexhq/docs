@@ -549,7 +549,7 @@ parse(text: String, radix: Integer = …) -> Result<Integer, NumberParseError<In
 
 Parses `text` as an integer: an optional sign, then digits in `radix`. For text written with a culture's digit grouping, see `Culture`'s `parse(Integer, text)`.
 
-A number followed by other text is a `Trailing` error carrying the number and the rest, so matching on it reads a number off the front of `"10 USD"`.
+A number followed by other text is a `NumberParseError.Trailing` error carrying the number and the rest, so matching on it reads a number off the front of `"10 USD"`.
 
 **Parameters**
 
@@ -563,8 +563,8 @@ A number followed by other text is a `Trailing` error carrying the number and th
 ```kex
 Integer.parse("42")                 # => Ok(42)
 Integer.parse("ff", radix: 16)      # => Ok(255)
-Integer.parse("10 USD")             # => Error(Trailing(10, " USD"))
-Integer.parse("abc")                # => Error(NoDigits(0))
+Integer.parse("10 USD")             # => Error(NumberParseError.Trailing(10, " USD"))
+Integer.parse("abc")                # => Error(NumberParseError.NoDigits(0))
 ```
 
 _Reading a setting with a fallback_

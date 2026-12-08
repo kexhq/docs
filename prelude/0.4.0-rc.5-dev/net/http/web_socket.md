@@ -248,3 +248,43 @@ foul socketRoute(request: Request<Binary>, context: Context) -> Response<Binary>
 end
 let router = Router.build.get("/socket", ~socketRoute)
 ```
+
+## type `Net.HTTP.WebSocket.Connection`
+
+Implements [`Linkable`](../../process.md#trait-linkable).
+
+### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
+
+The process holding the connection. A client connection belongs to the process that connected, and closes the connection when that process ends; a server connection belongs to the HTTP server that accepted it.
+
+### `link`
+
+```kex
+link -> Void
+```
+
+Written out rather than inherited from `Linkable`: the trait's defaults did not reach this module's type from another module's code.
+
+### `unlink`
+
+```kex
+unlink -> Void
+```
+
+### `monitor`
+
+```kex
+monitor -> Reference
+```
+
+### `alive?`
+
+```kex
+alive? -> Bool
+```
+
+

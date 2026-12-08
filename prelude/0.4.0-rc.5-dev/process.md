@@ -26,6 +26,7 @@ entities:
   - { kind: record, name: "Server" }
   - { kind: module, name: "Process" }
   - { kind: record, name: "ProcessResult" }
+  - { kind: trait, name: "Linkable" }
   - { kind: make, name: "Process<X>" }
   - { kind: make, name: "Server<X>" }
   - { kind: module, name: "Server" }
@@ -92,9 +93,17 @@ ref.demonitor
 
 A process: what `spawn` makes, what `Process.self` returns, and what `Process.whereIs` finds. `A` is the type of message it accepts, and sending it anything else is a type error. A process obtained without a declared message type takes its `A` from where it is used (`Ping(Process.self)` where a `Process<String>` is expected).
 
+Implements [`Linkable`](#trait-linkable).
+
 ### Functions
 
-Messaging, linking and monitoring a process.
+A process is `Linkable`: it is its own `process`.
+
+#### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
 
 #### `send`
 
@@ -518,7 +527,17 @@ Returned by `Process.spawn`. Each `slot` in the type's `serving` block becomes a
   - `process` : [Process](#type-process)<X>
   - `timeout` : [Integer](integer.md#make-integer) (optional)
 
+Implements [`Linkable`](#trait-linkable).
+
 ### Functions
+
+A server is `Linkable` through the process it names.
+
+#### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
 
 #### `within`
 
@@ -639,6 +658,11 @@ _Forgetting a waiting sender that died_
 ```kex
 let watch = self.watch(sender, ~senderGone(sender))
 ```
+
+### Defined in other modules
+
+  - [Net.DNS](net/dns.md#make-server-resolver): [`addresses`](net/dns.md#server-resolver-addresses), [`lookup`](net/dns.md#server-resolver-lookup), [`clear`](net/dns.md#server-resolver-clear), [`statistics`](net/dns.md#server-resolver-statistics), [`close`](net/dns.md#server-resolver-close)
+  - [Net.HTTP](net/http.md#make-server-client): [`request`](net/http.md#server-client-request), [`get`](net/http.md#server-client-get), [`post`](net/http.md#server-client-post), [`put`](net/http.md#server-client-put), [`patch`](net/http.md#server-client-patch), [`delete`](net/http.md#server-client-delete), [`head`](net/http.md#server-client-head), [`options`](net/http.md#server-client-options), [`statistics`](net/http.md#server-client-statistics), [`close`](net/http.md#server-client-close)
 
 ## module `Process`
 
@@ -983,6 +1007,34 @@ The exit status and output of an external command.
   - `exitCode` : [Integer](integer.md#make-integer)
   - `stdout` : [String](string.md#make-string)
   - `stderr` : [String](string.md#make-string)
+
+
+
+## trait `Linkable`
+
+Messaging, linking and monitoring a process. A value a process stands behind: a socket, a listener, a running HTTP server, a server, a process itself. `process` is that process, and the trait gives every such value what a process has: `link`, `unlink`, `monitor` and `alive?`.
+
+The standard library's handles that are processes implement it. Each one's process belongs to the process that opened it: it is linked to its owner, and ends when the owner ends, closing what it holds, as an Erlang port does. A connection that `accept` returns belongs to the caller of `accept`.
+
+```kex
+let listener = TCP.listen(endpoint).try
+listener.alive?                        # => true
+Supervisor.worker { TCP.listen(endpoint).try.process }
+```
+
+Implemented by [`Process<X>`](#make-process), [`Server<X>`](#make-server), [`Net.HTTP.Server.Running`](net/http.md#make-net-http-server-running), [`Net.HTTP.WebSocket.Connection`](net/http/web_socket.md#make-net-http-websocket-connection), [`Net.Socket.TCP.TCPConnection`](net/socket/tcp.md#make-net-socket-tcp-tcpconnection), [`Net.Socket.TCP.TCPListener`](net/socket/tcp.md#make-net-socket-tcp-tcplistener), [`Net.Socket.TLS.TLSConnection`](net/socket/tls.md#make-net-socket-tls-tlsconnection), [`Net.Socket.UDP.Socket`](net/socket/udp.md#make-net-socket-udp-socket), [`Net.Socket.Unix.UnixConnection`](net/socket/unix.md#make-net-socket-unix-unixconnection), [`Net.Socket.Unix.UnixListener`](net/socket/unix.md#make-net-socket-unix-unixlistener).
+
+### Required functions
+
+#### `process`
+
+```kex
+process -> Process<Any>
+```
+
+The process behind this value.
+
+**Returns**: the process
 
 
 

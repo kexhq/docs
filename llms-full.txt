@@ -3650,7 +3650,7 @@ A culture is always passed as an argument. Parsing and printing never read the m
 using Culture
 let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 Float.parse("1,44", culture: hu)   # => Ok(1.44)
-Float.parse("1,44")       # => Error(Trailing(1.0, ",44"))
+Float.parse("1,44")       # => Error(NumberParseError.Trailing(1.0, ",44"))
 ```
 
 ### `timeNames`
@@ -3722,7 +3722,7 @@ valid?(culture: Culture) -> Bool
 
 Returns `true` when the culture's number settings are usable. With grouping, the group separator must differ from the decimal separator and the group sizes must be a non-empty list of positive integers.
 
-Parsing and printing check this themselves: parsing with an invalid culture returns `Error(BadCulture)` and printing returns `None`. Call `valid?` to report the problem earlier.
+Parsing and printing check this themselves: parsing with an invalid culture returns `Error(NumberParseError.BadCulture)` and printing returns `None`. Call `valid?` to report the problem earlier.
 
 **Parameters**
 
@@ -3879,7 +3879,7 @@ Parses `text` as an integer written in `culture`: an optional sign, then decimal
   - `text` — the text to read
   - `culture` — whose group separators to accept
 
-**Returns**: the integer, or why not; `BadCulture` for an invalid culture (see `Culture.valid?`)
+**Returns**: the integer, or why not; `NumberParseError.BadCulture` for an invalid culture (see `Culture.valid?`)
 
 **Examples**
 
@@ -3887,7 +3887,7 @@ Parses `text` as an integer written in `culture`: an optional sign, then decimal
 let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 Integer.parse("1 500", culture: hu)   # => Ok(1500)
 Integer.parse("1500", culture: hu)    # => Ok(1500)
-Integer.parse("1 50", culture: hu)    # => Error(BadGrouping(2))
+Integer.parse("1 50", culture: hu)    # => Error(NumberParseError.BadGrouping(2))
 ```
 
 ## module `Culture.Float`
@@ -3905,7 +3905,7 @@ Parses `text` as a float written in `culture`: digits grouped by its rules if se
   - `text` — the text to read
   - `culture` — whose decimal and group separators to accept
 
-**Returns**: the float, or why not; `BadCulture` for an invalid culture
+**Returns**: the float, or why not; `NumberParseError.BadCulture` for an invalid culture
 
 **Examples**
 
@@ -3929,7 +3929,7 @@ Parses `text` as an `Integer` or a `Float` written in `culture`, whichever it de
   - `text` — the text to read
   - `culture` — whose decimal and group separators to accept
 
-**Returns**: the number, or why not; `BadCulture` for an invalid culture
+**Returns**: the number, or why not; `NumberParseError.BadCulture` for an invalid culture
 
 **Examples**
 
@@ -4139,6 +4139,53 @@ _Taking the date or failing loudly_
 
 ```kex
 let due = Date.of(year, month, day).try
+```
+
+### `leapYear?`
+
+```kex
+leapYear?(year: Integer) -> Bool
+```
+
+Returns `true` when `year` is a leap year in the proleptic Gregorian calendar.
+
+**Parameters**
+
+  - `year` — the calendar year
+
+**Returns**: `true` for a leap year
+
+**Examples**
+
+```kex
+Date.leapYear?(2024)   # => true
+Date.leapYear?(1900)   # => false
+Date.leapYear?(2000)   # => true
+```
+
+### `daysInMonth`
+
+```kex
+daysInMonth(year: Integer, month: Integer) -> Result<Integer, TimeError>
+```
+
+Returns the number of days in a month of a given year.
+
+The year comes first, as in `Date.of(year, month, day)`. A month outside 1 through 12 gives `Error(InvalidDate(year, month, 1))`.
+
+**Parameters**
+
+  - `year` — the calendar year, which decides February's length
+  - `month` — the month, 1 through 12
+
+**Returns**: the number of days, or an `InvalidDate` error
+
+**Examples**
+
+```kex
+Date.daysInMonth(2024, 2)   # => Ok(29)
+Date.daysInMonth(2023, 2)   # => Ok(28)
+Date.daysInMonth(2026, 13)  # => Error(InvalidDate(2026, 13, 1))
 ```
 
 ### `fromEpochDay`
@@ -4512,7 +4559,7 @@ daysInMonth -> Integer
 
 Returns the number of days in this date's month.
 
-Unlike `Time.daysInMonth`, which takes any two integers, it needs no `Result`.
+Unlike `Date.daysInMonth(year, month)`, which takes any two integers, it needs no `Result`.
 
 **Returns**: the length of this month
 
@@ -5039,7 +5086,7 @@ The English month, weekday and day-period names, which `to(String, format)` writ
 ### `parse`
 
 ```kex
-parse(pattern: String) -> Result<DateFormat, PatternError>
+parse(pattern: String) -> Result<DateFormat, NumberFormat.PatternError>
 ```
 
 Checks a pattern known only at run time and returns it as a `DateFormat`. `Date.format` describes the patterns.
@@ -5054,7 +5101,7 @@ Checks a pattern known only at run time and returns it as a `DateFormat`. `Date.
 
 ```kex
 DateFormat.parse("yyyy-MM-dd")   # => Ok(DateFormat { pattern: "yyyy-MM-dd" })
-DateFormat.parse("yyyy-QQ")      # => Error(PatternError { message: "...", position: 5 })
+DateFormat.parse("yyyy-QQ")      # => Error(NumberFormat.PatternError { message: "...", position: 5 })
 ```
 
 ### `renderParts`
@@ -5889,6 +5936,8 @@ source: duration.kex
 title: Duration
 entities:
   - { kind: type, name: "Duration" }
+  - { kind: module, name: "TimeUnit" }
+  - { kind: type, name: "TimeUnit" }
   - { kind: make, name: "TimeUnit" }
   - { kind: make, name: "Integer" }
   - { kind: make, name: "Float" }
@@ -5898,7 +5947,7 @@ entities:
 
 # Duration
 
-Elapsed time. A `Duration` is a `Measure<Quantity.Time>` (see units.kex) whose `canonical` value is an exact `Integer` count of nanoseconds, so a span of centuries adds back to the nanosecond it came from. This file declares the type, the time units' factors (`TimeUnit` itself is in units.kex, beside the `Units` names for it), the `5.second` constructors, the functions a span has beyond those of every measure, its ISO 8601 form, and the `Duration` module for zero spans and UTC offsets.
+Elapsed time. A `Duration` is a `Measure<Quantity.Time>` (see units.kex) whose `canonical` value is an exact `Integer` count of nanoseconds, so a span of centuries adds back to the nanosecond it came from. This file declares the type, the time units (`TimeUnit`) and their factors, the `5.second` constructors, the functions a span has beyond those of every measure, its ISO 8601 form, and the `Duration` module for zero spans and UTC offsets.
 
 ## type `Duration`
 
@@ -5912,25 +5961,56 @@ A span of time, which is any measure of time.
 
 
 
-## extends `TimeUnit`
+## module `TimeUnit`
 
-More functions for [`TimeUnit`](units.md#type-timeunit), added by this module.
+The units of time, from nanoseconds to weeks. The base unit is the nanosecond: a time measure holds a whole number of them.
+
+The constructors live in the module `TimeUnit`, so they are always written with it, `TimeUnit.Hour`, and never collide with an `Hour` or a `Second` of your own. The receivers `5.second` through `2.week` below build measures in them.
+
+```kex
+90.minute.to(String, in: TimeUnit.Hour)   # => Just("1.5 h")
+```
+
+
+
+## type `TimeUnit`
+
+**Variants**
+
+  - `Nanosecond`
+  - `Microsecond`
+  - `Millisecond`
+  - `Second`
+  - `Minute`
+  - `Hour`
+  - `Day`
+  - `Week`
 
 Implements [`Unit`](units.md#trait-unit).
 
-### `factor` (from Unit)
+## type `TimeUnit`
+
+**Variants**
+
+  - `TimeUnit`
+
+Implements [`Unit`](units.md#trait-unit).
+
+### Functions
+
+#### `factor` (from Unit)
 
 ```kex
 factor -> Float
 ```
 
-### `kind` (from Unit)
+#### `kind` (from Unit)
 
 ```kex
 kind -> Atom
 ```
 
-### `symbol` (from Unit)
+#### `symbol` (from Unit)
 
 ```kex
 symbol -> String
@@ -6021,7 +6101,7 @@ This many minutes, as a `Duration`.
 **Examples**
 
 ```kex
-90.minute.to(String, in: Hour)   # => Just("1.5 h")
+90.minute.to(String, in: TimeUnit.Hour)   # => Just("1.5 h")
 ```
 
 ### `hour`
@@ -6053,7 +6133,7 @@ This many days, as a `Duration`.
 **Examples**
 
 ```kex
-1.day.convertTo(Hour).map { |m| m.showValue }   # => Ok("24.0 h")
+1.day.convertTo(TimeUnit.Hour).map { |m| m.showValue }   # => Ok("24.0 h")
 ```
 
 ### `week`
@@ -6537,6 +6617,14 @@ nearestNanosecond(total: Number) -> Integer
 ```
 
 A nanosecond count as an Integer: a span's canonical value always is one, and a Float (from a fractional factor, or a Measure built by hand) is rounded to the nearest.
+
+### `isoFraction`
+
+```kex
+isoFraction(nanosecond: Integer) -> String
+```
+
+A fraction of a second as ISO 8601 writes it: 3, 6 or 9 digits, whichever is the shortest that loses nothing, after a `.`. A fraction of 0 gives `""`.
 
 ## module `Duration`
 
@@ -7692,7 +7780,7 @@ entities:
 
 An error type implements it by supplying `message`. A handler that only needs to show or log the error can then take any `Errorable`.
 
-It is not in the prelude: bring it in with `using Errorable` to name the trait, as a parameter type or in a `make`. Every standard-library error type implements it: the prelude's `NumberParseError<T>`, `ReadError`, `WriteError`, `MessageError`, `Crash` and `PatternError` here, and the others (`Time.TimeError`, `FS.FileError`, `JSON.JSONError`, `Net.NetError`, ...) beside their declarations. Their `message` answers without the `using`. `.try` and `rescue` do not need it; they pass any error along.
+It is not in the prelude: bring it in with `using Errorable` to name the trait, as a parameter type or in a `make`. Every standard-library error type implements it: the prelude's `NumberParseError<T>`, `ReadError`, `WriteError`, `MessageError`, `Crash` and `NumberFormat.PatternError` here, and the others (`Time.TimeError`, `FS.FileError`, `JSON.JSONError`, `Net.NetError`, ...) beside their declarations. Their `message` answers without the `using`. `.try` and `rescue` do not need it; they pass any error along.
 
 ```kex
 using Errorable
@@ -7708,7 +7796,7 @@ end
 
 The trait for error values that carry a message, for a person to read.
 
-Implemented by [`NumberParseError<T>`](#make-numberparseerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`MessageError.MessageError`](#make-messageerror-messageerror), [`Crash`](#make-crash), [`PatternError`](#make-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`TimeError`](time.md#make-timeerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
+Implemented by [`NumberParseError.NumberParseError<T>`](#make-numberparseerror-numberparseerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`MessageError.MessageError`](#make-messageerror-messageerror), [`Crash`](#make-crash), [`NumberFormat.PatternError`](#make-numberformat-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`TimeError`](time.md#make-timeerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
 
 ### Required functions
 
@@ -7732,9 +7820,9 @@ IO.printError("error: ${e.message}")
 
 
 
-## extends `NumberParseError<T>`
+## extends `NumberParseError.NumberParseError<T>`
 
-More functions for [`NumberParseError`](number.md#type-numberparseerror), added by this module.
+More functions for [`NumberParseError.NumberParseError`](number.md#), added by this module.
 
 Implements [`Errorable`](#trait-errorable-errorable).
 
@@ -7774,9 +7862,9 @@ Implements [`Errorable`](#trait-errorable-errorable).
 
 
 
-## extends `PatternError`
+## extends `NumberFormat.PatternError`
 
-More functions for [`PatternError`](number_format.md#record-patternerror), added by this module.
+More functions for [`NumberFormat.PatternError`](number_format.md#), added by this module.
 
 Implements [`Errorable`](#trait-errorable-errorable).
 
@@ -7936,6 +8024,8 @@ FS.File.feed("app.log").or(Feed.empty)
 ```
 
 Calling `take(10)` twice returns the first ten elements and then the next ten. On a `Stream` it would return the same ten both times. To get that behaviour from a small source, call `toStream`, which keeps what it reads.
+
+A feed belongs to the process that made it: what it reads from is let go when that process ends, as a file opened by a process is closed when it ends. Hand another process the elements, or a `Stream`, rather than a feed that outlives its maker.
 
 ### Functions
 
@@ -8476,7 +8566,7 @@ end
 shutdown(handle, listener)
 ```
 
-Implemented by [`FileHandle<R, W>`](#make-filehandle), [`Net.Socket.TCP.TCPConnection`](net/socket.md#make-net-socket-tcp-tcpconnection), [`Net.Socket.TCP.TCPListener`](net/socket.md#make-net-socket-tcp-tcplistener), [`Net.Socket.UDP.Socket`](net/socket.md#make-net-socket-udp-socket), [`Net.Socket.Unix.UnixConnection`](net/socket.md#make-net-socket-unix-unixconnection), [`Net.Socket.Unix.UnixListener`](net/socket.md#make-net-socket-unix-unixlistener), [`Net.Socket.TLS.TLSConnection`](net/socket.md#make-net-socket-tls-tlsconnection).
+Implemented by [`FileHandle<R, W>`](#make-filehandle), [`Net.Socket.TCP.TCPConnection`](net/socket/tcp.md#make-net-socket-tcp-tcpconnection), [`Net.Socket.TCP.TCPListener`](net/socket/tcp.md#make-net-socket-tcp-tcplistener), [`Net.Socket.TLS.TLSConnection`](net/socket/tls.md#make-net-socket-tls-tlsconnection), [`Net.Socket.UDP.Socket`](net/socket/udp.md#make-net-socket-udp-socket), [`Net.Socket.Unix.UnixConnection`](net/socket/unix.md#make-net-socket-unix-unixconnection), [`Net.Socket.Unix.UnixListener`](net/socket/unix.md#make-net-socket-unix-unixlistener).
 
 ### Required functions
 
@@ -9107,8 +9197,8 @@ Parses `text` as a float: an optional sign, digits, an optional decimal part aft
 ```kex
 Float.parse("3.5")       # => Ok(3.5)
 Float.parse("1e3")       # => Ok(1000.0)
-Float.parse("12.5kg")    # => Error(Trailing(12.5, "kg"))
-Float.parse("1e999")     # => Error(OutOfRange)
+Float.parse("12.5kg")    # => Error(NumberParseError.Trailing(12.5, "kg"))
+Float.parse("1e999")     # => Error(NumberParseError.OutOfRange)
 ```
 
 ### `MAX` (constant)
@@ -11256,7 +11346,7 @@ parse(text: String, radix: Integer = …) -> Result<Integer, NumberParseError<In
 
 Parses `text` as an integer: an optional sign, then digits in `radix`. For text written with a culture's digit grouping, see `Culture`'s `parse(Integer, text)`.
 
-A number followed by other text is a `Trailing` error carrying the number and the rest, so matching on it reads a number off the front of `"10 USD"`.
+A number followed by other text is a `NumberParseError.Trailing` error carrying the number and the rest, so matching on it reads a number off the front of `"10 USD"`.
 
 **Parameters**
 
@@ -11270,8 +11360,8 @@ A number followed by other text is a `Trailing` error carrying the number and th
 ```kex
 Integer.parse("42")                 # => Ok(42)
 Integer.parse("ff", radix: 16)      # => Ok(255)
-Integer.parse("10 USD")             # => Error(Trailing(10, " USD"))
-Integer.parse("abc")                # => Error(NoDigits(0))
+Integer.parse("10 USD")             # => Error(NumberParseError.Trailing(10, " USD"))
+Integer.parse("abc")                # => Error(NumberParseError.NoDigits(0))
 ```
 
 _Reading a setting with a fallback_
@@ -15781,30 +15871,37 @@ Node.spawn(:b@myhost) do me.send(Node.self) end
 package: prelude
 version: "0.4.0-rc.5-dev"
 source: number.kex
-title: Number
+title: NumberParseError
 entities:
+  - { kind: module, name: "NumberParseError" }
   - { kind: type, name: "NumberParseError" }
   - { kind: make, name: "NumberParseError<T>" }
   - { kind: module, name: "Number" }
   - { kind: make, name: "Number" }
 ---
 
-# Number
+# NumberParseError
 
-## type `NumberParseError<T>`
+## module `NumberParseError`
 
 The reason `Integer.parse`, `Float.parse` or `Number.parse` could not read a number, with one case per reason. Positions count characters from the start of the text.
+
+The constructors live in the module `NumberParseError`, so they are always written with it, `NumberParseError.NoDigits`, and never collide with a `NoDigits` of your own.
 
 ```kex
 match Integer.parse(text) do
   Ok(n) => Money(n, Currency.DEFAULT)
-  Error(Trailing(n, unit)) => Money(n, unit.trim)
-  Error(NoDigits(_)) => die("no amount in ${text}")
+  Error(NumberParseError.Trailing(n, unit)) => Money(n, unit.trim)
+  Error(NumberParseError.NoDigits(_)) => die("no amount in ${text}")
   Error(e) => die(e.message)
 end
 ```
 
 Use `parse` when the reason matters. `to(Integer)` only returns `None`.
+
+
+
+## type `NumberParseError<T>`
 
 **Variants**
 
@@ -15815,7 +15912,13 @@ Use `parse` when the reason matters. `to(Integer)` only returns `None`.
   - `BadRadix(Integer)`
   - `BadCulture`
 
-Implements [`Errorable`](errorable.md#trait-errorable-errorable).
+
+
+## type `NumberParseError<T>`
+
+**Variants**
+
+  - `NumberParseError(T)`
 
 ### Functions
 
@@ -15860,7 +15963,7 @@ Use it for input such as a config value or a CSV column that may hold either kin
 ```kex
 Number.parse("42")     # => Ok(42)
 Number.parse("3.5")    # => Ok(3.5)
-Number.parse("x")      # => Error(NoDigits(0))
+Number.parse("x")      # => Error(NumberParseError.NoDigits(0))
 ```
 
 ### `readNumber`
@@ -15873,7 +15976,7 @@ Reads the number in `text` with the grammar `Integer.parse`, `Float.parse` and `
 
 The grammar is an optional sign, then digits in `radix` (letters above 9 in either case). Once a separator appears, groups must follow `groups` (`(separator, sizes)`, or `None` for no grouping); digits with no separator always read. When `fractional` is true, a decimal part after `decimal` and an exponent (`e3`, `E-2`) may follow.
 
-`convert` gets the sign and digits without separators (`"-1500"`), and the fraction and exponent in canonical form (`".5e3"`, `".0e3"` for an exponent alone, `""` for neither). When it returns `None` the result is `OutOfRange`. A number followed by more text is `Trailing`.
+`convert` gets the sign and digits without separators (`"-1500"`), and the fraction and exponent in canonical form (`".5e3"`, `".0e3"` for an exponent alone, `""` for neither). When it returns `None` the result is `NumberParseError.OutOfRange`. A number followed by more text is `NumberParseError.Trailing`.
 
 **Parameters**
 
@@ -15890,7 +15993,7 @@ The grammar is an optional sign, then digits in `radix` (letters above 9 in eith
 
 ```kex
 Number.readNumber("1 500 Ft", ',', Just((' ', [3])), 10, false) { |digits, _| digits.to(Integer) }
-# => Error(Trailing(1500, " Ft"))
+# => Error(NumberParseError.Trailing(1500, " Ft"))
 ```
 
 ### `format`
@@ -15928,20 +16031,6 @@ The integer part always has at least one digit, so `#.00` writes `0.50`, never `
 2.0.to(String, Number.format`#.##`)   # => Just("2")
 7.to(String, Number.format`000`)      # => Just("007")
 ```
-
-### `validateFormat`
-
-```kex
-validateFormat(source: String) -> [TaggedValidation.Issue]
-```
-
-Checks a `Number.format` pattern during compilation and reports the first character that does not fit.
-
-**Parameters**
-
-  - `source` — the pattern
-
-**Returns**: the problem found, if any
 
 ## type `Number`
 
@@ -15996,7 +16085,6 @@ entities:
   - { kind: record, name: "NumberFormat" }
   - { kind: module, name: "NumberFormat" }
   - { kind: make, name: "Number" }
-  - { kind: record, name: "PatternError" }
 ---
 
 # NumberFormat
@@ -16016,7 +16104,7 @@ A digit pattern such as `"#.00"` for `to(String, format)`; the patterns are desc
 ### `parse`
 
 ```kex
-parse(pattern: String) -> Result<NumberFormat, PatternError>
+parse(pattern: String) -> Result<NumberFormat, NumberFormat.PatternError>
 ```
 
 Checks a digit pattern known only at run time and returns it as a `NumberFormat`. `Number.format` describes the patterns.
@@ -16031,7 +16119,7 @@ Checks a digit pattern known only at run time and returns it as a `NumberFormat`
 
 ```kex
 NumberFormat.parse("#.00")   # => Ok(NumberFormat { pattern: "#.00" })
-NumberFormat.parse("#.#0")   # => Error(PatternError { message: "...", position: 3 })
+NumberFormat.parse("#.#0")   # => Error(NumberFormat.PatternError { message: "...", position: 3 })
 ```
 
 ### `layout`
@@ -16053,6 +16141,24 @@ Returns what a pattern writes: the fewest integer digits, the fewest decimals an
 ```kex
 NumberFormat.layout("#0.0##")   # => Ok((1, 1, 3))
 ```
+
+## record `PatternError`
+
+The error `NumberFormat.parse` and `DateFormat.parse` return for a pattern they cannot read. It says where the pattern goes wrong and why, for the pattern's author to fix.
+
+```kex
+match NumberFormat.parse(pattern) do
+  Ok(format) => 1.5.to(String, format)
+  Error(e) => die("bad pattern at ${e.position}: ${e.message}")
+end
+```
+
+**Fields**
+
+  - `position` : [Integer](integer.md#make-integer)
+  - `message` : [String](string.md#make-string)
+
+
 
 ## extends `Number`
 
@@ -16096,21 +16202,6 @@ trailingZeros(text: String, width: Integer) -> String
 ```
 
 `text` with exactly `width` characters if it is shorter, or with its trailing zeros dropped down to `width` characters if it is longer.
-
-## record `PatternError`
-
-The error `NumberFormat.parse` and `DateFormat.parse` return for a pattern they cannot read. It says where the pattern goes wrong and why, for the pattern's author to fix.
-
-**Fields**
-
-  - `position` : [Integer](integer.md#make-integer)
-  - `message` : [String](string.md#make-string)
-
-Implements [`Errorable`](errorable.md#trait-errorable-errorable).
-
-### Defined in other modules
-
-  - [Errorable](errorable.md#make-patternerror): [`message`](errorable.md#patternerror-message)
 
 
 ---
@@ -17820,6 +17911,7 @@ entities:
   - { kind: record, name: "Server" }
   - { kind: module, name: "Process" }
   - { kind: record, name: "ProcessResult" }
+  - { kind: trait, name: "Linkable" }
   - { kind: make, name: "Process<X>" }
   - { kind: make, name: "Server<X>" }
   - { kind: module, name: "Server" }
@@ -17886,9 +17978,17 @@ ref.demonitor
 
 A process: what `spawn` makes, what `Process.self` returns, and what `Process.whereIs` finds. `A` is the type of message it accepts, and sending it anything else is a type error. A process obtained without a declared message type takes its `A` from where it is used (`Ping(Process.self)` where a `Process<String>` is expected).
 
+Implements [`Linkable`](#trait-linkable).
+
 ### Functions
 
-Messaging, linking and monitoring a process.
+A process is `Linkable`: it is its own `process`.
+
+#### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
 
 #### `send`
 
@@ -18312,7 +18412,17 @@ Returned by `Process.spawn`. Each `slot` in the type's `serving` block becomes a
   - `process` : [Process](#type-process)<X>
   - `timeout` : [Integer](integer.md#make-integer) (optional)
 
+Implements [`Linkable`](#trait-linkable).
+
 ### Functions
+
+A server is `Linkable` through the process it names.
+
+#### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
 
 #### `within`
 
@@ -18433,6 +18543,11 @@ _Forgetting a waiting sender that died_
 ```kex
 let watch = self.watch(sender, ~senderGone(sender))
 ```
+
+### Defined in other modules
+
+  - [Net.DNS](net/dns.md#make-server-resolver): [`addresses`](net/dns.md#server-resolver-addresses), [`lookup`](net/dns.md#server-resolver-lookup), [`clear`](net/dns.md#server-resolver-clear), [`statistics`](net/dns.md#server-resolver-statistics), [`close`](net/dns.md#server-resolver-close)
+  - [Net.HTTP](net/http.md#make-server-client): [`request`](net/http.md#server-client-request), [`get`](net/http.md#server-client-get), [`post`](net/http.md#server-client-post), [`put`](net/http.md#server-client-put), [`patch`](net/http.md#server-client-patch), [`delete`](net/http.md#server-client-delete), [`head`](net/http.md#server-client-head), [`options`](net/http.md#server-client-options), [`statistics`](net/http.md#server-client-statistics), [`close`](net/http.md#server-client-close)
 
 ## module `Process`
 
@@ -18777,6 +18892,34 @@ The exit status and output of an external command.
   - `exitCode` : [Integer](integer.md#make-integer)
   - `stdout` : [String](string.md#make-string)
   - `stderr` : [String](string.md#make-string)
+
+
+
+## trait `Linkable`
+
+Messaging, linking and monitoring a process. A value a process stands behind: a socket, a listener, a running HTTP server, a server, a process itself. `process` is that process, and the trait gives every such value what a process has: `link`, `unlink`, `monitor` and `alive?`.
+
+The standard library's handles that are processes implement it. Each one's process belongs to the process that opened it: it is linked to its owner, and ends when the owner ends, closing what it holds, as an Erlang port does. A connection that `accept` returns belongs to the caller of `accept`.
+
+```kex
+let listener = TCP.listen(endpoint).try
+listener.alive?                        # => true
+Supervisor.worker { TCP.listen(endpoint).try.process }
+```
+
+Implemented by [`Process<X>`](#make-process), [`Server<X>`](#make-server), [`Net.HTTP.Server.Running`](net/http.md#make-net-http-server-running), [`Net.HTTP.WebSocket.Connection`](net/http/web_socket.md#make-net-http-websocket-connection), [`Net.Socket.TCP.TCPConnection`](net/socket/tcp.md#make-net-socket-tcp-tcpconnection), [`Net.Socket.TCP.TCPListener`](net/socket/tcp.md#make-net-socket-tcp-tcplistener), [`Net.Socket.TLS.TLSConnection`](net/socket/tls.md#make-net-socket-tls-tlsconnection), [`Net.Socket.UDP.Socket`](net/socket/udp.md#make-net-socket-udp-socket), [`Net.Socket.Unix.UnixConnection`](net/socket/unix.md#make-net-socket-unix-unixconnection), [`Net.Socket.Unix.UnixListener`](net/socket/unix.md#make-net-socket-unix-unixlistener).
+
+### Required functions
+
+#### `process`
+
+```kex
+process -> Process<Any>
+```
+
+The process behind this value.
+
+**Returns**: the process
 
 
 
@@ -20962,7 +21105,7 @@ _Named groups_
 
 More functions for [`String`](string.md#make-string), added by this module.
 
-`scan` belongs to the `String` it searches instead of being a bare function, so `using Regex` goes together with `using Template`: `Template.scan` is bare, and each call reaches its own `scan` by its arguments.
+`scan` belongs to the `String` it searches instead of being a bare function, so `using Regex` goes together with `using Template`: `Template.scan` is bare, and each call reaches its own `scan` by its arguments. The `split` overloads that take a `Regex` join String's own, which take a `String` separator, so the prelude does not depend on `Regex`.
 
 ### `scan`
 
@@ -20995,6 +21138,29 @@ Map.from(
 )
 ```
 
+### `split`
+
+```kex
+split(re: Regex, limit: Integer, trim: Bool) -> [String]
+```
+
+Splits the string on every match of `re`.
+
+It keeps every field as the `String` separator's `split` does, empty ones at the ends included, and the text of `re`'s capture groups is included between the fields.
+
+**Parameters**
+
+  - `re` — the separator pattern
+
+**Returns**: the fields, in order
+
+**Examples**
+
+```kex
+"a1b22c".split(re`[0-9]+`)        # => ["a", "b", "c"]
+"a, b ,c".split(re`\s*,\s*`)     # => ["a", "b", "c"]
+```
+
 
 ---
 
@@ -21015,7 +21181,7 @@ entities:
 
 The outcome of an operation that can fail: `Ok(x)` on success, `Error(e)` on failure with a reason.
 
-Use `Result` when the caller needs to know why something failed, and `Optional` when it only needs to know whether it did. `"12x".to(Integer)` returns `None`, while `Integer.parse("12x")` returns `Error(Trailing(12, "x"))`, which says where parsing stopped and on what.
+Use `Result` when the caller needs to know why something failed, and `Optional` when it only needs to know whether it did. `"12x".to(Integer)` returns `None`, while `Integer.parse("12x")` returns `Error(NumberParseError.Trailing(12, "x"))`, which says where parsing stopped and on what.
 
 **Examples**
 
@@ -22933,12 +23099,12 @@ FS.File.read("essay.txt").or("").split.count
 ```
 
 ```kex
-split(sep: String | Regex) -> [String]
+split(sep: String) -> [String]
 ```
 
-Splits the string on every occurrence of `sep`, which may be a literal string or a `Regex`.
+Splits the string on every occurrence of `sep`.
 
-Every field is kept, the empty ones included, for both kinds of separator: `n` separators always give +n + 1+ fields, so `"a,b,,"` gives four and the empty string gives one empty field, as Elixir's `String.split` does. `split(sep, trim: true)` drops every empty field instead, and `split(sep, limit)` gives at most `limit` fields. An empty `sep` splits into characters, and the text of a `Regex`'s capture groups is included between the fields.
+Every field is kept, the empty ones included: `n` separators always give +n + 1+ fields, so `"a,b,,"` gives four and the empty string gives one empty field, as Elixir's `String.split` does. `split(sep, trim: true)` drops every empty field instead, and `split(sep, limit)` gives at most `limit` fields. An empty `sep` splits into characters. `using Regex` adds the same four forms with a `Regex` separator.
 
 **Parameters**
 
@@ -22953,12 +23119,6 @@ _Splitting a delimited line_
 ```kex
 "a,b,c".split(",")     # => ["a", "b", "c"]
 "a, b, c".split(", ")  # => ["a", "b", "c"]
-```
-
-_Splitting on a pattern (needs +using Regex+)_
-
-```kex
-"a1b22c".split(re`[0-9]+`)   # => ["a", "b", "c"]
 ```
 
 _Every field is kept, unless +trim+ drops the empty ones_
@@ -23597,7 +23757,7 @@ paths.filter { |p| p.endsWith?(".kex") }
   - [Algebra](algebra.md#make-string): [`identity`](algebra.md#string-identity), [`combine`](algebra.md#string-combine)
   - [Blankable](blankable.md#make-string): [`blank?`](blankable.md#string-blank?)
   - [Comparable](comparable.md#make-string): [`compare`](comparable.md#string-compare)
-  - [Regex](regex.md#make-string): [`scan`](regex.md#string-scan)
+  - [Regex](regex.md#make-string): [`scan`](regex.md#string-scan), [`split`](regex.md#string-split)
 
 ## module `String`
 
@@ -24051,6 +24211,8 @@ end
 A `Fatal` issue fails the build with its message and puts the caret at its offset. A `Warn` issue is reported and the build goes on.
 
 Offsets count bytes from zero, from the start of the literal body after escapes are processed.
+
+A qualified tag such as `Date.format` is checked by its module's own companion, `Date.validateFormat`. A prelude module cannot name `Issue` without making every program depend on this module, so its companions live here instead, under its name: `Number.format` is checked by `TaggedValidation.Number.validateFormat`, in tagged_validation/number.kex.
 
 ### `fatal`
 
@@ -25134,332 +25296,6 @@ Returns the current time of day in UTC.
 Time.utcNow().iso   # such as "12:03:00"
 ```
 
-### `parseOffset`
-
-```kex
-parseOffset(text: String) -> Result<Duration, TimeError>
-```
-
-Parses an ISO 8601 zone designator, such as `Z`, `02:00` or -05:30, into an offset from UTC.
-
-`Z` and the empty string both mean UTC. Otherwise the text must be a sign and two-digit hours and minutes, separated by a colon.
-
-**Parameters**
-
-  - `text` — the zone designator
-
-**Returns**: the offset, or an `InvalidFormat` error
-
-**Examples**
-
-```kex
-Time.parseOffset("+02:00").map { |d| d.wholeSeconds }   # => Ok(7200)
-Time.parseOffset("-05:30").map { |d| d.wholeSeconds }   # => Ok(-19800)
-Time.parseOffset("Z").map { |d| d.wholeSeconds }        # => Ok(0)
-```
-
-### `momentAt` (foul)
-
-```kex
-momentAt(nanos: Integer) -> DateTime
-```
-
-Returns the instant `nanos` nanoseconds after the Unix epoch, with the offset this machine's zone has at that instant.
-
-It is `foul` because the machine's zone is outside the program.
-
-An offset with seconds, such as a zone's local mean time before it adopted standard time (-04:56:02), is cut to whole minutes: ISO 8601 cannot write the seconds, and an instant rendered at one offset but written with another would name a different moment.
-
-**Parameters**
-
-  - `nanos` — nanoseconds since the Unix epoch
-
-**Returns**: that instant, in the local zone
-
-### `leapYear?`
-
-```kex
-leapYear?(year: Integer) -> Bool
-```
-
-The functions below are public because the make blocks at file level call them, and they are useful on their own too.
-
-Returns `true` when `year` is a leap year in the proleptic Gregorian calendar.
-
-**Parameters**
-
-  - `year` — the calendar year
-
-**Returns**: `true` for a leap year
-
-**Examples**
-
-```kex
-Time.leapYear?(2024)   # => true
-Time.leapYear?(1900)   # => false
-Time.leapYear?(2000)   # => true
-```
-
-### `daysInMonth`
-
-```kex
-daysInMonth(year: Integer, month: Integer) -> Result<Integer, TimeError>
-```
-
-Returns the number of days in a month of a given year.
-
-The year comes first, as in `Date.of(year, month, day)`. A month outside 1 through 12 gives `Error(InvalidDate(year, month, 1))`.
-
-**Parameters**
-
-  - `year` — the calendar year, which decides February's length
-  - `month` — the month, 1 through 12
-
-**Returns**: the number of days, or an `InvalidDate` error
-
-**Examples**
-
-```kex
-Time.daysInMonth(2024, 2)   # => Ok(29)
-Time.daysInMonth(2023, 2)   # => Ok(28)
-Time.daysInMonth(2026, 13)  # => Error(InvalidDate(2026, 13, 1))
-```
-
-### `daysInValidMonth`
-
-```kex
-daysInValidMonth(year: Integer, month: Integer) -> Integer
-```
-
-Returns the number of days in a month that is known to be 1 through 12.
-
-Use `daysInMonth` for a month from outside the program.
-
-**Parameters**
-
-  - `year` — the calendar year
-  - `month` — the month, which must be 1 through 12
-
-**Returns**: the number of days
-
-**Examples**
-
-```kex
-Time.daysInValidMonth(2024, 2)   # => 29
-```
-
-### `daysFromCivil`
-
-```kex
-daysFromCivil(year: Integer, month: Integer, day: Integer) -> Integer
-```
-
-Returns the number of days from 1970-01-01 to a calendar date, negative for earlier dates.
-
-It uses Howard Hinnant's algorithms, which are exact across the whole proleptic Gregorian calendar.
-
-**Parameters**
-
-  - `year` — the calendar year
-  - `month` — the month, 1 through 12
-  - `day` — the day of the month
-
-**Returns**: days since the Unix epoch
-
-**Examples**
-
-```kex
-Time.daysFromCivil(1970, 1, 1)   # => 0
-Time.daysFromCivil(2026, 7, 30)  # => 20664
-```
-
-### `civilFromDays`
-
-```kex
-civilFromDays(epochDay: Integer) -> Date
-```
-
-Returns the date a number of days after 1970-01-01; the inverse of `daysFromCivil`.
-
-**Parameters**
-
-  - `epochDay` — days since the Unix epoch
-
-**Returns**: the calendar date
-
-**Examples**
-
-```kex
-Time.civilFromDays(0).iso       # => "1970-01-01"
-Time.civilFromDays(20664).iso   # => "2026-07-30"
-```
-
-### `weekdayFromEpochDay`
-
-```kex
-weekdayFromEpochDay(epochDay: Integer) -> Weekday
-```
-
-Returns the weekday of the date a number of days after 1970-01-01.
-
-**Parameters**
-
-  - `epochDay` — days since the Unix epoch
-
-**Returns**: the day of the week
-
-**Examples**
-
-```kex
-Time.weekdayFromEpochDay(0)   # => Weekday.Thursday   (1970-01-01 was a Thursday)
-```
-
-### `weekdayNumber`
-
-```kex
-weekdayNumber(weekday: Weekday) -> Integer
-```
-
-Returns the ISO number of a weekday: 1 for Monday through 7 for Sunday.
-
-`weekday.number` reads better.
-
-**Parameters**
-
-  - `weekday` — the day of the week
-
-**Returns**: its ISO number, 1 through 7
-
-**Examples**
-
-```kex
-Time.weekdayNumber(Weekday.Monday)   # => 1
-```
-
-### `weekdayName`
-
-```kex
-weekdayName(weekday: Weekday) -> String
-```
-
-Returns the English name of a weekday.
-
-`weekday.name` reads better.
-
-**Parameters**
-
-  - `weekday` — the day of the week
-
-**Returns**: its English name
-
-**Examples**
-
-```kex
-Time.weekdayName(Weekday.Sunday)   # => "Sunday"
-```
-
-### `formatDate`
-
-```kex
-formatDate(value: Date) -> String
-```
-
-### `formatDateTime`
-
-```kex
-formatDateTime(value: DateTime) -> String
-```
-
-### `formatTime`
-
-```kex
-formatTime(value: Time) -> String
-```
-
-### `formatFraction`
-
-```kex
-formatFraction(nanosecond: Integer) -> String
-```
-
-Formats a fraction of a second for ISO 8601 output: 3, 6 or 9 digits, whichever is the shortest that loses nothing, with a leading `.`. A fraction of 0 gives `""`, so `14:03:00` has no fraction.
-
-### `formatOffset`
-
-```kex
-formatOffset(offset: Duration) -> String
-```
-
-Formats an offset from UTC as ISO 8601 `±HH:MM`, or `Z` for UTC.
-
-### `withNanosecond`
-
-```kex
-withNanosecond(moment: DateTime, nanosecond: Integer) -> DateTime
-```
-
-### `pad2`
-
-```kex
-pad2(value: Integer) -> String
-```
-
-### `padTo`
-
-```kex
-padTo(value: Integer, width: Integer) -> String
-```
-
-Pads `value` with leading zeros to `width` digits. A wider value is left as it is, not cut.
-
-### `padYear`
-
-```kex
-padYear(value: Integer) -> String
-```
-
-Formats a year with at least four digits, as ISO 8601 does: a negative year (year 0 is 1 BC) is a minus sign and four digits, so -5 is `-0005`. A wider year is written as it is.
-
-### `digitsIn`
-
-```kex
-digitsIn(fragment: String, whole: String) -> Result<Integer, TimeError>
-```
-
-Reads `fragment` as ASCII digits. On failure, the error names `whole`, the full input: `Time.parse("2:03 pm")` should report "2:03 pm", not "03 pm".
-
-### `fixedDigitsIn`
-
-```kex
-fixedDigitsIn(fragment: String, width: Integer, whole: String) -> Result<Integer, TimeError>
-```
-
-Reads `fragment` as exactly `width` ASCII digits, as `digitsIn` does. ISO 8601 fields have a fixed width: "14", never "2".
-
-### `digitsToInteger`
-
-```kex
-digitsToInteger(text: String) -> Result<Integer, TimeError>
-```
-
-Reads text of ASCII digits only. Unlike `Integer.parse`, it rejects a sign, which has no place inside an ISO 8601 field.
-
-### `parseFraction`
-
-```kex
-parseFraction(text: String, whole: String) -> Result<Integer, TimeError>
-```
-
-Reads the digits after a decimal point as nanoseconds: "5" is 500000000. Empty text, or more than nine digits, is an `InvalidFormat` error.
-
-### `splitOffset`
-
-```kex
-splitOffset(text: String) -> [String]
-```
-
-Splits text such as "14:03:00+02:00" into the time and the offset. With no offset, the offset part is "Z", for UTC.
-
 ## type `TimeError`
 
 Calendar dates, times of day, and instants.
@@ -25493,7 +25329,7 @@ Everything that reads the clock goes through the `Time.Clock` capability, so a t
 
 Zones are fixed offsets: UTC, an explicit one such as `02:00`, or the offset this machine's zone has at a given instant. Named IANA zones and their daylight-saving rules are not modeled. `Time.now()` gets the right offset for the present moment, but nothing here can say what the offset will be at some future local time.
 
-`Date` and `Weekday` are in date.kex, `DateTime` in date_time.kex, `Period` in period.kex, `Duration`'s functions in duration.kex and pattern formatting in date_format.kex. This file has `Time`, the clock, `TimeError`, and the calendar arithmetic the others use.
+`Date` and `Weekday` are in date.kex, `DateTime` in date_time.kex, `Period` in period.kex, `Duration`'s functions in duration.kex and pattern formatting in date_format.kex. This file has `Time` and `TimeError`; the clock, `Time.Clock`, is in time/clock.kex.
 
 The error for a date or time field out of range, or for text that is not a date or time.
 
@@ -25859,30 +25695,6 @@ Time.of(14, 3, 0).try.to(String, Date.format`h:mm a`)    # => Just("2:03 PM")
 ### Defined in other modules
 
   - [Culture](culture.md#make-time): [`to`](culture.md#time-to)
-
-## module `Time.Clock`
-
-The clock, which every function that needs the current instant reads.
-
-`Time.now`, `Date.today` and `DateTime.utcNow` all read it, so replacing it changes what all of them see. The replacement applies to a block: it reaches every call made inside the block and every process started there, it can be nested, and it ends with the block. That makes code that calls `Date.today()` testable:
-
-```kex
-with Time.Clock = Mock.Clock { at: DateTime.parse("2026-07-30T14:03:00Z").try } do
-  Date.today().iso   # always "2026-07-30"
-end
-```
-
-`now` is its only function. The instant it returns carries the local offset, so it also says which zone the machine is in. `Mock.Clock` is a ready-made replacement, and any record that implements `now` can be one.
-
-### `now` (foul)
-
-```kex
-now -> DateTime
-```
-
-Returns the current instant, with this machine's current UTC offset.
-
-**Returns**: the current instant
 
 
 ---
@@ -26470,7 +26282,7 @@ Type.named("User").fields.first.map { |field| field.parse("u1") }
 package: prelude
 version: "0.4.0-rc.5-dev"
 source: units.kex
-title: Units
+title: Quantity
 entities:
   - { kind: trait, name: "Unit" }
   - { kind: record, name: "UnitDefinition" }
@@ -26479,11 +26291,9 @@ entities:
   - { kind: record, name: "Measure" }
   - { kind: make, name: "Measure<D>" }
   - { kind: make, name: "Measure<Quantity.Length>" }
-  - { kind: type, name: "TimeUnit" }
-  - { kind: module, name: "Units" }
 ---
 
-# Units
+# Quantity
 
 Numbers that carry a unit.
 
@@ -26493,7 +26303,7 @@ Numbers that carry a unit.
 5.second.to(String)                       # => Just("5.0 s")
 1.5.hour.to(String)                       # => Just("1.5 h")
 (1.hour + 30.minute).to(String)           # => Just("1.5 h")
-90.minute.to(String, in: Hour)            # => Just("1.5 h")
+90.minute.to(String, in: TimeUnit.Hour)   # => Just("1.5 h")
 ```
 
 The time units, `nanosecond` through `week`, are in the prelude (see duration.kex). Units for other dimensions are in opt-in modules under `Units`, such as `Units.SI` and `Units.Data`, and use the same `Measure`.
@@ -26521,7 +26331,7 @@ Returns how many base units one of this unit is: `60000000000.0` for a minute, s
 **Examples**
 
 ```kex
-Minute.factor   # => 60000000000.0
+TimeUnit.Minute.factor   # => 60000000000.0
 ```
 
 #### `kind`
@@ -26537,7 +26347,7 @@ Returns the dimension this unit measures, as an atom. Only measures of the same 
 **Examples**
 
 ```kex
-Second.kind   # => :time
+TimeUnit.Second.kind   # => :time
 ```
 
 #### `symbol`
@@ -26553,7 +26363,7 @@ Returns the symbol a measure in this unit is shown with.
 **Examples**
 
 ```kex
-Minute.symbol   # => "min"
+TimeUnit.Minute.symbol   # => "min"
 ```
 
 
@@ -26886,8 +26696,8 @@ Units from opt-in modules such as `Units.SI` and `Units.Data` work too. Converti
 **Examples**
 
 ```kex
-1.day.convertTo(Hour).map { |m| m.showValue }     # => Ok("24.0 h")
-90.minute.convertTo(Hour).map { |m| m.showValue } # => Ok("1.5 h")
+1.day.convertTo(TimeUnit.Hour).map { |m| m.showValue }     # => Ok("24.0 h")
+90.minute.convertTo(TimeUnit.Hour).map { |m| m.showValue } # => Ok("1.5 h")
 ```
 
 #### `+`
@@ -27105,7 +26915,7 @@ Returns the length cubed, which is a volume and converts to litres.
 
 ### Defined in other modules
 
-  - [Duration](duration.md#make-measure-quantity-time): [`wholeNanoseconds`](duration.md#measure-quantity-time-wholenanoseconds), [`wholeMicroseconds`](duration.md#measure-quantity-time-wholemicroseconds), [`wholeMilliseconds`](duration.md#measure-quantity-time-wholemilliseconds), [`wholeSeconds`](duration.md#measure-quantity-time-wholeseconds), [`wholeMinutes`](duration.md#measure-quantity-time-wholeminutes), [`wholeHours`](duration.md#measure-quantity-time-wholehours), [`wholeDays`](duration.md#measure-quantity-time-wholedays), [`wholeWeeks`](duration.md#measure-quantity-time-wholeweeks), [`seconds`](duration.md#measure-quantity-time-seconds), [`negated`](duration.md#measure-quantity-time-negated), [`abs`](duration.md#measure-quantity-time-abs), [`zero?`](duration.md#measure-quantity-time-zero?), [`negative?`](duration.md#measure-quantity-time-negative?), [`positive?`](duration.md#measure-quantity-time-positive?), [`*`](duration.md#measure-quantity-time-op-times), [`/`](duration.md#measure-quantity-time-op-div), [`iso`](duration.md#measure-quantity-time-iso), [`nearestNanosecond`](duration.md#measure-quantity-time-nearestnanosecond)
+  - [Duration](duration.md#make-measure-quantity-time): [`wholeNanoseconds`](duration.md#measure-quantity-time-wholenanoseconds), [`wholeMicroseconds`](duration.md#measure-quantity-time-wholemicroseconds), [`wholeMilliseconds`](duration.md#measure-quantity-time-wholemilliseconds), [`wholeSeconds`](duration.md#measure-quantity-time-wholeseconds), [`wholeMinutes`](duration.md#measure-quantity-time-wholeminutes), [`wholeHours`](duration.md#measure-quantity-time-wholehours), [`wholeDays`](duration.md#measure-quantity-time-wholedays), [`wholeWeeks`](duration.md#measure-quantity-time-wholeweeks), [`seconds`](duration.md#measure-quantity-time-seconds), [`negated`](duration.md#measure-quantity-time-negated), [`abs`](duration.md#measure-quantity-time-abs), [`zero?`](duration.md#measure-quantity-time-zero?), [`negative?`](duration.md#measure-quantity-time-negative?), [`positive?`](duration.md#measure-quantity-time-positive?), [`*`](duration.md#measure-quantity-time-op-times), [`/`](duration.md#measure-quantity-time-op-div), [`iso`](duration.md#measure-quantity-time-iso), [`nearestNanosecond`](duration.md#measure-quantity-time-nearestnanosecond), [`isoFraction`](duration.md#measure-quantity-time-isofraction)
   - [Units.Data](units/data.md#make-measure): [`to`](units/data.md#measure-to), [`<`](units/data.md#measure-op-lt), [`>`](units/data.md#measure-op-gt), [`<=`](units/data.md#measure-op-lt-eq), [`>=`](units/data.md#measure-op-gt-eq)
   - [Units.SI](units/si.md#make-measure): [`to`](units/si.md#measure-to), [`rescaled`](units/si.md#measure-rescaled), [`prefixScaled`](units/si.md#measure-prefixscaled)
   - [Units.SI](units/si.md#make-measure-quantity-mass): [`*`](units/si.md#measure-quantity-mass-op-times)
@@ -27120,69 +26930,6 @@ Returns the length cubed, which is a volume and converts to litres.
   - [Units.SI](units/si.md#make-measure-quantity-power): [`*`](units/si.md#measure-quantity-power-op-times)
   - [Units.SI](units/si.md#make-measure-quantity-time): [`*`](units/si.md#measure-quantity-time-op-times)
   - [Units.SI](units/si.md#make-measure-quantity-energy): [`/`](units/si.md#measure-quantity-energy-op-div)
-
-## type `TimeUnit`
-
-The units of time, from nanoseconds to weeks. The base unit is the nanosecond: a time measure holds a whole number of them. Their factors and symbols are in duration.kex; the type is declared here, ahead of the `Units` names below, so that `let Hour = Hour` names the constructor.
-
-**Variants**
-
-  - `Nanosecond`
-  - `Microsecond`
-  - `Millisecond`
-  - `Second`
-  - `Minute`
-  - `Hour`
-  - `Day`
-  - `Week`
-
-Implements [`Unit`](#trait-unit).
-
-### Defined in other modules
-
-  - [Duration](duration.md#make-timeunit): [`factor`](duration.md#timeunit-factor), [`kind`](duration.md#timeunit-kind), [`symbol`](duration.md#timeunit-symbol)
-
-## module `Units`
-
-The time units under the `Units` name. They are also in the prelude.
-
-`Units.Hour` and `Hour` are the same constructor: they match the same patterns and compare equal. The qualified name makes the unit family explicit.
-
-```kex
-90.minute.to(String, in: Units.Hour)   # => Just("1.5 h")
-```
-
-### `Nanosecond` (constant)
-
-
-
-### `Microsecond` (constant)
-
-
-
-### `Millisecond` (constant)
-
-
-
-### `Second` (constant)
-
-
-
-### `Minute` (constant)
-
-
-
-### `Hour` (constant)
-
-
-
-### `Day` (constant)
-
-
-
-### `Week` (constant)
-
-
 
 
 ---
@@ -28898,6 +28645,8 @@ tags.contains?("beam")         # => true
 tags.add("erlang").items       # => ["beam", "erlang", "kex"]
 ```
 
+A map beside the sorted list makes `contains?` a lookup; `add` and `delete` cost a pass over the list.
+
 Two sets are equal when they have the same elements. `items` returns the elements as a list, in ascending order.
 
 
@@ -28906,7 +28655,7 @@ Two sets are equal when they have the same elements. `items` returns the element
 
 A set whose elements are kept sorted and free of duplicates.
 
-Build one with `Set.from`. A `Set { sorted: ... }` literal neither sorts nor removes duplicates, and every function here assumes both. `items` answers the stored list, so reading it costs nothing.
+Build one with `Set.from` or `Set.empty`. The elements are stored twice: as a sorted list, which `items` answers without copying, and as a map beside it, which makes `contains?` a lookup. The two must agree, so build a set through these functions, never with a `Set { ... }` literal.
 
 ```kex
 Set.from([3, 1, 2]).items   # => [1, 2, 3]
@@ -28915,6 +28664,7 @@ Set.from([3, 1, 2]).items   # => [1, 2, 3]
 **Fields**
 
   - `sorted` : [A] (optional)
+  - `members` : {A: [Bool](../bool.md#make-bool)} (optional)
 
 Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../showable.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
@@ -29060,6 +28810,26 @@ Returns `true` when the set has no elements.
 ```kex
 Set.empty.empty?           # => true
 Set.from([1]).empty?       # => false
+```
+
+#### `==`
+
+```kex
+==(other: Set<A>) -> Bool
+```
+
+Returns `true` when both sets have the same elements, whatever order they were added in.
+
+**Parameters**
+
+  - `other` — the set to compare against
+
+**Returns**: `true` when both have the same elements
+
+**Examples**
+
+```kex
+Set.from([1, 2]) == Set.from([2]).add(1)   # => true
 ```
 
 #### `add`
@@ -29427,14 +29197,6 @@ Renders the set as `Set(...)`, with the elements in order.
 ```kex
 Set.from([2, 1]).showValue   # => "Set(1, 2)"
 ```
-
-#### `membership`
-
-```kex
-membership -> {A: Bool}
-```
-
-The elements as map keys, for the set algebra to look each one up rather than scan the list.
 
 #### `blank?` (from Blankable)
 
@@ -31871,105 +31633,97 @@ Compare `hits` with `misses` when tuning `CacheOptions`. A rising `evictions` co
 
 
 
-## type `Resolver`
+## record `Resolver`
 
-A resolver and its cache. Any process may use it.
+A resolver: a process holding a cache of DNS answers, shared by every process that looks names up through it. `Resolver.system` and `Resolver.custom` start one and return its `Server<Resolver>`.
+
+A lookup runs in the process that asks. It asks the resolver for a cached answer, and on a miss queries DNS itself and hands the answer back to the cache, so lookups from several processes run at the same time.
+
+The resolver is a `serving` server, started as `Process.spawn` starts one: linked to the process that opened it, and stopping when that process ends. `link`, `monitor`, `alive?` and `watch` work on it, and a supervisor keeps one running under the name of its type:
+
+```kex
+Supervisor.start(restart: :only_crashed) do
+  Supervisor.register(Resolver)   # the system's configuration
+end
+Server.of(Resolver).addresses(Name.parse("example.com").try)
+```
+
+The fields are the cache's own bookkeeping: open a resolver with `Resolver.system` or `Resolver.custom`, and read it through `statistics`.
+
+**Fields**
+
+  - `cache` : [CacheOptions](#record-net-dns-cacheoptions) (optional)
+  - `servers` : [ResolverOptions](#record-net-dns-resolveroptions)? (optional)
+  - `answers` : [Map](../map.md#type-map)<[String](../string.md#make-string), [CachedAnswer](#record-net-dns-cachedanswer)> (optional)
+  - `hits` : [Integer](../integer.md#make-integer) (optional)
+  - `misses` : [Integer](../integer.md#make-integer) (optional)
+  - `negativeHits` : [Integer](../integer.md#make-integer) (optional)
+  - `evictions` : [Integer](../integer.md#make-integer) (optional)
 
 ### Functions
 
-#### `addresses` (foul)
+#### `stopping`
+
+A resolver stopping drops its cache. Having this hook, it also stops when the process that opened it ends, normally or not.
+
+#### `recall`
 
 ```kex
-addresses(name: Name) -> Result<[Net.IP.Address], NetError>
+recall(key: String) -> Recall
 ```
 
-Resolves AAAA and A records, returning IPv6 addresses first.
+The cached answer for `key`, a record type and an ASCII name, or where to send the query when there is none.
 
-Use it to find a host to connect to. Use `lookup` for other record types or the DNSSEC state.
-
-**Parameters**
-
-  - `name` — the validated hostname
-
-**Returns**: the addresses, or a `Resolve` error
-
-**Examples**
-
-_Resolving an application upstream_
+#### `remember` (foul)
 
 ```kex
-let host = Name.parse("api.example.com").try
-let addresses = resolver.addresses(host).try
+remember(key: String, answer: Result<LookupResponse, NetError>)
 ```
 
-#### `lookup` (foul)
+Keeps `answer` for `key`: a failure for `CacheOptions.negativeTtl`, an answer for `CacheOptions.maximumTtl`. A full cache drops its oldest answer first.
+
+#### `forget`
+
+Empties the cache, keeping the counters.
+
+#### `cacheStatistics`
 
 ```kex
-lookup(kind: RecordType, name: Name) -> Result<LookupResponse, NetError>
+cacheStatistics -> CacheStatistics
 ```
 
-Looks up the records of one type for `name`.
+The cache's size and counters.
 
-**Parameters**
-
-  - `kind` — the record type to ask for
-  - `name` — the validated name
-
-**Returns**: the records, or a `Resolve` error
-
-**Examples**
-
-_Discovering a domain's mail exchangers_
+#### `stopResolver`
 
 ```kex
-let response = resolver.lookup(MX, Name.parse("example.com").try).try
-response.records.each { |record| IO.inspect(record) }
+stopResolver -> Reply<Void>
 ```
 
-#### `clear` (foul)
+Stops the resolver.
 
-```kex
-clear -> Void
-```
+## record `CachedAnswer`
 
-Empties the cache, so the next lookup of each name goes to DNS. The `statistics` counters are kept.
+An answer in a resolver's cache: until when it may be used, and when it was stored, both in monotonic milliseconds.
 
-**Examples**
+**Fields**
 
-_Refreshing service discovery after configuration changes_
+  - `answer` : [Result](../result.md#type-result)<[LookupResponse](#record-net-dns-lookupresponse), [NetError](../net.md#record-net-neterror)>
+  - `expires` : [Integer](../integer.md#make-integer)
+  - `stored` : [Integer](../integer.md#make-integer)
 
-```kex
-resolver.clear
-```
 
-#### `statistics` (foul)
 
-```kex
-statistics -> CacheStatistics
-```
+## type `Recall`
 
-Returns the number of cached names and the cache counters.
+A resolver's answer to a lookup asking its cache: the cached answer (`Cached`), or none, with where to send the query (`Missing`).
 
-**Returns**: the cache's size and counters
+**Variants**
 
-**Examples**
+  - `Cached(Result<LookupResponse, NetError>)`
+  - `Missing(ResolverOptions?)`
 
-_Reporting whether the cache is doing useful work_
 
-```kex
-let stats = resolver.statistics
-IO.printLine("DNS cache: ${stats.hits} hits, ${stats.misses} misses")
-```
-
-#### `close` (foul)
-
-```kex
-close -> Void
-```
-
-Closes the resolver and frees its cache.
-
-Lookups after closing fail with a `Closed` error. Closing twice is harmless.
 
 ## module `Net.DNS.Name`
 
@@ -32001,19 +31755,19 @@ resolver.addresses(name).try
 
 ## module `Net.DNS.Resolver`
 
-Opening resolvers.
+Starting resolvers.
 
 ### `system` (foul)
 
 ```kex
-system(cache: CacheOptions) -> Result<Resolver, NetError>
+system(cache: CacheOptions) -> Result<Server<Resolver>, NetError>
 ```
 
-Opens a resolver that uses the system's DNS configuration and the default `CacheOptions`.
+Starts a resolver that uses the system's DNS configuration and the default `CacheOptions`.
 
-Keep it for the life of a service so repeated names are answered from its cache, and close it at shutdown.
+The resolver is a process linked to the caller, and it stops when the caller ends. Keep it for the life of a service so repeated names are answered from its cache, from as many processes as need it.
 
-**Returns**: a resolver handle
+**Returns**: a resolver
 
 **Examples**
 
@@ -32028,10 +31782,10 @@ resolver.close
 ### `custom` (foul)
 
 ```kex
-custom(options: ResolverOptions) -> Result<Resolver, NetError>
+custom(options: ResolverOptions) -> Result<Server<Resolver>, NetError>
 ```
 
-Opens a resolver that queries the given nameservers.
+Starts a resolver that queries the given nameservers.
 
 It ignores the machine's nameservers and search domains. Use it for tests, service discovery, or an application with its own DNS settings.
 
@@ -32055,6 +31809,104 @@ Resolver.custom(ResolverOptions {
   timeout: 100.millisecond
 }).try
 ```
+
+## extends `Server<Resolver>`
+
+More functions for [`Server`](../process.md#record-server), added by this module.
+
+### `addresses` (foul)
+
+```kex
+addresses(name: Name) -> Result<[Net.IP.Address], NetError>
+```
+
+Resolves AAAA and A records, returning IPv6 addresses first.
+
+Use it to find a host to connect to. Use `lookup` for other record types or the DNSSEC state. The query, when the cache has no answer, runs in the calling process.
+
+**Parameters**
+
+  - `name` — the validated hostname
+
+**Returns**: the addresses, or a `Resolve` error
+
+**Examples**
+
+_Resolving an application upstream_
+
+```kex
+let host = Name.parse("api.example.com").try
+let addresses = resolver.addresses(host).try
+```
+
+### `lookup` (foul)
+
+```kex
+lookup(kind: RecordType, name: Name) -> Result<LookupResponse, NetError>
+```
+
+Looks up the records of one type for `name`, from the cache when it holds an answer and from DNS, in the calling process, when it does not.
+
+**Parameters**
+
+  - `kind` — the record type to ask for
+  - `name` — the validated name
+
+**Returns**: the records, or a `Resolve` error
+
+**Examples**
+
+_Discovering a domain's mail exchangers_
+
+```kex
+let response = resolver.lookup(MX, Name.parse("example.com").try).try
+response.records.each { |record| IO.inspect(record) }
+```
+
+### `clear` (foul)
+
+```kex
+clear -> Void
+```
+
+Empties the cache, so the next lookup of each name goes to DNS. The `statistics` counters are kept.
+
+**Examples**
+
+_Refreshing service discovery after configuration changes_
+
+```kex
+resolver.clear
+```
+
+### `statistics` (foul)
+
+```kex
+statistics -> CacheStatistics
+```
+
+Returns the number of cached names and the cache counters. A resolver that has stopped answers zeros.
+
+**Returns**: the cache's size and counters
+
+**Examples**
+
+_Reporting whether the cache is doing useful work_
+
+```kex
+let stats = resolver.statistics
+IO.printLine("DNS cache: ${stats.hits} hits, ${stats.misses} misses")
+```
+
+### `close` (foul)
+
+```kex
+close -> Void
+```
+
+Stops the resolver and frees its cache.
+
+Lookups after closing fail with a `Closed` error. Closing twice is harmless.
 
 ## module `Net.DNS.DNS`
 
@@ -32109,10 +31961,10 @@ let response = HTTP.get("https://example.test/").try
 response.status.success?   # => true
 ```
 
-To reuse connections and read statistics, open a client:
+To reuse connections and read statistics, open a client. It is a process, a `Server<Client>`, that lends its connections to the processes sending requests through it, and stops with the process that opened it:
 
 ```kex
-let client = Client.open.try
+let client = Client.open.try          # Server<Client>
 let response = client.get("https://example.test/").try
 client.close.try
 ```
@@ -32311,6 +32163,8 @@ Returns `true` for a `5xx` status.
 ## record `Response<B>`
 
 An HTTP response: status, headers and a body of type `B`.
+
+The `Response` builders take any Integer status, but HTTP carries only `100..599`. When a handler returns a response whose status is outside that range, the server sends `500 Internal Server Error` in its place. It does the same for a response it cannot send as it is: a bare `101`, a malformed header, or a body on a status that must not have one.
 
 **Fields**
 
@@ -32580,117 +32434,180 @@ Resources released by `Client.close`.
 
 
 
-## type `Client`
+## record `Client`
 
-An HTTP client with its own connection pool. `Client.open` makes one and `close` releases it.
+An HTTP client: a process holding a pool of open connections, which it lends to the requests sent through it. `Client.open` starts one and returns its `Server<Client>`.
+
+A request runs in the process that sends it. The client lends that process an idle connection to the request's origin, or room to open a new one, and takes the connection back once the response has been read. Requests from several processes therefore run at the same time, up to `PoolOptions.perOrigin` connections to one origin and `PoolOptions.total` in all; past that a request waits for a connection, and past `PoolOptions.queuedRequests` waiting it fails with `Limit`.
+
+The client is a `serving` server, started as `Process.spawn` starts one: linked to the process that opened it, and stopping when that process ends, so a client is never left running with nobody to use it. `link`, `monitor`, `alive?` and `watch` work on it as on any server, and a supervisor keeps one running under the name of its type:
+
+```kex
+Supervisor.start(restart: :only_crashed) do
+  Supervisor.register(Client)   # a client with the default options
+end
+Server.of(Client).get("https://example.test/")
+```
+
+The fields are the pool's own bookkeeping: open a client with `Client.open`, and read it through `statistics`.
+
+**Fields**
+
+  - `options` : ClientOptions (optional)
+  - `idle` : [[IdleConnection](#record-net-http-idleconnection)] (optional)
+  - `loans` : [Map](../map.md#type-map)<[Integer](../integer.md#make-integer), [Loan](#record-net-http-loan)> (optional)
+  - `waiting` : [[Borrower](#record-net-http-borrower)] (optional)
+  - `lent` : [Integer](../integer.md#make-integer) (optional)
+  - `requests` : [Integer](../integer.md#make-integer) (optional)
+  - `reused` : [Integer](../integer.md#make-integer) (optional)
 
 ### Functions
 
-#### `request` (foul)
+#### `stopping` (foul)
 
 ```kex
-request(method: String, url: String, headers: Headers, body: Binary, options: RequestOptions) -> Result<Response<Binary>, NetError>
+stopping
 ```
 
-Sends a request and reads the whole response.
+A client stopping for any reason closes the connections it holds.
 
-Redirects are not followed and failures are not retried; a redirect comes back as a `3xx` response for you to act on.
-
-**Examples**
-
-_Sending JSON with an idempotency key_
+#### `lend` (foul)
 
 ```kex
-let headers = Headers.empty
-  .add("Content-Type", "application/json").try
-  .add("Idempotency-Key", requestId).try
-client.request("POST", url, headers, JSON.stringify(order).to(Binary).try)
+lend(origin: String, sent: Integer, limits: RequestOptions?) -> Reply<Lease>
 ```
 
-#### `get` (foul)
+Lends a connection for a request to `origin`, at once or when one is free. `sent` is when the request was made, in monotonic milliseconds, and `limits` its own options, `None` for the client's.
+
+#### `giveBack` (foul)
 
 ```kex
-get(url: String) -> Result<Response<Binary>, NetError>
+giveBack(loan: Integer, connection: PooledConnection?)
 ```
 
-Sends a GET request.
+Takes back the connection of `loan`: `Just` the connection when it can serve another request, `None` when it was closed or never opened.
 
-#### `post` (foul)
+#### `expire` (foul)
 
 ```kex
-post(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+expire
 ```
 
-Sends a POST request with a binary body.
+Answers the requests that waited past their deadline.
 
-#### `put` (foul)
+#### `poolStatistics`
 
 ```kex
-put(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+poolStatistics -> ClientStatistics
 ```
 
-Sends a PUT request with a binary body.
+The client's open connections and request counts.
 
-#### `patch` (foul)
+#### `closePool` (foul)
 
 ```kex
-patch(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+closePool -> Reply<ClientCloseReport>
 ```
 
-Sends a PATCH request with a binary body.
+Closes the idle connections and stops the client.
 
-#### `delete` (foul)
+#### `admit` (foul)
 
 ```kex
-delete(url: String) -> Result<Response<Binary>, NetError>
+admit(server: Server<Client>) -> Client
 ```
 
-Sends a DELETE request with an empty body.
+Closes the idle connections past their lifetime, then lends what it can to the waiting requests, in order. A request past its deadline is answered `Late`.
 
-#### `head` (foul)
+#### `serve` (foul)
 
 ```kex
-head(url: String) -> Result<Response<Binary>, NetError>
+serve(server: Server<Client>, borrower: Borrower, now: Integer) -> Client
 ```
 
-Sends a HEAD request; the returned body is empty.
+Lends `borrower` an idle connection to its origin, or room to open one, or keeps it waiting.
 
-#### `options` (foul)
+#### `lendTo` (foul)
 
 ```kex
-options(url: String) -> Result<Response<Binary>, NetError>
+lendTo(server: Server<Client>, borrower: Borrower, connection: PooledConnection?) -> Client
 ```
 
-Sends an OPTIONS request.
+Lends `connection` (`None`: room to open one) to `borrower`, watching it so the loan comes back if the borrowing process ends first.
 
-#### `statistics` (foul)
+#### `idleLifetime`
 
 ```kex
-statistics -> ClientStatistics
+idleLifetime -> Integer
 ```
 
-Returns the client's open connections and request counts.
+How long a connection may stay idle, in milliseconds. `idleExpiry` applies once it is changed from its default; `idleExpiryMilliseconds` until then.
 
-**Returns**: current pool and lifetime request counters
+## type `PooledConnection`
 
-**Examples**
+An open connection of a client's pool. The client and the request it is lent to are the only ones that use it.
 
-_Emitting client-pool diagnostics_
 
-```kex
-let stats = client.statistics
-IO.printLine("HTTP reuse: ${stats.reusedConnections}/${stats.requests}")
-```
 
-#### `close` (foul)
+## record `IdleConnection`
 
-```kex
-close -> Result<ClientCloseReport, NetError>
-```
+A pooled connection no request is using: its origin, and since when, in monotonic milliseconds.
 
-Closes the client and its idle pooled connections.
+**Fields**
 
-Later requests fail with `Closed`. Closing twice is not an error.
+  - `origin` : [String](../string.md#make-string)
+  - `connection` : [PooledConnection](#type-net-http-pooledconnection)
+  - `since` : [Integer](../integer.md#make-integer)
+
+
+
+## record `Loan`
+
+A connection lent to a request: its origin, and the watch that gives it back when the borrowing process ends without returning it.
+
+**Fields**
+
+  - `origin` : [String](../string.md#make-string)
+  - `watch` : [Watch](../process.md#type-watch)
+
+
+
+## record `Borrower`
+
+A request waiting for a connection to `origin` until `deadline`, in monotonic milliseconds.
+
+**Fields**
+
+  - `origin` : [String](../string.md#make-string)
+  - `deadline` : [Integer](../integer.md#make-integer)
+  - `options` : [RequestOptions](#record-net-http-requestoptions)
+  - `sender` : [Sender](../process.md#type-sender)<[Lease](#type-net-http-lease)>
+
+
+
+## record `Grant`
+
+What a client lends a request: the loan to give back, the idle connection to use (`None`: open one), and the limits the request runs under.
+
+**Fields**
+
+  - `loan` : [Integer](../integer.md#make-integer)
+  - `connection` : [PooledConnection](#type-net-http-pooledconnection)?
+  - `options` : [RequestOptions](#record-net-http-requestoptions)
+
+
+
+## type `Lease`
+
+A client's answer to a request asking for a connection: one (`Granted`), none because too many requests are waiting already (`Overloaded`), or none before the request's deadline (`Late`).
+
+**Variants**
+
+  - `Granted(Grant)`
+  - `Overloaded`
+  - `Late`
+
+
 
 ## module `Net.HTTP.Headers`
 
@@ -32962,24 +32879,38 @@ IO.printLine("test server: http://${endpoint.host}:${endpoint.port.string}")
 
 ## type `Running`
 
-A handle to a server running in the background.
+A handle to a server running in the background. It is `Linkable`: its process belongs to the process that started it, and the server stops when that process ends.
+
+
+
+## type `Net.HTTP.Server.Running`
+
+Implements [`Linkable`](../process.md#trait-linkable).
+
+### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
+
+The process running the server: it owns the listener and the handlers. It belongs to the process that started the server, and stops the server when that process ends.
 
 
 
 ## module `Net.HTTP.Client`
 
-Opens HTTP clients.
+Starts HTTP clients.
 
 ### `open` (foul)
 
 ```kex
-open -> Result<Client, NetError>
-open(options: ClientOptions) -> Result<Client, NetError>
+open -> Result<Server<Client>, NetError>
+open(options: ClientOptions) -> Result<Server<Client>, NetError>
 ```
 
-Opens a client with the default `ClientOptions`.
+Starts a client with the default `ClientOptions`.
 
-Send related requests through one client so they reuse its connections, and close it when the service shuts down.
+The client is a process linked to the caller, and it stops when the caller ends. Send related requests through one client so they reuse its connections, from as many processes as need it.
 
 **Examples**
 
@@ -32991,6 +32922,116 @@ let first = client.get("https://api.example.com/items?page=1").try
 let second = client.get("https://api.example.com/items?page=2").try
 client.close.try
 ```
+
+## extends `Server<Client>`
+
+More functions for [`Server`](../process.md#record-server), added by this module.
+
+### `request` (foul)
+
+```kex
+request(method: String, url: String, headers: Headers, body: Binary, options: RequestOptions) -> Result<Response<Binary>, NetError>
+```
+
+Sends a request and reads the whole response.
+
+The request runs in the calling process, on a connection the client lends it, so requests from several processes run at the same time. Redirects are not followed and failures are not retried; a redirect comes back as a `3xx` response for you to act on.
+
+**Examples**
+
+_Sending JSON with an idempotency key_
+
+```kex
+let headers = Headers.empty
+  .add("Content-Type", "application/json").try
+  .add("Idempotency-Key", requestId).try
+client.request("POST", url, headers, JSON.stringify(order).to(Binary).try)
+```
+
+### `get` (foul)
+
+```kex
+get(url: String) -> Result<Response<Binary>, NetError>
+```
+
+Sends a GET request.
+
+### `post` (foul)
+
+```kex
+post(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+```
+
+Sends a POST request with a binary body.
+
+### `put` (foul)
+
+```kex
+put(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+```
+
+Sends a PUT request with a binary body.
+
+### `patch` (foul)
+
+```kex
+patch(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+```
+
+Sends a PATCH request with a binary body.
+
+### `delete` (foul)
+
+```kex
+delete(url: String) -> Result<Response<Binary>, NetError>
+```
+
+Sends a DELETE request with an empty body.
+
+### `head` (foul)
+
+```kex
+head(url: String) -> Result<Response<Binary>, NetError>
+```
+
+Sends a HEAD request; the returned body is empty.
+
+### `options` (foul)
+
+```kex
+options(url: String) -> Result<Response<Binary>, NetError>
+```
+
+Sends an OPTIONS request.
+
+### `statistics` (foul)
+
+```kex
+statistics -> ClientStatistics
+```
+
+Returns the client's open connections, idle and lent, and its request counts. A client that has stopped answers zeros.
+
+**Returns**: current pool and lifetime request counters
+
+**Examples**
+
+_Emitting client-pool diagnostics_
+
+```kex
+let stats = client.statistics
+IO.printLine("HTTP reuse: ${stats.reusedConnections}/${stats.requests}")
+```
+
+### `close` (foul)
+
+```kex
+close -> Result<ClientCloseReport, NetError>
+```
+
+Closes the client's idle connections and stops it.
+
+Requests still running finish, and their connections close after them. Later requests fail with `Closed`. Closing twice is not an error.
 
 ## module `Net.HTTP.HTTP`
 
@@ -33425,6 +33466,748 @@ listener.close
 
 
 
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: net/http/web_socket.kex
+title: Net.HTTP.WebSocket
+entities:
+  - { kind: module, name: "Net.HTTP.WebSocket" }
+---
+
+# Net.HTTP.WebSocket
+
+## module `Net.HTTP.WebSocket`
+
+WebSocket (RFC 6455) connections that send and receive whole messages.
+
+A `Connection` reassembles fragmented messages and answers pings itself. It does not reconnect or send heartbeats: what a dropped connection means, such as having to subscribe again or resume from a cursor, is up to your program.
+
+```kex
+using Net.HTTP.WebSocket
+
+let socket = WebSocket.connect("wss://example.test/events").try
+socket.send(Text("hello")).try
+let message = socket.receiveMessage.try
+socket.close
+```
+
+
+
+## type `Message`
+
+One complete WebSocket message.
+
+`CloseMessage` carries the peer's status code and reason. It ends the message stream, whatever the code, and later reads fail with `Closed`.
+
+**Variants**
+
+  - `Text(String)`
+  - `BinaryMessage(Binary)`
+  - `CloseMessage(Integer, String)`
+
+
+
+## record `ClientOptions`
+
+Options for a client connection: the subprotocols to offer and the largest message to accept.
+
+List `subprotocols` in order of preference. `maximumMessageBytes` (16 MiB by default) applies to a whole reassembled message, so many small fragments cannot get around it; a larger incoming message is a `Limit` error. It also caps what `send` accepts.
+
+**Fields**
+
+  - `subprotocols` : [[String](../../string.md#make-string)] (optional)
+  - `maximumMessageBytes` : [Integer](../../integer.md#make-integer) (optional)
+
+
+
+## record `Session`
+
+What the handshake settled. `subprotocol` is `None` when none was chosen.
+
+**Fields**
+
+  - `subprotocol` : [String](../../string.md#make-string)?
+
+
+
+## type `Connection`
+
+An open WebSocket connection, on the client or the server side. It does not reconnect on its own.
+
+### Functions
+
+#### `send` (foul)
+
+```kex
+send(message: Message) -> Result<Void, NetError>
+```
+
+Sends one text, binary or close message.
+
+Text that is not valid UTF-8, a message over the size limit and an invalid close code are `Protocol` errors. Sending on a closed connection is a `Closed` error. On a client connection any failed send also closes the connection.
+
+**Parameters**
+
+  - `message` — the message to send
+
+**Returns**: nothing, or why the message was not sent
+
+**Examples**
+
+_Subscribing after connecting_
+
+```kex
+connection.send(Text(JSON.stringify({ action: "subscribe", topic: topic }))).try
+```
+
+#### `receiveMessage` (foul)
+
+```kex
+receiveMessage(timeout: Duration?) -> Result<Message, NetError>
+```
+
+Waits for the next message and returns it, for as long as the peer stays connected.
+
+Fragments are joined and pings answered along the way. Text that is not valid UTF-8 is a `Protocol` error, and a message over the size limit a `Limit` error. The peer's `CloseMessage` is returned once; reads after it fail with `Closed`, as do reads after the connection drops.
+
+**Returns**: the next data or close message
+
+**Examples**
+
+_Processing messages until the server closes the session_
+
+```kex
+loop do
+  match connection.receiveMessage.try do
+    Text(text)                  => handleEvent(text)
+    BinaryMessage(data)         => saveSnapshot(data)
+    CloseMessage(code, reason)  => break
+  end
+end
+```
+
+#### `session` (foul)
+
+```kex
+session -> Session
+```
+
+Returns what the handshake settled, such as the chosen subprotocol.
+
+**Returns**: the handshake's outcome
+
+**Examples**
+
+_Checking which event format the server chose_
+
+```kex
+let protocol = connection.session.subprotocol.or("default")
+```
+
+#### `close` (foul)
+
+```kex
+close -> Void
+```
+
+Sends a normal close frame (code 1000) and closes the connection.
+
+Closing an already closed connection does nothing. To give the peer a different code or a reason, `send` a `CloseMessage` first.
+
+#### `closed?` (foul)
+
+```kex
+closed? -> Bool
+```
+
+Returns whether the connection is closed.
+
+A server connection counts as closed as soon as either side closes it or the transport fails. A client connection counts as closed once it has finished shutting down.
+
+**Returns**: whether the connection is closed
+
+## record `Handshake`
+
+The subprotocols an incoming upgrade request offers, in the order the client listed them.
+
+**Fields**
+
+  - `subprotocols` : [[String](../../string.md#make-string)] (optional)
+
+
+
+## type `Upgrade`
+
+A server's answer to a `Handshake`.
+
+`Accept(handler, headers, subprotocol)` sends the 101 response and then runs `handler` with the server `Connection`; its return value is ignored. The `headers` are added to the 101 response, except `Upgrade`, `Connection`, `Sec-WebSocket-Accept`, `Sec-WebSocket-Protocol` and `Content-Length`, which are dropped. `subprotocol` must be one the client offered, or `None`; choosing any other makes the server answer 500.
+
+`Reject(response)` sends `response` as a plain HTTP response, such as `Response.text(426, "chat.v2 required")` for a client that lacks a subprotocol you need.
+
+**Variants**
+
+  - `Accept((Connection) -> Void, Headers, String?)`
+  - `Reject(Response<Binary>)`
+
+
+
+## module `Net.HTTP.WebSocket.WebSocket`
+
+Opening client connections and accepting server ones.
+
+### `connect` (foul)
+
+```kex
+connect(url: String, options: ClientOptions) -> Result<Connection, NetError>
+```
+
+Opens a client connection to a `ws:` or `wss:` URL with default options.
+
+A `wss:` connection verifies the server's certificate. The handshake gives up with a `Timeout` error after about 11 seconds.
+
+**Parameters**
+
+  - `url` — an absolute WebSocket URL
+
+**Returns**: the connection, or why it could not be opened
+
+**Examples**
+
+_Following a live event feed_
+
+```kex
+let socket = WebSocket.connect("wss://events.example.com/orders").try
+match socket.receiveMessage.try do
+  Text(json) => IO.printLine(json)
+  _          => IO.printError("unexpected non-text event")
+end
+```
+
+### `upgrade` (foul)
+
+```kex
+upgrade(request: Request<Binary>, decide: (Handshake -> Upgrade)) -> Response<Binary>
+```
+
+Answers a WebSocket upgrade request in a `Net.HTTP.Server` route handler.
+
+Return the result from the handler as it is. `decide` is called only for a valid handshake. A request that is not one gets 400 Bad Request (wrong method, a missing or malformed `Sec-WebSocket-Key`), or 426 Upgrade Required when the `Sec-WebSocket-Version` is not 13.
+
+**Parameters**
+
+  - `request` — the request the route handler received
+  - `decide` — chooses to accept or reject
+
+**Returns**: the response to return from the handler; the server recognises an accepted upgrade in it
+
+**Examples**
+
+_An authenticated, subprotocol-gated chat route_
+
+```kex
+foul socketRoute(request: Request<Binary>, context: Context) -> Response<Binary> = WebSocket.upgrade(request) do |handshake|
+  if handshake.subprotocols.contains?("chat.v2")
+    let handler : Connection -> Void = { |socket| serveChat(socket) }
+    Accept(handler, Headers.empty, Just("chat.v2"))
+  else
+    Reject(Response.text(426, "chat.v2 required"))
+  end
+end
+let router = Router.build.get("/socket", ~socketRoute)
+```
+
+## type `Net.HTTP.WebSocket.Connection`
+
+Implements [`Linkable`](../../process.md#trait-linkable).
+
+### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
+
+The process holding the connection. A client connection belongs to the process that connected, and closes the connection when that process ends; a server connection belongs to the HTTP server that accepted it.
+
+### `link`
+
+```kex
+link -> Void
+```
+
+Written out rather than inherited from `Linkable`: the trait's defaults did not reach this module's type from another module's code.
+
+### `unlink`
+
+```kex
+unlink -> Void
+```
+
+### `monitor`
+
+```kex
+monitor -> Reference
+```
+
+### `alive?`
+
+```kex
+alive? -> Bool
+```
+
+
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: net/socket/mock.kex
+title: Net.Socket
+entities:
+  - { kind: module, name: "Net.Socket" }
+---
+
+# Net.Socket
+
+## module `Net.Socket`
+
+
+
+## module `Net.Socket.Mock`
+
+Stand-ins for the socket capabilities, for testing how code handles a failure.
+
+They are `Net.Socket.Mock`, beside the capabilities they replace, not part of `Mock` in mock.kex.
+
+
+
+## record `TCP`
+
+A stand-in for the `Net.Socket.TCP` capability.
+
+Every function that would open a connection or listener returns `failure` when it is set, so a test can force a refused connection or a timeout. Otherwise they, and every function on a connection, return a `MockEmpty` error. The mock cannot make a working connection; test that path against a loopback listener (see `spec/net_socket_text_beam.kex`).
+
+```kex
+with Net.Socket.TCP = Mock.TCP {} do
+  TCP.connectTo("127.0.0.1:9")
+end
+```
+
+**Fields**
+
+  - `failure` : [NetError](../../net.md#record-net-neterror)? (optional)
+
+Implements `Net.Socket.TCP`.
+
+### Functions
+
+#### `connect` (foul)
+
+```kex
+connect(endpoint, options)
+```
+
+#### `connectTo` (foul)
+
+```kex
+connectTo(address, block)
+```
+
+#### `listen` (foul)
+
+```kex
+listen(endpoint, options)
+```
+
+#### `bind` (foul)
+
+```kex
+bind(address, block)
+```
+
+#### `accept` (foul)
+
+```kex
+accept(listener, timeout)
+```
+
+#### `sendAll` (foul)
+
+```kex
+sendAll(connection, data)
+```
+
+#### `put` (foul)
+
+```kex
+put(connection, content)
+```
+
+#### `write` (foul)
+
+```kex
+write(connection, content)
+```
+
+#### `writeLine` (foul)
+
+```kex
+writeLine(connection, content)
+```
+
+#### `print` (foul)
+
+```kex
+print(connection, content)
+```
+
+#### `printLine` (foul)
+
+```kex
+printLine(connection, content)
+```
+
+#### `readLine` (foul)
+
+```kex
+readLine(connection)
+```
+
+#### `receiveChunk` (foul)
+
+```kex
+receiveChunk(connection, limit, timeout)
+```
+
+#### `receiveExactly` (foul)
+
+```kex
+receiveExactly(connection, count, timeout)
+```
+
+#### `receiveUntil` (foul)
+
+```kex
+receiveUntil(connection, delimiter, limit, timeout)
+```
+
+#### `receiveLine` (foul)
+
+```kex
+receiveLine(connection, limit, timeout)
+```
+
+#### `shutdownWrite` (foul)
+
+```kex
+shutdownWrite(connection)
+```
+
+#### `closed?` (foul)
+
+```kex
+closed?(handle)
+```
+
+#### `localAddress` (foul)
+
+```kex
+localAddress(handle)
+```
+
+#### `peerAddress` (foul)
+
+```kex
+peerAddress(connection)
+```
+
+## record `UDP`
+
+A stand-in for the `Net.Socket.UDP` capability. It fails the same way as `Mock.TCP`: with `failure` when it is set, and with `MockEmpty` otherwise.
+
+```kex
+with Net.Socket.UDP = Mock.UDP {} do
+  UDP.bindTo("127.0.0.1:0")
+end
+```
+
+**Fields**
+
+  - `failure` : [NetError](../../net.md#record-net-neterror)? (optional)
+
+Implements `Net.Socket.UDP`.
+
+### Functions
+
+#### `bind` (foul)
+
+```kex
+bind(endpoint, options)
+```
+
+#### `bindTo` (foul)
+
+```kex
+bindTo(address, block)
+```
+
+#### `sendTo` (foul)
+
+```kex
+sendTo(socket, endpoint, data)
+```
+
+#### `receiveFrom` (foul)
+
+```kex
+receiveFrom(socket, limit)
+```
+
+#### `closed?` (foul)
+
+```kex
+closed?(socket)
+```
+
+#### `localAddress` (foul)
+
+```kex
+localAddress(socket)
+```
+
+#### `joinMulticast` (foul)
+
+```kex
+joinMulticast(socket, group, interface)
+```
+
+#### `leaveMulticast` (foul)
+
+```kex
+leaveMulticast(socket, group, interface)
+```
+
+## record `Unix`
+
+A stand-in for the `Net.Socket.Unix` capability. It fails the same way as `Mock.TCP`: with `failure` when it is set, and with `MockEmpty` otherwise.
+
+```kex
+with Net.Socket.Unix = Mock.Unix {} do
+  Unix.connectTo("/tmp/app.sock")
+end
+```
+
+**Fields**
+
+  - `failure` : [NetError](../../net.md#record-net-neterror)? (optional)
+
+Implements `Net.Socket.Unix`.
+
+### Functions
+
+#### `connect` (foul)
+
+```kex
+connect(address, options)
+```
+
+#### `listen` (foul)
+
+```kex
+listen(address, options)
+```
+
+#### `connectTo` (foul)
+
+```kex
+connectTo(path, block)
+```
+
+#### `bind` (foul)
+
+```kex
+bind(path, block)
+```
+
+#### `accept` (foul)
+
+```kex
+accept(listener)
+```
+
+#### `sendAll` (foul)
+
+```kex
+sendAll(connection, data)
+```
+
+#### `put` (foul)
+
+```kex
+put(connection, content)
+```
+
+#### `write` (foul)
+
+```kex
+write(connection, content)
+```
+
+#### `writeLine` (foul)
+
+```kex
+writeLine(connection, content)
+```
+
+#### `print` (foul)
+
+```kex
+print(connection, content)
+```
+
+#### `printLine` (foul)
+
+```kex
+printLine(connection, content)
+```
+
+#### `readLine` (foul)
+
+```kex
+readLine(connection)
+```
+
+#### `receiveChunk` (foul)
+
+```kex
+receiveChunk(connection, limit)
+```
+
+#### `receiveExactly` (foul)
+
+```kex
+receiveExactly(connection, count)
+```
+
+#### `receiveUntil` (foul)
+
+```kex
+receiveUntil(connection, delimiter, limit)
+```
+
+#### `receiveLine` (foul)
+
+```kex
+receiveLine(connection, limit)
+```
+
+#### `shutdownWrite` (foul)
+
+```kex
+shutdownWrite(connection)
+```
+
+#### `closed?` (foul)
+
+```kex
+closed?(handle)
+```
+
+## record `TLS`
+
+A stand-in for the `Net.Socket.TLS` capability. It fails the same way as `Mock.TCP`: with `failure` when it is set, and with `MockEmpty` otherwise.
+
+```kex
+with Net.Socket.TLS = Mock.TLS {} do
+  TLS.connect(endpoint, config)
+end
+```
+
+**Fields**
+
+  - `failure` : [NetError](../../net.md#record-net-neterror)? (optional)
+
+Implements `Net.Socket.TLS`.
+
+### Functions
+
+#### `connect` (foul)
+
+```kex
+connect(endpoint, config)
+```
+
+#### `sendAll` (foul)
+
+```kex
+sendAll(connection, data)
+```
+
+#### `put` (foul)
+
+```kex
+put(connection, content)
+```
+
+#### `write` (foul)
+
+```kex
+write(connection, content)
+```
+
+#### `writeLine` (foul)
+
+```kex
+writeLine(connection, content)
+```
+
+#### `print` (foul)
+
+```kex
+print(connection, content)
+```
+
+#### `printLine` (foul)
+
+```kex
+printLine(connection, content)
+```
+
+#### `receiveChunk` (foul)
+
+```kex
+receiveChunk(connection, limit)
+```
+
+#### `closed?` (foul)
+
+```kex
+closed?(connection)
+```
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: net/socket/tcp.kex
+title: Net.Socket
+entities:
+  - { kind: module, name: "Net.Socket" }
+---
+
+# Net.Socket
+
+## module `Net.Socket`
+
+
+
 ## module `Net.Socket.TCP`
 
 ### `connect` (foul)
@@ -33783,7 +34566,7 @@ A host name or numeric address, and a port.
 
 **Fields**
 
-  - `host` : [String](../string.md#make-string)
+  - `host` : [String](../../string.md#make-string)
   - `port` : Net.Port
 
 
@@ -33797,10 +34580,10 @@ A buffer size of 0 leaves the size to the operating system. `noDelay?` turns off
 **Fields**
 
   - `connectTimeout` : Duration (optional)
-  - `noDelay?` : [Bool](../bool.md#make-bool) (optional)
-  - `keepAlive?` : [Bool](../bool.md#make-bool) (optional)
-  - `sendBuffer` : [Integer](../integer.md#make-integer) (optional)
-  - `receiveBuffer` : [Integer](../integer.md#make-integer) (optional)
+  - `noDelay?` : [Bool](../../bool.md#make-bool) (optional)
+  - `keepAlive?` : [Bool](../../bool.md#make-bool) (optional)
+  - `sendBuffer` : [Integer](../../integer.md#make-integer) (optional)
+  - `receiveBuffer` : [Integer](../../integer.md#make-integer) (optional)
 
 
 
@@ -33812,12 +34595,12 @@ Options for `TCP.listen`: the size of the queue of waiting connections, and sock
 
 **Fields**
 
-  - `backlog` : [Integer](../integer.md#make-integer) (optional)
-  - `reuseAddress?` : [Bool](../bool.md#make-bool) (optional)
-  - `noDelay?` : [Bool](../bool.md#make-bool) (optional)
-  - `keepAlive?` : [Bool](../bool.md#make-bool) (optional)
-  - `sendBuffer` : [Integer](../integer.md#make-integer) (optional)
-  - `receiveBuffer` : [Integer](../integer.md#make-integer) (optional)
+  - `backlog` : [Integer](../../integer.md#make-integer) (optional)
+  - `reuseAddress?` : [Bool](../../bool.md#make-bool) (optional)
+  - `noDelay?` : [Bool](../../bool.md#make-bool) (optional)
+  - `keepAlive?` : [Bool](../../bool.md#make-bool) (optional)
+  - `sendBuffer` : [Integer](../../integer.md#make-integer) (optional)
+  - `receiveBuffer` : [Integer](../../integer.md#make-integer) (optional)
 
 
 
@@ -33902,6 +34685,268 @@ _Connecting without a Port value in hand_
 ```kex
 TCP.connect(TCP.Endpoint.parse("127.0.0.1:9000").try).try
 ```
+
+## type `Net.Socket.TCP.TCPConnection`
+
+Implements [`Closeable`](../../file_handle.md#trait-closeable), [`Linkable`](../../process.md#trait-linkable).
+
+### `close` (foul) (from Closeable)
+
+```kex
+close -> Void
+```
+
+Closes the connection. Closing it again does nothing.
+
+### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
+
+The process holding the connection. It belongs to the process that connected, or that accepted it, and closes the connection when that process ends.
+
+
+
+## type `Net.Socket.TCP.TCPListener`
+
+Implements [`Closeable`](../../file_handle.md#trait-closeable), [`Linkable`](../../process.md#trait-linkable).
+
+### `close` (foul) (from Closeable)
+
+```kex
+close -> Void
+```
+
+Closes the listener and frees its port. Closing it again does nothing.
+
+### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
+
+The process holding the listener. It belongs to the process that listened, and closes the listener when that process ends.
+
+
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: net/socket/tls.kex
+title: Net.Socket
+entities:
+  - { kind: module, name: "Net.Socket" }
+---
+
+# Net.Socket
+
+## module `Net.Socket`
+
+
+
+## module `Net.Socket.TLS`
+
+### `connect` (foul)
+
+```kex
+connect(endpoint: Net.Socket.TCP.Endpoint, config: ClientConfig) -> Result<TLSConnection, NetError>
+```
+
+Connects to `endpoint` and performs the TLS handshake.
+
+The certificate is checked against `serverName`, which is also sent as SNI. Give the host name from the URL, not an address it resolved to.
+
+**Returns**: the connection, or why it failed
+
+**Examples**
+
+_Opening a verified connection to an HTTPS origin_
+
+```kex
+let endpoint = TCP.Endpoint.host("example.com", Port.from(443).try)
+let connection = TLS.connect(endpoint, TLS.ClientConfig {
+  serverName: "example.com",
+  alpn: ["http/1.1"]
+}).try
+```
+
+### `sendAll` (foul)
+
+```kex
+sendAll(connection: TLSConnection, data: Binary) -> Result<Integer, NetError>
+```
+
+Encrypts and sends all of `data`, and returns the number of bytes sent.
+
+### `put` (foul)
+
+```kex
+put(connection: TLSConnection, content: Binary) -> Result<Void, NetError>
+```
+
+Sends `content` as it is, with nothing added.
+
+**Examples**
+
+_Echoing a received chunk verbatim_
+
+```kex
+connection.put(chunk).try
+```
+
+### `write` (foul)
+
+```kex
+write(connection: TLSConnection, content: Showable) -> Result<Void, NetError>
+```
+
+Sends `content` as text, without a newline.
+
+**Examples**
+
+_Sending a prompt without a newline_
+
+```kex
+connection.write("name? ").try
+```
+
+### `writeLine` (foul)
+
+```kex
+writeLine(connection: TLSConnection, content: Showable) -> Result<Void, NetError>
+```
+
+Sends `content` as text, followed by a newline.
+
+**Examples**
+
+_Answering a line-oriented peer_
+
+```kex
+connection.writeLine("hello").try
+```
+
+### `print` (foul)
+
+```kex
+print(connection: TLSConnection, content: Showable) -> Void
+```
+
+Sends `content` as text, without a newline, and ignores a failure. Use `write` to find out about one.
+
+**Examples**
+
+_Sending a prompt without a newline_
+
+```kex
+connection.print("name? ")
+```
+
+### `printLine` (foul)
+
+```kex
+printLine(connection: TLSConnection, content: Showable) -> Void
+```
+
+Sends `content` as text, followed by a newline, and ignores a failure. Use `writeLine` to find out about one.
+
+**Examples**
+
+_Answering a line-oriented peer_
+
+```kex
+connection.printLine("hello")
+```
+
+### `receiveChunk` (foul)
+
+```kex
+receiveChunk(connection: TLSConnection, limit: Integer) -> Result<Binary, NetError>
+```
+
+Receives and decrypts whatever bytes are available, at most `limit` of them.
+
+### `closed?` (foul)
+
+```kex
+closed?(connection: TLSConnection) -> Bool
+```
+
+Returns `true` once the connection is closed.
+
+**Returns**: `true` when the connection's owner process has stopped
+
+## type `TLSConnection`
+
+TLS client connections. The server's certificate and host name are checked unless `verify?` is set to `false`.
+
+```kex
+let endpoint = TCP.Endpoint.host("example.test", Port.from(443).try)
+let tls = TLS.connect(endpoint, TLS.ClientConfig {
+  serverName: "example.test"
+}).try
+tls.close
+```
+
+A TLS connection.
+
+
+
+## record `ClientConfig`
+
+Options for `TLS.connect`: the server name to check and to send (SNI), whether to verify the certificate, and the ALPN protocols to offer. TLS 1.2 and 1.3 are allowed.
+
+**Fields**
+
+  - `serverName` : [String](../../string.md#make-string)
+  - `verify?` : [Bool](../../bool.md#make-bool) (optional)
+  - `alpn` : [[String](../../string.md#make-string)] (optional)
+
+
+
+## type `Net.Socket.TLS.TLSConnection`
+
+Implements [`Closeable`](../../file_handle.md#trait-closeable), [`Linkable`](../../process.md#trait-linkable).
+
+### `close` (foul) (from Closeable)
+
+```kex
+close -> Void
+```
+
+Closes the TLS connection. Closing it again does nothing.
+
+### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
+
+The process holding the connection. It belongs to the process that connected, and closes the connection when that process ends.
+
+
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: net/socket/udp.kex
+title: Net.Socket
+entities:
+  - { kind: module, name: "Net.Socket" }
+---
+
+# Net.Socket
+
+## module `Net.Socket`
+
+
 
 ## module `Net.Socket.UDP`
 
@@ -34039,7 +35084,7 @@ A host name or numeric address, and a port.
 
 **Fields**
 
-  - `host` : [String](../string.md#make-string)
+  - `host` : [String](../../string.md#make-string)
   - `port` : Net.Port
 
 
@@ -34053,7 +35098,7 @@ UDP has no connections, so `source` is the only record of who sent it. Send a re
 **Fields**
 
   - `source` : Endpoint
-  - `data` : [Binary](../binary.md#type-binary)
+  - `data` : [Binary](../../binary.md#type-binary)
 
 
 
@@ -34065,9 +35110,9 @@ Broadcast is off unless `broadcast?` is set. `receiveTimeout` applies to each `r
 
 **Fields**
 
-  - `broadcast?` : [Bool](../bool.md#make-bool) (optional)
-  - `multicastTtl` : [Integer](../integer.md#make-integer) (optional)
-  - `multicastLoopback?` : [Bool](../bool.md#make-bool) (optional)
+  - `broadcast?` : [Bool](../../bool.md#make-bool) (optional)
+  - `multicastTtl` : [Integer](../../integer.md#make-integer) (optional)
+  - `multicastLoopback?` : [Bool](../../bool.md#make-bool) (optional)
   - `receiveTimeout` : Duration (optional)
 
 
@@ -34147,6 +35192,46 @@ _Binding without a Port value in hand_
 ```kex
 UDP.bind(UDP.Endpoint.parse("127.0.0.1:9000").try).try
 ```
+
+## type `Net.Socket.UDP.Socket`
+
+Implements [`Closeable`](../../file_handle.md#trait-closeable), [`Linkable`](../../process.md#trait-linkable).
+
+### `close` (foul) (from Closeable)
+
+```kex
+close -> Void
+```
+
+Closes the socket. Closing it again does nothing.
+
+### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
+
+The process holding the socket. It belongs to the process that bound it, and closes the socket when that process ends.
+
+
+
+
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: net/socket/unix.kex
+title: Net.Socket
+entities:
+  - { kind: module, name: "Net.Socket" }
+---
+
+# Net.Socket
+
+## module `Net.Socket`
+
+
 
 ## module `Net.Socket.Unix`
 
@@ -34416,11 +35501,11 @@ The absolute path of a Unix-domain socket. Make one with `Unix.Address.path`.
 
 **Fields**
 
-  - `path` : [String](../string.md#make-string)
+  - `path` : [String](../../string.md#make-string)
 
 ### Defined in other modules
 
-  - [Net.IP](../net/ip.md#make-address): [`string`](../net/ip.md#address-string), [`version`](../net/ip.md#address-version), [`loopback?`](../net/ip.md#address-loopback?), [`private?`](../net/ip.md#address-private?), [`unspecified?`](../net/ip.md#address-unspecified?), [`multicast?`](../net/ip.md#address-multicast?)
+  - [Net.IP](../../net/ip.md#make-address): [`string`](../../net/ip.md#address-string), [`version`](../../net/ip.md#address-version), [`loopback?`](../../net/ip.md#address-loopback?), [`private?`](../../net/ip.md#address-private?), [`unspecified?`](../../net/ip.md#address-unspecified?), [`multicast?`](../../net/ip.md#address-multicast?)
 
 ## record `ConnectOptions`
 
@@ -34441,8 +35526,8 @@ Options for `Unix.listen`: the queue size, whether to remove a leftover socket f
 
 **Fields**
 
-  - `backlog` : [Integer](../integer.md#make-integer) (optional)
-  - `removeStale?` : [Bool](../bool.md#make-bool) (optional)
+  - `backlog` : [Integer](../../integer.md#make-integer) (optional)
+  - `removeStale?` : [Bool](../../bool.md#make-bool) (optional)
   - `acceptTimeout` : Duration (optional)
   - `receiveTimeout` : Duration (optional)
 
@@ -34470,211 +35555,9 @@ _Addressing a per-user background service_
 Unix.Address.path("/tmp/my-app.sock").try
 ```
 
-## module `Net.Socket.TLS`
-
-### `connect` (foul)
-
-```kex
-connect(endpoint: Net.Socket.TCP.Endpoint, config: ClientConfig) -> Result<TLSConnection, NetError>
-```
-
-Connects to `endpoint` and performs the TLS handshake.
-
-The certificate is checked against `serverName`, which is also sent as SNI. Give the host name from the URL, not an address it resolved to.
-
-**Returns**: the connection, or why it failed
-
-**Examples**
-
-_Opening a verified connection to an HTTPS origin_
-
-```kex
-let endpoint = TCP.Endpoint.host("example.com", Port.from(443).try)
-let connection = TLS.connect(endpoint, TLS.ClientConfig {
-  serverName: "example.com",
-  alpn: ["http/1.1"]
-}).try
-```
-
-### `sendAll` (foul)
-
-```kex
-sendAll(connection: TLSConnection, data: Binary) -> Result<Integer, NetError>
-```
-
-Encrypts and sends all of `data`, and returns the number of bytes sent.
-
-### `put` (foul)
-
-```kex
-put(connection: TLSConnection, content: Binary) -> Result<Void, NetError>
-```
-
-Sends `content` as it is, with nothing added.
-
-**Examples**
-
-_Echoing a received chunk verbatim_
-
-```kex
-connection.put(chunk).try
-```
-
-### `write` (foul)
-
-```kex
-write(connection: TLSConnection, content: Showable) -> Result<Void, NetError>
-```
-
-Sends `content` as text, without a newline.
-
-**Examples**
-
-_Sending a prompt without a newline_
-
-```kex
-connection.write("name? ").try
-```
-
-### `writeLine` (foul)
-
-```kex
-writeLine(connection: TLSConnection, content: Showable) -> Result<Void, NetError>
-```
-
-Sends `content` as text, followed by a newline.
-
-**Examples**
-
-_Answering a line-oriented peer_
-
-```kex
-connection.writeLine("hello").try
-```
-
-### `print` (foul)
-
-```kex
-print(connection: TLSConnection, content: Showable) -> Void
-```
-
-Sends `content` as text, without a newline, and ignores a failure. Use `write` to find out about one.
-
-**Examples**
-
-_Sending a prompt without a newline_
-
-```kex
-connection.print("name? ")
-```
-
-### `printLine` (foul)
-
-```kex
-printLine(connection: TLSConnection, content: Showable) -> Void
-```
-
-Sends `content` as text, followed by a newline, and ignores a failure. Use `writeLine` to find out about one.
-
-**Examples**
-
-_Answering a line-oriented peer_
-
-```kex
-connection.printLine("hello")
-```
-
-### `receiveChunk` (foul)
-
-```kex
-receiveChunk(connection: TLSConnection, limit: Integer) -> Result<Binary, NetError>
-```
-
-Receives and decrypts whatever bytes are available, at most `limit` of them.
-
-### `closed?` (foul)
-
-```kex
-closed?(connection: TLSConnection) -> Bool
-```
-
-Returns `true` once the connection is closed.
-
-**Returns**: `true` when the connection's owner process has stopped
-
-## type `TLSConnection`
-
-TLS client connections. The server's certificate and host name are checked unless `verify?` is set to `false`.
-
-```kex
-let endpoint = TCP.Endpoint.host("example.test", Port.from(443).try)
-let tls = TLS.connect(endpoint, TLS.ClientConfig {
-  serverName: "example.test"
-}).try
-tls.close
-```
-
-A TLS connection.
-
-
-
-## record `ClientConfig`
-
-Options for `TLS.connect`: the server name to check and to send (SNI), whether to verify the certificate, and the ALPN protocols to offer. TLS 1.2 and 1.3 are allowed.
-
-**Fields**
-
-  - `serverName` : [String](../string.md#make-string)
-  - `verify?` : [Bool](../bool.md#make-bool) (optional)
-  - `alpn` : [[String](../string.md#make-string)] (optional)
-
-
-
-## type `Net.Socket.TCP.TCPConnection`
-
-Implements [`Closeable`](../file_handle.md#trait-closeable).
-
-### `close` (foul) (from Closeable)
-
-```kex
-close -> Void
-```
-
-Closes the connection. Closing it again does nothing.
-
-
-
-## type `Net.Socket.TCP.TCPListener`
-
-Implements [`Closeable`](../file_handle.md#trait-closeable).
-
-### `close` (foul) (from Closeable)
-
-```kex
-close -> Void
-```
-
-Closes the listener and frees its port. Closing it again does nothing.
-
-
-
-## type `Net.Socket.UDP.Socket`
-
-Implements [`Closeable`](../file_handle.md#trait-closeable).
-
-### `close` (foul) (from Closeable)
-
-```kex
-close -> Void
-```
-
-Closes the socket. Closing it again does nothing.
-
-
-
 ## type `Net.Socket.Unix.UnixConnection`
 
-Implements [`Closeable`](../file_handle.md#trait-closeable).
+Implements [`Closeable`](../../file_handle.md#trait-closeable), [`Linkable`](../../process.md#trait-linkable).
 
 ### `close` (foul) (from Closeable)
 
@@ -34683,12 +35566,20 @@ close -> Void
 ```
 
 Closes the connection. Closing it again does nothing.
+
+### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
+
+The process holding the connection. It belongs to the process that connected, or that accepted it, and closes the connection when that process ends.
 
 
 
 ## type `Net.Socket.Unix.UnixListener`
 
-Implements [`Closeable`](../file_handle.md#trait-closeable).
+Implements [`Closeable`](../../file_handle.md#trait-closeable), [`Linkable`](../../process.md#trait-linkable).
 
 ### `close` (foul) (from Closeable)
 
@@ -34698,433 +35589,15 @@ close -> Void
 
 Closes the listener and removes its socket file, if this listener created it.
 
-
-
-## type `Net.Socket.TLS.TLSConnection`
-
-Implements [`Closeable`](../file_handle.md#trait-closeable).
-
-### `close` (foul) (from Closeable)
+### `process` (from Linkable)
 
 ```kex
-close -> Void
+process -> Process<Any>
 ```
 
-Closes the TLS connection. Closing it again does nothing.
+The process holding the listener. It belongs to the process that listened, and closes the listener when that process ends.
 
 
-
-## module `Net.Socket.Mock`
-
-Stand-ins for the socket capabilities, for testing how code handles a failure.
-
-They are here, not in `mock.kex`, because only code compiled together with this module can implement its capabilities.
-
-
-
-## record `TCP`
-
-A stand-in for the `Net.Socket.TCP` capability.
-
-Every function that would open a connection or listener returns `failure` when it is set, so a test can force a refused connection or a timeout. Otherwise they, and every function on a connection, return a `MockEmpty` error. The mock cannot make a working connection; test that path against a loopback listener (see `spec/net_socket_text_beam.kex`).
-
-```kex
-with Net.Socket.TCP = Mock.TCP {} do
-  TCP.connectTo("127.0.0.1:9")
-end
-```
-
-**Fields**
-
-  - `failure` : [NetError](../net.md#record-net-neterror)? (optional)
-
-Implements `Net.Socket.TCP`.
-
-### Functions
-
-#### `connect` (foul)
-
-```kex
-connect(endpoint, options)
-```
-
-#### `connectTo` (foul)
-
-```kex
-connectTo(address, block)
-```
-
-#### `listen` (foul)
-
-```kex
-listen(endpoint, options)
-```
-
-#### `bind` (foul)
-
-```kex
-bind(address, block)
-```
-
-#### `accept` (foul)
-
-```kex
-accept(listener, timeout)
-```
-
-#### `sendAll` (foul)
-
-```kex
-sendAll(connection, data)
-```
-
-#### `put` (foul)
-
-```kex
-put(connection, content)
-```
-
-#### `write` (foul)
-
-```kex
-write(connection, content)
-```
-
-#### `writeLine` (foul)
-
-```kex
-writeLine(connection, content)
-```
-
-#### `print` (foul)
-
-```kex
-print(connection, content)
-```
-
-#### `printLine` (foul)
-
-```kex
-printLine(connection, content)
-```
-
-#### `readLine` (foul)
-
-```kex
-readLine(connection)
-```
-
-#### `receiveChunk` (foul)
-
-```kex
-receiveChunk(connection, limit, timeout)
-```
-
-#### `receiveExactly` (foul)
-
-```kex
-receiveExactly(connection, count, timeout)
-```
-
-#### `receiveUntil` (foul)
-
-```kex
-receiveUntil(connection, delimiter, limit, timeout)
-```
-
-#### `receiveLine` (foul)
-
-```kex
-receiveLine(connection, limit, timeout)
-```
-
-#### `shutdownWrite` (foul)
-
-```kex
-shutdownWrite(connection)
-```
-
-#### `closed?` (foul)
-
-```kex
-closed?(handle)
-```
-
-#### `localAddress` (foul)
-
-```kex
-localAddress(handle)
-```
-
-#### `peerAddress` (foul)
-
-```kex
-peerAddress(connection)
-```
-
-## record `UDP`
-
-A stand-in for the `Net.Socket.UDP` capability. It fails the same way as `Mock.TCP`: with `failure` when it is set, and with `MockEmpty` otherwise.
-
-```kex
-with Net.Socket.UDP = Mock.UDP {} do
-  UDP.bindTo("127.0.0.1:0")
-end
-```
-
-**Fields**
-
-  - `failure` : [NetError](../net.md#record-net-neterror)? (optional)
-
-Implements `Net.Socket.UDP`.
-
-### Functions
-
-#### `bind` (foul)
-
-```kex
-bind(endpoint, options)
-```
-
-#### `bindTo` (foul)
-
-```kex
-bindTo(address, block)
-```
-
-#### `sendTo` (foul)
-
-```kex
-sendTo(socket, endpoint, data)
-```
-
-#### `receiveFrom` (foul)
-
-```kex
-receiveFrom(socket, limit)
-```
-
-#### `closed?` (foul)
-
-```kex
-closed?(socket)
-```
-
-#### `localAddress` (foul)
-
-```kex
-localAddress(socket)
-```
-
-#### `joinMulticast` (foul)
-
-```kex
-joinMulticast(socket, group, interface)
-```
-
-#### `leaveMulticast` (foul)
-
-```kex
-leaveMulticast(socket, group, interface)
-```
-
-## record `Unix`
-
-A stand-in for the `Net.Socket.Unix` capability. It fails the same way as `Mock.TCP`: with `failure` when it is set, and with `MockEmpty` otherwise.
-
-```kex
-with Net.Socket.Unix = Mock.Unix {} do
-  Unix.connectTo("/tmp/app.sock")
-end
-```
-
-**Fields**
-
-  - `failure` : [NetError](../net.md#record-net-neterror)? (optional)
-
-Implements `Net.Socket.Unix`.
-
-### Functions
-
-#### `connect` (foul)
-
-```kex
-connect(address, options)
-```
-
-#### `listen` (foul)
-
-```kex
-listen(address, options)
-```
-
-#### `connectTo` (foul)
-
-```kex
-connectTo(path, block)
-```
-
-#### `bind` (foul)
-
-```kex
-bind(path, block)
-```
-
-#### `accept` (foul)
-
-```kex
-accept(listener)
-```
-
-#### `sendAll` (foul)
-
-```kex
-sendAll(connection, data)
-```
-
-#### `put` (foul)
-
-```kex
-put(connection, content)
-```
-
-#### `write` (foul)
-
-```kex
-write(connection, content)
-```
-
-#### `writeLine` (foul)
-
-```kex
-writeLine(connection, content)
-```
-
-#### `print` (foul)
-
-```kex
-print(connection, content)
-```
-
-#### `printLine` (foul)
-
-```kex
-printLine(connection, content)
-```
-
-#### `readLine` (foul)
-
-```kex
-readLine(connection)
-```
-
-#### `receiveChunk` (foul)
-
-```kex
-receiveChunk(connection, limit)
-```
-
-#### `receiveExactly` (foul)
-
-```kex
-receiveExactly(connection, count)
-```
-
-#### `receiveUntil` (foul)
-
-```kex
-receiveUntil(connection, delimiter, limit)
-```
-
-#### `receiveLine` (foul)
-
-```kex
-receiveLine(connection, limit)
-```
-
-#### `shutdownWrite` (foul)
-
-```kex
-shutdownWrite(connection)
-```
-
-#### `closed?` (foul)
-
-```kex
-closed?(handle)
-```
-
-## record `TLS`
-
-A stand-in for the `Net.Socket.TLS` capability. It fails the same way as `Mock.TCP`: with `failure` when it is set, and with `MockEmpty` otherwise.
-
-```kex
-with Net.Socket.TLS = Mock.TLS {} do
-  TLS.connect(endpoint, config)
-end
-```
-
-**Fields**
-
-  - `failure` : [NetError](../net.md#record-net-neterror)? (optional)
-
-Implements `Net.Socket.TLS`.
-
-### Functions
-
-#### `connect` (foul)
-
-```kex
-connect(endpoint, config)
-```
-
-#### `sendAll` (foul)
-
-```kex
-sendAll(connection, data)
-```
-
-#### `put` (foul)
-
-```kex
-put(connection, content)
-```
-
-#### `write` (foul)
-
-```kex
-write(connection, content)
-```
-
-#### `writeLine` (foul)
-
-```kex
-writeLine(connection, content)
-```
-
-#### `print` (foul)
-
-```kex
-print(connection, content)
-```
-
-#### `printLine` (foul)
-
-```kex
-printLine(connection, content)
-```
-
-#### `receiveChunk` (foul)
-
-```kex
-receiveChunk(connection, limit)
-```
-
-#### `closed?` (foul)
-
-```kex
-closed?(connection)
-```
 
 
 ---
@@ -35132,253 +35605,75 @@ closed?(connection)
 ---
 package: prelude
 version: "0.4.0-rc.5-dev"
-source: net/http/web_socket.kex
-title: Net.HTTP.WebSocket
+source: tagged_validation/number.kex
+title: TaggedValidation.Number
 entities:
-  - { kind: module, name: "Net.HTTP.WebSocket" }
+  - { kind: module, name: "TaggedValidation.Number" }
 ---
 
-# Net.HTTP.WebSocket
+# TaggedValidation.Number
 
-## module `Net.HTTP.WebSocket`
+## module `TaggedValidation.Number`
 
-WebSocket (RFC 6455) connections that send and receive whole messages.
+The compile-time validators of the prelude's `Number` tags.
 
-A `Connection` reassembles fragmented messages and answers pings itself. It does not reconnect or send heartbeats: what a dropped connection means, such as having to subscribe again or resume from a cursor, is up to your program.
+`Number` is in the prelude, and a prelude file that named `Issue` would make every program depend on `TaggedValidation`. So a qualified tag whose module has no `validate` companion of its own is checked by the one here: +Number.format`#.00`+ by `TaggedValidation.Number.validateFormat`. Nothing calls these at run time.
 
-```kex
-using Net.HTTP.WebSocket
-
-let socket = WebSocket.connect("wss://example.test/events").try
-socket.send(Text("hello")).try
-let message = socket.receiveMessage.try
-socket.close
-```
-
-
-
-## type `Message`
-
-One complete WebSocket message.
-
-`CloseMessage` carries the peer's status code and reason. It ends the message stream, whatever the code, and later reads fail with `Closed`.
-
-**Variants**
-
-  - `Text(String)`
-  - `BinaryMessage(Binary)`
-  - `CloseMessage(Integer, String)`
-
-
-
-## record `ClientOptions`
-
-Options for a client connection: the subprotocols to offer and the largest message to accept.
-
-List `subprotocols` in order of preference. `maximumMessageBytes` (16 MiB by default) applies to a whole reassembled message, so many small fragments cannot get around it; a larger incoming message is a `Limit` error. It also caps what `send` accepts.
-
-**Fields**
-
-  - `subprotocols` : [[String](../../string.md#make-string)] (optional)
-  - `maximumMessageBytes` : [Integer](../../integer.md#make-integer) (optional)
-
-
-
-## record `Session`
-
-What the handshake settled. `subprotocol` is `None` when none was chosen.
-
-**Fields**
-
-  - `subprotocol` : [String](../../string.md#make-string)?
-
-
-
-## type `Connection`
-
-An open WebSocket connection, on the client or the server side. It does not reconnect on its own.
-
-### Functions
-
-#### `send` (foul)
+### `validateFormat`
 
 ```kex
-send(message: Message) -> Result<Void, NetError>
+validateFormat(source: String) -> [TaggedValidation.Issue]
 ```
 
-Sends one text, binary or close message.
-
-Text that is not valid UTF-8, a message over the size limit and an invalid close code are `Protocol` errors. Sending on a closed connection is a `Closed` error. On a client connection any failed send also closes the connection.
+Checks a `Number.format` pattern during compilation and reports the first character that does not fit.
 
 **Parameters**
 
-  - `message` — the message to send
+  - `source` — the pattern
 
-**Returns**: nothing, or why the message was not sent
+**Returns**: the problem found, if any
 
-**Examples**
 
-_Subscribing after connecting_
+---
+
+---
+package: prelude
+version: "0.4.0-rc.5-dev"
+source: time/clock.kex
+title: Time
+entities:
+  - { kind: module, name: "Time" }
+---
+
+# Time
+
+## module `Time`
+
+
+
+## module `Time.Clock`
+
+The clock, which every function that needs the current instant reads.
+
+`Time.now`, `Date.today` and `DateTime.utcNow` all read it, so replacing it changes what all of them see. The replacement applies to a block: it reaches every call made inside the block and every process started there, it can be nested, and it ends with the block. That makes code that calls `Date.today()` testable:
 
 ```kex
-connection.send(Text(JSON.stringify({ action: "subscribe", topic: topic }))).try
-```
-
-#### `receiveMessage` (foul)
-
-```kex
-receiveMessage(timeout: Duration?) -> Result<Message, NetError>
-```
-
-Waits for the next message and returns it, for as long as the peer stays connected.
-
-Fragments are joined and pings answered along the way. Text that is not valid UTF-8 is a `Protocol` error, and a message over the size limit a `Limit` error. The peer's `CloseMessage` is returned once; reads after it fail with `Closed`, as do reads after the connection drops.
-
-**Returns**: the next data or close message
-
-**Examples**
-
-_Processing messages until the server closes the session_
-
-```kex
-loop do
-  match connection.receiveMessage.try do
-    Text(text)                  => handleEvent(text)
-    BinaryMessage(data)         => saveSnapshot(data)
-    CloseMessage(code, reason)  => break
-  end
+with Time.Clock = Mock.Clock { at: DateTime.parse("2026-07-30T14:03:00Z").try } do
+  Date.today().iso   # always "2026-07-30"
 end
 ```
 
-#### `session` (foul)
+`now` is its only function. The instant it returns carries the local offset, so it also says which zone the machine is in. `Mock.Clock` is a ready-made replacement, and any record that implements `now` can be one.
+
+### `now` (foul)
 
 ```kex
-session -> Session
+now -> DateTime
 ```
 
-Returns what the handshake settled, such as the chosen subprotocol.
+Returns the current instant, with this machine's current UTC offset.
 
-**Returns**: the handshake's outcome
-
-**Examples**
-
-_Checking which event format the server chose_
-
-```kex
-let protocol = connection.session.subprotocol.or("default")
-```
-
-#### `close` (foul)
-
-```kex
-close -> Void
-```
-
-Sends a normal close frame (code 1000) and closes the connection.
-
-Closing an already closed connection does nothing. To give the peer a different code or a reason, `send` a `CloseMessage` first.
-
-#### `closed?` (foul)
-
-```kex
-closed? -> Bool
-```
-
-Returns whether the connection is closed.
-
-A server connection counts as closed as soon as either side closes it or the transport fails. A client connection counts as closed once it has finished shutting down.
-
-**Returns**: whether the connection is closed
-
-## record `Handshake`
-
-The subprotocols an incoming upgrade request offers, in the order the client listed them.
-
-**Fields**
-
-  - `subprotocols` : [[String](../../string.md#make-string)] (optional)
-
-
-
-## type `Upgrade`
-
-A server's answer to a `Handshake`.
-
-`Accept(handler, headers, subprotocol)` sends the 101 response and then runs `handler` with the server `Connection`; its return value is ignored. The `headers` are added to the 101 response, except `Upgrade`, `Connection`, `Sec-WebSocket-Accept`, `Sec-WebSocket-Protocol` and `Content-Length`, which are dropped. `subprotocol` must be one the client offered, or `None`; choosing any other makes the server answer 500.
-
-`Reject(response)` sends `response` as a plain HTTP response, such as `Response.text(426, "chat.v2 required")` for a client that lacks a subprotocol you need.
-
-**Variants**
-
-  - `Accept((Connection) -> Void, Headers, String?)`
-  - `Reject(Response<Binary>)`
-
-
-
-## module `Net.HTTP.WebSocket.WebSocket`
-
-Opening client connections and accepting server ones.
-
-### `connect` (foul)
-
-```kex
-connect(url: String, options: ClientOptions) -> Result<Connection, NetError>
-```
-
-Opens a client connection to a `ws:` or `wss:` URL with default options.
-
-A `wss:` connection verifies the server's certificate. The handshake gives up with a `Timeout` error after about 11 seconds.
-
-**Parameters**
-
-  - `url` — an absolute WebSocket URL
-
-**Returns**: the connection, or why it could not be opened
-
-**Examples**
-
-_Following a live event feed_
-
-```kex
-let socket = WebSocket.connect("wss://events.example.com/orders").try
-match socket.receiveMessage.try do
-  Text(json) => IO.printLine(json)
-  _          => IO.printError("unexpected non-text event")
-end
-```
-
-### `upgrade` (foul)
-
-```kex
-upgrade(request: Request<Binary>, decide: (Handshake -> Upgrade)) -> Response<Binary>
-```
-
-Answers a WebSocket upgrade request in a `Net.HTTP.Server` route handler.
-
-Return the result from the handler as it is. `decide` is called only for a valid handshake. A request that is not one gets 400 Bad Request (wrong method, a missing or malformed `Sec-WebSocket-Key`), or 426 Upgrade Required when the `Sec-WebSocket-Version` is not 13.
-
-**Parameters**
-
-  - `request` — the request the route handler received
-  - `decide` — chooses to accept or reject
-
-**Returns**: the response to return from the handler; the server recognises an accepted upgrade in it
-
-**Examples**
-
-_An authenticated, subprotocol-gated chat route_
-
-```kex
-foul socketRoute(request: Request<Binary>, context: Context) -> Response<Binary> = WebSocket.upgrade(request) do |handshake|
-  if handshake.subprotocols.contains?("chat.v2")
-    let handler : Connection -> Void = { |socket| serveChat(socket) }
-    Accept(handler, Headers.empty, Just("chat.v2"))
-  else
-    Reject(Response.text(426, "chat.v2 required"))
-  end
-end
-let router = Router.build.get("/socket", ~socketRoute)
-```
+**Returns**: the current instant
 
 
 ---
@@ -36507,7 +36802,7 @@ symbol -> String
 
 A decimal prefix applied to a unit, which makes another unit.
 
-`Kilo(Meter)` is the kilometre and `Kilo(Watt * Hour)` the kilowatt-hour. Use one as the target of `convertTo` or `to(String, in:)`. To write a measure in a prefixed unit, use the prefixed name: `5.kilometer`.
+`Kilo(Meter)` is the kilometre and `Kilo(Watt * TimeUnit.Hour)` the kilowatt-hour. Use one as the target of `convertTo` or `to(String, in:)`. To write a measure in a prefixed unit, use the prefixed name: `5.kilometer`.
 
 ```kex
 5000.meter.convertTo(Kilo(Meter)).map(&.showValue)   # => Ok("5.0 km")

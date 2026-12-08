@@ -32,6 +32,8 @@ FS.File.feed("app.log").or(Feed.empty)
 
 Calling `take(10)` twice returns the first ten elements and then the next ten. On a `Stream` it would return the same ten both times. To get that behaviour from a small source, call `toStream`, which keeps what it reads.
 
+A feed belongs to the process that made it: what it reads from is let go when that process ends, as a file opened by a process is closed when it ends. Hand another process the elements, or a `Stream`, rather than a feed that outlives its maker.
+
 ### Functions
 
 Reading a feed consumes it; open a new one to read the same data again. Opening a file-backed feed is `foul`, and so is every function that reads it: `pull`, `take`, `drop`, `map`, `filter`, `each` and `items`.

@@ -20,10 +20,10 @@ let response = HTTP.get("https://example.test/").try
 response.status.success?   # => true
 ```
 
-To reuse connections and read statistics, open a client:
+To reuse connections and read statistics, open a client. It is a process, a `Server<Client>`, that lends its connections to the processes sending requests through it, and stops with the process that opened it:
 
 ```kex
-let client = Client.open.try
+let client = Client.open.try          # Server<Client>
 let response = client.get("https://example.test/").try
 client.close.try
 ```
@@ -222,6 +222,8 @@ Returns `true` for a `5xx` status.
 ## record `Response<B>`
 
 An HTTP response: status, headers and a body of type `B`.
+
+The `Response` builders take any Integer status, but HTTP carries only `100..599`. When a handler returns a response whose status is outside that range, the server sends `500 Internal Server Error` in its place. It does the same for a response it cannot send as it is: a bare `101`, a malformed header, or a body on a status that must not have one.
 
 **Fields**
 
@@ -491,117 +493,180 @@ Resources released by `Client.close`.
 
 
 
-## type `Client`
+## record `Client`
 
-An HTTP client with its own connection pool. `Client.open` makes one and `close` releases it.
+An HTTP client: a process holding a pool of open connections, which it lends to the requests sent through it. `Client.open` starts one and returns its `Server<Client>`.
+
+A request runs in the process that sends it. The client lends that process an idle connection to the request's origin, or room to open a new one, and takes the connection back once the response has been read. Requests from several processes therefore run at the same time, up to `PoolOptions.perOrigin` connections to one origin and `PoolOptions.total` in all; past that a request waits for a connection, and past `PoolOptions.queuedRequests` waiting it fails with `Limit`.
+
+The client is a `serving` server, started as `Process.spawn` starts one: linked to the process that opened it, and stopping when that process ends, so a client is never left running with nobody to use it. `link`, `monitor`, `alive?` and `watch` work on it as on any server, and a supervisor keeps one running under the name of its type:
+
+```kex
+Supervisor.start(restart: :only_crashed) do
+  Supervisor.register(Client)   # a client with the default options
+end
+Server.of(Client).get("https://example.test/")
+```
+
+The fields are the pool's own bookkeeping: open a client with `Client.open`, and read it through `statistics`.
+
+**Fields**
+
+  - `options` : ClientOptions (optional)
+  - `idle` : [[IdleConnection](#record-net-http-idleconnection)] (optional)
+  - `loans` : [Map](../map.md#type-map)<[Integer](../integer.md#make-integer), [Loan](#record-net-http-loan)> (optional)
+  - `waiting` : [[Borrower](#record-net-http-borrower)] (optional)
+  - `lent` : [Integer](../integer.md#make-integer) (optional)
+  - `requests` : [Integer](../integer.md#make-integer) (optional)
+  - `reused` : [Integer](../integer.md#make-integer) (optional)
 
 ### Functions
 
-#### `request` (foul)
+#### `stopping` (foul)
 
 ```kex
-request(method: String, url: String, headers: Headers, body: Binary, options: RequestOptions) -> Result<Response<Binary>, NetError>
+stopping
 ```
 
-Sends a request and reads the whole response.
+A client stopping for any reason closes the connections it holds.
 
-Redirects are not followed and failures are not retried; a redirect comes back as a `3xx` response for you to act on.
-
-**Examples**
-
-_Sending JSON with an idempotency key_
+#### `lend` (foul)
 
 ```kex
-let headers = Headers.empty
-  .add("Content-Type", "application/json").try
-  .add("Idempotency-Key", requestId).try
-client.request("POST", url, headers, JSON.stringify(order).to(Binary).try)
+lend(origin: String, sent: Integer, limits: RequestOptions?) -> Reply<Lease>
 ```
 
-#### `get` (foul)
+Lends a connection for a request to `origin`, at once or when one is free. `sent` is when the request was made, in monotonic milliseconds, and `limits` its own options, `None` for the client's.
+
+#### `giveBack` (foul)
 
 ```kex
-get(url: String) -> Result<Response<Binary>, NetError>
+giveBack(loan: Integer, connection: PooledConnection?)
 ```
 
-Sends a GET request.
+Takes back the connection of `loan`: `Just` the connection when it can serve another request, `None` when it was closed or never opened.
 
-#### `post` (foul)
+#### `expire` (foul)
 
 ```kex
-post(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+expire
 ```
 
-Sends a POST request with a binary body.
+Answers the requests that waited past their deadline.
 
-#### `put` (foul)
+#### `poolStatistics`
 
 ```kex
-put(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+poolStatistics -> ClientStatistics
 ```
 
-Sends a PUT request with a binary body.
+The client's open connections and request counts.
 
-#### `patch` (foul)
+#### `closePool` (foul)
 
 ```kex
-patch(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+closePool -> Reply<ClientCloseReport>
 ```
 
-Sends a PATCH request with a binary body.
+Closes the idle connections and stops the client.
 
-#### `delete` (foul)
+#### `admit` (foul)
 
 ```kex
-delete(url: String) -> Result<Response<Binary>, NetError>
+admit(server: Server<Client>) -> Client
 ```
 
-Sends a DELETE request with an empty body.
+Closes the idle connections past their lifetime, then lends what it can to the waiting requests, in order. A request past its deadline is answered `Late`.
 
-#### `head` (foul)
+#### `serve` (foul)
 
 ```kex
-head(url: String) -> Result<Response<Binary>, NetError>
+serve(server: Server<Client>, borrower: Borrower, now: Integer) -> Client
 ```
 
-Sends a HEAD request; the returned body is empty.
+Lends `borrower` an idle connection to its origin, or room to open one, or keeps it waiting.
 
-#### `options` (foul)
+#### `lendTo` (foul)
 
 ```kex
-options(url: String) -> Result<Response<Binary>, NetError>
+lendTo(server: Server<Client>, borrower: Borrower, connection: PooledConnection?) -> Client
 ```
 
-Sends an OPTIONS request.
+Lends `connection` (`None`: room to open one) to `borrower`, watching it so the loan comes back if the borrowing process ends first.
 
-#### `statistics` (foul)
+#### `idleLifetime`
 
 ```kex
-statistics -> ClientStatistics
+idleLifetime -> Integer
 ```
 
-Returns the client's open connections and request counts.
+How long a connection may stay idle, in milliseconds. `idleExpiry` applies once it is changed from its default; `idleExpiryMilliseconds` until then.
 
-**Returns**: current pool and lifetime request counters
+## type `PooledConnection`
 
-**Examples**
+An open connection of a client's pool. The client and the request it is lent to are the only ones that use it.
 
-_Emitting client-pool diagnostics_
 
-```kex
-let stats = client.statistics
-IO.printLine("HTTP reuse: ${stats.reusedConnections}/${stats.requests}")
-```
 
-#### `close` (foul)
+## record `IdleConnection`
 
-```kex
-close -> Result<ClientCloseReport, NetError>
-```
+A pooled connection no request is using: its origin, and since when, in monotonic milliseconds.
 
-Closes the client and its idle pooled connections.
+**Fields**
 
-Later requests fail with `Closed`. Closing twice is not an error.
+  - `origin` : [String](../string.md#make-string)
+  - `connection` : [PooledConnection](#type-net-http-pooledconnection)
+  - `since` : [Integer](../integer.md#make-integer)
+
+
+
+## record `Loan`
+
+A connection lent to a request: its origin, and the watch that gives it back when the borrowing process ends without returning it.
+
+**Fields**
+
+  - `origin` : [String](../string.md#make-string)
+  - `watch` : [Watch](../process.md#type-watch)
+
+
+
+## record `Borrower`
+
+A request waiting for a connection to `origin` until `deadline`, in monotonic milliseconds.
+
+**Fields**
+
+  - `origin` : [String](../string.md#make-string)
+  - `deadline` : [Integer](../integer.md#make-integer)
+  - `options` : [RequestOptions](#record-net-http-requestoptions)
+  - `sender` : [Sender](../process.md#type-sender)<[Lease](#type-net-http-lease)>
+
+
+
+## record `Grant`
+
+What a client lends a request: the loan to give back, the idle connection to use (`None`: open one), and the limits the request runs under.
+
+**Fields**
+
+  - `loan` : [Integer](../integer.md#make-integer)
+  - `connection` : [PooledConnection](#type-net-http-pooledconnection)?
+  - `options` : [RequestOptions](#record-net-http-requestoptions)
+
+
+
+## type `Lease`
+
+A client's answer to a request asking for a connection: one (`Granted`), none because too many requests are waiting already (`Overloaded`), or none before the request's deadline (`Late`).
+
+**Variants**
+
+  - `Granted(Grant)`
+  - `Overloaded`
+  - `Late`
+
+
 
 ## module `Net.HTTP.Headers`
 
@@ -873,24 +938,38 @@ IO.printLine("test server: http://${endpoint.host}:${endpoint.port.string}")
 
 ## type `Running`
 
-A handle to a server running in the background.
+A handle to a server running in the background. It is `Linkable`: its process belongs to the process that started it, and the server stops when that process ends.
+
+
+
+## type `Net.HTTP.Server.Running`
+
+Implements [`Linkable`](../process.md#trait-linkable).
+
+### `process` (from Linkable)
+
+```kex
+process -> Process<Any>
+```
+
+The process running the server: it owns the listener and the handlers. It belongs to the process that started the server, and stops the server when that process ends.
 
 
 
 ## module `Net.HTTP.Client`
 
-Opens HTTP clients.
+Starts HTTP clients.
 
 ### `open` (foul)
 
 ```kex
-open -> Result<Client, NetError>
-open(options: ClientOptions) -> Result<Client, NetError>
+open -> Result<Server<Client>, NetError>
+open(options: ClientOptions) -> Result<Server<Client>, NetError>
 ```
 
-Opens a client with the default `ClientOptions`.
+Starts a client with the default `ClientOptions`.
 
-Send related requests through one client so they reuse its connections, and close it when the service shuts down.
+The client is a process linked to the caller, and it stops when the caller ends. Send related requests through one client so they reuse its connections, from as many processes as need it.
 
 **Examples**
 
@@ -902,6 +981,116 @@ let first = client.get("https://api.example.com/items?page=1").try
 let second = client.get("https://api.example.com/items?page=2").try
 client.close.try
 ```
+
+## extends `Server<Client>`
+
+More functions for [`Server`](../process.md#record-server), added by this module.
+
+### `request` (foul)
+
+```kex
+request(method: String, url: String, headers: Headers, body: Binary, options: RequestOptions) -> Result<Response<Binary>, NetError>
+```
+
+Sends a request and reads the whole response.
+
+The request runs in the calling process, on a connection the client lends it, so requests from several processes run at the same time. Redirects are not followed and failures are not retried; a redirect comes back as a `3xx` response for you to act on.
+
+**Examples**
+
+_Sending JSON with an idempotency key_
+
+```kex
+let headers = Headers.empty
+  .add("Content-Type", "application/json").try
+  .add("Idempotency-Key", requestId).try
+client.request("POST", url, headers, JSON.stringify(order).to(Binary).try)
+```
+
+### `get` (foul)
+
+```kex
+get(url: String) -> Result<Response<Binary>, NetError>
+```
+
+Sends a GET request.
+
+### `post` (foul)
+
+```kex
+post(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+```
+
+Sends a POST request with a binary body.
+
+### `put` (foul)
+
+```kex
+put(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+```
+
+Sends a PUT request with a binary body.
+
+### `patch` (foul)
+
+```kex
+patch(url: String, body: Binary) -> Result<Response<Binary>, NetError>
+```
+
+Sends a PATCH request with a binary body.
+
+### `delete` (foul)
+
+```kex
+delete(url: String) -> Result<Response<Binary>, NetError>
+```
+
+Sends a DELETE request with an empty body.
+
+### `head` (foul)
+
+```kex
+head(url: String) -> Result<Response<Binary>, NetError>
+```
+
+Sends a HEAD request; the returned body is empty.
+
+### `options` (foul)
+
+```kex
+options(url: String) -> Result<Response<Binary>, NetError>
+```
+
+Sends an OPTIONS request.
+
+### `statistics` (foul)
+
+```kex
+statistics -> ClientStatistics
+```
+
+Returns the client's open connections, idle and lent, and its request counts. A client that has stopped answers zeros.
+
+**Returns**: current pool and lifetime request counters
+
+**Examples**
+
+_Emitting client-pool diagnostics_
+
+```kex
+let stats = client.statistics
+IO.printLine("HTTP reuse: ${stats.reusedConnections}/${stats.requests}")
+```
+
+### `close` (foul)
+
+```kex
+close -> Result<ClientCloseReport, NetError>
+```
+
+Closes the client's idle connections and stops it.
+
+Requests still running finish, and their connections close after them. Later requests fail with `Closed`. Closing twice is not an error.
 
 ## module `Net.HTTP.HTTP`
 

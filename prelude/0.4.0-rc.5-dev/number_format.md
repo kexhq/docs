@@ -7,7 +7,6 @@ entities:
   - { kind: record, name: "NumberFormat" }
   - { kind: module, name: "NumberFormat" }
   - { kind: make, name: "Number" }
-  - { kind: record, name: "PatternError" }
 ---
 
 # NumberFormat
@@ -27,7 +26,7 @@ A digit pattern such as `"#.00"` for `to(String, format)`; the patterns are desc
 ### `parse`
 
 ```kex
-parse(pattern: String) -> Result<NumberFormat, PatternError>
+parse(pattern: String) -> Result<NumberFormat, NumberFormat.PatternError>
 ```
 
 Checks a digit pattern known only at run time and returns it as a `NumberFormat`. `Number.format` describes the patterns.
@@ -42,7 +41,7 @@ Checks a digit pattern known only at run time and returns it as a `NumberFormat`
 
 ```kex
 NumberFormat.parse("#.00")   # => Ok(NumberFormat { pattern: "#.00" })
-NumberFormat.parse("#.#0")   # => Error(PatternError { message: "...", position: 3 })
+NumberFormat.parse("#.#0")   # => Error(NumberFormat.PatternError { message: "...", position: 3 })
 ```
 
 ### `layout`
@@ -64,6 +63,24 @@ Returns what a pattern writes: the fewest integer digits, the fewest decimals an
 ```kex
 NumberFormat.layout("#0.0##")   # => Ok((1, 1, 3))
 ```
+
+## record `PatternError`
+
+The error `NumberFormat.parse` and `DateFormat.parse` return for a pattern they cannot read. It says where the pattern goes wrong and why, for the pattern's author to fix.
+
+```kex
+match NumberFormat.parse(pattern) do
+  Ok(format) => 1.5.to(String, format)
+  Error(e) => die("bad pattern at ${e.position}: ${e.message}")
+end
+```
+
+**Fields**
+
+  - `position` : [Integer](integer.md#make-integer)
+  - `message` : [String](string.md#make-string)
+
+
 
 ## extends `Number`
 
@@ -107,18 +124,3 @@ trailingZeros(text: String, width: Integer) -> String
 ```
 
 `text` with exactly `width` characters if it is shorter, or with its trailing zeros dropped down to `width` characters if it is longer.
-
-## record `PatternError`
-
-The error `NumberFormat.parse` and `DateFormat.parse` return for a pattern they cannot read. It says where the pattern goes wrong and why, for the pattern's author to fix.
-
-**Fields**
-
-  - `position` : [Integer](integer.md#make-integer)
-  - `message` : [String](string.md#make-string)
-
-Implements [`Errorable`](errorable.md#trait-errorable-errorable).
-
-### Defined in other modules
-
-  - [Errorable](errorable.md#make-patternerror): [`message`](errorable.md#patternerror-message)

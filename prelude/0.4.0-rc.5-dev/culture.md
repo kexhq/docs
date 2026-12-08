@@ -19,7 +19,7 @@ A culture is always passed as an argument. Parsing and printing never read the m
 using Culture
 let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 Float.parse("1,44", culture: hu)   # => Ok(1.44)
-Float.parse("1,44")       # => Error(Trailing(1.0, ",44"))
+Float.parse("1,44")       # => Error(NumberParseError.Trailing(1.0, ",44"))
 ```
 
 ### `timeNames`
@@ -91,7 +91,7 @@ valid?(culture: Culture) -> Bool
 
 Returns `true` when the culture's number settings are usable. With grouping, the group separator must differ from the decimal separator and the group sizes must be a non-empty list of positive integers.
 
-Parsing and printing check this themselves: parsing with an invalid culture returns `Error(BadCulture)` and printing returns `None`. Call `valid?` to report the problem earlier.
+Parsing and printing check this themselves: parsing with an invalid culture returns `Error(NumberParseError.BadCulture)` and printing returns `None`. Call `valid?` to report the problem earlier.
 
 **Parameters**
 
@@ -248,7 +248,7 @@ Parses `text` as an integer written in `culture`: an optional sign, then decimal
   - `text` — the text to read
   - `culture` — whose group separators to accept
 
-**Returns**: the integer, or why not; `BadCulture` for an invalid culture (see `Culture.valid?`)
+**Returns**: the integer, or why not; `NumberParseError.BadCulture` for an invalid culture (see `Culture.valid?`)
 
 **Examples**
 
@@ -256,7 +256,7 @@ Parses `text` as an integer written in `culture`: an optional sign, then decimal
 let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 Integer.parse("1 500", culture: hu)   # => Ok(1500)
 Integer.parse("1500", culture: hu)    # => Ok(1500)
-Integer.parse("1 50", culture: hu)    # => Error(BadGrouping(2))
+Integer.parse("1 50", culture: hu)    # => Error(NumberParseError.BadGrouping(2))
 ```
 
 ## module `Culture.Float`
@@ -274,7 +274,7 @@ Parses `text` as a float written in `culture`: digits grouped by its rules if se
   - `text` — the text to read
   - `culture` — whose decimal and group separators to accept
 
-**Returns**: the float, or why not; `BadCulture` for an invalid culture
+**Returns**: the float, or why not; `NumberParseError.BadCulture` for an invalid culture
 
 **Examples**
 
@@ -298,7 +298,7 @@ Parses `text` as an `Integer` or a `Float` written in `culture`, whichever it de
   - `text` — the text to read
   - `culture` — whose decimal and group separators to accept
 
-**Returns**: the number, or why not; `BadCulture` for an invalid culture
+**Returns**: the number, or why not; `NumberParseError.BadCulture` for an invalid culture
 
 **Examples**
 

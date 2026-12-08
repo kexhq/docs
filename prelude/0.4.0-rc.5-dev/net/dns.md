@@ -151,105 +151,97 @@ Compare `hits` with `misses` when tuning `CacheOptions`. A rising `evictions` co
 
 
 
-## type `Resolver`
+## record `Resolver`
 
-A resolver and its cache. Any process may use it.
+A resolver: a process holding a cache of DNS answers, shared by every process that looks names up through it. `Resolver.system` and `Resolver.custom` start one and return its `Server<Resolver>`.
+
+A lookup runs in the process that asks. It asks the resolver for a cached answer, and on a miss queries DNS itself and hands the answer back to the cache, so lookups from several processes run at the same time.
+
+The resolver is a `serving` server, started as `Process.spawn` starts one: linked to the process that opened it, and stopping when that process ends. `link`, `monitor`, `alive?` and `watch` work on it, and a supervisor keeps one running under the name of its type:
+
+```kex
+Supervisor.start(restart: :only_crashed) do
+  Supervisor.register(Resolver)   # the system's configuration
+end
+Server.of(Resolver).addresses(Name.parse("example.com").try)
+```
+
+The fields are the cache's own bookkeeping: open a resolver with `Resolver.system` or `Resolver.custom`, and read it through `statistics`.
+
+**Fields**
+
+  - `cache` : [CacheOptions](#record-net-dns-cacheoptions) (optional)
+  - `servers` : [ResolverOptions](#record-net-dns-resolveroptions)? (optional)
+  - `answers` : [Map](../map.md#type-map)<[String](../string.md#make-string), [CachedAnswer](#record-net-dns-cachedanswer)> (optional)
+  - `hits` : [Integer](../integer.md#make-integer) (optional)
+  - `misses` : [Integer](../integer.md#make-integer) (optional)
+  - `negativeHits` : [Integer](../integer.md#make-integer) (optional)
+  - `evictions` : [Integer](../integer.md#make-integer) (optional)
 
 ### Functions
 
-#### `addresses` (foul)
+#### `stopping`
+
+A resolver stopping drops its cache. Having this hook, it also stops when the process that opened it ends, normally or not.
+
+#### `recall`
 
 ```kex
-addresses(name: Name) -> Result<[Net.IP.Address], NetError>
+recall(key: String) -> Recall
 ```
 
-Resolves AAAA and A records, returning IPv6 addresses first.
+The cached answer for `key`, a record type and an ASCII name, or where to send the query when there is none.
 
-Use it to find a host to connect to. Use `lookup` for other record types or the DNSSEC state.
-
-**Parameters**
-
-  - `name` — the validated hostname
-
-**Returns**: the addresses, or a `Resolve` error
-
-**Examples**
-
-_Resolving an application upstream_
+#### `remember` (foul)
 
 ```kex
-let host = Name.parse("api.example.com").try
-let addresses = resolver.addresses(host).try
+remember(key: String, answer: Result<LookupResponse, NetError>)
 ```
 
-#### `lookup` (foul)
+Keeps `answer` for `key`: a failure for `CacheOptions.negativeTtl`, an answer for `CacheOptions.maximumTtl`. A full cache drops its oldest answer first.
+
+#### `forget`
+
+Empties the cache, keeping the counters.
+
+#### `cacheStatistics`
 
 ```kex
-lookup(kind: RecordType, name: Name) -> Result<LookupResponse, NetError>
+cacheStatistics -> CacheStatistics
 ```
 
-Looks up the records of one type for `name`.
+The cache's size and counters.
 
-**Parameters**
-
-  - `kind` — the record type to ask for
-  - `name` — the validated name
-
-**Returns**: the records, or a `Resolve` error
-
-**Examples**
-
-_Discovering a domain's mail exchangers_
+#### `stopResolver`
 
 ```kex
-let response = resolver.lookup(MX, Name.parse("example.com").try).try
-response.records.each { |record| IO.inspect(record) }
+stopResolver -> Reply<Void>
 ```
 
-#### `clear` (foul)
+Stops the resolver.
 
-```kex
-clear -> Void
-```
+## record `CachedAnswer`
 
-Empties the cache, so the next lookup of each name goes to DNS. The `statistics` counters are kept.
+An answer in a resolver's cache: until when it may be used, and when it was stored, both in monotonic milliseconds.
 
-**Examples**
+**Fields**
 
-_Refreshing service discovery after configuration changes_
+  - `answer` : [Result](../result.md#type-result)<[LookupResponse](#record-net-dns-lookupresponse), [NetError](../net.md#record-net-neterror)>
+  - `expires` : [Integer](../integer.md#make-integer)
+  - `stored` : [Integer](../integer.md#make-integer)
 
-```kex
-resolver.clear
-```
 
-#### `statistics` (foul)
 
-```kex
-statistics -> CacheStatistics
-```
+## type `Recall`
 
-Returns the number of cached names and the cache counters.
+A resolver's answer to a lookup asking its cache: the cached answer (`Cached`), or none, with where to send the query (`Missing`).
 
-**Returns**: the cache's size and counters
+**Variants**
 
-**Examples**
+  - `Cached(Result<LookupResponse, NetError>)`
+  - `Missing(ResolverOptions?)`
 
-_Reporting whether the cache is doing useful work_
 
-```kex
-let stats = resolver.statistics
-IO.printLine("DNS cache: ${stats.hits} hits, ${stats.misses} misses")
-```
-
-#### `close` (foul)
-
-```kex
-close -> Void
-```
-
-Closes the resolver and frees its cache.
-
-Lookups after closing fail with a `Closed` error. Closing twice is harmless.
 
 ## module `Net.DNS.Name`
 
@@ -281,19 +273,19 @@ resolver.addresses(name).try
 
 ## module `Net.DNS.Resolver`
 
-Opening resolvers.
+Starting resolvers.
 
 ### `system` (foul)
 
 ```kex
-system(cache: CacheOptions) -> Result<Resolver, NetError>
+system(cache: CacheOptions) -> Result<Server<Resolver>, NetError>
 ```
 
-Opens a resolver that uses the system's DNS configuration and the default `CacheOptions`.
+Starts a resolver that uses the system's DNS configuration and the default `CacheOptions`.
 
-Keep it for the life of a service so repeated names are answered from its cache, and close it at shutdown.
+The resolver is a process linked to the caller, and it stops when the caller ends. Keep it for the life of a service so repeated names are answered from its cache, from as many processes as need it.
 
-**Returns**: a resolver handle
+**Returns**: a resolver
 
 **Examples**
 
@@ -308,10 +300,10 @@ resolver.close
 ### `custom` (foul)
 
 ```kex
-custom(options: ResolverOptions) -> Result<Resolver, NetError>
+custom(options: ResolverOptions) -> Result<Server<Resolver>, NetError>
 ```
 
-Opens a resolver that queries the given nameservers.
+Starts a resolver that queries the given nameservers.
 
 It ignores the machine's nameservers and search domains. Use it for tests, service discovery, or an application with its own DNS settings.
 
@@ -335,6 +327,104 @@ Resolver.custom(ResolverOptions {
   timeout: 100.millisecond
 }).try
 ```
+
+## extends `Server<Resolver>`
+
+More functions for [`Server`](../process.md#record-server), added by this module.
+
+### `addresses` (foul)
+
+```kex
+addresses(name: Name) -> Result<[Net.IP.Address], NetError>
+```
+
+Resolves AAAA and A records, returning IPv6 addresses first.
+
+Use it to find a host to connect to. Use `lookup` for other record types or the DNSSEC state. The query, when the cache has no answer, runs in the calling process.
+
+**Parameters**
+
+  - `name` — the validated hostname
+
+**Returns**: the addresses, or a `Resolve` error
+
+**Examples**
+
+_Resolving an application upstream_
+
+```kex
+let host = Name.parse("api.example.com").try
+let addresses = resolver.addresses(host).try
+```
+
+### `lookup` (foul)
+
+```kex
+lookup(kind: RecordType, name: Name) -> Result<LookupResponse, NetError>
+```
+
+Looks up the records of one type for `name`, from the cache when it holds an answer and from DNS, in the calling process, when it does not.
+
+**Parameters**
+
+  - `kind` — the record type to ask for
+  - `name` — the validated name
+
+**Returns**: the records, or a `Resolve` error
+
+**Examples**
+
+_Discovering a domain's mail exchangers_
+
+```kex
+let response = resolver.lookup(MX, Name.parse("example.com").try).try
+response.records.each { |record| IO.inspect(record) }
+```
+
+### `clear` (foul)
+
+```kex
+clear -> Void
+```
+
+Empties the cache, so the next lookup of each name goes to DNS. The `statistics` counters are kept.
+
+**Examples**
+
+_Refreshing service discovery after configuration changes_
+
+```kex
+resolver.clear
+```
+
+### `statistics` (foul)
+
+```kex
+statistics -> CacheStatistics
+```
+
+Returns the number of cached names and the cache counters. A resolver that has stopped answers zeros.
+
+**Returns**: the cache's size and counters
+
+**Examples**
+
+_Reporting whether the cache is doing useful work_
+
+```kex
+let stats = resolver.statistics
+IO.printLine("DNS cache: ${stats.hits} hits, ${stats.misses} misses")
+```
+
+### `close` (foul)
+
+```kex
+close -> Void
+```
+
+Stops the resolver and frees its cache.
+
+Lookups after closing fail with a `Closed` error. Closing twice is harmless.
 
 ## module `Net.DNS.DNS`
 

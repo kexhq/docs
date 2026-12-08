@@ -98,6 +98,53 @@ _Taking the date or failing loudly_
 let due = Date.of(year, month, day).try
 ```
 
+### `leapYear?`
+
+```kex
+leapYear?(year: Integer) -> Bool
+```
+
+Returns `true` when `year` is a leap year in the proleptic Gregorian calendar.
+
+**Parameters**
+
+  - `year` — the calendar year
+
+**Returns**: `true` for a leap year
+
+**Examples**
+
+```kex
+Date.leapYear?(2024)   # => true
+Date.leapYear?(1900)   # => false
+Date.leapYear?(2000)   # => true
+```
+
+### `daysInMonth`
+
+```kex
+daysInMonth(year: Integer, month: Integer) -> Result<Integer, TimeError>
+```
+
+Returns the number of days in a month of a given year.
+
+The year comes first, as in `Date.of(year, month, day)`. A month outside 1 through 12 gives `Error(InvalidDate(year, month, 1))`.
+
+**Parameters**
+
+  - `year` — the calendar year, which decides February's length
+  - `month` — the month, 1 through 12
+
+**Returns**: the number of days, or an `InvalidDate` error
+
+**Examples**
+
+```kex
+Date.daysInMonth(2024, 2)   # => Ok(29)
+Date.daysInMonth(2023, 2)   # => Ok(28)
+Date.daysInMonth(2026, 13)  # => Error(InvalidDate(2026, 13, 1))
+```
+
 ### `fromEpochDay`
 
 ```kex
@@ -469,7 +516,7 @@ daysInMonth -> Integer
 
 Returns the number of days in this date's month.
 
-Unlike `Time.daysInMonth`, which takes any two integers, it needs no `Result`.
+Unlike `Date.daysInMonth(year, month)`, which takes any two integers, it needs no `Result`.
 
 **Returns**: the length of this month
 

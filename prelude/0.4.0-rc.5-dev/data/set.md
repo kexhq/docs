@@ -30,6 +30,8 @@ tags.contains?("beam")         # => true
 tags.add("erlang").items       # => ["beam", "erlang", "kex"]
 ```
 
+A map beside the sorted list makes `contains?` a lookup; `add` and `delete` cost a pass over the list.
+
 Two sets are equal when they have the same elements. `items` returns the elements as a list, in ascending order.
 
 
@@ -38,7 +40,7 @@ Two sets are equal when they have the same elements. `items` returns the element
 
 A set whose elements are kept sorted and free of duplicates.
 
-Build one with `Set.from`. A `Set { sorted: ... }` literal neither sorts nor removes duplicates, and every function here assumes both. `items` answers the stored list, so reading it costs nothing.
+Build one with `Set.from` or `Set.empty`. The elements are stored twice: as a sorted list, which `items` answers without copying, and as a map beside it, which makes `contains?` a lookup. The two must agree, so build a set through these functions, never with a `Set { ... }` literal.
 
 ```kex
 Set.from([3, 1, 2]).items   # => [1, 2, 3]
@@ -47,6 +49,7 @@ Set.from([3, 1, 2]).items   # => [1, 2, 3]
 **Fields**
 
   - `sorted` : [A] (optional)
+  - `members` : {A: [Bool](../bool.md#make-bool)} (optional)
 
 Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../algebra.md#trait-monoid), [`Showable`](../showable.md#trait-showable), [`Blankable`](../blankable.md#trait-blankable).
 
@@ -192,6 +195,26 @@ Returns `true` when the set has no elements.
 ```kex
 Set.empty.empty?           # => true
 Set.from([1]).empty?       # => false
+```
+
+#### `==`
+
+```kex
+==(other: Set<A>) -> Bool
+```
+
+Returns `true` when both sets have the same elements, whatever order they were added in.
+
+**Parameters**
+
+  - `other` — the set to compare against
+
+**Returns**: `true` when both have the same elements
+
+**Examples**
+
+```kex
+Set.from([1, 2]) == Set.from([2]).add(1)   # => true
 ```
 
 #### `add`
@@ -559,14 +582,6 @@ Renders the set as `Set(...)`, with the elements in order.
 ```kex
 Set.from([2, 1]).showValue   # => "Set(1, 2)"
 ```
-
-#### `membership`
-
-```kex
-membership -> {A: Bool}
-```
-
-The elements as map keys, for the set algebra to look each one up rather than scan the list.
 
 #### `blank?` (from Blankable)
 

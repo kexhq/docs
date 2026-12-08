@@ -28,6 +28,8 @@ A `Fatal` issue fails the build with its message and puts the caret at its offse
 
 Offsets count bytes from zero, from the start of the literal body after escapes are processed.
 
+A qualified tag such as `Date.format` is checked by its module's own companion, `Date.validateFormat`. A prelude module cannot name `Issue` without making every program depend on this module, so its companions live here instead, under its name: `Number.format` is checked by `TaggedValidation.Number.validateFormat`, in tagged_validation/number.kex.
+
 ### `fatal`
 
 ```kex

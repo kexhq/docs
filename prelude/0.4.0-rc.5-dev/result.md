@@ -15,7 +15,7 @@ entities:
 
 The outcome of an operation that can fail: `Ok(x)` on success, `Error(e)` on failure with a reason.
 
-Use `Result` when the caller needs to know why something failed, and `Optional` when it only needs to know whether it did. `"12x".to(Integer)` returns `None`, while `Integer.parse("12x")` returns `Error(Trailing(12, "x"))`, which says where parsing stopped and on what.
+Use `Result` when the caller needs to know why something failed, and `Optional` when it only needs to know whether it did. `"12x".to(Integer)` returns `None`, while `Integer.parse("12x")` returns `Error(NumberParseError.Trailing(12, "x"))`, which says where parsing stopped and on what.
 
 **Examples**
 

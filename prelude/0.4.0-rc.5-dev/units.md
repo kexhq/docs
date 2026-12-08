@@ -2,7 +2,7 @@
 package: prelude
 version: "0.4.0-rc.5-dev"
 source: units.kex
-title: Units
+title: Quantity
 entities:
   - { kind: trait, name: "Unit" }
   - { kind: record, name: "UnitDefinition" }
@@ -11,11 +11,9 @@ entities:
   - { kind: record, name: "Measure" }
   - { kind: make, name: "Measure<D>" }
   - { kind: make, name: "Measure<Quantity.Length>" }
-  - { kind: type, name: "TimeUnit" }
-  - { kind: module, name: "Units" }
 ---
 
-# Units
+# Quantity
 
 Numbers that carry a unit.
 
@@ -25,7 +23,7 @@ Numbers that carry a unit.
 5.second.to(String)                       # => Just("5.0 s")
 1.5.hour.to(String)                       # => Just("1.5 h")
 (1.hour + 30.minute).to(String)           # => Just("1.5 h")
-90.minute.to(String, in: Hour)            # => Just("1.5 h")
+90.minute.to(String, in: TimeUnit.Hour)   # => Just("1.5 h")
 ```
 
 The time units, `nanosecond` through `week`, are in the prelude (see duration.kex). Units for other dimensions are in opt-in modules under `Units`, such as `Units.SI` and `Units.Data`, and use the same `Measure`.
@@ -53,7 +51,7 @@ Returns how many base units one of this unit is: `60000000000.0` for a minute, s
 **Examples**
 
 ```kex
-Minute.factor   # => 60000000000.0
+TimeUnit.Minute.factor   # => 60000000000.0
 ```
 
 #### `kind`
@@ -69,7 +67,7 @@ Returns the dimension this unit measures, as an atom. Only measures of the same 
 **Examples**
 
 ```kex
-Second.kind   # => :time
+TimeUnit.Second.kind   # => :time
 ```
 
 #### `symbol`
@@ -85,7 +83,7 @@ Returns the symbol a measure in this unit is shown with.
 **Examples**
 
 ```kex
-Minute.symbol   # => "min"
+TimeUnit.Minute.symbol   # => "min"
 ```
 
 
@@ -418,8 +416,8 @@ Units from opt-in modules such as `Units.SI` and `Units.Data` work too. Converti
 **Examples**
 
 ```kex
-1.day.convertTo(Hour).map { |m| m.showValue }     # => Ok("24.0 h")
-90.minute.convertTo(Hour).map { |m| m.showValue } # => Ok("1.5 h")
+1.day.convertTo(TimeUnit.Hour).map { |m| m.showValue }     # => Ok("24.0 h")
+90.minute.convertTo(TimeUnit.Hour).map { |m| m.showValue } # => Ok("1.5 h")
 ```
 
 #### `+`
@@ -637,7 +635,7 @@ Returns the length cubed, which is a volume and converts to litres.
 
 ### Defined in other modules
 
-  - [Duration](duration.md#make-measure-quantity-time): [`wholeNanoseconds`](duration.md#measure-quantity-time-wholenanoseconds), [`wholeMicroseconds`](duration.md#measure-quantity-time-wholemicroseconds), [`wholeMilliseconds`](duration.md#measure-quantity-time-wholemilliseconds), [`wholeSeconds`](duration.md#measure-quantity-time-wholeseconds), [`wholeMinutes`](duration.md#measure-quantity-time-wholeminutes), [`wholeHours`](duration.md#measure-quantity-time-wholehours), [`wholeDays`](duration.md#measure-quantity-time-wholedays), [`wholeWeeks`](duration.md#measure-quantity-time-wholeweeks), [`seconds`](duration.md#measure-quantity-time-seconds), [`negated`](duration.md#measure-quantity-time-negated), [`abs`](duration.md#measure-quantity-time-abs), [`zero?`](duration.md#measure-quantity-time-zero?), [`negative?`](duration.md#measure-quantity-time-negative?), [`positive?`](duration.md#measure-quantity-time-positive?), [`*`](duration.md#measure-quantity-time-op-times), [`/`](duration.md#measure-quantity-time-op-div), [`iso`](duration.md#measure-quantity-time-iso), [`nearestNanosecond`](duration.md#measure-quantity-time-nearestnanosecond)
+  - [Duration](duration.md#make-measure-quantity-time): [`wholeNanoseconds`](duration.md#measure-quantity-time-wholenanoseconds), [`wholeMicroseconds`](duration.md#measure-quantity-time-wholemicroseconds), [`wholeMilliseconds`](duration.md#measure-quantity-time-wholemilliseconds), [`wholeSeconds`](duration.md#measure-quantity-time-wholeseconds), [`wholeMinutes`](duration.md#measure-quantity-time-wholeminutes), [`wholeHours`](duration.md#measure-quantity-time-wholehours), [`wholeDays`](duration.md#measure-quantity-time-wholedays), [`wholeWeeks`](duration.md#measure-quantity-time-wholeweeks), [`seconds`](duration.md#measure-quantity-time-seconds), [`negated`](duration.md#measure-quantity-time-negated), [`abs`](duration.md#measure-quantity-time-abs), [`zero?`](duration.md#measure-quantity-time-zero?), [`negative?`](duration.md#measure-quantity-time-negative?), [`positive?`](duration.md#measure-quantity-time-positive?), [`*`](duration.md#measure-quantity-time-op-times), [`/`](duration.md#measure-quantity-time-op-div), [`iso`](duration.md#measure-quantity-time-iso), [`nearestNanosecond`](duration.md#measure-quantity-time-nearestnanosecond), [`isoFraction`](duration.md#measure-quantity-time-isofraction)
   - [Units.Data](units/data.md#make-measure): [`to`](units/data.md#measure-to), [`<`](units/data.md#measure-op-lt), [`>`](units/data.md#measure-op-gt), [`<=`](units/data.md#measure-op-lt-eq), [`>=`](units/data.md#measure-op-gt-eq)
   - [Units.SI](units/si.md#make-measure): [`to`](units/si.md#measure-to), [`rescaled`](units/si.md#measure-rescaled), [`prefixScaled`](units/si.md#measure-prefixscaled)
   - [Units.SI](units/si.md#make-measure-quantity-mass): [`*`](units/si.md#measure-quantity-mass-op-times)
@@ -652,66 +650,3 @@ Returns the length cubed, which is a volume and converts to litres.
   - [Units.SI](units/si.md#make-measure-quantity-power): [`*`](units/si.md#measure-quantity-power-op-times)
   - [Units.SI](units/si.md#make-measure-quantity-time): [`*`](units/si.md#measure-quantity-time-op-times)
   - [Units.SI](units/si.md#make-measure-quantity-energy): [`/`](units/si.md#measure-quantity-energy-op-div)
-
-## type `TimeUnit`
-
-The units of time, from nanoseconds to weeks. The base unit is the nanosecond: a time measure holds a whole number of them. Their factors and symbols are in duration.kex; the type is declared here, ahead of the `Units` names below, so that `let Hour = Hour` names the constructor.
-
-**Variants**
-
-  - `Nanosecond`
-  - `Microsecond`
-  - `Millisecond`
-  - `Second`
-  - `Minute`
-  - `Hour`
-  - `Day`
-  - `Week`
-
-Implements [`Unit`](#trait-unit).
-
-### Defined in other modules
-
-  - [Duration](duration.md#make-timeunit): [`factor`](duration.md#timeunit-factor), [`kind`](duration.md#timeunit-kind), [`symbol`](duration.md#timeunit-symbol)
-
-## module `Units`
-
-The time units under the `Units` name. They are also in the prelude.
-
-`Units.Hour` and `Hour` are the same constructor: they match the same patterns and compare equal. The qualified name makes the unit family explicit.
-
-```kex
-90.minute.to(String, in: Units.Hour)   # => Just("1.5 h")
-```
-
-### `Nanosecond` (constant)
-
-
-
-### `Microsecond` (constant)
-
-
-
-### `Millisecond` (constant)
-
-
-
-### `Second` (constant)
-
-
-
-### `Minute` (constant)
-
-
-
-### `Hour` (constant)
-
-
-
-### `Day` (constant)
-
-
-
-### `Week` (constant)
-
-

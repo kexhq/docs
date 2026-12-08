@@ -5,6 +5,8 @@ source: duration.kex
 title: Duration
 entities:
   - { kind: type, name: "Duration" }
+  - { kind: module, name: "TimeUnit" }
+  - { kind: type, name: "TimeUnit" }
   - { kind: make, name: "TimeUnit" }
   - { kind: make, name: "Integer" }
   - { kind: make, name: "Float" }
@@ -14,7 +16,7 @@ entities:
 
 # Duration
 
-Elapsed time. A `Duration` is a `Measure<Quantity.Time>` (see units.kex) whose `canonical` value is an exact `Integer` count of nanoseconds, so a span of centuries adds back to the nanosecond it came from. This file declares the type, the time units' factors (`TimeUnit` itself is in units.kex, beside the `Units` names for it), the `5.second` constructors, the functions a span has beyond those of every measure, its ISO 8601 form, and the `Duration` module for zero spans and UTC offsets.
+Elapsed time. A `Duration` is a `Measure<Quantity.Time>` (see units.kex) whose `canonical` value is an exact `Integer` count of nanoseconds, so a span of centuries adds back to the nanosecond it came from. This file declares the type, the time units (`TimeUnit`) and their factors, the `5.second` constructors, the functions a span has beyond those of every measure, its ISO 8601 form, and the `Duration` module for zero spans and UTC offsets.
 
 ## type `Duration`
 
@@ -28,25 +30,56 @@ A span of time, which is any measure of time.
 
 
 
-## extends `TimeUnit`
+## module `TimeUnit`
 
-More functions for [`TimeUnit`](units.md#type-timeunit), added by this module.
+The units of time, from nanoseconds to weeks. The base unit is the nanosecond: a time measure holds a whole number of them.
+
+The constructors live in the module `TimeUnit`, so they are always written with it, `TimeUnit.Hour`, and never collide with an `Hour` or a `Second` of your own. The receivers `5.second` through `2.week` below build measures in them.
+
+```kex
+90.minute.to(String, in: TimeUnit.Hour)   # => Just("1.5 h")
+```
+
+
+
+## type `TimeUnit`
+
+**Variants**
+
+  - `Nanosecond`
+  - `Microsecond`
+  - `Millisecond`
+  - `Second`
+  - `Minute`
+  - `Hour`
+  - `Day`
+  - `Week`
 
 Implements [`Unit`](units.md#trait-unit).
 
-### `factor` (from Unit)
+## type `TimeUnit`
+
+**Variants**
+
+  - `TimeUnit`
+
+Implements [`Unit`](units.md#trait-unit).
+
+### Functions
+
+#### `factor` (from Unit)
 
 ```kex
 factor -> Float
 ```
 
-### `kind` (from Unit)
+#### `kind` (from Unit)
 
 ```kex
 kind -> Atom
 ```
 
-### `symbol` (from Unit)
+#### `symbol` (from Unit)
 
 ```kex
 symbol -> String
@@ -137,7 +170,7 @@ This many minutes, as a `Duration`.
 **Examples**
 
 ```kex
-90.minute.to(String, in: Hour)   # => Just("1.5 h")
+90.minute.to(String, in: TimeUnit.Hour)   # => Just("1.5 h")
 ```
 
 ### `hour`
@@ -169,7 +202,7 @@ This many days, as a `Duration`.
 **Examples**
 
 ```kex
-1.day.convertTo(Hour).map { |m| m.showValue }   # => Ok("24.0 h")
+1.day.convertTo(TimeUnit.Hour).map { |m| m.showValue }   # => Ok("24.0 h")
 ```
 
 ### `week`
@@ -653,6 +686,14 @@ nearestNanosecond(total: Number) -> Integer
 ```
 
 A nanosecond count as an Integer: a span's canonical value always is one, and a Float (from a fractional factor, or a Measure built by hand) is rounded to the nearest.
+
+### `isoFraction`
+
+```kex
+isoFraction(nanosecond: Integer) -> String
+```
+
+A fraction of a second as ISO 8601 writes it: 3, 6 or 9 digits, whichever is the shortest that loses nothing, after a `.`. A fraction of 0 gives `""`.
 
 ## module `Duration`
 

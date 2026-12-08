@@ -870,12 +870,12 @@ FS.File.read("essay.txt").or("").split.count
 ```
 
 ```kex
-split(sep: String | Regex) -> [String]
+split(sep: String) -> [String]
 ```
 
-Splits the string on every occurrence of `sep`, which may be a literal string or a `Regex`.
+Splits the string on every occurrence of `sep`.
 
-Every field is kept, the empty ones included, for both kinds of separator: `n` separators always give +n + 1+ fields, so `"a,b,,"` gives four and the empty string gives one empty field, as Elixir's `String.split` does. `split(sep, trim: true)` drops every empty field instead, and `split(sep, limit)` gives at most `limit` fields. An empty `sep` splits into characters, and the text of a `Regex`'s capture groups is included between the fields.
+Every field is kept, the empty ones included: `n` separators always give +n + 1+ fields, so `"a,b,,"` gives four and the empty string gives one empty field, as Elixir's `String.split` does. `split(sep, trim: true)` drops every empty field instead, and `split(sep, limit)` gives at most `limit` fields. An empty `sep` splits into characters. `using Regex` adds the same four forms with a `Regex` separator.
 
 **Parameters**
 
@@ -890,12 +890,6 @@ _Splitting a delimited line_
 ```kex
 "a,b,c".split(",")     # => ["a", "b", "c"]
 "a, b, c".split(", ")  # => ["a", "b", "c"]
-```
-
-_Splitting on a pattern (needs +using Regex+)_
-
-```kex
-"a1b22c".split(re`[0-9]+`)   # => ["a", "b", "c"]
 ```
 
 _Every field is kept, unless +trim+ drops the empty ones_
@@ -1534,7 +1528,7 @@ paths.filter { |p| p.endsWith?(".kex") }
   - [Algebra](algebra.md#make-string): [`identity`](algebra.md#string-identity), [`combine`](algebra.md#string-combine)
   - [Blankable](blankable.md#make-string): [`blank?`](blankable.md#string-blank?)
   - [Comparable](comparable.md#make-string): [`compare`](comparable.md#string-compare)
-  - [Regex](regex.md#make-string): [`scan`](regex.md#string-scan)
+  - [Regex](regex.md#make-string): [`scan`](regex.md#string-scan), [`split`](regex.md#string-split)
 
 ## module `String`
 

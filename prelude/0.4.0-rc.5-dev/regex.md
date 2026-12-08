@@ -469,7 +469,7 @@ _Named groups_
 
 More functions for [`String`](string.md#make-string), added by this module.
 
-`scan` belongs to the `String` it searches instead of being a bare function, so `using Regex` goes together with `using Template`: `Template.scan` is bare, and each call reaches its own `scan` by its arguments.
+`scan` belongs to the `String` it searches instead of being a bare function, so `using Regex` goes together with `using Template`: `Template.scan` is bare, and each call reaches its own `scan` by its arguments. The `split` overloads that take a `Regex` join String's own, which take a `String` separator, so the prelude does not depend on `Regex`.
 
 ### `scan`
 
@@ -500,4 +500,27 @@ _Building a map out of key=value pairs_
 Map.from(
   text.scan(re`(\w+)=(\w+)`).map { |m| (m.get(1, ""), m.get(2, "")) }
 )
+```
+
+### `split`
+
+```kex
+split(re: Regex, limit: Integer, trim: Bool) -> [String]
+```
+
+Splits the string on every match of `re`.
+
+It keeps every field as the `String` separator's `split` does, empty ones at the ends included, and the text of `re`'s capture groups is included between the fields.
+
+**Parameters**
+
+  - `re` — the separator pattern
+
+**Returns**: the fields, in order
+
+**Examples**
+
+```kex
+"a1b22c".split(re`[0-9]+`)        # => ["a", "b", "c"]
+"a, b ,c".split(re`\s*,\s*`)     # => ["a", "b", "c"]
 ```

@@ -276,7 +276,7 @@ end
 shutdown(handle, listener)
 ```
 
-Implemented by [`FileHandle<R, W>`](#make-filehandle), [`Net.Socket.TCP.TCPConnection`](net/socket.md#make-net-socket-tcp-tcpconnection), [`Net.Socket.TCP.TCPListener`](net/socket.md#make-net-socket-tcp-tcplistener), [`Net.Socket.UDP.Socket`](net/socket.md#make-net-socket-udp-socket), [`Net.Socket.Unix.UnixConnection`](net/socket.md#make-net-socket-unix-unixconnection), [`Net.Socket.Unix.UnixListener`](net/socket.md#make-net-socket-unix-unixlistener), [`Net.Socket.TLS.TLSConnection`](net/socket.md#make-net-socket-tls-tlsconnection).
+Implemented by [`FileHandle<R, W>`](#make-filehandle), [`Net.Socket.TCP.TCPConnection`](net/socket/tcp.md#make-net-socket-tcp-tcpconnection), [`Net.Socket.TCP.TCPListener`](net/socket/tcp.md#make-net-socket-tcp-tcplistener), [`Net.Socket.TLS.TLSConnection`](net/socket/tls.md#make-net-socket-tls-tlsconnection), [`Net.Socket.UDP.Socket`](net/socket/udp.md#make-net-socket-udp-socket), [`Net.Socket.Unix.UnixConnection`](net/socket/unix.md#make-net-socket-unix-unixconnection), [`Net.Socket.Unix.UnixListener`](net/socket/unix.md#make-net-socket-unix-unixlistener).
 
 ### Required functions
 

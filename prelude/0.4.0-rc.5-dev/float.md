@@ -234,8 +234,8 @@ Parses `text` as a float: an optional sign, digits, an optional decimal part aft
 ```kex
 Float.parse("3.5")       # => Ok(3.5)
 Float.parse("1e3")       # => Ok(1000.0)
-Float.parse("12.5kg")    # => Error(Trailing(12.5, "kg"))
-Float.parse("1e999")     # => Error(OutOfRange)
+Float.parse("12.5kg")    # => Error(NumberParseError.Trailing(12.5, "kg"))
+Float.parse("1e999")     # => Error(NumberParseError.OutOfRange)
 ```
 
 ### `MAX` (constant)
