@@ -224,20 +224,20 @@ end
 
 ## A match that misses a case
 
-```kex filename="drinks.kex"
-type Drink = Beer | Wine | Palinka
+```kex filename="fees.kex"
+type PaymentMethod = Cash | Card | Transfer
 
-let price(drink: Drink) -> Integer do
-  match drink do  # ERROR: non-exhaustive match on Drink: missing case(s) Palinka
-    Beer => 650
-    Wine => 900
+let fee(payment: PaymentMethod) -> Integer do
+  match payment do  # ERROR: non-exhaustive match on PaymentMethod: missing case(s) Transfer
+    Cash => 0
+    Card => 150
   end
 end
 ```
 
 **Why:** a `match` must handle every possible value, so that a new constructor can't slip through unnoticed.
 
-**Fix:** add the missing arm, or a `_ => ...` fallback when the remaining cases really are all the same. Prefer listing them: when somebody adds `Cider` later, the compiler will point at every `match` that needs a decision.
+**Fix:** add the missing arm, or a `_ => ...` fallback when the remaining cases really are all the same. Prefer listing them: when somebody adds `Voucher` later, the compiler will point at every `match` that needs a decision.
 
 ## Blocks and closures
 
@@ -245,11 +245,11 @@ end
 
 ```kex filename="lost_update.kex"
 main do
-  var cheers = 0
-  let cheer = { cheers += 1 }
-  cheer()
-  cheer()
-  IO.printLine(cheers)
+  var clicks = 0
+  let click = { clicks += 1 }
+  click()
+  click()
+  IO.printLine(clicks)
 end
 ```
 
@@ -287,8 +287,8 @@ let shoppingList(items: Block<[String]>) -> [String] = items()
 main do
   let list = shoppingList do
     "bread"
-    let drink = "pálinka"  # ERROR: type mismatch: expected String, got Void
-    drink
+    let extra = "milk"  # ERROR: type mismatch: expected String, got Void
+    extra
   end
 end
 ```
@@ -336,38 +336,38 @@ end
 
 ```kex filename="ambiguous.kex"
 module Hungarian do
-  let toast -> String = "Egészségedre!"
+  let greeting -> String = "Jó napot!"
 end
 
 module German do
-  let toast -> String = "Prost!"
+  let greeting -> String = "Guten Tag!"
 end
 
 using Hungarian
-using German  # ERROR: ambiguous name `toast`, imported from both `Hungarian` and `German`
+using German  # ERROR: ambiguous name `greeting`, imported from both `Hungarian` and `German`
 
 main do
-  IO.printLine(toast)
+  IO.printLine(greeting)
 end
 ```
 
 **Why:** two `using` lines brought the same name into scope, and the compiler won't guess which one you meant.
 
-**Fix:** import only what you need with `using Hungarian, only: [...]` or `except: [...]`, or call the qualified name, `Hungarian.toast`. See [Modules](../modules/).
+**Fix:** import only what you need with `using Hungarian, only: [...]` or `except: [...]`, or call the qualified name, `Hungarian.greeting`. See [Modules](../modules/).
 
 ### "module not found in source roots"
 
-```kex filename="party_app.kex"
-using Party  # ERROR: module not found in source roots: Party
+```kex filename="shop_app.kex"
+using Shop  # ERROR: module not found in source roots: Shop
 
 main do
-  IO.printLine(Party.toast("Ada"))
+  IO.printLine(Shop.welcome("Ada"))
 end
 ```
 
-**Why:** the compiler looks for `module Party` in a file named `party.kex`, next to the program or in its `lib/` directory. A file with a different name, in another directory, or without a `module Party` line is not found.
+**Why:** the compiler looks for `module Shop` in a file named `shop.kex`, next to the program or in its `lib/` directory. A file with a different name, in another directory, or without a `module Shop` line is not found.
 
-**Fix:** check the file name and its `module` line, add the directory with `kex --source-root vendor party_app.kex`, or, for a package with dependencies, run it through Tey (see [Packages](../packages/)). When the name of the file and the module disagree, the compiler tells you, for example: ``module `Party` is declared in a file whose path names `Partyy` ``.
+**Fix:** check the file name and its `module` line, add the directory with `kex --source-root vendor shop_app.kex`, or, for a package with dependencies, run it through Tey (see [Packages](../packages/)). When the name of the file and the module disagree, the compiler tells you, for example: ``module `Shop` is declared in a file whose path names `Shoop` ``.
 
 ## Backends
 
@@ -402,20 +402,20 @@ cannot open a client: Net.NetError { kind: UnsupportedBackend, message: "HTTP cl
 
 ```kex filename="endless.kex"
 main do
-  let bottles = Stream.from(99) { |n| n - 1 }
-  IO.printLine(bottles.filter { |n| n > 100 }.take(1))  # hangs forever
+  let countdown = Stream.from(99) { |n| n - 1 }
+  IO.printLine(countdown.filter { |n| n > 100 }.take(1))  # hangs forever
 end
 ```
 
-**Why:** a stream is infinite. `take(1)` waits for the first element that passes the filter, and since the bottles only ever go down, there never is one.
+**Why:** a stream is infinite. `take(1)` waits for the first element that passes the filter, and since the countdown only ever goes down, there never is one.
 
 **Fix:** limit the stream *before* searching it, so the question has an end:
 
 ```kex filename="bounded.kex"
 main do
-  let bottles = Stream.from(99) { |n| n - 1 }
-  IO.printLine(bottles.filter { |n| n.dividesBy?(10) }.take(3))
-  IO.inspect(bottles.take(100).find { |n| n > 100 })
+  let countdown = Stream.from(99) { |n| n - 1 }
+  IO.printLine(countdown.filter { |n| n.dividesBy?(10) }.take(3))
+  IO.inspect(countdown.take(100).find { |n| n > 100 })
 end
 ```
 

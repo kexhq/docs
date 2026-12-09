@@ -17,7 +17,7 @@ For the examples in this chapter, create a small shopping list called `groceries
 ```text filename="groceries.txt"
 bread
 cheese
-pálinka
+túró
 ```
 
 The filesystem lives in the `FS` module, and reading a whole file is a single call to `FS.File.read`:
@@ -35,9 +35,9 @@ end
 ```output filename="OUTPUT"
 bread
 cheese
-pálinka
+túró
 
-Ok("bread\ncheese\npálinka\n") : Result<String, ?>
+Ok("bread\ncheese\ntúró\n") : Result<String, ?>
 ```
 
 `printLine` showed the text, but `inspect` reveals what we really got back: not a `String`, but a `String` wrapped in `Ok`. Reading a file can fail, so `FS.File.read` returns a [`Result`](../types/result/):
@@ -90,8 +90,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-Ok(["bread", "cheese", "pálinka"]) : Result<[String], ?>
-["BREAD", "CHEESE", "PÁLINKA"]
+Ok(["bread", "cheese", "túró"]) : Result<[String], ?>
+["BREAD", "CHEESE", "TÚRÓ"]
 ```
 
 Shouting your shopping list is optional.
@@ -213,7 +213,7 @@ using FS
 
 main do
   FS.File.write("shopping.txt", "bread\ncheese\n")
-  FS.File.append("shopping.txt", "pálinka\n")
+  FS.File.append("shopping.txt", "túró\n")
 
   IO.printLine(FS.File.read("shopping.txt"))
   IO.printLine(FS.File.exists?("shopping.txt"))
@@ -226,7 +226,7 @@ end
 ```output filename="OUTPUT"
 bread
 cheese
-pálinka
+túró
 
 true
 false
@@ -275,7 +275,7 @@ Ok(Just("bread")) : Result<Optional<String>, ?>
 Ok(Just("cheese")) : Result<Optional<String>, ?>
 ```
 
-Each `readLine` reads the next line and moves forward in the file, so we never got to the pálinka. The answer is wrapped twice, and both wrappers mean something. You get `Ok(Just(line))` for a line, `Ok(None)` once the file has run out, and an `Error` if reading itself failed, for example because the bytes aren't valid UTF-8. An open handle holds on to an operating system resource, so it has to be closed with `close` once you are done.
+Each `readLine` reads the next line and moves forward in the file, so we never got to the túró. The answer is wrapped twice, and both wrappers mean something. You get `Ok(Just(line))` for a line, `Ok(None)` once the file has run out, and an `Error` if reading itself failed, for example because the bytes aren't valid UTF-8. An open handle holds on to an operating system resource, so it has to be closed with `close` once you are done.
 
 > [!CAUTION]
 > If you open a handle by hand, every way out of your code has to close it, including early `return`s and failures. That is easy to get wrong, so prefer the block form below.
@@ -355,9 +355,9 @@ using FS
 
 main do
   FS.File.open("groceries.txt", FS.Read) do |file|
-    file.printLine("more pálinka")  # ERROR: `printLine` expects argument 1 to be
-                                    # FileHandle<A, CanWrite>, but got
-                                    # FileHandle<CanRead, CannotWrite>
+    file.printLine("more túró")  # ERROR: `printLine` expects argument 1 to be
+                                 # FileHandle<A, CanWrite>, but got
+                                 # FileHandle<CanRead, CannotWrite>
   end
 end
 ```
@@ -378,7 +378,7 @@ foul report(out, items) do
 end
 
 main do
-  let items = ["bread", "cheese", "pálinka"]
+  let items = ["bread", "cheese", "túró"]
   report(IO.out, items)
 
   FS.File.open("list.txt", FS.Write) do |file|
@@ -393,7 +393,7 @@ end
 Shopping list:
 - bread
 - cheese
-- pálinka
+- túró
 4
 ```
 
@@ -550,7 +550,7 @@ foul show(text: String) do
 end
 
 main do
-  show(`"pálinka"`)
+  show(`"túró"`)
   show(`42`)
   show(`{"a": 1, "b": 2}`)
   show(`[1, 2]`)
@@ -559,7 +559,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-the text 'pálinka'
+the text 'túró'
 the number 42
 an object with 2 fields
 something else
@@ -622,16 +622,16 @@ let parseItem(text) do
 end
 
 main do
-  IO.inspect(parseItem(`{"name": "pálinka", "quantity": 2}`))
-  IO.inspect(parseItem(`{"name": "pálinka", "quantity": "lots"}`))
-  IO.inspect(parseItem(`{"name": "pálinka"}`))
-  IO.inspect(parseItem(`["pálinka", 2]`))
+  IO.inspect(parseItem(`{"name": "túró", "quantity": 2}`))
+  IO.inspect(parseItem(`{"name": "túró", "quantity": "lots"}`))
+  IO.inspect(parseItem(`{"name": "túró"}`))
+  IO.inspect(parseItem(`["túró", 2]`))
   IO.inspect(parseItem(`{"name": `))
 end
 ```
 
 ```output filename="OUTPUT"
-Ok(Item { name: "pálinka", quantity: 2 }) : Result<Item, ?>
+Ok(Item { name: "túró", quantity: 2 }) : Result<Item, ?>
 Error(WrongType("quantity")) : Result<?, ItemProblem>
 Error(MissingField("quantity")) : Result<?, ItemProblem>
 Error(NotAnObject) : Result<?, ItemProblem>
@@ -655,7 +655,7 @@ end
 main do
   let basket = [
     Item { name: "bread", quantity: 1 },
-    Item { name: "pálinka", quantity: 2 }
+    Item { name: "túró", quantity: 2 }
   ]
   IO.printLine(JSON.stringify(basket))
   IO.printLine(JSON.stringify({ shop: "corner", open: true, owner: None }))
@@ -663,7 +663,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-[{"name":"bread","quantity":1},{"name":"pálinka","quantity":2}]
+[{"name":"bread","quantity":1},{"name":"túró","quantity":2}]
 {"open":true,"owner":null,"shop":"corner"}
 ```
 

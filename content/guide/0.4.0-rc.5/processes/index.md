@@ -47,25 +47,25 @@ A spawned block can read the bindings around it, but it gets its own copy of the
 
 ```kex filename="copies.kex"
 main do
-  var bottles = 99
+  var tickets = 100
 
   spawn do
     Task.sleep(50.millisecond)
-    IO.printLine("Inside: ${bottles}")
+    IO.printLine("Inside: ${tickets}")
   end
 
-  bottles = 50
+  tickets = 50
   Task.sleep(100.millisecond)
-  IO.printLine("Outside: ${bottles}")
+  IO.printLine("Outside: ${tickets}")
 end
 ```
 
 ```output filename="OUTPUT"
-Inside: 99
+Inside: 100
 Outside: 50
 ```
 
-The process saw `99`, the value at the moment it was spawned. Because processes never share memory, two of them can't step on each other's data, and you never need locks. If processes want to work together, they have to send messages.
+The process saw `100`, the value at the moment it was spawned. Because processes never share memory, two of them can't step on each other's data, and you never need locks. If processes want to work together, they have to send messages.
 
 ## Sending messages
 
@@ -114,38 +114,38 @@ Sending a number to a process that expects names is now caught before the progra
 
 Most processes understand more than one kind of message. A [sum type](../types/#sum-types) describes them all, and the arms of `receive` take them apart with [patterns](../patterns/):
 
-```kex filename="bar.kex"
-type Order = Pour(String) | Close
+```kex filename="printer.kex"
+type Job = Print(String) | SwitchOff
 
 main do
-  let bar : Process<Order> = spawn do
+  let printer : Process<Job> = spawn do
     loop do
       receive do
-        Pour(drink) => IO.printLine("Pouring a glass of ${drink}")
-        Close       => break
+        Print(name) => IO.printLine("Printing a ticket for ${name}")
+        SwitchOff   => break
       end
     end
-    IO.printLine("The bar is closed")
+    IO.printLine("The printer is off")
   end
 
-  bar.send(Pour("pálinka"))
-  bar.send(Pour("Unicum"))
-  bar.send(Close)
-  bar.send(Pour("beer"))
+  printer.send(Print("Ada"))
+  printer.send(Print("Béla"))
+  printer.send(SwitchOff)
+  printer.send(Print("Cecília"))
 
   Task.sleep(100.millisecond)
-  IO.printLine(bar.alive?)
+  IO.printLine(printer.alive?)
 end
 ```
 
 ```output filename="OUTPUT"
-Pouring a glass of pálinka
-Pouring a glass of Unicum
-The bar is closed
+Printing a ticket for Ada
+Printing a ticket for Béla
+The printer is off
 false
 ```
 
-The bar keeps receiving in a `loop` until `Close` arrives, then `break`s out and finishes. Messages from one sender arrive in the order they were sent, so both drinks are poured before closing time. The beer is sent to a process that no longer exists, and silently goes nowhere. `alive?` confirms that the bar has finished.
+The printer keeps receiving in a `loop` until `SwitchOff` arrives, then `break`s out and finishes. Messages from one sender arrive in the order they were sent, so both tickets are printed before the printer goes off. Cecília's ticket is sent to a process that no longer exists, and silently goes nowhere. `alive?` confirms that the printer has finished.
 
 ### Getting an answer
 
@@ -179,14 +179,14 @@ Sending yourself along with a message is so common that `sendFrom` does it for y
 
 ```kex filename="send_from.kex"
 main do
-  let bartender = spawn do
+  let clerk = spawn do
     receive do |customer|
-      "pálinka" => customer.send("Egészségedre!")
-      other     => customer.send("Sorry, we are out of ${other}")
+      "standing" => customer.send("Here you go, jó szórakozást!")
+      other      => customer.send("Sorry, no ${other} tickets left")
     end
   end
 
-  bartender.sendFrom("pálinka")
+  clerk.sendFrom("standing")
 
   receive do
     answer => IO.printLine(answer)
@@ -195,7 +195,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-Egészségedre!
+Here you go, jó szórakozást!
 ```
 
 ### Waiting with a timeout
@@ -257,69 +257,69 @@ A `receive` with only an `after` branch is a plain wait, and `after timeout: 0` 
 
 ## Long-running processes
 
-A process that answers only once is not very useful. To keep one alive, it has to receive again after handling a message. Let's build a process that guards the famous wall of bottles:
+A process that answers only once is not very useful. To keep one alive, it has to receive again after handling a message. Let's build a ticket office for a concert, with 100 tickets to sell:
 
-```kex filename="wall.kex"
-type WallMessage = TakeOne | HowMany(Process<Integer>) | Stop
+```kex filename="office.kex"
+type OfficeMessage = SellOne | HowMany(Process<Integer>) | Stop
 
-foul wall(bottles: Integer) do
+foul office(tickets: Integer) do
   receive do
-    TakeOne => wall(bottles - 1)
+    SellOne => office(tickets - 1)
     HowMany(sender) => do
-      sender.send(bottles)
-      wall(bottles)
+      sender.send(tickets)
+      office(tickets)
     end
-    Stop => IO.printLine("The wall is closed with ${bottles} bottles left")
+    Stop => IO.printLine("The office is closed with ${tickets} tickets left")
   end
 end
 
 main do
-  let theWall : Process<WallMessage> = spawn do
-    wall(99)
+  let theOffice : Process<OfficeMessage> = spawn do
+    office(100)
   end
 
-  theWall.send(TakeOne)
-  theWall.send(TakeOne)
-  theWall.send(HowMany(Process.self))
+  theOffice.send(SellOne)
+  theOffice.send(SellOne)
+  theOffice.send(HowMany(Process.self))
 
   receive do
-    n => IO.printLine("${n} bottles of pálinka on the wall")
+    n => IO.printLine("${n} tickets left for the concert")
   after timeout: 1000
-    IO.printLine("The wall is silent")
+    IO.printLine("The office is silent")
   end
 
-  theWall.send(Stop)
+  theOffice.send(Stop)
   Task.sleep(100.millisecond)
 end
 ```
 
 ```output filename="OUTPUT"
-97 bottles of pálinka on the wall
-The wall is closed with 97 bottles left
+98 tickets left for the concert
+The office is closed with 98 tickets left
 ```
 
-`wall` is a `foul` function, since receiving and sending are side-effects. Each arm calls `wall` again with the next state: `TakeOne` continues with one bottle less, while `HowMany` answers and continues with the same number. The state lives in the function's parameter, so nothing is ever mutated. `Stop` simply doesn't call `wall` again, so the process ends.
+`office` is a `foul` function, since receiving and sending are side-effects. Each arm calls `office` again with the next state: `SellOne` continues with one ticket less, while `HowMany` answers and continues with the same number. The state lives in the function's parameter, so nothing is ever mutated. `Stop` simply doesn't call `office` again, so the process ends.
 
 > [!NOTE]
 > In most languages a function that calls itself forever would eventually run out of stack. A call that is the last thing a function does is a [tail call](https://en.wikipedia.org/wiki/Tail_call), and BEAM runs it without growing the stack, so a process can loop like this for years.
 
 The same process can also be written with a `var` and a `loop`. The `var` belongs to the process, so this is just as safe:
 
-```kex filename="wall_loop.kex"
-  let theWall : Process<WallMessage> = spawn do
-    var bottles = 99
+```kex filename="office_loop.kex"
+  let theOffice : Process<OfficeMessage> = spawn do
+    var tickets = 100
     loop do
       receive do
-        TakeOne         => bottles -= 1
-        HowMany(sender) => sender.send(bottles)
+        SellOne         => tickets -= 1
+        HowMany(sender) => sender.send(tickets)
         Stop            => break
       end
     end
-    IO.printLine("The wall is closed with ${bottles} bottles left")
+    IO.printLine("The office is closed with ${tickets} tickets left")
   end
 ```
 
-Swap this block into `main`, drop the `wall` function, and the program prints exactly the same two lines.
+Swap this block into `main`, drop the `office` function, and the program prints exactly the same two lines.
 
 Choosing between them is a matter of taste. The recursive version makes every state change explicit, while the loop reads more like a classic event loop.
 
@@ -333,22 +333,22 @@ Writing every request and reply by hand gets repetitive once a process has more 
 Passing a handle to everyone who needs it can be inconvenient. `Process.register` gives a process a name, an atom, and `Process.whereIs` looks it up again. Since a process with that name might not exist, `whereIs` returns an [Optional](../types/optional/):
 
 ```kex filename="names.kex"
-foul bartender do
+foul clerk do
   receive do |customer|
-    drink => do
-      customer.send("Here is your ${drink}")
-      bartender
+    kind => do
+      customer.send("Here is your ${kind} ticket")
+      clerk
     end
   end
 end
 
 main do
-  let pid = spawn do bartender end
-  Process.register(pid, :bartender)
+  let pid = spawn do clerk end
+  Process.register(pid, :clerk)
 
-  match Process.whereIs(:bartender) do
-    Just(b) => b.sendFrom("pálinka")
-    None    => IO.printLine("Nobody is behind the bar")
+  match Process.whereIs(:clerk) do
+    Just(c) => c.sendFrom("standing")
+    None    => IO.printLine("Nobody is at the box office")
   end
 
   receive do
@@ -357,12 +357,12 @@ main do
     IO.printLine("No answer")
   end
 
-  IO.inspect(Process.whereIs(:waiter))
+  IO.inspect(Process.whereIs(:usher))
 end
 ```
 
 ```output filename="OUTPUT"
-Here is your pálinka
+Here is your standing ticket
 None : Optional
 ```
 
@@ -378,7 +378,7 @@ Processes crash. A bug, a missing file, or a lost connection can end one at any 
 main do
   let worker = spawn do
     receive do
-      :boom => Process.exit(Process.self, :dropped_a_bottle)
+      :boom => Process.exit(Process.self, :paper_jam)
     end
   end
 
@@ -394,7 +394,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-The worker is down: :dropped_a_bottle
+The worker is down: :paper_jam
 ```
 
 When the monitored process ends, the watcher receives a `(:DOWN, reference, :process, pid, reason)` tuple. These are the same messages Erlang uses, so the reference and the process id are Erlang values that differ on every run. The pattern ignores them and keeps only the reason. A process that simply reaches the end of its block exits with the reason `:normal`.
@@ -410,7 +410,7 @@ main do
   let middle = spawn do
     let worker = spawn do
       receive do
-        :boom => Process.exit(Process.self, :dropped_a_bottle)
+        :boom => Process.exit(Process.self, :paper_jam)
       end
     end
 
@@ -431,7 +431,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-middle is down: :dropped_a_bottle
+middle is down: :paper_jam
 ```
 
 `middle` linked itself to `worker`, so when the worker crashed, `middle` went down with the same reason, before it could print anything.
@@ -459,7 +459,7 @@ Often you don't need a long-running process at all. You just want to compute som
 ```kex filename="tasks.kex"
 main do
   let sum = Task.start { (1..10).sum }
-  let shout = Task.start { "pálinka".upperCase }
+  let shout = Task.start { "Cecília".upperCase }
 
   IO.inspect(sum.await)
   IO.inspect(shout.await)
@@ -468,25 +468,25 @@ end
 
 ```output filename="OUTPUT"
 Ok(55) : Result<Integer, ?>
-Ok("PÁLINKA") : Result<String, ?>
+Ok("CECÍLIA") : Result<String, ?>
 ```
 
 `await` returns a [Result](../types/result/), since the work might fail in the other process. No `spawn`, `send` or `receive` was needed. `Task` is an ordinary library built on top of them.
 
 The real benefit shows when the work is slow. Start every task first, then wait for them:
 
-```kex filename="distillery.kex"
-foul distill(fruit: String) -> String do
-  Task.sleep(1.second)  # distilling takes a while
-  "${fruit} pálinka"
+```kex filename="harvest.kex"
+foul harvest(fruit: String) -> String do
+  Task.sleep(1.second)  # picking takes a while
+  "a crate of ${fruit}s"
 end
 
 main do
   let started = DateTime.now
 
-  let plum = Task.start { distill("plum") }
-  let apricot = Task.start { distill("apricot") }
-  let pear = Task.start { distill("pear") }
+  let plum = Task.start { harvest("plum") }
+  let apricot = Task.start { harvest("apricot") }
+  let pear = Task.start { harvest("pear") }
 
   IO.printLine(plum.await)
   IO.printLine(apricot.await)
@@ -498,13 +498,13 @@ end
 ```
 
 ```output filename="OUTPUT"
-plum pálinka
-apricot pálinka
-pear pálinka
+a crate of plums
+a crate of apricots
+a crate of pears
 Done in about 1 second(s)
 ```
 
-Three batches that each take a second were done in about one second, because they were distilled at the same time. If you awaited each task right after starting it, the program would take three seconds.
+Three crates that each take a second to fill were done in about one second, because they were picked at the same time. If you awaited each task right after starting it, the program would take three seconds.
 
 For a whole list of tasks, `Task.awaitAll` waits for each of them and returns their results in order:
 
@@ -524,17 +524,17 @@ end
 A task that crashes doesn't take the caller down. Its `await` returns an `Error` instead:
 
 ```kex filename="task_failure.kex"
-foul distill(fruit: String) -> String do
-  Process.exit(Process.self, :out_of_fruit) if fruit == "banana"
-  "${fruit} pálinka"
+foul harvest(fruit: String) -> String do
+  Process.exit(Process.self, :no_such_tree) if fruit == "banana"
+  "a crate of ${fruit}s"
 end
 
 main do
-  let plum = Task.start { distill("plum") }
-  let banana = Task.start { distill("banana") }
+  let plum = Task.start { harvest("plum") }
+  let banana = Task.start { harvest("banana") }
 
   match banana.await(1000) do
-    Ok(drink)     => IO.printLine("Cheers with ${drink}!")
+    Ok(crate)     => IO.printLine("We picked ${crate}!")
     Error(reason) => IO.printLine("No luck: ${reason}")
   end
 
@@ -543,8 +543,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-No luck: (:exit, :out_of_fruit)
-Ok("plum pálinka") : Result<String, ?>
+No luck: (:exit, :no_such_tree)
+Ok("a crate of plums") : Result<String, ?>
 ```
 
 `await(1000)` waits at most a second. A task that takes longer gives `Error(:timeout)`, but it is not cancelled. It keeps running, and you can wait for it again:
@@ -575,35 +575,35 @@ Monitors tell you that a process died. A **supervisor** goes one step further: i
 
 `Supervisor.start` takes a restart strategy and a block that lists the children. `Supervisor.worker` describes one child with a block that spawns it and returns its handle. The supervisor runs the same block again whenever it has to restart that child.
 
-Let's put the wall of bottles under supervision, and let an earthquake hit it:
+Let's put the ticket office under supervision, and cut its power:
 
-```kex filename="supervised_wall.kex"
-type WallMessage = TakeOne | HowMany(Process<Integer>) | Earthquake
+```kex filename="supervised_office.kex"
+type OfficeMessage = SellOne | HowMany(Process<Integer>) | PowerCut
 
-foul wall(bottles: Integer) do
+foul office(tickets: Integer) do
   receive do
-    TakeOne => wall(bottles - 1)
+    SellOne => office(tickets - 1)
     HowMany(sender) => do
-      sender.send(bottles)
-      wall(bottles)
+      sender.send(tickets)
+      office(tickets)
     end
-    Earthquake => Process.exit(Process.self, :earthquake)
+    PowerCut => Process.exit(Process.self, :power_cut)
   end
 end
 
-foul startWall -> Process<WallMessage> do
-  IO.printLine("Building a wall with 99 bottles")
-  let pid : Process<WallMessage> = spawn do wall(99) end
-  Process.register(pid, :wall)
+foul startOffice -> Process<OfficeMessage> do
+  IO.printLine("Opening an office with 100 tickets")
+  let pid : Process<OfficeMessage> = spawn do office(100) end
+  Process.register(pid, :office)
   pid
 end
 
-foul tellWall(message: WallMessage) do
-  Process.whereIs(:wall).map { |pid| pid.send(message) }
+foul tellOffice(message: OfficeMessage) do
+  Process.whereIs(:office).map { |pid| pid.send(message) }
 end
 
-foul bottlesLeft -> Integer do
-  tellWall(HowMany(Process.self))
+foul ticketsLeft -> Integer do
+  tellOffice(HowMany(Process.self))
   receive do
     n => n
   after timeout: 1000
@@ -615,31 +615,31 @@ main do
   BEAM.logger.set_primary_config(:level, :critical)
 
   let started = Supervisor.start(restart: :only_crashed) do
-    Supervisor.worker { startWall }
+    Supervisor.worker { startOffice }
   end
   IO.printLine(started.ok?)
 
-  tellWall(TakeOne)
-  tellWall(TakeOne)
-  IO.printLine("${bottlesLeft} bottles left")
+  tellOffice(SellOne)
+  tellOffice(SellOne)
+  IO.printLine("${ticketsLeft} tickets left")
 
-  tellWall(Earthquake)
+  tellOffice(PowerCut)
   Task.sleep(100.millisecond)
-  IO.printLine("${bottlesLeft} bottles left")
+  IO.printLine("${ticketsLeft} tickets left")
 end
 ```
 
 ```output filename="OUTPUT"
-Building a wall with 99 bottles
+Opening an office with 100 tickets
 true
-97 bottles left
-Building a wall with 99 bottles
-99 bottles left
+98 tickets left
+Opening an office with 100 tickets
+100 tickets left
 ```
 
-The earthquake killed the wall process, and the supervisor immediately built a new one. Because `startWall` registers each new wall as `:wall`, `tellWall` and `bottlesLeft` keep working without knowing that anything happened.
+The power cut killed the office process, and the supervisor immediately opened a new one. Because `startOffice` registers each new office as `:office`, `tellOffice` and `ticketsLeft` keep working without knowing that anything happened.
 
-The two bottles we took are back, though. The state lived in the crashed process and died with it. A restart brings back a known-good state, not the state from the moment of the crash. Anything that must survive a crash has to be stored somewhere else, for example in a file or a database.
+The two tickets we sold are for sale again, though, so two people might end up with the same seat. The state lived in the crashed process and died with it. A restart brings back a known-good state, not the state from the moment of the crash. Anything that must survive a crash has to be stored somewhere else, for example in a file or a database.
 
 > [!NOTE]
 > On BEAM, every restart is logged as a multi-line supervisor report. That's what you want in production, but it would bury the output of this example. The first line of `main` raises the log level to keep the example quiet. `BEAM.logger` calls Erlang's `logger` module directly.
@@ -654,9 +654,9 @@ When one child crashes, the strategy decides which of its siblings restart with 
 | `:crashed_and_newer` | The crashed child, and the children listed after it | `rest_for_one` |
 | `:all` | Every child of the supervisor | `one_for_all` |
 
-`Supervisor.supervisor` nests a supervisor with its own strategy, so one tree can mix them. Let's staff a pub. The jukebox can fail on its own, but the bartender and the beer tap only work together:
+`Supervisor.supervisor` nests a supervisor with its own strategy, so one tree can mix them. Let's staff a concert venue. The website can fail on its own, but the scanner at the door and the gate it opens only work together:
 
-```kex filename="pub.kex"
+```kex filename="venue.kex"
 foul staff do
   receive do
     :crash => Process.exit(Process.self, :crash)
@@ -676,14 +676,14 @@ foul crash(name: Atom) do
   Task.sleep(100.millisecond)
 end
 
-foul openPub do
+foul openVenue do
   using Supervisor, only: [worker, supervisor]
 
   Supervisor.start(restart: :only_crashed) do
-    worker { hire(:jukebox) }
+    worker { hire(:website) }
     supervisor(restart: :all) do
-      worker { hire(:bartender) }
-      worker { hire(:tap) }
+      worker { hire(:scanner) }
+      worker { hire(:gate) }
     end
   end
 end
@@ -691,24 +691,24 @@ end
 main do
   BEAM.logger.set_primary_config(:level, :critical)
 
-  openPub
-  crash(:jukebox)
-  crash(:tap)
+  openVenue
+  crash(:website)
+  crash(:gate)
 end
 ```
 
 ```output filename="OUTPUT"
-starting :jukebox
-starting :bartender
-starting :tap
--- crashing :jukebox
-starting :jukebox
--- crashing :tap
-starting :bartender
-starting :tap
+starting :website
+starting :scanner
+starting :gate
+-- crashing :website
+starting :website
+-- crashing :gate
+starting :scanner
+starting :gate
 ```
 
-When the jukebox crashed, the top supervisor (`:only_crashed`) restarted only the jukebox. When the tap crashed, its own supervisor (`:all`) restarted both the bartender and the tap.
+When the website crashed, the top supervisor (`:only_crashed`) restarted only the website. When the gate crashed, its own supervisor (`:all`) restarted both the scanner and the gate.
 
 `using Supervisor, only: [worker, supervisor]` lets the block say `worker` and `supervisor` instead of `Supervisor.worker` and `Supervisor.supervisor`. See [Modules](../modules/) for more on `using`.
 

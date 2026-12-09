@@ -32,7 +32,7 @@ Most network calls start with an address. A URL is text, but a lot of text that 
 using URI
 
 main do
-  let url = URL.parse("https://Distillery.EXAMPLE:443/recipes/../plum?strength=52&aged").try
+  let url = URL.parse("https://Orchard.EXAMPLE:443/fruit/../plum?kg=5&ripe").try
 
   IO.printLine(url)
   IO.printLine(url.scheme)
@@ -42,10 +42,10 @@ end
 ```
 
 ```output filename="OUTPUT"
-https://Distillery.EXAMPLE:443/recipes/../plum?strength=52&aged
+https://Orchard.EXAMPLE:443/fruit/../plum?kg=5&ripe
 https
-distillery.example
-https://distillery.example/plum?strength=52&aged
+orchard.example
+https://orchard.example/plum?kg=5&ripe
 ```
 
 Parsing keeps the text exactly as it was written. `normalize` is a separate step: it lowercases the scheme and the host, drops the default port `443` of `https`, and resolves the `..`. Two URLs that differ only in spelling normalize to the same text, so `equivalent?` compares them that way, while `==` compares them as written:
@@ -54,8 +54,8 @@ Parsing keeps the text exactly as it was written. `normalize` is a separate step
 using URI
 
 main do
-  let a = URL.parse("HTTPS://Distillery.Example:443/a/./b").try
-  let b = URL.parse("https://distillery.example/a/b").try
+  let a = URL.parse("HTTPS://Orchard.Example:443/a/./b").try
+  let b = URL.parse("https://orchard.example/a/b").try
 
   IO.printLine(a == b)
   IO.printLine(a.equivalent?(b))
@@ -82,36 +82,36 @@ foul check(text: String) do
 end
 
 main do
-  check("https://distillery.example/")
-  check("/recipes/plum")
+  check("https://orchard.example/")
+  check("/fruit/plum")
   check("mailto:ada@example.com")
-  check("https://pálinka.example/")
+  check("https://kávé.example/")
 end
 ```
 
 ```output filename="OUTPUT"
-ok: https://distillery.example/
-/recipes/plum -> NotAbsolute: URL requires a scheme
+ok: https://orchard.example/
+/fruit/plum -> NotAbsolute: URL requires a scheme
 mailto:ada@example.com -> MissingAuthority: URL requires an authority
-https://pálinka.example/ -> NonASCII: URI contains non-ASCII text
+https://kávé.example/ -> NonASCII: URI contains non-ASCII text
 ```
 
-`/recipes/plum` is a perfectly good URI *reference*, just not a URL, since it doesn't say where to connect. `URI.parse` accepts references like that, and `resolve` combines one with a base URL, the same way a browser follows a relative link:
+`/fruit/plum` is a perfectly good URI *reference*, just not a URL, since it doesn't say where to connect. `URI.parse` accepts references like that, and `resolve` combines one with a base URL, the same way a browser follows a relative link:
 
 ```kex filename="resolve.kex"
 using URI
 
 main do
-  let base = URL.parse("https://distillery.example/recipes/fruit/").try
+  let base = URL.parse("https://orchard.example/fruit/stone/").try
 
-  IO.printLine(base.resolve(URI.parse("../plum?aged=5").try).try)
+  IO.printLine(base.resolve(URI.parse("../apple?kg=5").try).try)
   IO.printLine(base.resolve(URI.parse("/shop").try).try)
 end
 ```
 
 ```output filename="OUTPUT"
-https://distillery.example/recipes/plum?aged=5
-https://distillery.example/shop
+https://orchard.example/fruit/apple?kg=5
+https://orchard.example/shop
 ```
 
 The last example of `invalid_url.kex` failed because URLs may only contain ASCII. Text with other characters, called an [IRI](https://en.wikipedia.org/wiki/Internationalized_Resource_Identifier), has to cross an explicit boundary. `URI.fromIRI` converts the host to [Punycode](https://en.wikipedia.org/wiki/Punycode) and escapes the rest:
@@ -120,13 +120,13 @@ The last example of `invalid_url.kex` failed because URLs may only contain ASCII
 using URI
 
 main do
-  let iri = URI.fromIRI("https://pálinka.example/szilva").try
+  let iri = URI.fromIRI("https://kávé.example/menü").try
   IO.printLine(iri)
 end
 ```
 
 ```output filename="OUTPUT"
-https://xn--plinka-pta.example/szilva
+https://xn--kv-mia7a.example/men%C3%BC
 ```
 
 ### Query strings and forms
@@ -137,24 +137,24 @@ Building a query string by gluing strings together breaks as soon as a value con
 using URI
 
 main do
-  let query = URI.Query.from([("fruit", Just("plum & pear")), ("aged", None)])
+  let query = URI.Query.from([("fruit", Just("plum & pear")), ("ripe", None)])
   IO.printLine(query.encode)
 
-  let url = URL.build("https", "distillery.example", ["recipes", "plum brandy"], query).try
+  let url = URL.build("https", "orchard.example", ["shop", "plum jam"], query).try
   IO.printLine(url)
 
-  let form = URI.Form.from([("name", "Ada Lovelace"), ("drink", "pálinka")])
+  let form = URI.Form.from([("name", "Ada Lovelace"), ("fruit", "körte")])
   IO.printLine(form.encode)
 end
 ```
 
 ```output filename="OUTPUT"
-fruit=plum%20%26%20pear&aged
-https://distillery.example/recipes/plum%20brandy?fruit=plum%20%26%20pear&aged
-name=Ada+Lovelace&drink=p%C3%A1linka
+fruit=plum%20%26%20pear&ripe
+https://orchard.example/shop/plum%20jam?fruit=plum%20%26%20pear&ripe
+name=Ada+Lovelace&fruit=k%C3%B6rte
 ```
 
-A query entry's value is an Optional, since `?aged` is a key without any value. HTML forms use a slightly different encoding, where a space becomes `+` instead of `%20`, so they have their own `URI.Form` type.
+A query entry's value is an Optional, since `?ripe` is a key without any value. HTML forms use a slightly different encoding, where a space becomes `+` instead of `%20`, so they have their own `URI.Form` type.
 
 ## IP addresses and ports
 
@@ -226,16 +226,16 @@ type NetErrorKind = Parse | Resolve | Connect | Protocol | Timeout | Cancelled |
 using Net.HTTP
 using Net.Socket
 
-foul cheers(request: Request<Binary>, context: Context) -> Response<Binary> do
-  Response.text(200, "Egészségedre!")
+foul hello(request: Request<Binary>, context: Context) -> Response<Binary> do
+  Response.text(200, "Jó napot!")
 end
 
 main do
-  let router = Router.build.get("/cheers", ~cheers)
+  let router = Router.build.get("/hello", ~hello)
   let server = Server.start(TCP.Endpoint.loopback(Net.Port.from(0).try), router).try
   let base = "http://127.0.0.1:${server.localAddress.port.string}"
 
-  match HTTP.get("${base}/cheers") do
+  match HTTP.get("${base}/hello") do
     Ok(response) => do
       IO.printLine(response.status.code)
       IO.printLine(response.headers.get("Content-Type"))
@@ -256,7 +256,7 @@ end
 ```output filename="OUTPUT"
 200
 text/plain; charset=utf-8
-Egészségedre!
+Jó napot!
 404 success? false
 ```
 
@@ -308,51 +308,51 @@ Besides `status.success?` for `2xx` codes, `Status` has `redirect?`, `clientErro
 
 `HTTP.get` opens a fresh client and closes it again for every request, which suits scripts. A program that makes many requests should open a `Client` once, so that it can reuse its connections. `get`, `post`, `put`, `patch`, `delete`, `head` and `options` are all there.
 
-Let's revisit the wall of bottles from the [servers chapter](../servers/#a-wall-on-the-web), this time with a client that takes the bottles:
+Let's revisit the ticket office from the [servers chapter](../servers/#a-ticket-office-on-the-web), this time with a client that buys the tickets:
 
-```kex filename="wall_client.kex"
+```kex filename="office_client.kex"
 using Net.HTTP
 using Net.Socket
 
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 end
 
 howMany : Binary -> Integer
 let howMany(body) = body.to(String).into { |text| text.to(Integer) }.or(1)
 
-foul startWallServer(wall: Server<Wall>) -> Server.Running or! Net.NetError do
+foul startOfficeServer(office: Server<BoxOffice>) -> Server.Running or! Net.NetError do
   let router = Router.build
-    .get("/bottles", do |request, context|
-      Response.text(200, "${wall.remaining.or(0)}")
+    .get("/tickets", do |request, context|
+      Response.text(200, "${office.remaining.or(0)}")
     end)
-    .post("/bottles/take", do |request, context|
-      Response.text(200, "${wall.takeDown(howMany(request.body)).or(0)}")
+    .post("/tickets/buy", do |request, context|
+      Response.text(200, "${office.sell(howMany(request.body)).or(0)}")
     end)
 
   Server.start(TCP.Endpoint.loopback(Net.Port.from(0).try), router)
 end
 
 main do
-  let server = startWallServer(Process.spawn(Wall {})).try
+  let server = startOfficeServer(Process.spawn(BoxOffice {})).try
   let base = "http://127.0.0.1:${server.localAddress.port.string}"
 
   let client = Client.open.try
 
-  let before = client.get("${base}/bottles").try
+  let before = client.get("${base}/tickets").try
   IO.printLine("Before: ${before.body.to(String).or("?")}")
 
-  let taken = client.post("${base}/bottles/take", "3".to(Binary).or(Binary.empty)).try
-  IO.printLine("After taking 3: ${taken.body.to(String).or("?")}")
+  let bought = client.post("${base}/tickets/buy", "3".to(Binary).or(Binary.empty)).try
+  IO.printLine("After buying 3: ${bought.body.to(String).or("?")}")
 
   let stats = client.statistics
   IO.printLine("${stats.requests} requests, ${stats.reusedConnections} reused a connection")
@@ -363,14 +363,14 @@ end
 ```
 
 ```output filename="OUTPUT"
-Before: 99
-After taking 3: 96
+Before: 100
+After buying 3: 97
 2 requests, 1 reused a connection
 ```
 
 The second request went over the connection that the first one opened. `client.close` releases the connections when you're done, and closing a client twice is harmless.
 
-A request body is `Binary` too, so `"3".to(Binary)` converts the text first. On the server side, `howMany` turns the body back into a number, and falls back to one bottle if it can't.
+A request body is `Binary` too, so `"3".to(Binary)` converts the text first. On the server side, `howMany` turns the body back into a number, and falls back to one ticket if it can't.
 
 ### Headers and timeouts
 
@@ -380,14 +380,14 @@ A request body is `Binary` too, so `"3".to(Binary)` converts the text first. On 
 using Net.HTTP
 using Net.Socket
 
-foul slowDistill(request: Request<Binary>, context: Context) -> Response<Binary> do
+foul slowCheckout(request: Request<Binary>, context: Context) -> Response<Binary> do
   Task.sleep(1.second)
   let who = request.headers.get("X-Customer").or("stranger")
   Response.text(200, "Here you go, ${who}")
 end
 
 main do
-  let router = Router.build.get("/slow", ~slowDistill)
+  let router = Router.build.get("/slow", ~slowCheckout)
   let server = Server.start(TCP.Endpoint.loopback(Net.Port.from(0).try), router).try
   let url = "http://127.0.0.1:${server.localAddress.port.string}/slow"
 
@@ -415,7 +415,7 @@ Gave up: Timeout
 Here you go, Ada
 ```
 
-The impatient request gave up after 200 milliseconds, while the second one used the defaults and waited for the slow distillery.
+The impatient request gave up after 200 milliseconds, while the second one used the defaults and waited for the slow checkout.
 
 | `RequestOptions` field | Default | Limits |
 | --- | --- | --- |
@@ -435,7 +435,7 @@ HTTP is built on top of lower-level connections, and `Net.Socket` lets you use t
 
 ### TCP
 
-A [TCP](https://en.wikipedia.org/wiki/Transmission_Control_Protocol) connection is a reliable, ordered stream of bytes between two programs. One side listens and accepts connections, the other one connects. The bartender in this example serves a single customer in a [task](../processes/#tasks), while `main` plays the customer:
+A [TCP](https://en.wikipedia.org/wiki/Transmission_Control_Protocol) connection is a reliable, ordered stream of bytes between two programs. One side listens and accepts connections, the other one connects. The clerk in this example serves a single customer in a [task](../processes/#tasks), while `main` plays the customer:
 
 ```kex filename="tcp.kex"
 using Net.Socket
@@ -444,38 +444,38 @@ main do
   let listener = TCP.bind("127.0.0.1:0").try
   let port = listener.localAddress.try.port.string
 
-  let bartender = Task.start do
+  let clerk = Task.start do
     let customer = listener.accept(2.second).try
-    let order = customer.readLine.try.or("nothing")
-    IO.printLine("Bartender heard: ${order}")
-    customer.printLine("One ${order}, coming up!")
+    let name = customer.readLine.try.or("nobody")
+    IO.printLine("Clerk heard: ${name}")
+    customer.printLine("One ticket for ${name}, enjoy the show!")
     customer.close
   end
 
   let answer = TCP.connectTo("127.0.0.1:${port}") do |conn|
-    conn.printLine("pálinka")
+    conn.printLine("Dóra")
     conn.readLine
   end
 
   match answer do
     Ok(Ok(Just(line))) => IO.printLine("Customer heard: ${line}")
-    Ok(Ok(None))       => IO.printLine("The bartender hung up")
+    Ok(Ok(None))       => IO.printLine("The clerk hung up")
     _                  => IO.printLine("Something broke")
   end
 
-  bartender.await(1000)
+  clerk.await(1000)
   listener.close
 end
 ```
 
 ```output filename="OUTPUT"
-Bartender heard: pálinka
-Customer heard: One pálinka, coming up!
+Clerk heard: Dóra
+Customer heard: One ticket for Dóra, enjoy the show!
 ```
 
 `TCP.bind` starts listening, and `accept` waits for the next connection, here for at most two seconds. `TCP.connectTo` with a block connects, runs the block with the connection, closes it, and returns the block's value in an `Ok`. On both sides, `printLine` sends one line of text and `readLine` receives one, just like on the console.
 
-Reading can fail, so `readLine` returns a `Result`. Inside it is an Optional, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connectTo`, the customer ends up with three layers, and the `match` takes them apart in one go. The bartender is less careful: `.try` gives up on a broken connection, and `or` orders `nothing` when the customer hung up.
+Reading can fail, so `readLine` returns a `Result`. Inside it is an Optional, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connectTo`, the customer ends up with three layers, and the `match` takes them apart in one go. The clerk is less careful: `.try` gives up on a broken connection, and `or` writes the ticket for `nobody` when the customer hung up.
 
 When nobody shows up or nobody listens, you get the usual `NetError`:
 
@@ -562,8 +562,8 @@ main do
   let socket = UDP.bindTo("127.0.0.1:0").try
   let here = socket.localAddress.try
 
-  UDP.sendTo(socket, here, "cheers".to(Binary).try).try
-  UDP.sendTo(socket, here, "egészségedre".to(Binary).try).try
+  UDP.sendTo(socket, here, "hello".to(Binary).try).try
+  UDP.sendTo(socket, here, "jó szórakozást".to(Binary).try).try
 
   let first = UDP.receiveFrom(socket, 64).try
   IO.printLine(first.data.to(String).or("?"))
@@ -578,7 +578,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-cheers
+hello
 Limit: datagram exceeds receive limit
 ```
 
@@ -647,9 +647,9 @@ main do
   let url = "ws://127.0.0.1:${server.localAddress.port.string}/socket"
 
   let socket = WebSocket.connect(url).try
-  socket.send(Text("Egészségedre!")).try
+  socket.send(Text("Szia!")).try
   hear(socket)
-  socket.send(Text("Még egyet!")).try
+  socket.send(Text("Hány jegy maradt?")).try
   hear(socket)
   hear(socket)
 
@@ -659,8 +659,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-You said: Egészségedre!
-You said: Még egyet!
+You said: Szia!
+You said: Hány jegy maradt?
 Timeout: WebSocket operation timed out
 ```
 
@@ -706,6 +706,6 @@ Giving up: Connect
 A `503 Service Unavailable` arrives as `Ok(response)`, so `Retry.run` wouldn't retry it. To decide yourself, return `Retry.again(result)` or `Retry.done(result)` from the block instead of the plain result.
 
 > [!CAUTION]
-> **Only retry what is safe to repeat.** Fetching the number of bottles twice is harmless, taking one down twice is not. Just like with [timed-out server calls](../servers/#timeouts), a failed request may still have reached the server.
+> **Only retry what is safe to repeat.** Checking how many tickets are left twice is harmless, buying a ticket twice is not. Just like with [timed-out server calls](../servers/#timeouts), a failed request may still have reached the server.
 
 Continue with [Compile-time programming](../compiled/).
