@@ -301,8 +301,8 @@ type Potion = Healing(Integer) | Poison | Mystery
 make Potion, implement: Showable do
   showValue :> String
   let showValue(@Healing(hp)) = "a healing potion (+${hp} HP)"
-  let showValue(@Poison) = "a bottle of poison"
-  let showValue(@Mystery) = "something that smells like pálinka"
+  let showValue(@Poison) = "a vial of poison"
+  let showValue(@Mystery) = "something that smells like old socks"
 end
 
 main do
@@ -316,8 +316,8 @@ end
 
 ```output filename="OUTPUT"
 Shelf 1: a healing potion (+25 HP)
-Shelf 2: a bottle of poison
-Shelf 3: something that smells like pálinka
+Shelf 2: a vial of poison
+Shelf 3: something that smells like old socks
 ```
 
 ### Comparable
@@ -400,7 +400,7 @@ main do
   IO.printLine(Gold.identity)
 
   IO.printLine(5.combine(10))
-  IO.printLine("pá".combine("linka"))
+  IO.printLine("back".combine("pack"))
   IO.printLine([1, 2].combine([3]))
 end
 ```
@@ -410,7 +410,7 @@ Gold { coins: 42 }
 Gold { coins: 21 }
 Gold { coins: 0 }
 15
-pálinka
+backpack
 [1, 2, 3]
 ```
 
@@ -447,10 +447,10 @@ make Backpack, implement: Enumerable do
 end
 
 main do
-  let backpack = Backpack {}.pack("rope").pack("pálinka").pack("sword")
+  let backpack = Backpack {}.pack("rope").pack("lantern").pack("sword")
 
   IO.printLine(backpack.count { |item| item.length > 4 })
-  IO.printLine(backpack.any? { |item| item == "pálinka" })
+  IO.printLine(backpack.any? { |item| item == "lantern" })
   IO.printLine(backpack.find { |item| item.startsWith?("s") })
   IO.printLine(backpack.map(&.upperCase))
   IO.printLine(backpack.filter { |item| item != "rope" })
@@ -465,10 +465,10 @@ end
 2
 true
 sword
-["SWORD", "PÁLINKA", "ROPE"]
-["sword", "pálinka"]
+["SWORD", "LANTERN", "ROPE"]
+["sword", "lantern"]
 1. sword
-2. pálinka
+2. lantern
 3. rope
 ```
 

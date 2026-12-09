@@ -2,7 +2,7 @@
 
 "How long does it take?", "What day is it?" and "When is one month from now?" sound like the same kind of question, but they are not. The first one asks about elapsed time, the second about a calendar, and the third about both. Many date bugs come from mixing these up, so Kex gives each of them its own type.
 
-Our running example is a small distillery: the fruit is harvested, the pálinka rests for a while, and then it gets bottled just in time for a New Year's Eve tasting.
+Our running example is a small orchard: the apples are harvested, they rest in the cold store for a while, and then they get baked into strudel just in time for a New Year's Eve party.
 
 ## Spans of time
 
@@ -153,14 +153,14 @@ You can move a date by a number of days or weeks, or ask how far apart two dates
 ```kex filename="dates.kex"
 main do
   let harvest = Date.of(2026, 9, 27).try
-  let tasting = Date.parse("2026-12-31").try
+  let party = Date.parse("2026-12-31").try
 
   IO.printLine(harvest + 10.day)
   IO.printLine(harvest - 1.week)
   IO.printLine(harvest.addDays(100))
-  IO.printLine(harvest.daysUntil(tasting))
-  IO.printLine(harvest.until(tasting))
-  IO.printLine(harvest.before?(tasting))
+  IO.printLine(harvest.daysUntil(party))
+  IO.printLine(harvest.until(party))
+  IO.printLine(harvest.before?(party))
   IO.printLine(harvest.endOfMonth)
   IO.printLine(harvest.startOfWeek)  # the Monday of its week
 end
@@ -184,12 +184,12 @@ Dates compare with `<`, `>` and the rest, just like numbers. Subtracting one dat
 ```kex filename="compare_dates.kex"
 main do
   let harvest = Date.of(2026, 9, 27).try
-  let tasting = Date.of(2026, 12, 31).try
+  let party = Date.of(2026, 12, 31).try
 
-  IO.printLine(harvest < tasting)
-  IO.printLine(tasting - harvest)
-  IO.printLine([tasting, harvest].min)
-  IO.printLine(harvest.compare(tasting))
+  IO.printLine(harvest < party)
+  IO.printLine(party - harvest)
+  IO.printLine([party, harvest].min)
+  IO.printLine(harvest.compare(party))
 end
 ```
 
@@ -200,14 +200,14 @@ true
 Less
 ```
 
-`tasting - harvest` is the same as `harvest.until(tasting)`. `compare` answers an `Ordering`, which is handy when you sort by something more complicated. If you prefer words, `harvest.before?(tasting)` reads well too.
+`party - harvest` is the same as `harvest.until(party)`. `compare` answers an `Ordering`, which is handy when you sort by something more complicated. If you prefer words, `harvest.before?(party)` reads well too.
 
 > [!CAUTION]
 > Adding a `Duration` to a `Date` only moves it by whole days, since a `Date` has no time to put the rest into. `harvest + 36.hour` is one day later, not one and a half.
 
 ## Calendar spans
 
-Now for the tricky part. The pálinka has to rest for three months. How many days is that? It depends on which months: a month is 28, 29, 30 or 31 days long. That's why `.month` and `.year` do not give a `Duration` at all, but a `Period`, which only the calendar can turn into days:
+Now for the tricky part. The apples have to rest in the cold store for three months. How many days is that? It depends on which months: a month is 28, 29, 30 or 31 days long. That's why `.month` and `.year` do not give a `Duration` at all, but a `Period`, which only the calendar can turn into days:
 
 ```kex filename="period.kex"
 main do
@@ -266,7 +266,7 @@ P1Y2M
 
 ## Times of day
 
-A `Time` is what a wall clock shows: hours, minutes, seconds and nanoseconds, without a date. The distillery shop is open from nine to half past five:
+A `Time` is what a wall clock shows: hours, minutes, seconds and nanoseconds, without a date. The orchard shop is open from nine to half past five:
 
 ```kex filename="opening_hours.kex"
 main do
@@ -297,18 +297,18 @@ Since a `Time` has no date, arithmetic wraps around midnight: eight hours after 
 
 ## Instants
 
-A `DateTime` names one exact moment. It combines a `Date`, a `Time` and an offset from [UTC](https://en.wikipedia.org/wiki/Coordinated_Universal_Time). The tasting starts at ten in the evening, Budapest time (UTC+1 in winter):
+A `DateTime` names one exact moment. It combines a `Date`, a `Time` and an offset from [UTC](https://en.wikipedia.org/wiki/Coordinated_Universal_Time). The party starts at ten in the evening, Budapest time (UTC+1 in winter):
 
-```kex filename="tasting.kex"
+```kex filename="party.kex"
 main do
-  let tasting = DateTime.parse("2026-12-31T22:00:00+01:00").try
+  let party = DateTime.parse("2026-12-31T22:00:00+01:00").try
 
-  IO.printLine(tasting)
-  IO.printLine(tasting.date)
-  IO.printLine(tasting.time)
-  IO.printLine(tasting.utc)
-  IO.printLine(tasting.at(Duration.utcOffset(-5, 0)))
-  IO.printLine(tasting + 3.hour)
+  IO.printLine(party)
+  IO.printLine(party.date)
+  IO.printLine(party.time)
+  IO.printLine(party.utc)
+  IO.printLine(party.at(Duration.utcOffset(-5, 0)))
+  IO.printLine(party + 3.hour)
 end
 ```
 
@@ -321,18 +321,18 @@ end
 2027-01-01T01:00:00+01:00
 ```
 
-`utc` and `at` don't change the moment, only the clock it is shown on: when the tasting starts in Budapest, it is 9 PM in London and 4 PM in New York. Unlike `Time`, adding three hours to a `DateTime` rolls over into the next year.
+`utc` and `at` don't change the moment, only the clock it is shown on: when the party starts in Budapest, it is 9 PM in London and 4 PM in New York. Unlike `Time`, adding three hours to a `DateTime` rolls over into the next year.
 
 You can also build an instant from its parts, and measure the time between two of them:
 
 ```kex filename="countdown.kex"
 main do
-  let tasting = DateTime.parse("2026-12-31T22:00:00+01:00").try
+  let party = DateTime.parse("2026-12-31T22:00:00+01:00").try
   let midnight = Date.of(2027, 1, 1).try.at(Time.midnight, Duration.utcOffset(1, 0))
 
   IO.printLine(midnight)
-  IO.printLine(tasting.until(midnight).scaled)
-  IO.printLine(tasting.until(midnight).wholeMinutes)
+  IO.printLine(party.until(midnight).scaled)
+  IO.printLine(party.until(midnight).wholeMinutes)
 end
 ```
 
@@ -342,7 +342,7 @@ end
 120
 ```
 
-Two hours of tasting before the fireworks. Sounds like a plan.
+Two hours of strudel before the fireworks. Sounds like a plan.
 
 ### Comparing instants
 
@@ -473,10 +473,10 @@ daysLeft : Date -> Date -> Integer
 let daysLeft(today, deadline) = today.daysUntil(deadline)
 
 main do
-  let tasting = Date.of(2026, 12, 31).try
+  let party = Date.of(2026, 12, 31).try
 
-  IO.printLine(daysLeft(Date.of(2026, 9, 27).try, tasting))
-  IO.printLine("${daysLeft(Date.today, tasting)} days left")  # depends on when you run it :)
+  IO.printLine(daysLeft(Date.of(2026, 9, 27).try, party))
+  IO.printLine("${daysLeft(Date.today, party)} days left")  # depends on when you run it :)
 end
 ```
 
@@ -552,7 +552,7 @@ main do
   IO.printLine(1500.megabyte)
   IO.printLine(1500000000.byte.to(String, in: GB).or(""))
   IO.printLine(1.gibibyte.convertTo(MiB))
-  IO.printLine("pálinka".byteSize.byte)
+  IO.printLine("rétes".byteSize.byte)
 end
 ```
 
@@ -560,7 +560,7 @@ end
 1500.0 MB
 1.5 GB
 1024.0 MiB
-8.0 B
+6.0 B
 ```
 
 File and network APIs report sizes as plain `Integer` byte counts. Wrapping them with `.byte` makes them easy to convert and display.

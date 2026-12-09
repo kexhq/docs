@@ -6,51 +6,51 @@ A **typed server** does the same with far less code. You describe the state as a
 
 ## A first server
 
-Let's rebuild the wall of bottles from the previous chapter:
+Let's rebuild the ticket office from the previous chapter:
 
-```kex filename="wall.kex"
-record Wall do
-  bottles : Integer = 99
+```kex filename="office.kex"
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 
-  async slot restock do
-    new = New { bottles: 99 }
+  async slot giveBack(n: Integer) do
+    new = New { tickets: @tickets + n }
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
+  let office = Process.spawn(BoxOffice {})
 
-  IO.inspect(wall.remaining)
-  IO.inspect(wall.takeDown(2))
-  wall.restock
-  IO.inspect(wall.remaining)
+  IO.inspect(office.remaining)
+  IO.inspect(office.sell(2))
+  office.giveBack(2)
+  IO.inspect(office.remaining)
 end
 ```
 
 ```output filename="OUTPUT"
-Ok(99) : Result<Integer, ?>
-Ok(97) : Result<Integer, ?>
-Ok(99) : Result<Integer, ?>
+Ok(100) : Result<Integer, ?>
+Ok(98) : Result<Integer, ?>
+Ok(100) : Result<Integer, ?>
 ```
 
 Let's take it apart:
 
-- `record Wall` is the state of the server. It is an ordinary record, so the field gets a default of `99`.
-- `serving Wall do ... end` lists what a process holding a `Wall` can do. Each operation is a `slot`.
-- Inside a slot, `@bottles` reads a field of the current state, just like in a `make` block.
-- The value of a slot is its answer, exactly like the result of a function. `remaining` answers `@bottles`, and `takeDown` answers its last line.
+- `record BoxOffice` is the state of the server. It is an ordinary record, so the field gets a default of `100`.
+- `serving BoxOffice do ... end` lists what a process holding a `BoxOffice` can do. Each operation is a `slot`.
+- Inside a slot, `@tickets` reads a field of the current state, just like in a `make` block.
+- The value of a slot is its answer, exactly like the result of a function. `remaining` answers `@tickets`, and `sell` answers its last line.
 - `new` is the next state. More on it [below](#changing-the-state).
-- `Process.spawn(Wall {})` starts a new process with `Wall {}` as its initial state and returns a handle of the type `Server<Wall>`.
-- Every slot becomes a function on that handle, so `wall.takeDown(2)` sends a request to the server process and waits for its answer.
+- `Process.spawn(BoxOffice {})` starts a new process with `BoxOffice {}` as its initial state and returns a handle of the type `Server<BoxOffice>`.
+- Every slot becomes a function on that handle, so `office.sell(2)` sends a request to the server process and waits for its answer.
 
 No message types, no `receive`, no return addresses. The process, the loop that receives requests, and the code that passes the new state to the next round are all generated.
 
@@ -59,7 +59,7 @@ No message types, no `receive`, no return addresses. The process, the loop that 
 
 ### Calls and casts
 
-Look at the three slots again. `remaining` and `takeDown` declare what they answer with `->`, while `restock` starts with `async` and answers nothing. That one word decides whether the sender waits:
+Look at the three slots again. `remaining` and `sell` declare what they answer with `->`, while `giveBack` starts with `async` and answers nothing. That one word decides whether the sender waits:
 
 | Slot | Kind | The sender... |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ Look at the three slots again. `remaining` and `takeDown` declare what they answ
 
 The names come from Erlang: a **call** is like a phone call, you wait on the line until the other side answers. A **cast** is like posting a letter: it's on its way, and you go on with your day.
 
-`remaining` and `takeDown` are calls. Their answers come back wrapped in `Ok`, because talking to another process can always fail: it might have crashed, or it might be too slow. `MessageError` tells you what happened:
+`remaining` and `sell` are calls. Their answers come back wrapped in `Ok`, because talking to another process can always fail: it might have crashed, or it might be too slow. `MessageError` tells you what happened:
 
 ```kex filename="stdlib"
 # In the prelude:
@@ -110,7 +110,7 @@ main do
 
   IO.printLine("Ordering soup and going back to the guests...")
   kitchen.cookLater("soup")
-  IO.printLine("Pouring a fröccs in the meantime")
+  IO.printLine("Setting the tables in the meantime")
 
   IO.inspect(kitchen.served)
 end
@@ -120,48 +120,48 @@ end
 Ordering goulash and waiting for it...
 Ok("goulash is ready") : Result<String, ?>
 Ordering soup and going back to the guests...
-Pouring a fröccs in the meantime
+Setting the tables in the meantime
 (the kitchen finished the soup)
 Ok(2) : Result<Integer, ?>
 ```
 
-`cook` is a call, so `main` stands at the counter for the whole 200 milliseconds, and gets the dish in its hands. `cookLater` is a cast: `main` drops off the order and immediately pours a fröccs, while the soup is still cooking in the other process. That's the whole point of `async`: the sender doesn't wait for work it doesn't need the result of.
+`cook` is a call, so `main` stands at the counter for the whole 200 milliseconds, and gets the dish in its hands. `cookLater` is a cast: `main` drops off the order and immediately sets the tables, while the soup is still cooking in the other process. That's the whole point of `async`: the sender doesn't wait for work it doesn't need the result of.
 
 Then the last line asks how many dishes were served, and the answer is `2`, not `1`. The soup was still cooking when `main` asked, and yet the answer counts it. Requests from one sender are handled in the order they were sent, and the kitchen only gets to `served` after it finished `cookLater`. So a call always sees the effect of the casts the same sender sent before it. (Requests from *other* processes can still slip in between.)
 
 What you give up is the answer, and with it any news about failure. A cast returns as soon as the request is sent, so it can't tell you whether the server is even alive:
 
 ```kex filename="dead_letter.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  async slot restock do
-    new = New { bottles: 99 }
+  async slot giveBack(n: Integer) do
+    new = New { tickets: @tickets + n }
   end
 
-  slot close -> Reply<Integer> = Conclude(@bottles)
+  slot close -> Reply<Integer> = Conclude(@tickets)
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  wall.close
+  let office = Process.spawn(BoxOffice {})
+  office.close
 
-  wall.restock
-  IO.printLine("restock sent, no complaints")
-  IO.inspect(wall.remaining)
+  office.giveBack(2)
+  IO.printLine("giveBack sent, no complaints")
+  IO.inspect(office.remaining)
 end
 ```
 
 ```output filename="OUTPUT"
-restock sent, no complaints
+giveBack sent, no complaints
 Error(NoProcess) : Result<?, MessageError>
 ```
 
-`close` stopped the wall, so the `restock` went nowhere, and nobody told us. Only the next call found out, with `NoProcess`. A letter to an address where nobody lives anymore doesn't come back either.
+`close` stopped the office, so the `giveBack` went nowhere, and nobody told us. Only the next call found out, with `NoProcess`. A letter to an address where nobody lives anymore doesn't come back either.
 
 So which one should you use? A few rules of thumb:
 
@@ -174,29 +174,29 @@ An `async slot` has no `->` and no answer. There is one exception, and that's an
 
 ### Checked calls
 
-Since every slot is a function on `Server<Wall>`, the compiler checks every call. This example won't compile:
+Since every slot is a function on `Server<BoxOffice>`, the compiler checks every call. This example won't compile:
 
 ```kex filename="wrong_calls.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 end
 
-let peek(wall: Server<Wall>) = wall.remaining  # ERROR: cannot call foul function 'remaining'
-                                               # from pure context
+let peek(office: Server<BoxOffice>) = office.remaining  # ERROR: cannot call foul function 'remaining'
+                                                        # from pure context
 
 main do
-  let wall = Process.spawn(Wall {})
-  wall.takeDown("two")  # ERROR: `takeDown` expects argument 2 to be Integer, but got String
-  wall.drink            # ERROR: undefined function `drink` for `Server<Wall>`
+  let office = Process.spawn(BoxOffice {})
+  office.sell("two")  # ERROR: `sell` expects argument 2 to be Integer, but got String
+  office.refund       # ERROR: undefined function `refund` for `Server<BoxOffice>`
 end
 ```
 
@@ -204,97 +204,97 @@ Calling a slot sends a message to another process, which is a side-effect. So, j
 
 ## Changing the state
 
-A slot never modifies the state in place. Instead, every slot gets `new`, the state the server will continue with. It starts as a copy of the current state, and whatever it holds when the slot ends becomes the next state. You can assign its fields one by one, like `takeDown` does with `new.bottles = ...`, or replace the whole thing, like `restock` does with `new = New { bottles: 99 }`. A slot that never touches `new`, like `remaining`, leaves the state as it was.
+A slot never modifies the state in place. Instead, every slot gets `new`, the state the server will continue with. It starts as a copy of the current state, and whatever it holds when the slot ends becomes the next state. You can assign its fields one by one, like `sell` does with `new.tickets = ...`, or replace the whole thing, like `giveBack` does with `new = New { tickets: @tickets + n }`. A slot that never touches `new`, like `remaining`, leaves the state as it was.
 
-The answer and the next state are separate things: the answer is the slot's value, and the next state is `new`. That's why `takeDown` can answer `new.bottles`, the number after the change.
+The answer and the next state are separate things: the answer is the slot's value, and the next state is `new`. That's why `sell` can answer `new.tickets`, the number after the change.
 
-`@bottles` keeps reading the state that the request arrived with, even after `new.bottles` was assigned:
+`@tickets` keeps reading the state that the request arrived with, even after `new.tickets` was assigned:
 
 ```kex filename="before_after.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot takeDown(n: Integer) -> String do
-    new.bottles = @bottles - n
-    "${@bottles} became ${new.bottles}"
+serving BoxOffice do
+  slot sell(n: Integer) -> String do
+    new.tickets = @tickets - n
+    "${@tickets} became ${new.tickets}"
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  IO.printLine(wall.takeDown(2).or("?"))
-  IO.printLine(wall.takeDown(2).or("?"))
+  let office = Process.spawn(BoxOffice {})
+  IO.printLine(office.sell(2).or("?"))
+  IO.printLine(office.sell(2).or("?"))
 end
 ```
 
 ```output filename="OUTPUT"
-99 became 97
-97 became 95
+100 became 98
+98 became 96
 ```
 
 `new` and `New { ... }` work exactly as in [Records](../records/), and the original state is never mutated.
 
 ### Refusing a request
 
-So far, `takeDown` happily takes more bottles than there are. A slot can refuse by answering a [Result](../types/result/) of its own. Keep the decision in a plain function in a `make` block, and let the slot act on it:
+So far, `sell` happily sells more tickets than there are. A slot can refuse by answering a [Result](../types/result/) of its own. Keep the decision in a plain function in a `make` block, and let the slot act on it:
 
 ```kex filename="refuse.kex"
-type WallError = NotEnough(Integer)
+type SaleError = NotEnough(Integer)
 
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-make Wall do
-  let without(n: Integer) -> Wall or! WallError do
-    return Error(NotEnough(@bottles)) if n > @bottles
-    Ok(New { bottles: @bottles - n })
+make BoxOffice do
+  let selling(n: Integer) -> BoxOffice or! SaleError do
+    return Error(NotEnough(@tickets)) if n > @tickets
+    Ok(New { tickets: @tickets - n })
   end
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer or! WallError do
-    match this.without(n) do
-      Ok(wall) => do
-        new = wall
-        Ok(wall.bottles)
+  slot sell(n: Integer) -> Integer or! SaleError do
+    match this.selling(n) do
+      Ok(office) => do
+        new = office
+        Ok(office.tickets)
       end
       Error(error) => Error(error)
     end
   end
 end
 
-foul tryTaking(wall: Server<Wall>, n: Integer) do
-  match wall.takeDown(n) do
-    Ok(left)                                 => IO.printLine("Took ${n}, ${left} left")
-    Error(SlotError.Refused(NotEnough(has))) => IO.printLine("Can't take ${n}, only ${has} left")
-    Error(SlotError.Failed(_))               => IO.printLine("The wall is gone")
+foul trySelling(office: Server<BoxOffice>, n: Integer) do
+  match office.sell(n) do
+    Ok(left)                                 => IO.printLine("Sold ${n}, ${left} left")
+    Error(SlotError.Refused(NotEnough(has))) => IO.printLine("Can't sell ${n}, only ${has} left")
+    Error(SlotError.Failed(_))               => IO.printLine("The box office is gone")
   end
 end
 
 main do
-  let wall = Process.spawn(Wall { bottles: 5 })
-  tryTaking(wall, 3)
-  tryTaking(wall, 3)
+  let office = Process.spawn(BoxOffice { tickets: 5 })
+  trySelling(office, 3)
+  trySelling(office, 3)
 
-  # `without` is a plain function, it works without any process:
-  IO.printLine(Wall { bottles: 2 }.without(1))
+  # `selling` is a plain function, it works without any process:
+  IO.printLine(BoxOffice { tickets: 2 }.selling(1))
 end
 ```
 
 ```output filename="OUTPUT"
-Took 3, 2 left
-Can't take 3, only 2 left
-Wall { bottles: 1 }
+Sold 3, 2 left
+Can't sell 3, only 2 left
+BoxOffice { tickets: 1 }
 ```
 
-`new = wall` replaces the whole next state with the wall that `without` built. When `without` refuses, the slot doesn't touch `new`, so nothing changes.
+`new = office` replaces the whole next state with the office that `selling` built. When `selling` refuses, the slot doesn't touch `new`, so nothing changes.
 
-Two different things can go wrong for the sender now: the server can refuse, or the message can get lost on the way. Kex doesn't make you unwrap two layers of `Result` for that. A slot that answers `Integer or! WallError` reaches the sender as `Integer or! SlotError<WallError>`, and `SlotError` has one constructor for each case:
+Two different things can go wrong for the sender now: the server can refuse, or the message can get lost on the way. Kex doesn't make you unwrap two layers of `Result` for that. A slot that answers `Integer or! SaleError` reaches the sender as `Integer or! SlotError<SaleError>`, and `SlotError` has one constructor for each case:
 
 - `SlotError.Refused(reason)`: the server said no, and `reason` is the slot's own error.
 - `SlotError.Failed(error)`: no answer arrived, and `error` is the usual `MessageError`.
@@ -302,37 +302,37 @@ Two different things can go wrong for the sender now: the server can refuse, or 
 These two are always written with `SlotError.` in front. A bare `Refused` won't compile.
 
 > [!TIP]
-> **Keep the logic in `make`, and keep `serving` thin.** `without` is a pure function, so you can test it like any other value, as the last line of `main` does, without starting a process.
+> **Keep the logic in `make`, and keep `serving` thin.** `selling` is a pure function, so you can test it like any other value, as the last line of `main` does, without starting a process.
 
 ### Several clauses
 
 A slot can be written as several pattern-matching clauses, just like a [function](../functions/#multiple-clauses). Its type is then declared separately above the clauses, with `::>`:
 
-```kex filename="bar.kex"
-type Order = Shot | Glasses(Integer) | Bottle
+```kex filename="orders.kex"
+type Order = Single | Group(Integer) | Backstage
 
-record Bar do
-  poured : Integer = 0
+record Sales do
+  sold : Integer = 0
 end
 
-serving Bar do
+serving Sales do
   order ::> Order -> Integer
-  slot order(Shot) do
-    new.poured = @poured + 1
-    new.poured
+  slot order(Single) do
+    new.sold = @sold + 1
+    new.sold
   end
-  slot order(Glasses(n)) do
-    new.poured = @poured + n
-    new.poured
+  slot order(Group(n)) do
+    new.sold = @sold + n
+    new.sold
   end
-  slot order(Bottle) = -1  # we don't sell whole bottles
+  slot order(Backstage) = -1  # backstage passes are not for sale
 end
 
 main do
-  let bar = Process.spawn(Bar {})
-  IO.printLine(bar.order(Shot).or(0))
-  IO.printLine(bar.order(Glasses(3)).or(0))
-  IO.printLine(bar.order(Bottle).or(0))
+  let sales = Process.spawn(Sales {})
+  IO.printLine(sales.order(Single).or(0))
+  IO.printLine(sales.order(Group(3)).or(0))
+  IO.printLine(sales.order(Backstage).or(0))
 end
 ```
 
@@ -342,7 +342,7 @@ end
 -1
 ```
 
-`::>` has an extra colon compared to the `:>` of a `make` block, because besides the receiver it also brings `new` and the other names of a slot into scope. The declaration of a cast has no arrow, since nothing is answered: `close ::> Tab` declares an `async slot close` that takes a `Tab`. Whether the clauses are `slot` or `async slot` is written on the clauses, and they all have to agree.
+`::>` has an extra colon compared to the `:>` of a `make` block, because besides the receiver it also brings `new` and the other names of a slot into scope. The declaration of a cast has no arrow, since nothing is answered: `cancel ::> Booking` declares an `async slot cancel` that takes a `Booking`. Whether the clauses are `slot` or `async slot` is written on the clauses, and they all have to agree.
 
 ### Stopping
 
@@ -357,122 +357,122 @@ A plain `slot name -> T` always answers right away and keeps the server running.
 `close` answers with `Conclude`, so the server ends after the answer is sent. Any later call finds nobody home:
 
 ```kex filename="stop.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 
-  slot close -> Reply<Integer> = Conclude(@bottles)
+  slot close -> Reply<Integer> = Conclude(@tickets)
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  wall.takeDown(3)
+  let office = Process.spawn(BoxOffice {})
+  office.sell(3)
 
-  IO.inspect(wall.close)
-  IO.inspect(wall.remaining)
-  IO.inspect(wall.alive?)
+  IO.inspect(office.close)
+  IO.inspect(office.remaining)
+  IO.inspect(office.alive?)
 end
 ```
 
 ```output filename="OUTPUT"
-Ok(96) : Result<Integer, ?>
+Ok(97) : Result<Integer, ?>
 Error(NoProcess) : Result<?, MessageError>
 false : Bool
 ```
 
 The sender doesn't see any of this: `close` still answers `Integer or! MessageError`.
 
-A cast can stop the server too. Since nobody waits for its answer, it doesn't get a `Reply`. Instead it declares `-> Async` and ends with `Doing` to keep going, or `Done` to stop. Here the wall closes itself when the last bottle is gone:
+A cast can stop the server too. Since nobody waits for its answer, it doesn't get a `Reply`. Instead it declares `-> Async` and ends with `Doing` to keep going, or `Done` to stop. Here the office closes itself when the last ticket is sold:
 
-```kex filename="drink.kex"
-record Wall do
-  bottles : Integer = 3
+```kex filename="sold_out.kex"
+record BoxOffice do
+  tickets : Integer = 3
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  foul async slot drink -> Async do
-    new.bottles = @bottles - 1
-    IO.printLine("Gulp! ${new.bottles} left")
-    new.bottles > 0 then Doing else Done
+  foul async slot sellOne -> Async do
+    new.tickets = @tickets - 1
+    IO.printLine("Sold one, ${new.tickets} left")
+    new.tickets > 0 then Doing else Done
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  wall.drink
-  wall.drink
-  IO.inspect(wall.remaining)
-  wall.drink
+  let office = Process.spawn(BoxOffice {})
+  office.sellOne
+  office.sellOne
+  IO.inspect(office.remaining)
+  office.sellOne
   Task.sleep(50.millisecond)
-  IO.inspect(wall.alive?)
+  IO.inspect(office.alive?)
 end
 ```
 
 ```output filename="OUTPUT"
-Gulp! 2 left
-Gulp! 1 left
+Sold one, 2 left
+Sold one, 1 left
 Ok(1) : Result<Integer, ?>
-Gulp! 0 left
+Sold one, 0 left
 false : Bool
 ```
 
-`drink` prints, so it's a `foul async slot`, just like the kitchen's `cookLater`. The `Task.sleep` gives the server a moment to finish the last `drink`: `main` doesn't wait for a cast, so without it `alive?` could still see the server running.
+`sellOne` prints, so it's a `foul async slot`, just like the kitchen's `cookLater`. The `Task.sleep` gives the server a moment to finish the last `sellOne`: `main` doesn't wait for a cast, so without it `alive?` could still see the server running.
 
 ### Starting and stopping hooks
 
 Sometimes a server has to do something when it starts or ends, like opening a file or writing a log line. `starting` runs once in the new process before the first request, and `Process.spawn` returns only after it has finished. `stopping` runs once when the server stops, and can take a `StopCause` that tells why:
 
 ```kex filename="hooks.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
+serving BoxOffice do
   foul starting do
-    IO.printLine("Building the wall")
+    IO.printLine("Opening the box office")
   end
 
-  slot takeDown(n: Integer) -> Reply<Integer> do
-    return Conclude(0) if n >= @bottles
+  slot sell(n: Integer) -> Reply<Integer> do
+    return Conclude(0) if n >= @tickets
 
-    new.bottles = @bottles - n
-    Answer(new.bottles)
+    new.tickets = @tickets - n
+    Answer(new.tickets)
   end
 
   foul stopping(cause: StopCause) do
     match cause do
-      Concluded      => IO.printLine("The wall is empty")
-      Shutdown       => IO.printLine("The wall was taken down")
-      Crashed(crash) => IO.printLine("The wall fell: ${crash}")
+      Concluded      => IO.printLine("Sold out!")
+      Shutdown       => IO.printLine("The box office was closed")
+      Crashed(crash) => IO.printLine("The box office crashed: ${crash}")
     end
   end
 end
 
 main do
-  let wall = Process.spawn(Wall { bottles: 5 })
-  IO.inspect(wall.takeDown(3))
+  let office = Process.spawn(BoxOffice { tickets: 5 })
+  IO.inspect(office.sell(3))
 
-  let last = wall.takeDown(3)
+  let last = office.sell(3)
   Task.sleep(50.millisecond)  # give the hook time to print
   IO.inspect(last)
-  IO.inspect(wall.takeDown(3))
+  IO.inspect(office.sell(3))
 end
 ```
 
 ```output filename="OUTPUT"
-Building the wall
+Opening the box office
 Ok(2) : Result<Integer, ?>
-The wall is empty
+Sold out!
 Ok(0) : Result<Integer, ?>
 Error(NoProcess) : Result<?, MessageError>
 ```
@@ -488,47 +488,47 @@ Both hooks print, so both are `foul`. `starting` can also set up the initial sta
 
 A call waits five seconds for its answer by default. `within:` changes that for a single call, while `.within(milliseconds)` returns a handle on the same server with a different default:
 
-```kex filename="barrel.kex"
-record Barrel do
-  liters : Integer = 50
+```kex filename="slow_sale.kex"
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Barrel do
-  foul slot pour(glasses: Integer) -> Integer do
-    Task.sleep(500.millisecond)  # careful, don't spill it
-    new.liters = @liters - glasses
-    new.liters
+serving BoxOffice do
+  foul slot sell(n: Integer) -> Integer do
+    Task.sleep(500.millisecond)  # the card reader is slow today
+    new.tickets = @tickets - n
+    new.tickets
   end
 end
 
-foul report(poured: Integer or! MessageError) do
-  match poured do
-    Ok(left)     => IO.printLine("${left} liters left")
+foul report(sold: Integer or! MessageError) do
+  match sold do
+    Ok(left)     => IO.printLine("${left} tickets left")
     Error(error) => IO.printLine("No answer: ${error}")
   end
 end
 
 main do
-  let barrel = Process.spawn(Barrel {})
+  let office = Process.spawn(BoxOffice {})
 
-  report(barrel.pour(1, within: 100))
-  report(barrel.pour(1))
-  report(barrel.within(2000).pour(1))
+  report(office.sell(1, within: 100))
+  report(office.sell(1))
+  report(office.within(2000).sell(1))
 end
 ```
 
 ```output filename="OUTPUT"
 No answer: Timeout
-48 liters left
-47 liters left
+98 tickets left
+97 tickets left
 ```
 
-`pour` is declared as a `foul slot`, since sleeping is a side-effect. Slots are pure by default, just like functions. `within:` also takes a `Duration`, so `within: 1.second` works too.
+`sell` is declared as a `foul slot`, since sleeping is a side-effect. Slots are pure by default, just like functions. `within:` also takes a `Duration`, so `within: 1.second` works too.
 
-Look closely at the numbers. The first call gave up after 100 milliseconds, but the barrel still poured that glass: the second call answered `48`, not `49`. A timeout only means that the answer didn't arrive in time. It doesn't mean the request was ignored.
+Look closely at the numbers. The first call gave up after 100 milliseconds, but the office still sold that ticket: the second call answered `98`, not `99`. A timeout only means that the answer didn't arrive in time. It doesn't mean the request was ignored.
 
 > [!CAUTION]
-> **Don't retry a timed-out call blindly.** Retrying `pour(1)` could pour two glasses. Make the operation safe to repeat, for example by sending a request id that the server remembers, before you add retries.
+> **Don't retry a timed-out call blindly.** Retrying `sell(1)` could sell the same customer two tickets. Make the operation safe to repeat, for example by sending a request id that the server remembers, before you add retries.
 
 Keep slots short. A server handles one request at a time, so a slow slot makes every other sender wait in line.
 
@@ -537,188 +537,188 @@ Keep slots short. A server handles one request at a time, so a slow slot makes e
 Sometimes a slot has to do something slow before it can answer. Instead of blocking the server, a slot declared `-> Reply<T>` can answer `Deferred`, and hand the work to a [task](../processes/#tasks). Such a slot has `sender`, the sender waiting for this call, and the task answers it later with `sender.reply`:
 
 ```kex filename="deferred.kex"
-record Barrel do
-  liters : Integer = 50
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-foul distill(liters: Integer) -> Integer do
+foul printSeatingPlan(tickets: Integer) -> Integer do
   Task.sleep(300.millisecond)
-  liters
+  tickets
 end
 
-serving Barrel do
-  slot level -> Integer = @liters
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  foul slot refill(liters: Integer) -> Reply<Integer> do
-    new.liters = @liters + liters
-    let total = new.liters
-    Task.start { sender.reply(distill(total)) }
+  foul slot addSeats(n: Integer) -> Reply<Integer> do
+    new.tickets = @tickets + n
+    let total = new.tickets
+    Task.start { sender.reply(printSeatingPlan(total)) }
     Deferred
   end
 end
 
 main do
-  let barrel = Process.spawn(Barrel {})
+  let office = Process.spawn(BoxOffice {})
 
-  let refilling = Task.start { barrel.refill(10) }
+  let adding = Task.start { office.addSeats(10) }
   Task.sleep(50.millisecond)
 
-  IO.inspect(barrel.level)
-  IO.inspect(refilling.await)
+  IO.inspect(office.remaining)
+  IO.inspect(adding.await)
 end
 ```
 
 ```output filename="OUTPUT"
-Ok(60) : Result<Integer, ?>
-Ok(Ok(60)) : Result<Result<Integer, ?>, ?>
+Ok(110) : Result<Integer, ?>
+Ok(Ok(110)) : Result<Result<Integer, ?>, ?>
 ```
 
-`refill` answers `Deferred`, so the caller keeps waiting while the server goes on with other requests. That's why `level` could answer while the refill was still distilling. Each `sender` belongs to one call, so several callers waiting at the same time each get their own answer.
+`addSeats` answers `Deferred`, so the caller keeps waiting while the server goes on with other requests. That's why `remaining` could answer while the new seating plan was still printing. Each `sender` belongs to one call, so several callers waiting at the same time each get their own answer.
 
-`sender` is an ordinary value. A slot can also keep it in the state, and a later request can answer it, for example to make customers wait in line until the barrel is refilled. Answering is a side-effect, so the slot that calls `reply` has to be `foul`, but storing a `sender` isn't.
+`sender` is an ordinary value. A slot can also keep it in the state, and a later request can answer it, for example to make customers wait in line until more tickets go on sale. Answering is a side-effect, so the slot that calls `reply` has to be `foul`, but storing a `sender` isn't.
 
-The refill ran in a task here only so that `main` could ask for the level in the meantime. The outer `Ok` comes from the task, the inner one from the call.
+`addSeats` ran in a task here only so that `main` could ask for the remaining tickets in the meantime. The outer `Ok` comes from the task, the inner one from the call.
 
 ### Timers
 
-A server can send itself a message later. `self` is the server's own handle, and `self.after(duration)` gives you one whose casts arrive after the wait. This wall restocks itself a moment after the last bottle is gone:
+A server can send itself a message later. `self` is the server's own handle, and `self.after(duration)` gives you one whose casts arrive after the wait. This office puts a second batch of tickets on sale a moment after the first one sells out:
 
 ```kex filename="timer.kex"
-record Wall do
-  bottles : Integer = 3
+record BoxOffice do
+  tickets : Integer = 3
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  foul slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    self.after(100.millisecond).restock if new.bottles <= 0
-    new.bottles
+  foul slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    self.after(100.millisecond).nextBatch if new.tickets <= 0
+    new.tickets
   end
 
-  async slot restock do
-    new.bottles = 99
+  async slot nextBatch do
+    new.tickets = 100
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  IO.printLine(wall.takeDown(3).or(-1))
-  IO.printLine(wall.remaining.or(-1))
+  let office = Process.spawn(BoxOffice {})
+  IO.printLine(office.sell(3).or(-1))
+  IO.printLine(office.remaining.or(-1))
   Task.sleep(200.millisecond)
-  IO.printLine(wall.remaining.or(-1))
+  IO.printLine(office.remaining.or(-1))
 end
 ```
 
 ```output filename="OUTPUT"
 0
 0
-99
+100
 ```
 
-`self.after` returns a `Timer`, which you can `cancel` if the message isn't needed anymore. Setting up a timer is a side-effect, which is why `takeDown` became `foul`. Only casts can be sent this way: a server can never wait for an answer from itself.
+`self.after` returns a `Timer`, which you can `cancel` if the message isn't needed anymore. Setting up a timer is a side-effect, which is why `sell` became `foul`. Only casts can be sent this way: a server can never wait for an answer from itself.
 
 ## Private slots
 
-Not every slot is meant for the outside world. Slots in a `private` block can only be sent by the code of `Wall` itself: its `serving` and `make` blocks. A `make Server<Wall>` block adds plain functions to the handle. They run in the sender's process, like any function, and can send the private slots:
+Not every slot is meant for the outside world. Slots in a `private` block can only be sent by the code of `BoxOffice` itself: its `serving` and `make` blocks. A `make Server<BoxOffice>` block adds plain functions to the handle. They run in the sender's process, like any function, and can send the private slots:
 
 ```kex filename="private.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
   private do
-    slot takeDown(n: Integer) -> Integer do
-      new.bottles = @bottles - n
-      new.bottles
+    slot sell(n: Integer) -> Integer do
+      new.tickets = @tickets - n
+      new.tickets
     end
   end
 end
 
-make Server<Wall> do
-  foul drinkUp(guests: Integer) -> Integer do
-    (1..guests).each { |_| this.takeDown(1) }
+make Server<BoxOffice> do
+  foul sellToGroup(size: Integer) -> Integer do
+    (1..size).each { |_| this.sell(1) }
     this.remaining.or(0)
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  IO.printLine(wall.drinkUp(4))
+  let office = Process.spawn(BoxOffice {})
+  IO.printLine(office.sellToGroup(4))
 end
 ```
 
 ```output filename="OUTPUT"
-95
+96
 ```
 
-`wall.drinkUp(4)` is an ordinary function call, not a message. It sends five messages of its own: four `takeDown`s and a `remaining`. Calling `wall.takeDown(1)` from `main` directly doesn't compile:
+`office.sellToGroup(4)` is an ordinary function call, not a message. It sends five messages of its own: four `sell`s and a `remaining`. Calling `office.sell(1)` from `main` directly doesn't compile:
 
 ```kex filename="private_error.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
+serving BoxOffice do
   private do
-    slot takeDown(n: Integer) -> Integer do
-      new.bottles = @bottles - n
-      new.bottles
+    slot sell(n: Integer) -> Integer do
+      new.tickets = @tickets - n
+      new.tickets
     end
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  wall.takeDown(1)  # ERROR: `takeDown` is a private slot of `serving Wall`. Only the code of `Wall`
-                    # itself can send it: its `serving` block, its `make` blocks, and the module that
-                    # declares it
+  let office = Process.spawn(BoxOffice {})
+  office.sell(1)  # ERROR: `sell` is a private slot of `serving BoxOffice`. Only the code of
+                  # `BoxOffice` itself can send it: its `serving` block, its `make` blocks, and the
+                  # module that declares it
 end
 ```
 
 ## Named servers
 
-A handle from `Process.spawn` points to one process. If a [supervisor](../processes/#supervisors) restarts the server, the old handle points to a dead process. `Supervisor.register(Wall)` starts a `Wall` under a supervisor, built from the record's defaults, and registers it under its type, again after every restart. `Server.of(Wall)` then reaches whichever process holds that name:
+A handle from `Process.spawn` points to one process. If a [supervisor](../processes/#supervisors) restarts the server, the old handle points to a dead process. `Supervisor.register(BoxOffice)` starts a `BoxOffice` under a supervisor, built from the record's defaults, and registers it under its type, again after every restart. `Server.of(BoxOffice)` then reaches whichever process holds that name:
 
 ```kex filename="named.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+serving BoxOffice do
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 end
 
-foul takeOne -> Integer = Server.of(Wall).takeDown(1).or(0)
+foul buyOne -> Integer = Server.of(BoxOffice).sell(1).or(0)
 
 main do
   Supervisor.start(restart: :only_crashed) do
-    Supervisor.register(Wall)
-    Supervisor.register(Wall, as: :spare)
+    Supervisor.register(BoxOffice)
+    Supervisor.register(BoxOffice, as: :matinee)
   end
 
-  IO.printLine(takeOne)
-  IO.printLine(takeOne)
-  IO.printLine(Server.of(Wall, as: :spare).takeDown(1).or(0))
-  IO.inspect(Server.of(Wall, as: :garage).takeDown(1))
+  IO.printLine(buyOne)
+  IO.printLine(buyOne)
+  IO.printLine(Server.of(BoxOffice, as: :matinee).sell(1).or(0))
+  IO.inspect(Server.of(BoxOffice, as: :encore).sell(1))
 end
 ```
 
 ```output filename="OUTPUT"
+99
 98
-97
-98
+99
 Error(NoProcess) : Result<?, MessageError>
 ```
 
-`takeOne` doesn't need a handle passed around: it finds the wall by its type. `as:` registers a second server of the same type under another name. Nothing is registered as `:garage`, so that call gets `NoProcess`. Every field of the record needs a default here, since nobody passes an initial state.
+`buyOne` doesn't need a handle passed around: it finds the office by its type. `as:` registers a second server of the same type under another name, here for the afternoon show. Nothing is registered as `:encore`, so that call gets `NoProcess`. Every field of the record needs a default here, since nobody passes an initial state.
 
 ## Hot code reload
 
@@ -828,14 +828,14 @@ end
 
 ```sh filename="Terminal"
 curl http://127.0.0.1:48213/hello/J%C3%B3zsef
-curl http://127.0.0.1:48213/files/recipes/plum.txt
-curl -d 'Egészségedre!' 'http://127.0.0.1:48213/echo?glass=2'
+curl http://127.0.0.1:48213/files/posters/summer.pdf
+curl -d 'Jó szórakozást!' 'http://127.0.0.1:48213/echo?seats=2'
 ```
 
 ```output filename="OUTPUT"
 Hello, József!
-You asked for recipes/plum.txt
-POST /echo?glass=2: Egészségedre!
+You asked for posters/summer.pdf
+POST /echo?seats=2: Jó szórakozást!
 ```
 
 Captured parameters arrive already decoded, so `J%C3%B3zsef` became `József`. `parameter` returns a `Result`, because a handler can ask for a name that its route doesn't have.
@@ -859,7 +859,7 @@ using Net.HTTP
 using Net.Socket
 
 foul status(request: Request<Binary>, context: Context) -> Response<Binary> do
-  let body = JSON.stringify({ bottles: 97, drink: "pálinka" })
+  let body = JSON.stringify({ show: "Tavaszi koncert", tickets: 97 })
   let headers = Headers.empty.add("Content-Type", "application/json").try
   # ERROR: `.try` can fail, and `status` returns Net.HTTP.Response<Binary>, which cannot hold
   # the failure: return a Result or an Optional, or handle it with `trying` or a `rescue`
@@ -879,7 +879,7 @@ using Net.HTTP
 using Net.Socket
 
 foul status(request: Request<Binary>, context: Context) -> Response<Binary> do
-  let body = JSON.stringify({ bottles: 97, drink: "pálinka" })
+  let body = JSON.stringify({ show: "Tavaszi koncert", tickets: 97 })
   let headers = Headers.empty.add("Content-Type", "application/json").or(Headers.empty)
   Response.binary(200, body.to(Binary).or(Binary.empty), headers)
 end
@@ -896,15 +896,15 @@ curl -i http://127.0.0.1:48213/status
 ```output filename="OUTPUT"
 HTTP/1.1 200 OK
 Content-Type: application/json
-Content-Length: 33
+Content-Length: 39
 Connection: keep-alive
 
-{"bottles":97,"drink":"pálinka"}
+{"show":"Tavaszi koncert","tickets":97}
 ```
 
 `main` can use `.try` freely, so `Net.Port.from(48213).try` is fine there. If the port were invalid, the program would stop with an error before it starts serving.
 
-## A wall on the web
+## A ticket office on the web
 
 Time to put the two halves of this chapter together. The server handles every request in a process of its own, so many visitors can be served at the same time. That also means that handlers can't share a `var`. This compiles, but every request fails:
 
@@ -934,35 +934,35 @@ Internal Server Error
 
 The handler block tries to change a `var` that belongs to `main`, but it runs in a different process, which can't reach it. The compiler doesn't catch this mistake yet.
 
-State that several requests share belongs in a typed server. A handler doesn't have to be a named function: a block with `|request, context|` works too, and it can use the bindings around it, like the `wall` server handle:
+State that several requests share belongs in a typed server. A handler doesn't have to be a named function: a block with `|request, context|` works too, and it can use the bindings around it, like the `office` server handle:
 
-```kex filename="wall_web.kex"
+```kex filename="office_web.kex"
 using Net.HTTP
 using Net.Socket
 
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
+  let office = Process.spawn(BoxOffice {})
 
   let router = Router.build
-    .get("/bottles", do |request, context|
-      Response.text(200, "${wall.remaining.or(0)} bottles of pálinka on the wall")
+    .get("/tickets", do |request, context|
+      Response.text(200, "${office.remaining.or(0)} tickets left for the concert")
     end)
-    .post("/bottles/take", do |request, context|
-      let left = wall.takeDown(1).or(0)
-      Response.text(200, "Took one down, ${left} left")
+    .post("/tickets/buy", do |request, context|
+      let left = office.sell(1).or(0)
+      Response.text(200, "Here is your ticket, ${left} left")
     end)
 
   IO.printLine("Listening on http://127.0.0.1:48213/")
@@ -971,20 +971,20 @@ end
 ```
 
 ```sh filename="Terminal"
-curl http://127.0.0.1:48213/bottles
-curl -X POST http://127.0.0.1:48213/bottles/take
-curl -X POST http://127.0.0.1:48213/bottles/take
-curl http://127.0.0.1:48213/bottles
+curl http://127.0.0.1:48213/tickets
+curl -X POST http://127.0.0.1:48213/tickets/buy
+curl -X POST http://127.0.0.1:48213/tickets/buy
+curl http://127.0.0.1:48213/tickets
 ```
 
 ```output filename="OUTPUT"
-99 bottles of pálinka on the wall
-Took one down, 98 left
-Took one down, 97 left
-97 bottles of pálinka on the wall
+100 tickets left for the concert
+Here is your ticket, 99 left
+Here is your ticket, 98 left
+98 tickets left for the concert
 ```
 
-Every request runs in its own process, but they all talk to the same `Wall` server. The server handles one request at a time, so two visitors taking a bottle at the same moment can never both see `98`.
+Every request runs in its own process, but they all talk to the same `BoxOffice` server. The server handles one request at a time, so two visitors buying a ticket at the same moment can never both see `99`.
 
 ### Starting and stopping from code
 

@@ -733,16 +733,16 @@ end
 
 main do
   let numbers = Pair { left: 1, right: 2 }
-  let drinks = Pair { left: "pálinka", right: "fröccs" }
+  let cities = Pair { left: "Budapest", right: "Vienna" }
 
   IO.printLine(numbers.swapped)
-  IO.printLine(drinks.swapped)
+  IO.printLine(cities.swapped)
 end
 ```
 
 ```output filename="OUTPUT"
 Pair { left: 2, right: 1 }
-Pair { left: "fröccs", right: "pálinka" }
+Pair { left: "Vienna", right: "Budapest" }
 ```
 
 You don't have to write `Pair<Integer>` when creating one: the compiler infers `A` from the field values.

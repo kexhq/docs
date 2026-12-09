@@ -8,30 +8,30 @@ This is Kex's take on [compile-time function execution](https://en.wikipedia.org
 
 The simplest use is a constant that the compiler works out for you:
 
-```kex filename="bottles.kex"
+```kex filename="config.kex"
 compiled do
-  let BOTTLES = 99
-  let SONG_LENGTH = BOTTLES * 2 + 1
-  let TITLE = "${BOTTLES} bottles of pálinka".upperCase
-  let SQUARES = (1..5).map { |n| n * n }
+  let MAX_UPLOAD_MB = 25
+  let MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+  let BANNER = "Photo share: uploads up to ${MAX_UPLOAD_MB} MB".upperCase
+  let THUMBNAILS = (0..3).map { |n| 64 * 2.pow(n) }
 end
 
 main do
-  IO.printLine(TITLE)
-  IO.printLine(SONG_LENGTH)
-  IO.printLine(SQUARES)
+  IO.printLine(BANNER)
+  IO.printLine(MAX_UPLOAD_BYTES)
+  IO.printLine(THUMBNAILS)
 end
 ```
 
 ```output filename="OUTPUT"
-99 BOTTLES OF PÁLINKA
-199
-[1, 4, 9, 16, 25]
+PHOTO SHARE: UPLOADS UP TO 25 MB
+26214400
+[64, 128, 256, 512]
 ```
 
-The output looks like nothing special happened, and that is the point. The interesting part is *when* it happened. `SONG_LENGTH` was computed while compiling, and the compiler put the literal `199` into every place that uses it. The finished program never multiplies anything and never calls `upperCase` for `TITLE`.
+The output looks like nothing special happened, and that is the point. The interesting part is *when* it happened. `MAX_UPLOAD_BYTES` was computed while compiling, and the compiler put the literal `26214400` into every place that uses it. The finished program never multiplies anything and never calls `upperCase` for `BANNER`.
 
-A later constant can use an earlier one, as `SONG_LENGTH` uses `BOTTLES`. Constants are not limited to numbers and strings either: lists, maps, tuples, records and sum type values work too.
+A later constant can use an earlier one, as `MAX_UPLOAD_BYTES` uses `MAX_UPLOAD_MB`. Constants are not limited to numbers and strings either: lists, maps, tuples, records and sum type values work too.
 
 ```kex filename="menu.kex"
 record Dish do
@@ -45,13 +45,13 @@ compiled do
     Dish { name: "gulyás", price: 3200 }
   ]
   let TOTAL = MENU.map(&.price).sum
-  let DRINKS = { beer: 650, wine: 900 }
+  let EXTRAS = { bread: 300, salad: 900 }
 end
 
 main do
   MENU.each { |dish| IO.printLine("${dish.name}: ${dish.price} Ft") }
   IO.printLine("Total: ${TOTAL} Ft")
-  IO.printLine(DRINKS)
+  IO.printLine(EXTRAS)
 end
 ```
 
@@ -59,7 +59,7 @@ end
 lángos: 1500 Ft
 gulyás: 3200 Ft
 Total: 4700 Ft
-{ beer: 650, wine: 900 }
+{ bread: 300, salad: 900 }
 ```
 
 > [!NOTE]
@@ -70,7 +70,7 @@ Total: 4700 Ft
 Two flags show the program before and after the compile-time step. `--parse` prints an outline of the program as you wrote it:
 
 ```sh
-kex --parse bottles.kex
+kex --parse config.kex
 ```
 
 ```output filename="OUTPUT"
@@ -82,7 +82,7 @@ Program (2 items)
 `--expand` prints it after the `compiled` blocks ran:
 
 ```sh
-kex --expand bottles.kex
+kex --expand config.kex
 ```
 
 ```output filename="OUTPUT"
@@ -157,40 +157,40 @@ The same goes for runaway recursion (`stack overflow: recursion too deep in 'for
 
 Constants save the program some work. The more powerful trick is generating *declarations*. Inside a `compiled` block, `let %name(...)` declares a function whose name is computed by the surrounding code:
 
-```kex filename="toasts.kex"
+```kex filename="log_lines.kex"
 compiled do
-  ["beer", "wine", "pálinka"].eachIndexed do |drink, round|
-    let %{drink + "Toast"}(name: String) -> String do
-      "Round ${round + 1}: a ${drink} for ${name}!"
+  ["debug", "info", "warning"].eachIndexed do |level, severity|
+    let %{level + "Line"}(message: String) -> String do
+      "[${severity}] ${level.upperCase}: ${message}"
     end
   end
 end
 
 main do
-  IO.printLine(beerToast("Ada"))
-  IO.printLine(wineToast("Béla"))
-  IO.printLine(pálinkaToast("everyone"))
+  IO.printLine(debugLine("cache warmed up"))
+  IO.printLine(infoLine("listening on port 8080"))
+  IO.printLine(warningLine("disk is 90% full"))
 end
 ```
 
 ```output filename="OUTPUT"
-Round 1: a beer for Ada!
-Round 2: a wine for Béla!
-Round 3: a pálinka for everyone!
+[0] DEBUG: cache warmed up
+[1] INFO: listening on port 8080
+[2] WARNING: disk is 90% full
 ```
 
-The loop runs at compile time and declares three separate functions. `drink` and `round` only exist while compiling: each generated body gets its own values baked in as literals, so `wineToast` contains a plain `2` and a plain `"wine"`, and there is no loop or lookup left at runtime. `--expand` confirms it:
+The loop runs at compile time and declares three separate functions. `level` and `severity` only exist while compiling: each generated body gets its own values baked in as literals, so `infoLine` contains a plain `1` and a plain `"info"`, and there is no loop or lookup left at runtime. `--expand` confirms it:
 
 ```sh
-kex --expand toasts.kex
+kex --expand log_lines.kex
 ```
 
 ```output filename="OUTPUT"
 Program (4 items)
   Main (3 expressions)
-  Function: beerToast
-  Function: wineToast
-  Function: pálinkaToast
+  Function: debugLine
+  Function: infoLine
+  Function: warningLine
 ```
 
 There are two ways to splice a name:
@@ -198,7 +198,7 @@ There are two ways to splice a name:
 | Spelling | Meaning |
 | --- | --- |
 | `let %name(...)` | Uses the value of the compile-time binding `name` as the function's name |
-| `let %{expression}(...)` | Computes the name from any compile-time expression, like `%{drink + "Toast"}` |
+| `let %{expression}(...)` | Computes the name from any compile-time expression, like `%{level + "Line"}` |
 | `type %{...} = ...` | Generates a type, see below |
 | `record %{...} do ... end` | Generates a record, see below |
 
@@ -206,9 +206,9 @@ The generated names still have to follow the usual naming rules. This example wo
 
 ```kex filename="bad_name.kex"
 compiled do
-  ["Beer"].each do |drink|
-    let %drink(name: String) -> String = "Cheers, ${name}!"
-    # ERROR: generated function name `Beer` must start with a lower-case letter
+  ["Warning"].each do |level|
+    let %level(message: String) -> String = "Warning: ${message}"
+    # ERROR: generated function name `Warning` must start with a lower-case letter
   end
 end
 ```
@@ -217,56 +217,56 @@ end
 
 Generated functions are ordinary functions, so UFCS works on them. That lets you build small, readable vocabularies from a table:
 
-```kex filename="glasses.kex"
-record Glass do
-  ml : Integer
+```kex filename="sizes.kex"
+record Size do
+  bytes : Integer
 end
 
 compiled do
-  let SIZES = [("shot", 40), ("pint", 568)]
+  let UNITS = [("kilobyte", 1024), ("megabyte", 1024 * 1024)]
 
-  SIZES.each do |size, ml|
-    let %{size + "s"}(count: Integer) -> Glass = Glass { ml: count * ml }
+  UNITS.each do |unit, bytes|
+    let %{unit + "s"}(count: Integer) -> Size = Size { bytes: count * bytes }
   end
 end
 
 main do
-  IO.printLine(3.shots.ml)
-  IO.printLine(2.pints.ml)
+  IO.printLine(3.kilobytes.bytes)
+  IO.printLine(2.megabytes.bytes)
 end
 ```
 
 ```output filename="OUTPUT"
-120
-1136
+3072
+2097152
 ```
 
-`3.shots` is `shots(3)`, a function that did not exist until the compiler generated it from `SIZES`. Adding a `("glass", 200)` row would give you `glasses` for free.
+`3.kilobytes` is `kilobytes(3)`, a function that did not exist until the compiler generated it from `UNITS`. Adding a `("gigabyte", 1024 * 1024 * 1024)` row would give you `gigabytes` for free.
 
 ### Inside a module
 
 A `compiled` block inside a module generates members of that module:
 
-```kex filename="bar.kex"
-module Bar do
+```kex filename="shipping.kex"
+module Shipping do
   compiled do
-    let PRICES = [("beer", 650), ("wine", 900), ("palinka", 1200)]
+    let RATES = [("standard", 990), ("express", 2490), ("overnight", 4990)]
 
-    PRICES.each do |drink, price|
-      let %{drink + "Price"}(glasses: Integer) -> Integer = glasses * price
+    RATES.each do |speed, rate|
+      let %{speed + "Cost"}(parcels: Integer) -> Integer = parcels * rate
     end
   end
 end
 
 main do
-  IO.printLine(Bar.beerPrice(2))
-  IO.printLine(Bar.palinkaPrice(3))
+  IO.printLine(Shipping.standardCost(2))
+  IO.printLine(Shipping.overnightCost(3))
 end
 ```
 
 ```output filename="OUTPUT"
-1300
-3600
+1980
+14970
 ```
 
 > [!TIP]
@@ -282,9 +282,9 @@ compiled do
     type %{unit.capitalize} = Float
   end
 
-  ["beer", "wine"].each do |drink|
-    record %{drink.capitalize + "Order"} do
-      glasses : Integer = 1
+  ["email", "sms"].each do |channel|
+    record %{channel.capitalize + "Notice"} do
+      retries : Integer = 1
     end
   end
 end
@@ -293,9 +293,9 @@ main do
   let outside: Celsius = 21.5
   IO.printLine(outside)
 
-  let order = BeerOrder { glasses: 3 }
-  IO.printLine(order.glasses)
-  IO.printLine(WineOrder {}.glasses)
+  let notice = EmailNotice { retries: 3 }
+  IO.printLine(notice.retries)
+  IO.printLine(SmsNotice {}.retries)
 end
 ```
 
@@ -309,63 +309,63 @@ Forgetting the `capitalize` is caught, and the compiler even suggests the fix:
 
 ```kex filename="lower_type.kex"
 compiled do
-  ["beer"].each do |drink|
-    type %drink = String
-    # ERROR: generated type name `beer` must start with an upper-case letter.
+  ["email"].each do |channel|
+    type %channel = String
+    # ERROR: generated type name `email` must start with an upper-case letter.
     #        Try `%{name.capitalize}`
   end
 end
 ```
 
-The hint always spells the binding as `name`. Here you would write `%{drink.capitalize}`.
+The hint always spells the binding as `name`. Here you would write `%{channel.capitalize}`.
 
 ## Compiled functions
 
 A function with parameters declared inside a `compiled` block is not evaluated right away. It stays a normal function, but the compiler is allowed to run calls to it early: when every argument of a call is known while compiling, the call is replaced by its result. The rest run at runtime as usual.
 
-```kex filename="prices.kex"
-module Bar do
+```kex filename="shipping_cost.kex"
+module Shipping do
   compiled do
-    let price(drink: Atom, glasses: Integer) -> Integer do
-      let perGlass = match drink do
-        :beer => 650
-        :wine => 900
-        _     => 1200
+    let cost(speed: Atom, parcels: Integer) -> Integer do
+      let perParcel = match speed do
+        :standard => 990
+        :express  => 2490
+        _         => 4990
       end
-      glasses * perGlass
+      parcels * perParcel
     end
   end
 end
 
-foul askGlasses -> Integer = 4
+foul askParcels -> Integer = 4
 
 main do
-  IO.printLine(Bar.price(:beer, 2))
-  let glasses = askGlasses
-  IO.printLine(Bar.price(:wine, glasses))
+  IO.printLine(Shipping.cost(:standard, 2))
+  let parcels = askParcels
+  IO.printLine(Shipping.cost(:express, parcels))
 end
 ```
 
 ```output filename="OUTPUT"
-1300
-3600
+1980
+9960
 ```
 
 Both calls print the right answer, so you can't tell from the output which one was computed by the compiler. `--collapse-report` tells you:
 
 ```sh
-kex --collapse-report prices.kex
+kex --collapse-report shipping_cost.kex
 ```
 
 ```output filename="OUTPUT"
 collapse: 1 of 2 evaluated at compile time
-  prices.kex:17:25 collapsed
-  prices.kex:19:25 kept — the value of `glasses` is not known at compile time, and this operator needs it
-1300
-3600
+  shipping_cost.kex:17:29 collapsed
+  shipping_cost.kex:19:29 kept — the value of `parcels` is not known at compile time, and this operator needs it
+1980
+9960
 ```
 
-The first call only had literals, so the program contains `1300` in its place. The second depends on `askGlasses`, which only answers at runtime, so it was kept as a normal call. The report goes to the error output and the program still runs afterwards.
+The first call only had literals, so the program contains `1980` in its place. The second depends on `askParcels`, which only answers at runtime, so it was kept as a normal call. The report goes to the error output and the program still runs afterwards.
 
 This is how the builders of a small DSL can cost nothing at runtime: a stylesheet or query described entirely with literals is turned into its final value while compiling.
 
@@ -378,18 +378,18 @@ This is how the builders of a small DSL can cost nothing at runtime: a styleshee
 
 ```kex filename="edition.kex"
 compiled do
-  let EDITION = ENV.get("PARTY_EDITION", "home")
-  let BANNER = "Party planner (${EDITION} edition)"
+  let EDITION = ENV.get("APP_EDITION", "community")
+  let BANNER = "Photo share (${EDITION} edition)"
 end
 
 main do
   IO.printLine(BANNER)
-  IO.printLine(ENV.get("PARTY_EDITION", "not set at runtime"))
+  IO.printLine(ENV.get("APP_EDITION", "not set at runtime"))
 end
 ```
 
 ```output filename="OUTPUT"
-Party planner (home edition)
+Photo share (community edition)
 not set at runtime
 ```
 
@@ -397,16 +397,16 @@ The difference shows when you build and run separately. `kex -c` compiles to BEA
 
 ```sh
 mkdir -p build
-PARTY_EDITION=office kex -c -q -o build edition.kex
+APP_EDITION=enterprise kex -c -q -o build edition.kex
 kex build/kex_edition.beam
 ```
 
 ```output filename="OUTPUT"
-Party planner (office edition)
+Photo share (enterprise edition)
 not set at runtime
 ```
 
-The variable was set while compiling, so the banner says "office". It was not set while running, so the runtime `ENV.get` falls back to its default.
+The variable was set while compiling, so the banner says "enterprise". It was not set while running, so the runtime `ENV.get` falls back to its default.
 
 > [!NOTE]
 > The `-o` directory has to exist. If it doesn't, the current compiler fails with the misleading `prebuilt standard library is missing; rebuild or reinstall the Kex toolchain`.

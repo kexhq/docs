@@ -150,7 +150,7 @@ If you already know one of these languages, its comparison shows what carries ov
 
 The [Functions chapter](../functions/) showed you how to hand a block to `map`, `filter` and `each`. This chapter switches sides: you will write the functions that receive blocks. That is how small, readable APIs are built in Kex, from a `twice do ... end` helper to a builder that describes a whole dinner menu.
 
-We are going to plan a party along the way, so expect some pálinka.
+We are going to plan a dinner along the way, from the guest list to the shopping.
 
 ## Writing a function that takes a block
 
@@ -178,14 +178,14 @@ Hip hip, hooray!
 
 You may have noticed that `twice` is a pure function (`let`), yet the block prints to the screen. The block was written in `main`, and `main` is allowed to have side-effects, so the effect belongs to `main`. `twice` only decides *when* the block runs. A pure function that writes an effectful block itself is still refused:
 
-```kex filename="pure_toasts.kex"
-let toastAll(names: [String]) -> Void do
-  names.each { |name| IO.printLine("Cheers, ${name}!") }
+```kex filename="pure_welcome.kex"
+let welcomeAll(names: [String]) -> Void do
+  names.each { |name| IO.printLine("Welcome, ${name}!") }
   # ERROR: cannot call foul function 'IO.printLine' from pure context
 end
 ```
 
-Making `toastAll` a `foul` function fixes it, just like in the [Functions chapter](../functions/).
+Making `welcomeAll` a `foul` function fixes it, just like in the [Functions chapter](../functions/).
 
 > [!NOTE]
 > Ruby programmers might look for `yield` and `block_given?`. Kex has neither. The block is a normal, named parameter, so you call it by its name, store it, or pass it on to another function, exactly as you would with any other value.
@@ -194,25 +194,25 @@ Making `toastAll` a `foul` function fixes it, just like in the [Functions chapte
 
 Most blocks want some input. The types the block receives come first in `Block<...>` and the result comes last:
 
-```kex filename="rounds.kex"
-let rounds(count: Integer, action: Block<Integer, Void>) -> Void do
-  (1..count).each { |round| action(round) }
+```kex filename="courses.kex"
+let courses(count: Integer, action: Block<Integer, Void>) -> Void do
+  (1..count).each { |course| action(course) }
 end
 
 main do
-  rounds(3) do |round|
-    IO.printLine("Round ${round}: cheers!")
+  courses(3) do |course|
+    IO.printLine("Serving course ${course}")
   end
 end
 ```
 
 ```output filename="OUTPUT"
-Round 1: cheers!
-Round 2: cheers!
-Round 3: cheers!
+Serving course 1
+Serving course 2
+Serving course 3
 ```
 
-`rounds` calls the block with the number of the current round, and the block receives it as `|round|`.
+`courses` calls the block with the number of the current course, and the block receives it as `|course|`.
 
 ### Getting a value back
 
@@ -224,18 +224,18 @@ let shout(text: String, decorate: String -> String) -> String do
 end
 
 main do
-  IO.printLine(shout("pálinka") { |t| "*** ${t} ***" })
-  IO.printLine(shout("beer", { |t| "${t}!" }))
+  IO.printLine(shout("dinner is ready") { |t| "*** ${t} ***" })
+  IO.printLine(shout("sit down", { |t| "${t}!" }))
 
   let framed: String -> String = { |t| "<${t}>" }
-  IO.printLine(shout("wine", framed))
+  IO.printLine(shout("dessert", framed))
 end
 ```
 
 ```output filename="OUTPUT"
-*** PÁLINKA ***
-BEER!
-<WINE>
+*** DINNER IS READY ***
+SIT DOWN!
+<DESSERT>
 ```
 
 This time the parameter's type is written as a plain function type, `String -> String`. A block with one parameter fits there just as well, as the section on block types below shows.
@@ -256,17 +256,17 @@ foul choose(ready?: Bool, yes: Block<Void>, no: Block<Void>) -> Void do
 end
 
 main do
-  choose(true, yes: { IO.printLine("The party starts!") }, no: { IO.printLine("Wait a bit") })
+  choose(true, yes: { IO.printLine("Dinner is served!") }, no: { IO.printLine("Wait a bit") })
 
-  choose(false, { IO.printLine("The party starts!") }) do
-    IO.printLine("The pálinka is still cooling")
+  choose(false, { IO.printLine("Dinner is served!") }) do
+    IO.printLine("The gulyás needs ten more minutes")
   end
 end
 ```
 
 ```output filename="OUTPUT"
-The party starts!
-The pálinka is still cooling
+Dinner is served!
+The gulyás needs ten more minutes
 ```
 
 > [!CAUTION]
@@ -375,7 +375,7 @@ let label(text: String) -> String = "[${text}]"
 let decorate(text: String, style: String -> String) -> String = style(text)
 
 main do
-  let shouted = decorate label("wine") do |t|
+  let shouted = decorate label("dessert") do |t|
     t.upperCase
   end
   IO.printLine(shouted)
@@ -383,24 +383,24 @@ end
 ```
 
 ```output filename="OUTPUT"
-[WINE]
+[DESSERT]
 ```
 
-Here the block went to `decorate`, so the call is `decorate(label("wine"), block)`. That was the intention. When it is not, the compiler complains about argument counts. This example won't compile, because the block was meant for `label`:
+Here the block went to `decorate`, so the call is `decorate(label("dessert"), block)`. That was the intention. When it is not, the compiler complains about argument counts. This example won't compile, because the block was meant for `label`:
 
 ```kex filename="outermost_wrong.kex"
 let label(text: String, style: String -> String) -> String = "[${style(text)}]"
 let decorate(text: String) -> String = "~${text}~"
 
 main do
-  let shouted = decorate label("wine") do |t|  # ERROR: `label` expects 2 argument(s), got 1
+  let shouted = decorate label("dessert") do |t|  # ERROR: `label` expects 2 argument(s), got 1
     t.upperCase                                # ERROR: `decorate` expects 1 argument(s), got 2
   end
   IO.printLine(shouted)
 end
 ```
 
-Adding parentheses around the inner call settles it: `decorate(label("wine") { |t| t.upperCase })` gives `label` its block and prints `~[WINE]~`.
+Adding parentheses around the inner call settles it: `decorate(label("dessert") { |t| t.upperCase })` gives `label` its block and prints `~[DESSERT]~`.
 
 > [!TIP]
 > **Use parentheses unless the call reads like a sentence.** Paren-less calls are great for DSL-style code such as `menu "Ada" do ... end`. For everything else, `f(x) { ... }` is never ambiguous.
@@ -467,11 +467,11 @@ main do
   [1, 2, 3].each { |n| total += n }
   IO.printLine(total)
 
-  var cheers = 0
+  var plates = 0
   twice do
-    cheers += 1
+    plates += 1
   end
-  IO.printLine(cheers)
+  IO.printLine(plates)
 end
 ```
 
@@ -484,11 +484,11 @@ This works with the standard library's functions and with your own (`twice`) ali
 
 ```kex filename="lost_update.kex"
 main do
-  var cheers = 0
-  let cheer = { cheers += 1 }
-  cheer()
-  cheer()
-  IO.printLine(cheers)
+  var plates = 0
+  let addPlate = { plates += 1 }
+  addPlate()
+  addPlate()
+  IO.printLine(plates)
 end
 ```
 
@@ -591,18 +591,18 @@ Usually there is a collection function that says what you mean better anyway:
 
 ```kex filename="instead_of_break.kex"
 main do
-  let bottles = [99, 98, 97, 0, 96]
+  let rsvps = [5, 4, 3, 0, 2]
 
-  bottles.takeWhile { |n| n > 0 }.each { |n| IO.printLine(n) }  # instead of break
-  IO.printLine(bottles.filter { |n| n.even? })                  # instead of next
+  rsvps.takeWhile { |n| n > 0 }.each { |n| IO.printLine(n) }  # instead of break
+  IO.printLine(rsvps.filter { |n| n.even? })                  # instead of next
 end
 ```
 
 ```output filename="OUTPUT"
-99
-98
-97
-[98, 0, 96]
+5
+4
+3
+[4, 0, 2]
 ```
 
 ## Shorthands: `&.` and `~`
@@ -704,14 +704,14 @@ let lastItem(items) = items()
 
 main do
   let list = shoppingList do
-    "pálinka"
+    "túró"
     "bread"
     "pogácsa"
   end
   IO.printLine(list)
 
   let single = lastItem do
-    "pálinka"
+    "túró"
     "bread"
   end
   IO.printLine(single)
@@ -719,7 +719,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-["pálinka", "bread", "pogácsa"]
+["túró", "bread", "pogácsa"]
 bread
 ```
 
@@ -737,10 +737,10 @@ main do
   let snacks = ["chips", "pogácsa"]
 
   let list = shoppingList do
-    "pálinka"
+    "túró"
     "bread"
     ...snacks
-    "more pálinka" if guestsComing
+    "extra túró" if guestsComing
     "salad" if false
   end
   IO.printLine(list)
@@ -752,11 +752,11 @@ end
 ```
 
 ```output filename="OUTPUT"
-["pálinka", "bread", "chips", "pogácsa", "more pálinka"]
+["túró", "bread", "chips", "pogácsa", "extra túró"]
 []
 ```
 
-`...snacks` inserted `"chips"` and `"pogácsa"` one by one. The guard on `"more pálinka"` held, so it made the list, while the salad stayed at the shop (sorry). An empty block gives an empty list.
+`...snacks` inserted `"chips"` and `"pogácsa"` one by one. The guard on `"extra túró"` held, so it made the list, while the salad stayed at the shop (sorry). An empty block gives an empty list.
 
 Since every line is an element, a `let` inside a collecting block is an element too, and a useless one. This example won't compile:
 
@@ -766,8 +766,8 @@ let shoppingList(items: Block<[String]>) -> [String] = items()
 main do
   let list = shoppingList do
     "bread"
-    let drink = "pálinka"  # ERROR: type mismatch: expected String, got Void
-    drink
+    let guests = 6  # ERROR: type mismatch: expected String, got Void
+    "${guests} eggs"
   end
   IO.printLine(list)
 end
@@ -779,23 +779,23 @@ Compute the values before the block instead:
 let shoppingList(items: Block<[String]>) -> [String] = items()
 
 main do
-  let drink = "pálinka"
+  let guests = 6
   let list = shoppingList do
     "bread"
-    drink
-    "${drink} glasses"
+    "${guests} eggs"
+    "${guests * 100} g túró"
   end
   IO.printLine(list)
 end
 ```
 
 ```output filename="OUTPUT"
-["bread", "pálinka", "pálinka glasses"]
+["bread", "6 eggs", "600 g túró"]
 ```
 
 ### Builder blocks
 
-A collecting block can also receive a value, with `Block<P, [A]>`. The function hands the block a *builder*, whose functions produce the elements. This keeps the builder's vocabulary out of the global namespace: `starter` and `drink` only make sense on a `MenuBuilder`.
+A collecting block can also receive a value, with `Block<P, [A]>`. The function hands the block a *builder*, whose functions produce the elements. This keeps the builder's vocabulary out of the global namespace: `starter` and `dessert` only make sense on a `MenuBuilder`.
 
 ```kex filename="menu.kex"
 record Dish do
@@ -810,7 +810,7 @@ end
 make MenuBuilder do
   let starter(name: String) -> Dish = Dish { name: name, course: "starter" }
   let mainCourse(name: String) -> Dish = Dish { name: name, course: "main course" }
-  let drink(name: String) -> Dish = Dish { name: name, course: "drink" }
+  let dessert(name: String) -> Dish = Dish { name: name, course: "dessert" }
 end
 
 let menu(host: String, dishes: Block<MenuBuilder, [Dish]>) -> [Dish] do
@@ -824,7 +824,7 @@ main do
     m.starter("lángos")
     m.mainCourse("gulyás") if !vegetarian
     m.mainCourse("lecsó") if vegetarian
-    m.drink("pálinka")
+    m.dessert("somlói galuska")
   end
 
   dinner.each do |dish|
@@ -836,7 +836,7 @@ end
 ```output filename="OUTPUT"
 starter: lángos
 main course: gulyás
-drink: pálinka
+dessert: somlói galuska
 ```
 
 Guards and spreads work exactly as before. Notice also that `menu "Ada" do |m| ... end` left out the parentheses, which is where paren-less calls shine.
@@ -932,7 +932,7 @@ The second call shows why this works well in Kex: there are no exceptions, so a 
 
 ## Scoped `using` blocks
 
-One more block is worth knowing for DSLs: `using Module do ... end` brings a module's names into scope for that block only. Inside it you can write `toast("Ada")` instead of `Party.toast("Ada")`; after its `end`, the bare name fails with ``undefined function: `toast`. `Party.toast` is not imported here``. The [Modules chapter](../modules/) explains `using` in full.
+One more block is worth knowing for DSLs: `using Module do ... end` brings a module's names into scope for that block only. Inside it you can write `invite("Ada")` instead of `Dinner.invite("Ada")`; after its `end`, the bare name fails with ``undefined function: `invite`. `Dinner.invite` is not imported here``. The [Modules chapter](../modules/) explains `using` in full.
 
 Blocks get you a long way towards a small DSL with nothing but ordinary functions. When parts of such a DSL are known before the program runs, Kex can even compute them while compiling.
 
@@ -965,30 +965,30 @@ This is Kex's take on [compile-time function execution](https://en.wikipedia.org
 
 The simplest use is a constant that the compiler works out for you:
 
-```kex filename="bottles.kex"
+```kex filename="config.kex"
 compiled do
-  let BOTTLES = 99
-  let SONG_LENGTH = BOTTLES * 2 + 1
-  let TITLE = "${BOTTLES} bottles of pálinka".upperCase
-  let SQUARES = (1..5).map { |n| n * n }
+  let MAX_UPLOAD_MB = 25
+  let MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+  let BANNER = "Photo share: uploads up to ${MAX_UPLOAD_MB} MB".upperCase
+  let THUMBNAILS = (0..3).map { |n| 64 * 2.pow(n) }
 end
 
 main do
-  IO.printLine(TITLE)
-  IO.printLine(SONG_LENGTH)
-  IO.printLine(SQUARES)
+  IO.printLine(BANNER)
+  IO.printLine(MAX_UPLOAD_BYTES)
+  IO.printLine(THUMBNAILS)
 end
 ```
 
 ```output filename="OUTPUT"
-99 BOTTLES OF PÁLINKA
-199
-[1, 4, 9, 16, 25]
+PHOTO SHARE: UPLOADS UP TO 25 MB
+26214400
+[64, 128, 256, 512]
 ```
 
-The output looks like nothing special happened, and that is the point. The interesting part is *when* it happened. `SONG_LENGTH` was computed while compiling, and the compiler put the literal `199` into every place that uses it. The finished program never multiplies anything and never calls `upperCase` for `TITLE`.
+The output looks like nothing special happened, and that is the point. The interesting part is *when* it happened. `MAX_UPLOAD_BYTES` was computed while compiling, and the compiler put the literal `26214400` into every place that uses it. The finished program never multiplies anything and never calls `upperCase` for `BANNER`.
 
-A later constant can use an earlier one, as `SONG_LENGTH` uses `BOTTLES`. Constants are not limited to numbers and strings either: lists, maps, tuples, records and sum type values work too.
+A later constant can use an earlier one, as `MAX_UPLOAD_BYTES` uses `MAX_UPLOAD_MB`. Constants are not limited to numbers and strings either: lists, maps, tuples, records and sum type values work too.
 
 ```kex filename="menu.kex"
 record Dish do
@@ -1002,13 +1002,13 @@ compiled do
     Dish { name: "gulyás", price: 3200 }
   ]
   let TOTAL = MENU.map(&.price).sum
-  let DRINKS = { beer: 650, wine: 900 }
+  let EXTRAS = { bread: 300, salad: 900 }
 end
 
 main do
   MENU.each { |dish| IO.printLine("${dish.name}: ${dish.price} Ft") }
   IO.printLine("Total: ${TOTAL} Ft")
-  IO.printLine(DRINKS)
+  IO.printLine(EXTRAS)
 end
 ```
 
@@ -1016,7 +1016,7 @@ end
 lángos: 1500 Ft
 gulyás: 3200 Ft
 Total: 4700 Ft
-{ beer: 650, wine: 900 }
+{ bread: 300, salad: 900 }
 ```
 
 > [!NOTE]
@@ -1027,7 +1027,7 @@ Total: 4700 Ft
 Two flags show the program before and after the compile-time step. `--parse` prints an outline of the program as you wrote it:
 
 ```sh
-kex --parse bottles.kex
+kex --parse config.kex
 ```
 
 ```output filename="OUTPUT"
@@ -1039,7 +1039,7 @@ Program (2 items)
 `--expand` prints it after the `compiled` blocks ran:
 
 ```sh
-kex --expand bottles.kex
+kex --expand config.kex
 ```
 
 ```output filename="OUTPUT"
@@ -1114,40 +1114,40 @@ The same goes for runaway recursion (`stack overflow: recursion too deep in 'for
 
 Constants save the program some work. The more powerful trick is generating *declarations*. Inside a `compiled` block, `let %name(...)` declares a function whose name is computed by the surrounding code:
 
-```kex filename="toasts.kex"
+```kex filename="log_lines.kex"
 compiled do
-  ["beer", "wine", "pálinka"].eachIndexed do |drink, round|
-    let %{drink + "Toast"}(name: String) -> String do
-      "Round ${round + 1}: a ${drink} for ${name}!"
+  ["debug", "info", "warning"].eachIndexed do |level, severity|
+    let %{level + "Line"}(message: String) -> String do
+      "[${severity}] ${level.upperCase}: ${message}"
     end
   end
 end
 
 main do
-  IO.printLine(beerToast("Ada"))
-  IO.printLine(wineToast("Béla"))
-  IO.printLine(pálinkaToast("everyone"))
+  IO.printLine(debugLine("cache warmed up"))
+  IO.printLine(infoLine("listening on port 8080"))
+  IO.printLine(warningLine("disk is 90% full"))
 end
 ```
 
 ```output filename="OUTPUT"
-Round 1: a beer for Ada!
-Round 2: a wine for Béla!
-Round 3: a pálinka for everyone!
+[0] DEBUG: cache warmed up
+[1] INFO: listening on port 8080
+[2] WARNING: disk is 90% full
 ```
 
-The loop runs at compile time and declares three separate functions. `drink` and `round` only exist while compiling: each generated body gets its own values baked in as literals, so `wineToast` contains a plain `2` and a plain `"wine"`, and there is no loop or lookup left at runtime. `--expand` confirms it:
+The loop runs at compile time and declares three separate functions. `level` and `severity` only exist while compiling: each generated body gets its own values baked in as literals, so `infoLine` contains a plain `1` and a plain `"info"`, and there is no loop or lookup left at runtime. `--expand` confirms it:
 
 ```sh
-kex --expand toasts.kex
+kex --expand log_lines.kex
 ```
 
 ```output filename="OUTPUT"
 Program (4 items)
   Main (3 expressions)
-  Function: beerToast
-  Function: wineToast
-  Function: pálinkaToast
+  Function: debugLine
+  Function: infoLine
+  Function: warningLine
 ```
 
 There are two ways to splice a name:
@@ -1155,7 +1155,7 @@ There are two ways to splice a name:
 | Spelling | Meaning |
 | --- | --- |
 | `let %name(...)` | Uses the value of the compile-time binding `name` as the function's name |
-| `let %{expression}(...)` | Computes the name from any compile-time expression, like `%{drink + "Toast"}` |
+| `let %{expression}(...)` | Computes the name from any compile-time expression, like `%{level + "Line"}` |
 | `type %{...} = ...` | Generates a type, see below |
 | `record %{...} do ... end` | Generates a record, see below |
 
@@ -1163,9 +1163,9 @@ The generated names still have to follow the usual naming rules. This example wo
 
 ```kex filename="bad_name.kex"
 compiled do
-  ["Beer"].each do |drink|
-    let %drink(name: String) -> String = "Cheers, ${name}!"
-    # ERROR: generated function name `Beer` must start with a lower-case letter
+  ["Warning"].each do |level|
+    let %level(message: String) -> String = "Warning: ${message}"
+    # ERROR: generated function name `Warning` must start with a lower-case letter
   end
 end
 ```
@@ -1174,56 +1174,56 @@ end
 
 Generated functions are ordinary functions, so UFCS works on them. That lets you build small, readable vocabularies from a table:
 
-```kex filename="glasses.kex"
-record Glass do
-  ml : Integer
+```kex filename="sizes.kex"
+record Size do
+  bytes : Integer
 end
 
 compiled do
-  let SIZES = [("shot", 40), ("pint", 568)]
+  let UNITS = [("kilobyte", 1024), ("megabyte", 1024 * 1024)]
 
-  SIZES.each do |size, ml|
-    let %{size + "s"}(count: Integer) -> Glass = Glass { ml: count * ml }
+  UNITS.each do |unit, bytes|
+    let %{unit + "s"}(count: Integer) -> Size = Size { bytes: count * bytes }
   end
 end
 
 main do
-  IO.printLine(3.shots.ml)
-  IO.printLine(2.pints.ml)
+  IO.printLine(3.kilobytes.bytes)
+  IO.printLine(2.megabytes.bytes)
 end
 ```
 
 ```output filename="OUTPUT"
-120
-1136
+3072
+2097152
 ```
 
-`3.shots` is `shots(3)`, a function that did not exist until the compiler generated it from `SIZES`. Adding a `("glass", 200)` row would give you `glasses` for free.
+`3.kilobytes` is `kilobytes(3)`, a function that did not exist until the compiler generated it from `UNITS`. Adding a `("gigabyte", 1024 * 1024 * 1024)` row would give you `gigabytes` for free.
 
 ### Inside a module
 
 A `compiled` block inside a module generates members of that module:
 
-```kex filename="bar.kex"
-module Bar do
+```kex filename="shipping.kex"
+module Shipping do
   compiled do
-    let PRICES = [("beer", 650), ("wine", 900), ("palinka", 1200)]
+    let RATES = [("standard", 990), ("express", 2490), ("overnight", 4990)]
 
-    PRICES.each do |drink, price|
-      let %{drink + "Price"}(glasses: Integer) -> Integer = glasses * price
+    RATES.each do |speed, rate|
+      let %{speed + "Cost"}(parcels: Integer) -> Integer = parcels * rate
     end
   end
 end
 
 main do
-  IO.printLine(Bar.beerPrice(2))
-  IO.printLine(Bar.palinkaPrice(3))
+  IO.printLine(Shipping.standardCost(2))
+  IO.printLine(Shipping.overnightCost(3))
 end
 ```
 
 ```output filename="OUTPUT"
-1300
-3600
+1980
+14970
 ```
 
 > [!TIP]
@@ -1239,9 +1239,9 @@ compiled do
     type %{unit.capitalize} = Float
   end
 
-  ["beer", "wine"].each do |drink|
-    record %{drink.capitalize + "Order"} do
-      glasses : Integer = 1
+  ["email", "sms"].each do |channel|
+    record %{channel.capitalize + "Notice"} do
+      retries : Integer = 1
     end
   end
 end
@@ -1250,9 +1250,9 @@ main do
   let outside: Celsius = 21.5
   IO.printLine(outside)
 
-  let order = BeerOrder { glasses: 3 }
-  IO.printLine(order.glasses)
-  IO.printLine(WineOrder {}.glasses)
+  let notice = EmailNotice { retries: 3 }
+  IO.printLine(notice.retries)
+  IO.printLine(SmsNotice {}.retries)
 end
 ```
 
@@ -1266,63 +1266,63 @@ Forgetting the `capitalize` is caught, and the compiler even suggests the fix:
 
 ```kex filename="lower_type.kex"
 compiled do
-  ["beer"].each do |drink|
-    type %drink = String
-    # ERROR: generated type name `beer` must start with an upper-case letter.
+  ["email"].each do |channel|
+    type %channel = String
+    # ERROR: generated type name `email` must start with an upper-case letter.
     #        Try `%{name.capitalize}`
   end
 end
 ```
 
-The hint always spells the binding as `name`. Here you would write `%{drink.capitalize}`.
+The hint always spells the binding as `name`. Here you would write `%{channel.capitalize}`.
 
 ## Compiled functions
 
 A function with parameters declared inside a `compiled` block is not evaluated right away. It stays a normal function, but the compiler is allowed to run calls to it early: when every argument of a call is known while compiling, the call is replaced by its result. The rest run at runtime as usual.
 
-```kex filename="prices.kex"
-module Bar do
+```kex filename="shipping_cost.kex"
+module Shipping do
   compiled do
-    let price(drink: Atom, glasses: Integer) -> Integer do
-      let perGlass = match drink do
-        :beer => 650
-        :wine => 900
-        _     => 1200
+    let cost(speed: Atom, parcels: Integer) -> Integer do
+      let perParcel = match speed do
+        :standard => 990
+        :express  => 2490
+        _         => 4990
       end
-      glasses * perGlass
+      parcels * perParcel
     end
   end
 end
 
-foul askGlasses -> Integer = 4
+foul askParcels -> Integer = 4
 
 main do
-  IO.printLine(Bar.price(:beer, 2))
-  let glasses = askGlasses
-  IO.printLine(Bar.price(:wine, glasses))
+  IO.printLine(Shipping.cost(:standard, 2))
+  let parcels = askParcels
+  IO.printLine(Shipping.cost(:express, parcels))
 end
 ```
 
 ```output filename="OUTPUT"
-1300
-3600
+1980
+9960
 ```
 
 Both calls print the right answer, so you can't tell from the output which one was computed by the compiler. `--collapse-report` tells you:
 
 ```sh
-kex --collapse-report prices.kex
+kex --collapse-report shipping_cost.kex
 ```
 
 ```output filename="OUTPUT"
 collapse: 1 of 2 evaluated at compile time
-  prices.kex:17:25 collapsed
-  prices.kex:19:25 kept — the value of `glasses` is not known at compile time, and this operator needs it
-1300
-3600
+  shipping_cost.kex:17:29 collapsed
+  shipping_cost.kex:19:29 kept — the value of `parcels` is not known at compile time, and this operator needs it
+1980
+9960
 ```
 
-The first call only had literals, so the program contains `1300` in its place. The second depends on `askGlasses`, which only answers at runtime, so it was kept as a normal call. The report goes to the error output and the program still runs afterwards.
+The first call only had literals, so the program contains `1980` in its place. The second depends on `askParcels`, which only answers at runtime, so it was kept as a normal call. The report goes to the error output and the program still runs afterwards.
 
 This is how the builders of a small DSL can cost nothing at runtime: a stylesheet or query described entirely with literals is turned into its final value while compiling.
 
@@ -1335,18 +1335,18 @@ This is how the builders of a small DSL can cost nothing at runtime: a styleshee
 
 ```kex filename="edition.kex"
 compiled do
-  let EDITION = ENV.get("PARTY_EDITION", "home")
-  let BANNER = "Party planner (${EDITION} edition)"
+  let EDITION = ENV.get("APP_EDITION", "community")
+  let BANNER = "Photo share (${EDITION} edition)"
 end
 
 main do
   IO.printLine(BANNER)
-  IO.printLine(ENV.get("PARTY_EDITION", "not set at runtime"))
+  IO.printLine(ENV.get("APP_EDITION", "not set at runtime"))
 end
 ```
 
 ```output filename="OUTPUT"
-Party planner (home edition)
+Photo share (community edition)
 not set at runtime
 ```
 
@@ -1354,16 +1354,16 @@ The difference shows when you build and run separately. `kex -c` compiles to BEA
 
 ```sh
 mkdir -p build
-PARTY_EDITION=office kex -c -q -o build edition.kex
+APP_EDITION=enterprise kex -c -q -o build edition.kex
 kex build/kex_edition.beam
 ```
 
 ```output filename="OUTPUT"
-Party planner (office edition)
+Photo share (enterprise edition)
 not set at runtime
 ```
 
-The variable was set while compiling, so the banner says "office". It was not set while running, so the runtime `ENV.get` falls back to its default.
+The variable was set while compiling, so the banner says "enterprise". It was not set while running, so the runtime `ENV.get` falls back to its default.
 
 > [!NOTE]
 > The `-o` directory has to exist. If it doesn't, the current compiler fails with the misleading `prebuilt standard library is missing; rebuild or reinstall the Kex toolchain`.
@@ -3463,7 +3463,7 @@ For the examples in this chapter, create a small shopping list called `groceries
 ```text filename="groceries.txt"
 bread
 cheese
-pálinka
+túró
 ```
 
 The filesystem lives in the `FS` module, and reading a whole file is a single call to `FS.File.read`:
@@ -3481,9 +3481,9 @@ end
 ```output filename="OUTPUT"
 bread
 cheese
-pálinka
+túró
 
-Ok("bread\ncheese\npálinka\n") : Result<String, ?>
+Ok("bread\ncheese\ntúró\n") : Result<String, ?>
 ```
 
 `printLine` showed the text, but `inspect` reveals what we really got back: not a `String`, but a `String` wrapped in `Ok`. Reading a file can fail, so `FS.File.read` returns a [`Result`](../types/result/):
@@ -3536,8 +3536,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-Ok(["bread", "cheese", "pálinka"]) : Result<[String], ?>
-["BREAD", "CHEESE", "PÁLINKA"]
+Ok(["bread", "cheese", "túró"]) : Result<[String], ?>
+["BREAD", "CHEESE", "TÚRÓ"]
 ```
 
 Shouting your shopping list is optional.
@@ -3659,7 +3659,7 @@ using FS
 
 main do
   FS.File.write("shopping.txt", "bread\ncheese\n")
-  FS.File.append("shopping.txt", "pálinka\n")
+  FS.File.append("shopping.txt", "túró\n")
 
   IO.printLine(FS.File.read("shopping.txt"))
   IO.printLine(FS.File.exists?("shopping.txt"))
@@ -3672,7 +3672,7 @@ end
 ```output filename="OUTPUT"
 bread
 cheese
-pálinka
+túró
 
 true
 false
@@ -3721,7 +3721,7 @@ Ok(Just("bread")) : Result<Optional<String>, ?>
 Ok(Just("cheese")) : Result<Optional<String>, ?>
 ```
 
-Each `readLine` reads the next line and moves forward in the file, so we never got to the pálinka. The answer is wrapped twice, and both wrappers mean something. You get `Ok(Just(line))` for a line, `Ok(None)` once the file has run out, and an `Error` if reading itself failed, for example because the bytes aren't valid UTF-8. An open handle holds on to an operating system resource, so it has to be closed with `close` once you are done.
+Each `readLine` reads the next line and moves forward in the file, so we never got to the túró. The answer is wrapped twice, and both wrappers mean something. You get `Ok(Just(line))` for a line, `Ok(None)` once the file has run out, and an `Error` if reading itself failed, for example because the bytes aren't valid UTF-8. An open handle holds on to an operating system resource, so it has to be closed with `close` once you are done.
 
 > [!CAUTION]
 > If you open a handle by hand, every way out of your code has to close it, including early `return`s and failures. That is easy to get wrong, so prefer the block form below.
@@ -3801,9 +3801,9 @@ using FS
 
 main do
   FS.File.open("groceries.txt", FS.Read) do |file|
-    file.printLine("more pálinka")  # ERROR: `printLine` expects argument 1 to be
-                                    # FileHandle<A, CanWrite>, but got
-                                    # FileHandle<CanRead, CannotWrite>
+    file.printLine("more túró")  # ERROR: `printLine` expects argument 1 to be
+                                 # FileHandle<A, CanWrite>, but got
+                                 # FileHandle<CanRead, CannotWrite>
   end
 end
 ```
@@ -3824,7 +3824,7 @@ foul report(out, items) do
 end
 
 main do
-  let items = ["bread", "cheese", "pálinka"]
+  let items = ["bread", "cheese", "túró"]
   report(IO.out, items)
 
   FS.File.open("list.txt", FS.Write) do |file|
@@ -3839,7 +3839,7 @@ end
 Shopping list:
 - bread
 - cheese
-- pálinka
+- túró
 4
 ```
 
@@ -3996,7 +3996,7 @@ foul show(text: String) do
 end
 
 main do
-  show(`"pálinka"`)
+  show(`"túró"`)
   show(`42`)
   show(`{"a": 1, "b": 2}`)
   show(`[1, 2]`)
@@ -4005,7 +4005,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-the text 'pálinka'
+the text 'túró'
 the number 42
 an object with 2 fields
 something else
@@ -4068,16 +4068,16 @@ let parseItem(text) do
 end
 
 main do
-  IO.inspect(parseItem(`{"name": "pálinka", "quantity": 2}`))
-  IO.inspect(parseItem(`{"name": "pálinka", "quantity": "lots"}`))
-  IO.inspect(parseItem(`{"name": "pálinka"}`))
-  IO.inspect(parseItem(`["pálinka", 2]`))
+  IO.inspect(parseItem(`{"name": "túró", "quantity": 2}`))
+  IO.inspect(parseItem(`{"name": "túró", "quantity": "lots"}`))
+  IO.inspect(parseItem(`{"name": "túró"}`))
+  IO.inspect(parseItem(`["túró", 2]`))
   IO.inspect(parseItem(`{"name": `))
 end
 ```
 
 ```output filename="OUTPUT"
-Ok(Item { name: "pálinka", quantity: 2 }) : Result<Item, ?>
+Ok(Item { name: "túró", quantity: 2 }) : Result<Item, ?>
 Error(WrongType("quantity")) : Result<?, ItemProblem>
 Error(MissingField("quantity")) : Result<?, ItemProblem>
 Error(NotAnObject) : Result<?, ItemProblem>
@@ -4101,7 +4101,7 @@ end
 main do
   let basket = [
     Item { name: "bread", quantity: 1 },
-    Item { name: "pálinka", quantity: 2 }
+    Item { name: "túró", quantity: 2 }
   ]
   IO.printLine(JSON.stringify(basket))
   IO.printLine(JSON.stringify({ shop: "corner", open: true, owner: None }))
@@ -4109,7 +4109,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-[{"name":"bread","quantity":1},{"name":"pálinka","quantity":2}]
+[{"name":"bread","quantity":1},{"name":"túró","quantity":2}]
 {"open":true,"owner":null,"shop":"corner"}
 ```
 
@@ -5940,58 +5940,58 @@ Small programs fit into one file with a handful of functions. As a program grows
 
 A module is declared with `module Name do ... end`. Everything inside belongs to it, and is reached from the outside by writing the module's name in front:
 
-```kex filename="tavern.kex"
-module Tavern do
-  let menu -> [String] = ["pálinka", "beer", "lemonade"]
+```kex filename="shop.kex"
+module Shop do
+  let catalog -> [String] = ["notebook", "pencil", "eraser"]
 
-  let order(drink: String) -> String do
-    return "Sorry, no ${drink} here" if !menu.contains?(drink)
-    "One ${drink}, coming right up!"
+  let order(item: String) -> String do
+    return "Sorry, we don't sell ${item}" if !catalog.contains?(item)
+    "One ${item}, added to your cart."
   end
 end
 
 main do
-  IO.printLine(Tavern.order("pálinka"))
-  IO.printLine(Tavern.order("coffee"))
-  IO.printLine(Tavern.menu)
+  IO.printLine(Shop.order("notebook"))
+  IO.printLine(Shop.order("umbrella"))
+  IO.printLine(Shop.catalog)
 end
 ```
 
 ```output filename="OUTPUT"
-One pálinka, coming right up!
-Sorry, no coffee here
-["pálinka", "beer", "lemonade"]
+One notebook, added to your cart.
+Sorry, we don't sell umbrella
+["notebook", "pencil", "eraser"]
 ```
 
-Outside the module we call `Tavern.order`, a qualified name, which tells the reader exactly where the function comes from. Inside the module, `order` simply calls `menu` by its bare name: a module's functions see each other without any prefix.
+Outside the module we call `Shop.order`, a qualified name, which tells the reader exactly where the function comes from. Inside the module, `order` simply calls `catalog` by its bare name: a module's functions see each other without any prefix.
 
 Module names start with a capital letter, just like type names. Modules can hold anything you can write at the top level: functions, constants, types, records, `make` blocks and traits.
 
 > [!NOTE]
-> You have been using modules since the first chapter: `IO`, `List`, `Integer` and `Math` are all modules of the standard library. `IO.printLine` is a qualified call like `Tavern.order`.
+> You have been using modules since the first chapter: `IO`, `List`, `Integer` and `Math` are all modules of the standard library. `IO.printLine` is a qualified call like `Shop.order`.
 
 ### Nested modules
 
 Modules can contain other modules. The inner module's full name is built from the outer one with a dot:
 
-```kex filename="kitchen.kex"
-module Tavern do
-  let order(drink: String) -> String = "One ${drink}, coming right up!"
+```kex filename="delivery.kex"
+module Shop do
+  let order(item: String) -> String = "One ${item}, added to your cart."
 
-  module Kitchen do
-    let soupOfTheDay -> String = "goulash"
+  module Delivery do
+    let deliveryTime -> String = "two working days"
   end
 end
 
 main do
-  IO.printLine(Tavern.order("beer"))
-  IO.printLine("Today's soup: ${Tavern.Kitchen.soupOfTheDay}")
+  IO.printLine(Shop.order("pencil"))
+  IO.printLine("Delivery takes ${Shop.Delivery.deliveryTime}")
 end
 ```
 
 ```output filename="OUTPUT"
-One beer, coming right up!
-Today's soup: goulash
+One pencil, added to your cart.
+Delivery takes two working days
 ```
 
 The standard library is organized the same way: `FS.File`, `FS.Path` and `Net.HTTP` are nested modules.
@@ -6001,39 +6001,39 @@ The standard library is organized the same way: `FS.File`, `FS.Path` and `Net.HT
 Everything in a module is public by default. Helpers which are only there to support the public functions go into a `private do ... end` section:
 
 ```kex filename="private.kex"
-module Tavern do
-  let menu -> [String] = ["pálinka", "beer", "lemonade"]
+module Shop do
+  let catalog -> [String] = ["notebook", "pencil", "eraser"]
 
-  let order(drink: String) -> String do
-    return "Sorry, no ${drink} here" if !menu.contains?(drink)
-    "One ${drink}, that's ${priceOf(drink)} coins."
+  let order(item: String) -> String do
+    return "Sorry, we don't sell ${item}" if !catalog.contains?(item)
+    "One ${item}, that's ${priceOf(item)} euros."
   end
 
   private do
-    let priceOf(drink: String) -> Integer = drink.count
+    let priceOf(item: String) -> Integer = item.count
   end
 end
 
 main do
-  IO.printLine(Tavern.order("beer"))
-  IO.printLine(Tavern.order("pálinka"))
+  IO.printLine(Shop.order("pencil"))
+  IO.printLine(Shop.order("notebook"))
 end
 ```
 
 ```output filename="OUTPUT"
-One beer, that's 4 coins.
-One pálinka, that's 7 coins.
+One pencil, that's 6 euros.
+One notebook, that's 8 euros.
 ```
 
-Our pricing strategy is a little unusual (a coin per letter), and we would rather keep it a secret. `order` can call `priceOf`, because it is in the same module, but nobody outside can:
+The prices are a stand-in until the real price list arrives (a euro per letter), so we'd rather nobody relied on them. `order` can call `priceOf`, because it is in the same module, but nobody outside can:
 
 ```kex filename="private_error.kex"
 main do
-  IO.printLine(Tavern.priceOf("beer"))  # ERROR: cannot access private name `priceOf` from Tavern
+  IO.printLine(Shop.priceOf("pencil"))  # ERROR: cannot access private name `priceOf` from Shop
 end
 ```
 
-Private functions are free to change: rename them, split them, delete them. No code outside of the module can depend on them, so the public functions are the module's whole contract.
+Private functions are free to change: rename them, split them, delete them. No code outside of the module can depend on them, so the public functions are the module's whole contract. When the real price list arrives, only `priceOf` has to change.
 
 > [!TIP]
 > **Keep the public part of a module small, and put the `private do` section after the public functions.** Readers open a module to find out what they can call. Let them see that first.
@@ -6042,78 +6042,78 @@ A `private` section can hold functions, type declarations, records, `make` block
 
 ## Importing names with `using`
 
-Writing `Tavern.` in front of every call gets tiresome when you use a module a lot. `using` brings a module's public names into scope, so you can call them by their bare names:
+Writing `Shop.` in front of every call gets tiresome when you use a module a lot. `using` brings a module's public names into scope, so you can call them by their bare names:
 
 ```kex filename="using.kex"
-module Tavern do
-  let menu -> [String] = ["pálinka", "beer", "lemonade"]
-  let order(drink: String) -> String = "One ${drink}, coming right up!"
-  let bill(drinks: Integer) -> String = "That's ${drinks * 3} coins."
+module Shop do
+  let catalog -> [String] = ["notebook", "pencil", "eraser"]
+  let order(item: String) -> String = "One ${item}, added to your cart."
+  let bill(prices: [Integer]) -> String = "Total: ${prices.sum} euros"
 end
 
-using Tavern
+using Shop
 
 main do
-  IO.printLine(menu)
-  IO.printLine(order("beer"))
-  IO.printLine(bill(2))
+  IO.printLine(catalog)
+  IO.printLine(order("eraser"))
+  IO.printLine(bill([8, 6, 1]))
 end
 ```
 
 ```output filename="OUTPUT"
-["pálinka", "beer", "lemonade"]
-One beer, coming right up!
-That's 6 coins.
+["notebook", "pencil", "eraser"]
+One eraser, added to your cart.
+Total: 15 euros
 ```
 
 A bare `using` imports every public name, including the ones the module gets later. That is convenient, but readers can no longer tell where a name came from, and two modules can easily export the same one. Usually it is better to say exactly what you borrow:
 
 | Spelling | Meaning |
 | --- | --- |
-| `Tavern.order(...)` | Qualified call, nothing imported |
-| `using Tavern, as: Pub` | Nothing imported, but `Pub.order(...)` is short for `Tavern.order(...)` |
-| `using Tavern, only: [order, bill]` | Only `order` and `bill` are imported |
-| `using Tavern, except: [bill]` | Every public name except `bill` is imported |
-| `using Tavern` | Every public name is imported |
+| `Shop.order(...)` | Qualified call, nothing imported |
+| `using Shop, as: Store` | Nothing imported, but `Store.order(...)` is short for `Shop.order(...)` |
+| `using Shop, only: [order, bill]` | Only `order` and `bill` are imported |
+| `using Shop, except: [bill]` | Every public name except `bill` is imported |
+| `using Shop` | Every public name is imported |
 
 The list is roughly ordered from the most explicit to the least. `only:` and `as:` can be combined; `only:` and `except:` can't.
 
 ```kex filename="selective.kex"
-module Tavern do
-  let menu -> [String] = ["pálinka", "beer", "lemonade"]
-  let order(drink: String) -> String = "One ${drink}, coming right up!"
-  let bill(drinks: Integer) -> String = "That's ${drinks * 3} coins."
+module Shop do
+  let catalog -> [String] = ["notebook", "pencil", "eraser"]
+  let order(item: String) -> String = "One ${item}, added to your cart."
+  let bill(prices: [Integer]) -> String = "Total: ${prices.sum} euros"
 end
 
-using Tavern, only: [order]
-using Tavern, as: Pub
+using Shop, only: [order]
+using Shop, as: Store
 
 main do
-  IO.printLine(order("beer"))
-  IO.printLine(Pub.bill(2))
+  IO.printLine(order("eraser"))
+  IO.printLine(Store.bill([8, 6, 1]))
 end
 ```
 
 ```output filename="OUTPUT"
-One beer, coming right up!
-That's 6 coins.
+One eraser, added to your cart.
+Total: 15 euros
 ```
 
 Only `order` was imported, so a bare `bill` would be an error. The compiler even tells you how to reach it:
 
 ```kex filename="not_imported.kex"
-using Tavern, only: [order]
+using Shop, only: [order]
 
 main do
-  IO.printLine(bill(2))  # ERROR: undefined function: `bill`. `Tavern.bill` is not imported here
+  IO.printLine(bill([8, 6]))  # ERROR: undefined function: `bill`. `Shop.bill` is not imported here
 end
 ```
 
 An alias made with `as:` must be longer than one letter, since single capital letters are type parameters (see [Generic types](../types/#generic-types)):
 
 ```kex filename="bad_imports.kex"
-using Tavern, only: [order], except: [bill]  # ERROR: 'only' and 'except' using options are mutually exclusive
-using Tavern, as: T                          # ERROR: `T` is a type parameter, so it cannot name a module. Give it a longer name
+using Shop, only: [order], except: [bill]  # ERROR: 'only' and 'except' using options are mutually exclusive
+using Shop, as: S                        # ERROR: `S` is a type parameter, so it cannot name a module. Give it a longer name
 ```
 
 > [!TIP]
@@ -6121,43 +6121,43 @@ using Tavern, as: T                          # ERROR: `T` is a type parameter, s
 
 ### Name collisions
 
-Two bare imports which export the same name are refused, instead of letting the order of the `using` lines decide which function runs. Here a tavern and a bakery both have a daily special:
+Two bare imports which export the same name are refused, instead of letting the order of the `using` lines decide which function runs. Here our shop and the bakery next door both have a daily special:
 
 ```kex filename="collision.kex"
-module Tavern do
-  let special -> String = "pálinka"
+module Shop do
+  let special -> String = "notebook"
 end
 
 module Bakery do
   let special -> String = "kürtőskalács"
 end
 
-using Tavern
-using Bakery  # ERROR: ambiguous name `special`, imported from both `Tavern` and `Bakery`
+using Shop
+using Bakery  # ERROR: ambiguous name `special`, imported from both `Shop` and `Bakery`
 ```
 
 Aliases fix this without giving up the short names:
 
 ```kex filename="aliases.kex"
-module Tavern do
-  let special -> String = "pálinka"
+module Shop do
+  let special -> String = "notebook"
 end
 
 module Bakery do
   let special -> String = "kürtőskalács"
 end
 
-using Tavern, as: Pub
-using Bakery, as: Shop
+using Shop, as: Store
+using Bakery, as: Bread
 
 main do
-  IO.printLine(Pub.special)
-  IO.printLine(Shop.special)
+  IO.printLine(Store.special)
+  IO.printLine(Bread.special)
 end
 ```
 
 ```output filename="OUTPUT"
-pálinka
+notebook
 kürtőskalács
 ```
 
@@ -6170,126 +6170,126 @@ A `using` line covers the rest of the place it is written in. There are three pl
 - `using ... do ... end` covers **just that block**.
 
 ```kex filename="scopes.kex"
-module Tavern do
-  let order(drink: String) -> String = "One ${drink}, coming right up!"
-  let bill(drinks: Integer) -> String = "That's ${drinks * 3} coins."
+module Shop do
+  let order(item: String) -> String = "One ${item}, added to your cart."
+  let bill(prices: [Integer]) -> String = "Total: ${prices.sum} euros"
 end
 
-let closingTime(drinks: Integer) -> String do
-  using Tavern, only: [bill]
-  "Last call! ${bill(drinks)}"
+let checkout(prices: [Integer]) -> String do
+  using Shop, only: [bill]
+  "Thank you! ${bill(prices)}"
 end
 
 main do
-  IO.printLine(closingTime(4))
+  IO.printLine(checkout([8, 6]))
 
-  using Tavern, only: [order] do
-    IO.printLine(order("lemonade"))
+  using Shop, only: [order] do
+    IO.printLine(order("eraser"))
   end
 end
 ```
 
 ```output filename="OUTPUT"
-Last call! That's 12 coins.
-One lemonade, coming right up!
+Thank you! Total: 14 euros
+One eraser, added to your cart.
 ```
 
-Outside of `closingTime`, `bill` is unknown again, and after the `using ... do` block so is `order`. Put each `using` in the narrowest place that needs it.
+Outside of `checkout`, `bill` is unknown again, and after the `using ... do` block so is `order`. Put each `using` in the narrowest place that needs it.
 
-A module can have its own `using` lines too. What a module imports is for its own use only: it is not re-exported, so `Menu.special` below would be an error.
+A module can have its own `using` lines too. What a module imports is for its own use only: it is not re-exported, so `Newsletter.special` below would be an error.
 
 ```kex filename="module_using.kex"
-module Tavern do
-  let special -> String = "pálinka"
+module Shop do
+  let special -> String = "notebook"
 end
 
-module Menu do
-  using Tavern, only: [special]
+module Newsletter do
+  using Shop, only: [special]
 
-  let board -> String = "Today: ${special}"
+  let headline -> String = "This week: ${special} at half price"
 end
 
 main do
-  IO.printLine(Menu.board)
+  IO.printLine(Newsletter.headline)
 end
 ```
 
 ```output filename="OUTPUT"
-Today: pálinka
+This week: notebook at half price
 ```
 
 ### Types and constructors
 
 Types declared in a module are qualified the same way as functions, and so are their constructors. After importing the type, its constructors can be used bare as well:
 
-```kex filename="drinks.kex"
-module Tavern do
-  type Drink = Beer | Wine | Pálinka(Integer)
+```kex filename="shipping.kex"
+module Shop do
+  type Shipping = Pickup | Standard | Express(Integer)
 
-  let strength(drink: Drink) -> Integer do
-    match drink do
-      Beer       => 5
-      Wine       => 12
-      Pálinka(p) => p
+  let shippingCost(shipping: Shipping) -> Integer do
+    match shipping do
+      Pickup     => 0
+      Standard   => 5
+      Express(c) => c
     end
   end
 end
 
 main do
-  IO.printLine(Tavern.strength(Tavern.Beer))
-  IO.printLine(Tavern.strength(Tavern.Pálinka(52)))
+  IO.printLine(Shop.shippingCost(Shop.Standard))
+  IO.printLine(Shop.shippingCost(Shop.Express(12)))
 
-  let label = match Tavern.Wine do
-    Tavern.Wine => "wine"
-    _           => "something stronger"
+  let label = match Shop.Pickup do
+    Shop.Pickup => "free pickup"
+    _           => "delivered"
   end
   IO.printLine(label)
 
-  using Tavern, only: [Drink, strength]
-  IO.printLine(strength(Pálinka(40)))
+  using Shop, only: [Shipping, shippingCost]
+  IO.printLine(shippingCost(Express(20)))
 end
 ```
 
 ```output filename="OUTPUT"
 5
-52
-wine
-40
+12
+free pickup
+20
 ```
 
-Qualified constructors work in patterns too, as `Tavern.Wine` shows. `using Tavern, only: [Drink]` brings `Beer`, `Wine` and `Pálinka` along with the type.
+Qualified constructors work in patterns too, as `Shop.Pickup` shows. `using Shop, only: [Shipping]` brings `Pickup`, `Standard` and `Express` along with the type.
 
 ## A type and its module
 
 A record, a module and a `make` block can share a name. Each has its own job: the record defines the data, the module holds functions and constants which don't need a value of the type (like constructors), and `make` holds the functions called on a value (see [Records](../records/)):
 
-```kex filename="tab.kex"
-record Tab do
-  guest  : String
-  drinks : Integer = 0
+```kex filename="cart.kex"
+record Cart do
+  customer : String
+  prices   : [Integer] = []
 end
 
-module Tab do
-  let PRICE = 3
-  let openFor(guest: String) -> Tab = Tab { guest: guest }
+module Cart do
+  let SHIPPING = 5
+  let openFor(customer: String) -> Cart = Cart { customer: customer }
 end
 
-make Tab do
-  let addDrink -> This = New { drinks: @drinks + 1 }
-  let total -> Integer = @drinks * Tab.PRICE
+make Cart do
+  let addItem(price: Integer) -> This = New { prices: [...@prices, price] }
+  let total -> Integer = @prices.sum + Cart.SHIPPING
 end
 
 main do
-  let tab = Tab.openFor("Ada").addDrink.addDrink
-  IO.printLine("${tab.guest} owes ${tab.total} coins")
+  let cart = Cart.openFor("Ada").addItem(8).addItem(6)
+  IO.printLine("${cart.customer} pays ${cart.total} euros")
 end
 ```
 
 ```output filename="OUTPUT"
-Ada owes 6 coins
+Ada pays 19 euros
 ```
 
-`Tab.openFor` and `Tab.PRICE` come from the module, while `addDrink` and `total` are called on a `Tab` value. The standard library uses the same pattern: `Integer.parse` lives in the `Integer` module, while `4.even?` is called on an integer.
+`Cart.openFor` and `Cart.SHIPPING` come from the module, while `addItem` and `total` are called on a `Cart` value. The standard library uses the same pattern: `Integer.parse` lives in the `Integer` module, while `4.even?` is called on an integer.
 
 > [!CAUTION]
 > Function names are global in one sense: a function named like a field or another function shadows it in the whole program. Avoid naming your functions after common standard-library functions or modules (`count`, `name`, `File`), even inside a module of your own.
@@ -6298,70 +6298,70 @@ Ada owes 6 coins
 
 So far every module lived in the same file as `main`. In a real program each module gets its own file. A file which starts with a `module Name` line, without `do` and `end`, is that module: everything after the line belongs to it.
 
-```kex filename="tavern.kex"
-module Tavern
+```kex filename="shop.kex"
+module Shop
 
-let menu -> [String] = ["pálinka", "beer", "lemonade"]
+let catalog -> [String] = ["notebook", "pencil", "eraser"]
 
-let order(drink: String) -> String do
-  return "Sorry, no ${drink} here" if !menu.contains?(drink)
-  "One ${drink}, that's ${priceOf(drink)} coins."
+let order(item: String) -> String do
+  return "Sorry, we don't sell ${item}" if !catalog.contains?(item)
+  "One ${item}, that's ${priceOf(item)} euros."
 end
 
 private do
-  let priceOf(drink: String) -> Integer = drink.count
+  let priceOf(item: String) -> Integer = item.count
 end
 ```
 
 A nested module goes into a directory named after its parent:
 
-```kex filename="tavern/kitchen.kex"
-module Tavern.Kitchen
+```kex filename="shop/delivery.kex"
+module Shop.Delivery
 
-let soupOfTheDay -> String = "goulash"
+let deliveryTime -> String = "two working days"
 ```
 
 The program next to them finds both by their names:
 
 ```kex filename="main.kex"
-using Tavern
-using Tavern.Kitchen
+using Shop
+using Shop.Delivery
 
 main do
-  IO.printLine(order("beer"))
-  IO.printLine(Tavern.order("coffee"))
-  IO.printLine(soupOfTheDay)
+  IO.printLine(order("pencil"))
+  IO.printLine(Shop.order("umbrella"))
+  IO.printLine(deliveryTime)
 end
 ```
 
 ```output filename="OUTPUT"
-One beer, that's 4 coins.
-Sorry, no coffee here
-goulash
+One pencil, that's 6 euros.
+Sorry, we don't sell umbrella
+two working days
 ```
 
-Run it as usual with `kex main.kex`. The compiler sees `using Tavern`, looks for `tavern.kex` and loads it; there is no separate list of files to maintain. The file layout of the example is:
+Run it as usual with `kex main.kex`. The compiler sees `using Shop`, looks for `shop.kex` and loads it; there is no separate list of files to maintain. The file layout of the example is:
 
 ```text filename="Layout"
 main.kex
-tavern.kex
-tavern/
-  kitchen.kex
+shop.kex
+shop/
+  delivery.kex
 ```
 
 File names are the module names in [snake case](https://en.wikipedia.org/wiki/Snake_case), and every dot becomes a directory:
 
 | Module | File |
 | --- | --- |
-| `Tavern` | `tavern.kex` |
+| `Shop` | `shop.kex` |
 | `OpeningHours` | `opening_hours.kex` |
-| `Tavern.Kitchen` | `tavern/kitchen.kex` |
+| `Shop.Delivery` | `shop/delivery.kex` |
 | `Net.HTTP.WebSocket` | `net/http/web_socket.kex` |
 
 If no file matches, the `using` line itself is the error:
 
 ```kex filename="main.kex"
-using Brewery  # ERROR: module not found in source roots: Brewery
+using Warehouse  # ERROR: module not found in source roots: Warehouse
 ```
 
 A file without a `module` line, like `main.kex`, can't be imported by other files.
@@ -6429,7 +6429,7 @@ Most network calls start with an address. A URL is text, but a lot of text that 
 using URI
 
 main do
-  let url = URL.parse("https://Distillery.EXAMPLE:443/recipes/../plum?strength=52&aged").try
+  let url = URL.parse("https://Orchard.EXAMPLE:443/fruit/../plum?kg=5&ripe").try
 
   IO.printLine(url)
   IO.printLine(url.scheme)
@@ -6439,10 +6439,10 @@ end
 ```
 
 ```output filename="OUTPUT"
-https://Distillery.EXAMPLE:443/recipes/../plum?strength=52&aged
+https://Orchard.EXAMPLE:443/fruit/../plum?kg=5&ripe
 https
-distillery.example
-https://distillery.example/plum?strength=52&aged
+orchard.example
+https://orchard.example/plum?kg=5&ripe
 ```
 
 Parsing keeps the text exactly as it was written. `normalize` is a separate step: it lowercases the scheme and the host, drops the default port `443` of `https`, and resolves the `..`. Two URLs that differ only in spelling normalize to the same text, so `equivalent?` compares them that way, while `==` compares them as written:
@@ -6451,8 +6451,8 @@ Parsing keeps the text exactly as it was written. `normalize` is a separate step
 using URI
 
 main do
-  let a = URL.parse("HTTPS://Distillery.Example:443/a/./b").try
-  let b = URL.parse("https://distillery.example/a/b").try
+  let a = URL.parse("HTTPS://Orchard.Example:443/a/./b").try
+  let b = URL.parse("https://orchard.example/a/b").try
 
   IO.printLine(a == b)
   IO.printLine(a.equivalent?(b))
@@ -6479,36 +6479,36 @@ foul check(text: String) do
 end
 
 main do
-  check("https://distillery.example/")
-  check("/recipes/plum")
+  check("https://orchard.example/")
+  check("/fruit/plum")
   check("mailto:ada@example.com")
-  check("https://pálinka.example/")
+  check("https://kávé.example/")
 end
 ```
 
 ```output filename="OUTPUT"
-ok: https://distillery.example/
-/recipes/plum -> NotAbsolute: URL requires a scheme
+ok: https://orchard.example/
+/fruit/plum -> NotAbsolute: URL requires a scheme
 mailto:ada@example.com -> MissingAuthority: URL requires an authority
-https://pálinka.example/ -> NonASCII: URI contains non-ASCII text
+https://kávé.example/ -> NonASCII: URI contains non-ASCII text
 ```
 
-`/recipes/plum` is a perfectly good URI *reference*, just not a URL, since it doesn't say where to connect. `URI.parse` accepts references like that, and `resolve` combines one with a base URL, the same way a browser follows a relative link:
+`/fruit/plum` is a perfectly good URI *reference*, just not a URL, since it doesn't say where to connect. `URI.parse` accepts references like that, and `resolve` combines one with a base URL, the same way a browser follows a relative link:
 
 ```kex filename="resolve.kex"
 using URI
 
 main do
-  let base = URL.parse("https://distillery.example/recipes/fruit/").try
+  let base = URL.parse("https://orchard.example/fruit/stone/").try
 
-  IO.printLine(base.resolve(URI.parse("../plum?aged=5").try).try)
+  IO.printLine(base.resolve(URI.parse("../apple?kg=5").try).try)
   IO.printLine(base.resolve(URI.parse("/shop").try).try)
 end
 ```
 
 ```output filename="OUTPUT"
-https://distillery.example/recipes/plum?aged=5
-https://distillery.example/shop
+https://orchard.example/fruit/apple?kg=5
+https://orchard.example/shop
 ```
 
 The last example of `invalid_url.kex` failed because URLs may only contain ASCII. Text with other characters, called an [IRI](https://en.wikipedia.org/wiki/Internationalized_Resource_Identifier), has to cross an explicit boundary. `URI.fromIRI` converts the host to [Punycode](https://en.wikipedia.org/wiki/Punycode) and escapes the rest:
@@ -6517,13 +6517,13 @@ The last example of `invalid_url.kex` failed because URLs may only contain ASCII
 using URI
 
 main do
-  let iri = URI.fromIRI("https://pálinka.example/szilva").try
+  let iri = URI.fromIRI("https://kávé.example/menü").try
   IO.printLine(iri)
 end
 ```
 
 ```output filename="OUTPUT"
-https://xn--plinka-pta.example/szilva
+https://xn--kv-mia7a.example/men%C3%BC
 ```
 
 ### Query strings and forms
@@ -6534,24 +6534,24 @@ Building a query string by gluing strings together breaks as soon as a value con
 using URI
 
 main do
-  let query = URI.Query.from([("fruit", Just("plum & pear")), ("aged", None)])
+  let query = URI.Query.from([("fruit", Just("plum & pear")), ("ripe", None)])
   IO.printLine(query.encode)
 
-  let url = URL.build("https", "distillery.example", ["recipes", "plum brandy"], query).try
+  let url = URL.build("https", "orchard.example", ["shop", "plum jam"], query).try
   IO.printLine(url)
 
-  let form = URI.Form.from([("name", "Ada Lovelace"), ("drink", "pálinka")])
+  let form = URI.Form.from([("name", "Ada Lovelace"), ("fruit", "körte")])
   IO.printLine(form.encode)
 end
 ```
 
 ```output filename="OUTPUT"
-fruit=plum%20%26%20pear&aged
-https://distillery.example/recipes/plum%20brandy?fruit=plum%20%26%20pear&aged
-name=Ada+Lovelace&drink=p%C3%A1linka
+fruit=plum%20%26%20pear&ripe
+https://orchard.example/shop/plum%20jam?fruit=plum%20%26%20pear&ripe
+name=Ada+Lovelace&fruit=k%C3%B6rte
 ```
 
-A query entry's value is an Optional, since `?aged` is a key without any value. HTML forms use a slightly different encoding, where a space becomes `+` instead of `%20`, so they have their own `URI.Form` type.
+A query entry's value is an Optional, since `?ripe` is a key without any value. HTML forms use a slightly different encoding, where a space becomes `+` instead of `%20`, so they have their own `URI.Form` type.
 
 ## IP addresses and ports
 
@@ -6623,16 +6623,16 @@ type NetErrorKind = Parse | Resolve | Connect | Protocol | Timeout | Cancelled |
 using Net.HTTP
 using Net.Socket
 
-foul cheers(request: Request<Binary>, context: Context) -> Response<Binary> do
-  Response.text(200, "Egészségedre!")
+foul hello(request: Request<Binary>, context: Context) -> Response<Binary> do
+  Response.text(200, "Jó napot!")
 end
 
 main do
-  let router = Router.build.get("/cheers", ~cheers)
+  let router = Router.build.get("/hello", ~hello)
   let server = Server.start(TCP.Endpoint.loopback(Net.Port.from(0).try), router).try
   let base = "http://127.0.0.1:${server.localAddress.port.string}"
 
-  match HTTP.get("${base}/cheers") do
+  match HTTP.get("${base}/hello") do
     Ok(response) => do
       IO.printLine(response.status.code)
       IO.printLine(response.headers.get("Content-Type"))
@@ -6653,7 +6653,7 @@ end
 ```output filename="OUTPUT"
 200
 text/plain; charset=utf-8
-Egészségedre!
+Jó napot!
 404 success? false
 ```
 
@@ -6705,51 +6705,51 @@ Besides `status.success?` for `2xx` codes, `Status` has `redirect?`, `clientErro
 
 `HTTP.get` opens a fresh client and closes it again for every request, which suits scripts. A program that makes many requests should open a `Client` once, so that it can reuse its connections. `get`, `post`, `put`, `patch`, `delete`, `head` and `options` are all there.
 
-Let's revisit the wall of bottles from the [servers chapter](../servers/#a-wall-on-the-web), this time with a client that takes the bottles:
+Let's revisit the ticket office from the [servers chapter](../servers/#a-ticket-office-on-the-web), this time with a client that buys the tickets:
 
-```kex filename="wall_client.kex"
+```kex filename="office_client.kex"
 using Net.HTTP
 using Net.Socket
 
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 end
 
 howMany : Binary -> Integer
 let howMany(body) = body.to(String).into { |text| text.to(Integer) }.or(1)
 
-foul startWallServer(wall: Server<Wall>) -> Server.Running or! Net.NetError do
+foul startOfficeServer(office: Server<BoxOffice>) -> Server.Running or! Net.NetError do
   let router = Router.build
-    .get("/bottles", do |request, context|
-      Response.text(200, "${wall.remaining.or(0)}")
+    .get("/tickets", do |request, context|
+      Response.text(200, "${office.remaining.or(0)}")
     end)
-    .post("/bottles/take", do |request, context|
-      Response.text(200, "${wall.takeDown(howMany(request.body)).or(0)}")
+    .post("/tickets/buy", do |request, context|
+      Response.text(200, "${office.sell(howMany(request.body)).or(0)}")
     end)
 
   Server.start(TCP.Endpoint.loopback(Net.Port.from(0).try), router)
 end
 
 main do
-  let server = startWallServer(Process.spawn(Wall {})).try
+  let server = startOfficeServer(Process.spawn(BoxOffice {})).try
   let base = "http://127.0.0.1:${server.localAddress.port.string}"
 
   let client = Client.open.try
 
-  let before = client.get("${base}/bottles").try
+  let before = client.get("${base}/tickets").try
   IO.printLine("Before: ${before.body.to(String).or("?")}")
 
-  let taken = client.post("${base}/bottles/take", "3".to(Binary).or(Binary.empty)).try
-  IO.printLine("After taking 3: ${taken.body.to(String).or("?")}")
+  let bought = client.post("${base}/tickets/buy", "3".to(Binary).or(Binary.empty)).try
+  IO.printLine("After buying 3: ${bought.body.to(String).or("?")}")
 
   let stats = client.statistics
   IO.printLine("${stats.requests} requests, ${stats.reusedConnections} reused a connection")
@@ -6760,14 +6760,14 @@ end
 ```
 
 ```output filename="OUTPUT"
-Before: 99
-After taking 3: 96
+Before: 100
+After buying 3: 97
 2 requests, 1 reused a connection
 ```
 
 The second request went over the connection that the first one opened. `client.close` releases the connections when you're done, and closing a client twice is harmless.
 
-A request body is `Binary` too, so `"3".to(Binary)` converts the text first. On the server side, `howMany` turns the body back into a number, and falls back to one bottle if it can't.
+A request body is `Binary` too, so `"3".to(Binary)` converts the text first. On the server side, `howMany` turns the body back into a number, and falls back to one ticket if it can't.
 
 ### Headers and timeouts
 
@@ -6777,14 +6777,14 @@ A request body is `Binary` too, so `"3".to(Binary)` converts the text first. On 
 using Net.HTTP
 using Net.Socket
 
-foul slowDistill(request: Request<Binary>, context: Context) -> Response<Binary> do
+foul slowCheckout(request: Request<Binary>, context: Context) -> Response<Binary> do
   Task.sleep(1.second)
   let who = request.headers.get("X-Customer").or("stranger")
   Response.text(200, "Here you go, ${who}")
 end
 
 main do
-  let router = Router.build.get("/slow", ~slowDistill)
+  let router = Router.build.get("/slow", ~slowCheckout)
   let server = Server.start(TCP.Endpoint.loopback(Net.Port.from(0).try), router).try
   let url = "http://127.0.0.1:${server.localAddress.port.string}/slow"
 
@@ -6812,7 +6812,7 @@ Gave up: Timeout
 Here you go, Ada
 ```
 
-The impatient request gave up after 200 milliseconds, while the second one used the defaults and waited for the slow distillery.
+The impatient request gave up after 200 milliseconds, while the second one used the defaults and waited for the slow checkout.
 
 | `RequestOptions` field | Default | Limits |
 | --- | --- | --- |
@@ -6832,7 +6832,7 @@ HTTP is built on top of lower-level connections, and `Net.Socket` lets you use t
 
 ### TCP
 
-A [TCP](https://en.wikipedia.org/wiki/Transmission_Control_Protocol) connection is a reliable, ordered stream of bytes between two programs. One side listens and accepts connections, the other one connects. The bartender in this example serves a single customer in a [task](../processes/#tasks), while `main` plays the customer:
+A [TCP](https://en.wikipedia.org/wiki/Transmission_Control_Protocol) connection is a reliable, ordered stream of bytes between two programs. One side listens and accepts connections, the other one connects. The clerk in this example serves a single customer in a [task](../processes/#tasks), while `main` plays the customer:
 
 ```kex filename="tcp.kex"
 using Net.Socket
@@ -6841,38 +6841,38 @@ main do
   let listener = TCP.bind("127.0.0.1:0").try
   let port = listener.localAddress.try.port.string
 
-  let bartender = Task.start do
+  let clerk = Task.start do
     let customer = listener.accept(2.second).try
-    let order = customer.readLine.try.or("nothing")
-    IO.printLine("Bartender heard: ${order}")
-    customer.printLine("One ${order}, coming up!")
+    let name = customer.readLine.try.or("nobody")
+    IO.printLine("Clerk heard: ${name}")
+    customer.printLine("One ticket for ${name}, enjoy the show!")
     customer.close
   end
 
   let answer = TCP.connectTo("127.0.0.1:${port}") do |conn|
-    conn.printLine("pálinka")
+    conn.printLine("Dóra")
     conn.readLine
   end
 
   match answer do
     Ok(Ok(Just(line))) => IO.printLine("Customer heard: ${line}")
-    Ok(Ok(None))       => IO.printLine("The bartender hung up")
+    Ok(Ok(None))       => IO.printLine("The clerk hung up")
     _                  => IO.printLine("Something broke")
   end
 
-  bartender.await(1000)
+  clerk.await(1000)
   listener.close
 end
 ```
 
 ```output filename="OUTPUT"
-Bartender heard: pálinka
-Customer heard: One pálinka, coming up!
+Clerk heard: Dóra
+Customer heard: One ticket for Dóra, enjoy the show!
 ```
 
 `TCP.bind` starts listening, and `accept` waits for the next connection, here for at most two seconds. `TCP.connectTo` with a block connects, runs the block with the connection, closes it, and returns the block's value in an `Ok`. On both sides, `printLine` sends one line of text and `readLine` receives one, just like on the console.
 
-Reading can fail, so `readLine` returns a `Result`. Inside it is an Optional, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connectTo`, the customer ends up with three layers, and the `match` takes them apart in one go. The bartender is less careful: `.try` gives up on a broken connection, and `or` orders `nothing` when the customer hung up.
+Reading can fail, so `readLine` returns a `Result`. Inside it is an Optional, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connectTo`, the customer ends up with three layers, and the `match` takes them apart in one go. The clerk is less careful: `.try` gives up on a broken connection, and `or` writes the ticket for `nobody` when the customer hung up.
 
 When nobody shows up or nobody listens, you get the usual `NetError`:
 
@@ -6959,8 +6959,8 @@ main do
   let socket = UDP.bindTo("127.0.0.1:0").try
   let here = socket.localAddress.try
 
-  UDP.sendTo(socket, here, "cheers".to(Binary).try).try
-  UDP.sendTo(socket, here, "egészségedre".to(Binary).try).try
+  UDP.sendTo(socket, here, "hello".to(Binary).try).try
+  UDP.sendTo(socket, here, "jó szórakozást".to(Binary).try).try
 
   let first = UDP.receiveFrom(socket, 64).try
   IO.printLine(first.data.to(String).or("?"))
@@ -6975,7 +6975,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-cheers
+hello
 Limit: datagram exceeds receive limit
 ```
 
@@ -7044,9 +7044,9 @@ main do
   let url = "ws://127.0.0.1:${server.localAddress.port.string}/socket"
 
   let socket = WebSocket.connect(url).try
-  socket.send(Text("Egészségedre!")).try
+  socket.send(Text("Szia!")).try
   hear(socket)
-  socket.send(Text("Még egyet!")).try
+  socket.send(Text("Hány jegy maradt?")).try
   hear(socket)
   hear(socket)
 
@@ -7056,8 +7056,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-You said: Egészségedre!
-You said: Még egyet!
+You said: Szia!
+You said: Hány jegy maradt?
 Timeout: WebSocket operation timed out
 ```
 
@@ -7103,7 +7103,7 @@ Giving up: Connect
 A `503 Service Unavailable` arrives as `Ok(response)`, so `Retry.run` wouldn't retry it. To decide yourself, return `Retry.again(result)` or `Retry.done(result)` from the block instead of the plain result.
 
 > [!CAUTION]
-> **Only retry what is safe to repeat.** Fetching the number of bottles twice is harmless, taking one down twice is not. Just like with [timed-out server calls](../servers/#timeouts), a failed request may still have reached the server.
+> **Only retry what is safe to repeat.** Checking how many tickets are left twice is harmless, buying a ticket twice is not. Just like with [timed-out server calls](../servers/#timeouts), a failed request may still have reached the server.
 
 Continue with [Compile-time programming](../compiled/).
 
@@ -7667,18 +7667,18 @@ See the [standard library](/prelude/) for the full List, Map, Range and Enumerab
 
 A single `.kex` file was enough for every program in this guide so far. Real projects grow, though: they get more files, tests, other people's libraries and a few scripts that somebody has to remember how to run. That is what **Tey** is for. It is the package manager and project tool of Kex, a bit like Cargo for Rust or Mix for Elixir: it creates projects, fetches their dependencies, builds, runs and tests them, and even installs the Kex compiler itself.
 
-Throughout this chapter we will build a small application for a pub, which keeps track of the drinks on a tab.
+Throughout this chapter we will build a small application for a shop, which adds up the items in a cart.
 
 ## Creating a package
 
 `tey new` creates a new directory with everything a package needs:
 
 ```sh
-tey new pub --app
+tey new shop --app
 ```
 
 ```output filename="OUTPUT"
-Creating an application package pub in pub
+Creating an application package shop in shop
   create  src
   create  spec
   create  package.kex
@@ -7706,19 +7706,19 @@ The generated entry point is an ordinary program, which already receives the com
 
 ```kex filename="src/main.kex"
 main(args) do
-  IO.printLine("Hello from pub!")
+  IO.printLine("Hello from shop!")
 end
 ```
 
 Run it from anywhere inside the package with `tey run`:
 
 ```sh
-cd pub
+cd shop
 tey run
 ```
 
 ```output filename="OUTPUT"
-Hello from pub!
+Hello from shop!
 ```
 
 ### Applications and libraries
@@ -7730,7 +7730,7 @@ There are two kinds of packages. An **application** has an entry point and can b
 `package.kex` describes the package. It is written in Kex, so it can have comments:
 
 ```kex filename="package.kex"
-package "pub" do
+package "shop" do
   version("0.1.0")
   description("A Kex package")
   kex(">= 0.3.0")
@@ -7740,7 +7740,7 @@ package "pub" do
 
   entrypoint("src/main.kex")
 
-  target("pub", entrypoint: "src/main.kex")
+  target("shop", entrypoint: "src/main.kex")
 end
 ```
 
@@ -7751,7 +7751,7 @@ end
 | `kex(">= 0.3.0")` | The Kex versions the package works with |
 | `license("MIT")` | The license it is released under |
 | `entrypoint("src/main.kex")` | What `tey run` runs. Libraries have none |
-| `target("pub", entrypoint: ...)` | A program `tey build` produces |
+| `target("shop", entrypoint: ...)` | A program `tey build` produces |
 | `command(...)` | A command of your own, see [below](#project-commands) |
 | `tey("name", git: ...)` | A dependency, see [below](#dependencies) |
 
@@ -7760,76 +7760,76 @@ Set `kex(...)` to the oldest version you have actually tested with. Tey refuses 
 The manifest is checked strictly. A misspelled declaration is an error, so it cannot silently go missing. Our British friends will find this out quickly:
 
 ```kex filename="package.kex"
-package "pub" do
+package "shop" do
   version("0.1.0")
-  licence("MIT")  # ERROR: /path/to/pub/package.kex: unknown declaration `licence`
+  licence("MIT")  # ERROR: /path/to/shop/package.kex: unknown declaration `licence`
 end
 ```
 
 ## Modules in `src/`
 
-The tab deserves a module of its own. Inside a package, `src/` is where modules are found: `module Pub.Tab` lives in `src/pub/tab.kex`, and any file of the package can use it with `using Pub.Tab`. The [Modules chapter](../modules/) explains how modules work.
+The cart deserves a module of its own. Inside a package, `src/` is where modules are found: `module Shop.Cart` lives in `src/shop/cart.kex`, and any file of the package can use it with `using Shop.Cart`. The [Modules chapter](../modules/) explains how modules work.
 
-```kex filename="src/pub/tab.kex"
-module Pub.Tab
+```kex filename="src/shop/cart.kex"
+module Shop.Cart
 
-record Order do
-  drink : String
-  price : Integer
+record Item do
+  product : String
+  price   : Integer
 end
 
 priceOf : String -> Integer
-let priceOf("beer")    = 900
-let priceOf("pálinka") = 1200
-let priceOf(_)         = 1000
+let priceOf("notebook") = 900
+let priceOf("pen")      = 450
+let priceOf(_)          = 1000
 
-order : String -> Order
-let order(drink) = Order { drink: drink, price: priceOf(drink) }
+item : String -> Item
+let item(product) = Item { product: product, price: priceOf(product) }
 
-billFor : [Order] -> Integer
-let billFor(orders) = orders.reduce(0) { |sum, o| sum + o.price }
+totalOf : [Item] -> Integer
+let totalOf(items) = items.reduce(0) { |sum, i| sum + i.price }
 
-receipt : [Order] -> String
-let receipt(orders) = "${orders.count} drinks, ${billFor(orders)} HUF"
+receipt : [Item] -> String
+let receipt(items) = "${items.count} items, ${totalOf(items)} HUF"
 ```
 
-The entry point turns each argument into an order, and prints the receipt:
+The entry point turns each argument into an item, and prints the receipt:
 
 ```kex filename="src/main.kex"
-using Pub.Tab
+using Shop.Cart
 
 main(args) do
-  IO.printLine(receipt(args.map(~order)))
+  IO.printLine(receipt(args.map(~item)))
 end
 ```
 
 Everything after `tey run` is passed to the program as its arguments:
 
 ```sh
-tey run beer beer pálinka
+tey run notebook notebook pen
 ```
 
 ```output filename="OUTPUT"
-3 drinks, 3000 HUF
+3 items, 2250 HUF
 ```
 
-Two beers and a pálinka, that's 3000 forints. Prices are made up; a real pub would never be this cheap.
+Two notebooks and a pen, that's 2250 forints. Don't panic, a forint is not much money.
 
 ## Tests
 
 Specs go into `spec/`, and they reach the package's modules with `using`, just like the rest of the code:
 
-```kex filename="spec/tab.spec.kex"
-using Pub.Tab
+```kex filename="spec/cart.spec.kex"
+using Shop.Cart
 
-describe("Pub.Tab") do
+describe("Shop.Cart") do
   it("adds up the prices") do
-    let orders = [Order { drink: "beer", price: 900 }, Order { drink: "pálinka", price: 1200 }]
-    Assert.equal(billFor(orders), 2100)
+    let items = [Item { product: "notebook", price: 900 }, Item { product: "pen", price: 450 }]
+    Assert.equal(totalOf(items), 1350)
   end
 
-  it("charges nothing for an empty tab") do
-    Assert.equal(billFor([]), 0)
+  it("charges nothing for an empty cart") do
+    Assert.equal(totalOf([]), 0)
   end
 end
 ```
@@ -7841,14 +7841,14 @@ tey test
 ```
 
 ```output filename="OUTPUT"
-Pub.Tab
+Shop.Cart
   ✓ adds up the prices
-  ✓ charges nothing for an empty tab
+  ✓ charges nothing for an empty cart
 
 2 passed, 0 failed
 ```
 
-`tey test spec/tab.spec.kex` runs a single file, and `--only "Pub.Tab > adds up the prices"` a single case. The [Testing chapter](../testing/) has the details. Note that `tey test` only looks at the files directly in `spec/`, not in its subdirectories.
+`tey test spec/cart.spec.kex` runs a single file, and `--only "Shop.Cart > adds up the prices"` a single case. The [Testing chapter](../testing/) has the details. Note that `tey test` only looks at the files directly in `spec/`, not in its subdirectories.
 
 > [!NOTE]
 > `tey run` and `tey test` run on the BEAM, just like `kex` does. Add `--interpret` to use the built-in interpreter instead, which doesn't need Erlang.
@@ -7859,14 +7859,14 @@ Pub.Tab
 
 ```sh
 tey build
-./ebin/pub beer
+./ebin/shop pen
 ```
 
 ```output filename="OUTPUT"
-1 drinks, 900 HUF
+1 items, 450 HUF
 ```
 
-Yes, "1 drinks". Fixing the plural is left as an exercise to the reader. (Write the spec first!)
+Yes, "1 items". Fixing the plural is left as an exercise to the reader. (Write the spec first!)
 
 `ebin/` is build output, so the generated `.gitignore` keeps it out of Git.
 
@@ -7874,15 +7874,15 @@ Yes, "1 drinks". Fixing the plural is left as an exercise to the reader. (Write 
 
 Sooner or later you'll want to use code somebody else wrote. A Kex library is simply a Git repository which holds a package, and it is published by tagging a commit. There is no central registry to sign up for.
 
-Let's say a friend wrote a library called `cheers`, which knows how to say cheers in a few languages:
+Let's say a friend wrote a library called `thanks`, which knows how to say thank you in a few languages. Just the thing for the bottom of a receipt:
 
-```kex filename="src/cheers.kex"
-module Cheers
+```kex filename="src/thanks.kex"
+module Thanks
 
-toast : String -> String
-let toast("hu") = "Egészségedre!"
-let toast("de") = "Prost!"
-let toast(_)    = "Cheers!"
+thankYou : String -> String
+let thankYou("hu") = "Köszönjük!"
+let thankYou("de") = "Danke!"
+let thankYou(_)    = "Thank you!"
 ```
 
 ### Adding a dependency
@@ -7890,7 +7890,7 @@ let toast(_)    = "Cheers!"
 `tey add` records the dependency in the manifest and resolves it right away:
 
 ```sh
-tey add cheers --git https://github.com/you/cheers --tag "~> 0.1"
+tey add thanks --git https://github.com/you/thanks --tag "~> 0.1"
 ```
 
 ```output filename="OUTPUT"
@@ -7900,7 +7900,7 @@ Updated 1 package(s)
 This appended a line to `package.kex`:
 
 ```kex filename="package.kex"
-tey("cheers", git: "https://github.com/you/cheers", tag: "~> 0.1")
+tey("thanks", git: "https://github.com/you/thanks", tag: "~> 0.1")
 ```
 
 `~> 0.1` means "the newest `0.1.x` release": it takes `v0.1.1` over `v0.1.0`, but won't jump to `v0.2.0`, which might have breaking changes. Other ways to select a version:
@@ -7915,22 +7915,22 @@ tey("cheers", git: "https://github.com/you/cheers", tag: "~> 0.1")
 Now the module can be used like any of our own:
 
 ```kex filename="src/main.kex"
-using Pub.Tab
-using Cheers
+using Shop.Cart
+using Thanks
 
 main(args) do
-  IO.printLine(receipt(args.map(~order)))
-  IO.printLine(Cheers.toast("hu"))
+  IO.printLine(receipt(args.map(~item)))
+  IO.printLine(Thanks.thankYou("hu"))
 end
 ```
 
 ```sh
-tey run beer pálinka
+tey run notebook pen
 ```
 
 ```output filename="OUTPUT"
-2 drinks, 2100 HUF
-Egészségedre!
+2 items, 1350 HUF
+Köszönjük!
 ```
 
 Only Tey knows where the dependencies are, so plain `kex` cannot build this file on its own anymore:
@@ -7940,9 +7940,9 @@ kex src/main.kex
 ```
 
 ```output filename="OUTPUT"
-src/main.kex:2:1: [KEXEM-0009]: Error, module not found in source roots: Cheers
+src/main.kex:2:1: [KEXEM-0009]: Error, module not found in source roots: Thanks
   |
-2 | using Cheers
+2 | using Thanks
   | ^^^^^^^^^^^^
 Aborted: 1 type error. Fix them before running, or skip the check with --no-check.
 ```
@@ -7954,7 +7954,7 @@ Inside a package, use `tey run`, `tey test` and `tey build`.
 Alongside the manifest change, `tey add` wrote `tey.lock`. The manifest says which versions you *accept*, while the lockfile records which one was actually *chosen*: the tag, the exact commit and a checksum of its contents. Here is the interesting part of it:
 
 ```json filename="tey.lock"
-"cheers": {"version": "0.1.0", "source": "git", "git": "https://github.com/you/cheers", "resolved": "refs/tags/v0.1.0", "commit": "bfce141050d81fa627f7f31b9982ac0ede6497ad", ...}
+"thanks": {"version": "0.1.0", "source": "git", "git": "https://github.com/you/thanks", "resolved": "refs/tags/v0.1.0", "commit": "bfce141050d81fa627f7f31b9982ac0ede6497ad", ...}
 ```
 
 As long as the lockfile stays the same, every checkout builds exactly the same code, even if a newer `0.1.x` gets released in the meantime.
@@ -7968,49 +7968,49 @@ The commands for working with dependencies:
 | --- | --- |
 | `tey install` | Fetches the dependencies recorded in `tey.lock` (or resolves them, if there is no lockfile yet) |
 | `tey update` | Resolves the dependencies again, picking up new releases that match the manifest |
-| `tey update cheers` | The same, for one dependency |
+| `tey update thanks` | The same, for one dependency |
 | `tey list` | Shows the locked dependencies |
 
 > [!NOTE]
-> In an application package, `tey install` also builds the package's targets and installs them as programs into Tey's own `bin` directory, so `pub` becomes a command you can run from anywhere. `tey uninstall pub` removes it again.
+> In an application package, `tey install` also builds the package's targets and installs them as programs into Tey's own `bin` directory, so `shop` becomes a command you can run from anywhere. `tey uninstall shop` removes it again.
 
 ## Project commands
 
 Most projects have a few tasks besides building and testing: seeding a database, generating some code, printing a report. Instead of a Makefile or a note in the README, declare them in the manifest with `command`:
 
 ```kex filename="package.kex"
-command("menu", run: "scripts/menu.kex", description: "Print the drinks menu")
+command("prices", run: "scripts/prices.kex", description: "Print the price list")
 command("where", run: "pwd", description: "Print the package root")
 ```
 
 When the first word of `run:` ends with `.kex`, it is a Kex program, which can use the package's modules:
 
-```kex filename="scripts/menu.kex"
-using Pub.Tab
+```kex filename="scripts/prices.kex"
+using Shop.Cart
 
 main(args) do
-  ["beer", "pálinka", "lemonade"].each do |drink|
-    IO.printLine("${drink}: ${priceOf(drink)} HUF")
+  ["notebook", "pen", "stapler"].each do |product|
+    IO.printLine("${product}: ${priceOf(product)} HUF")
   end
 end
 ```
 
 ```sh
-tey menu
+tey prices
 ```
 
 ```output filename="OUTPUT"
-beer: 900 HUF
-pálinka: 1200 HUF
-lemonade: 1000 HUF
+notebook: 900 HUF
+pen: 450 HUF
+stapler: 1000 HUF
 ```
 
-Anything else, like `pwd` above, is a shell command line, run from the package root. Extra arguments after the command name, as in `tey menu a b`, are passed on. `tey help` lists the package's commands at the end of its output:
+Anything else, like `pwd` above, is a shell command line, run from the package root. Extra arguments after the command name, as in `tey prices a b`, are passed on. `tey help` lists the package's commands at the end of its output:
 
 ```output filename="OUTPUT"
 Package commands:
-  menu [args...]   Print the drinks menu
-  where [args...]  Print the package root
+  prices [args...]  Print the price list
+  where [args...]   Print the package root
 ```
 
 The built-in names cannot be taken. Declaring `command("test", ...)` is an error: `` `test` is a built-in command and cannot be redeclared ``. That way `tey test` means the same in every package, and anyone who clones yours knows how to run its tests.
@@ -8019,7 +8019,7 @@ The built-in names cannot be taken. Declaring `command("test", ...)` is an error
 
 Publishing a library means making a commit reachable under a release tag. A checklist:
 
-1. Create the library with `tey new cheers --lib`, or `tey init --lib` in an existing directory.
+1. Create the library with `tey new thanks --lib`, or `tey init --lib` in an existing directory.
 2. Fill in the manifest: the `version`, a real `description`, the `license` and the oldest `kex` version you have tested.
 3. Run `tey build` and `tey test`. `tey test` exits with a non-zero status when a spec fails, so it is ready for CI as it is.
 4. Write the README. There is no registry with a description page, so the repository *is* the library's home page. The generated README already explains how to add the library as a dependency.
@@ -8061,7 +8061,7 @@ Continue with [A complete command-line program](../walkthrough/).
 
 The [Types chapter](../types/) used patterns to read data back out of constructors, and [Optional](../types/optional/) showed `if let`. Patterns are much more than that. They describe the *shape* of a value, and Kex lets you use them wherever a value gets taken apart: in `match`, in function clauses, in `let`, in `if let`, and in block parameters.
 
-In this chapter we'll go through every kind of pattern while building a tiny text adventure. By the end it will understand commands like `go north` and `take brass key`, walk between rooms and fill your bag. Pálinka is involved, as you might have guessed.
+In this chapter we'll go through every kind of pattern while building a tiny text adventure. By the end it will understand commands like `go north` and `take brass key`, walk between rooms and fill your bag. There is an old map in the cellar, too, in case you get lost.
 
 ## Matching literals
 
@@ -8626,7 +8626,7 @@ The [Functions chapter](../functions/) showed that a function can be split into 
 ```kex filename="items.kex"
 itemIn : String -> String?
 let itemIn("kitchen") = Just("lamp")
-let itemIn("cellar")  = Just("pálinka")
+let itemIn("cellar")  = Just("old map")
 let itemIn(_)         = None
 
 swap : (String, Integer) -> (Integer, String)
@@ -8640,7 +8640,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-pálinka
+old map
 nothing
 (1, "lamp")
 ```
@@ -8800,7 +8800,7 @@ end
 
 itemIn : String -> String?
 let itemIn("kitchen") = Just("lamp")
-let itemIn("cellar")  = Just("pálinka")
+let itemIn("cellar")  = Just("old map")
 let itemIn(_)         = None
 
 step : Player -> Command? -> (Player, String)
@@ -8824,7 +8824,7 @@ end
 
 main do
   let script = ["look", "go north", "take lamp", "go e", "take sword",
-                "take pálinka", "go up", "go west", "quit"]
+                "take old map", "go up", "go west", "quit"]
 
   let player = script.reduce(Player { room: "hall" }) do |player, input|
     let (after, message) = step(player, parse(input))
@@ -8848,15 +8848,15 @@ Taken: lamp.
 You walk east to the cellar.
 > take sword
 There is no sword here.
-> take pálinka
-Taken: pálinka.
+> take old map
+Taken: old map.
 > go up
 I don't understand that.
 > go west
 You walk west to the kitchen.
 > quit
 Bye!
-You finish in the kitchen, carrying pálinka and lamp.
+You finish in the kitchen, carrying old map and lamp.
 ```
 
 There isn't a single `if` in the game logic. Every decision is a pattern: a list of words in `parse`, a tuple in `move`, a string in `itemIn`, nested constructors in `step`, and a guard to check that the item you asked for is the one in the room. `reduce` feeds each command to `step` and carries the updated player on to the next one. `Player { ...player, room: room }` makes a copy of the player with a new room, and the [Records chapter](../records/) explains it.
@@ -8907,25 +8907,25 @@ A spawned block can read the bindings around it, but it gets its own copy of the
 
 ```kex filename="copies.kex"
 main do
-  var bottles = 99
+  var tickets = 100
 
   spawn do
     Task.sleep(50.millisecond)
-    IO.printLine("Inside: ${bottles}")
+    IO.printLine("Inside: ${tickets}")
   end
 
-  bottles = 50
+  tickets = 50
   Task.sleep(100.millisecond)
-  IO.printLine("Outside: ${bottles}")
+  IO.printLine("Outside: ${tickets}")
 end
 ```
 
 ```output filename="OUTPUT"
-Inside: 99
+Inside: 100
 Outside: 50
 ```
 
-The process saw `99`, the value at the moment it was spawned. Because processes never share memory, two of them can't step on each other's data, and you never need locks. If processes want to work together, they have to send messages.
+The process saw `100`, the value at the moment it was spawned. Because processes never share memory, two of them can't step on each other's data, and you never need locks. If processes want to work together, they have to send messages.
 
 ## Sending messages
 
@@ -8974,38 +8974,38 @@ Sending a number to a process that expects names is now caught before the progra
 
 Most processes understand more than one kind of message. A [sum type](../types/#sum-types) describes them all, and the arms of `receive` take them apart with [patterns](../patterns/):
 
-```kex filename="bar.kex"
-type Order = Pour(String) | Close
+```kex filename="printer.kex"
+type Job = Print(String) | SwitchOff
 
 main do
-  let bar : Process<Order> = spawn do
+  let printer : Process<Job> = spawn do
     loop do
       receive do
-        Pour(drink) => IO.printLine("Pouring a glass of ${drink}")
-        Close       => break
+        Print(name) => IO.printLine("Printing a ticket for ${name}")
+        SwitchOff   => break
       end
     end
-    IO.printLine("The bar is closed")
+    IO.printLine("The printer is off")
   end
 
-  bar.send(Pour("pálinka"))
-  bar.send(Pour("Unicum"))
-  bar.send(Close)
-  bar.send(Pour("beer"))
+  printer.send(Print("Ada"))
+  printer.send(Print("Béla"))
+  printer.send(SwitchOff)
+  printer.send(Print("Cecília"))
 
   Task.sleep(100.millisecond)
-  IO.printLine(bar.alive?)
+  IO.printLine(printer.alive?)
 end
 ```
 
 ```output filename="OUTPUT"
-Pouring a glass of pálinka
-Pouring a glass of Unicum
-The bar is closed
+Printing a ticket for Ada
+Printing a ticket for Béla
+The printer is off
 false
 ```
 
-The bar keeps receiving in a `loop` until `Close` arrives, then `break`s out and finishes. Messages from one sender arrive in the order they were sent, so both drinks are poured before closing time. The beer is sent to a process that no longer exists, and silently goes nowhere. `alive?` confirms that the bar has finished.
+The printer keeps receiving in a `loop` until `SwitchOff` arrives, then `break`s out and finishes. Messages from one sender arrive in the order they were sent, so both tickets are printed before the printer goes off. Cecília's ticket is sent to a process that no longer exists, and silently goes nowhere. `alive?` confirms that the printer has finished.
 
 ### Getting an answer
 
@@ -9039,14 +9039,14 @@ Sending yourself along with a message is so common that `sendFrom` does it for y
 
 ```kex filename="send_from.kex"
 main do
-  let bartender = spawn do
+  let clerk = spawn do
     receive do |customer|
-      "pálinka" => customer.send("Egészségedre!")
-      other     => customer.send("Sorry, we are out of ${other}")
+      "standing" => customer.send("Here you go, jó szórakozást!")
+      other      => customer.send("Sorry, no ${other} tickets left")
     end
   end
 
-  bartender.sendFrom("pálinka")
+  clerk.sendFrom("standing")
 
   receive do
     answer => IO.printLine(answer)
@@ -9055,7 +9055,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-Egészségedre!
+Here you go, jó szórakozást!
 ```
 
 ### Waiting with a timeout
@@ -9117,69 +9117,69 @@ A `receive` with only an `after` branch is a plain wait, and `after timeout: 0` 
 
 ## Long-running processes
 
-A process that answers only once is not very useful. To keep one alive, it has to receive again after handling a message. Let's build a process that guards the famous wall of bottles:
+A process that answers only once is not very useful. To keep one alive, it has to receive again after handling a message. Let's build a ticket office for a concert, with 100 tickets to sell:
 
-```kex filename="wall.kex"
-type WallMessage = TakeOne | HowMany(Process<Integer>) | Stop
+```kex filename="office.kex"
+type OfficeMessage = SellOne | HowMany(Process<Integer>) | Stop
 
-foul wall(bottles: Integer) do
+foul office(tickets: Integer) do
   receive do
-    TakeOne => wall(bottles - 1)
+    SellOne => office(tickets - 1)
     HowMany(sender) => do
-      sender.send(bottles)
-      wall(bottles)
+      sender.send(tickets)
+      office(tickets)
     end
-    Stop => IO.printLine("The wall is closed with ${bottles} bottles left")
+    Stop => IO.printLine("The office is closed with ${tickets} tickets left")
   end
 end
 
 main do
-  let theWall : Process<WallMessage> = spawn do
-    wall(99)
+  let theOffice : Process<OfficeMessage> = spawn do
+    office(100)
   end
 
-  theWall.send(TakeOne)
-  theWall.send(TakeOne)
-  theWall.send(HowMany(Process.self))
+  theOffice.send(SellOne)
+  theOffice.send(SellOne)
+  theOffice.send(HowMany(Process.self))
 
   receive do
-    n => IO.printLine("${n} bottles of pálinka on the wall")
+    n => IO.printLine("${n} tickets left for the concert")
   after timeout: 1000
-    IO.printLine("The wall is silent")
+    IO.printLine("The office is silent")
   end
 
-  theWall.send(Stop)
+  theOffice.send(Stop)
   Task.sleep(100.millisecond)
 end
 ```
 
 ```output filename="OUTPUT"
-97 bottles of pálinka on the wall
-The wall is closed with 97 bottles left
+98 tickets left for the concert
+The office is closed with 98 tickets left
 ```
 
-`wall` is a `foul` function, since receiving and sending are side-effects. Each arm calls `wall` again with the next state: `TakeOne` continues with one bottle less, while `HowMany` answers and continues with the same number. The state lives in the function's parameter, so nothing is ever mutated. `Stop` simply doesn't call `wall` again, so the process ends.
+`office` is a `foul` function, since receiving and sending are side-effects. Each arm calls `office` again with the next state: `SellOne` continues with one ticket less, while `HowMany` answers and continues with the same number. The state lives in the function's parameter, so nothing is ever mutated. `Stop` simply doesn't call `office` again, so the process ends.
 
 > [!NOTE]
 > In most languages a function that calls itself forever would eventually run out of stack. A call that is the last thing a function does is a [tail call](https://en.wikipedia.org/wiki/Tail_call), and BEAM runs it without growing the stack, so a process can loop like this for years.
 
 The same process can also be written with a `var` and a `loop`. The `var` belongs to the process, so this is just as safe:
 
-```kex filename="wall_loop.kex"
-  let theWall : Process<WallMessage> = spawn do
-    var bottles = 99
+```kex filename="office_loop.kex"
+  let theOffice : Process<OfficeMessage> = spawn do
+    var tickets = 100
     loop do
       receive do
-        TakeOne         => bottles -= 1
-        HowMany(sender) => sender.send(bottles)
+        SellOne         => tickets -= 1
+        HowMany(sender) => sender.send(tickets)
         Stop            => break
       end
     end
-    IO.printLine("The wall is closed with ${bottles} bottles left")
+    IO.printLine("The office is closed with ${tickets} tickets left")
   end
 ```
 
-Swap this block into `main`, drop the `wall` function, and the program prints exactly the same two lines.
+Swap this block into `main`, drop the `office` function, and the program prints exactly the same two lines.
 
 Choosing between them is a matter of taste. The recursive version makes every state change explicit, while the loop reads more like a classic event loop.
 
@@ -9193,22 +9193,22 @@ Writing every request and reply by hand gets repetitive once a process has more 
 Passing a handle to everyone who needs it can be inconvenient. `Process.register` gives a process a name, an atom, and `Process.whereIs` looks it up again. Since a process with that name might not exist, `whereIs` returns an [Optional](../types/optional/):
 
 ```kex filename="names.kex"
-foul bartender do
+foul clerk do
   receive do |customer|
-    drink => do
-      customer.send("Here is your ${drink}")
-      bartender
+    kind => do
+      customer.send("Here is your ${kind} ticket")
+      clerk
     end
   end
 end
 
 main do
-  let pid = spawn do bartender end
-  Process.register(pid, :bartender)
+  let pid = spawn do clerk end
+  Process.register(pid, :clerk)
 
-  match Process.whereIs(:bartender) do
-    Just(b) => b.sendFrom("pálinka")
-    None    => IO.printLine("Nobody is behind the bar")
+  match Process.whereIs(:clerk) do
+    Just(c) => c.sendFrom("standing")
+    None    => IO.printLine("Nobody is at the box office")
   end
 
   receive do
@@ -9217,12 +9217,12 @@ main do
     IO.printLine("No answer")
   end
 
-  IO.inspect(Process.whereIs(:waiter))
+  IO.inspect(Process.whereIs(:usher))
 end
 ```
 
 ```output filename="OUTPUT"
-Here is your pálinka
+Here is your standing ticket
 None : Optional
 ```
 
@@ -9238,7 +9238,7 @@ Processes crash. A bug, a missing file, or a lost connection can end one at any 
 main do
   let worker = spawn do
     receive do
-      :boom => Process.exit(Process.self, :dropped_a_bottle)
+      :boom => Process.exit(Process.self, :paper_jam)
     end
   end
 
@@ -9254,7 +9254,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-The worker is down: :dropped_a_bottle
+The worker is down: :paper_jam
 ```
 
 When the monitored process ends, the watcher receives a `(:DOWN, reference, :process, pid, reason)` tuple. These are the same messages Erlang uses, so the reference and the process id are Erlang values that differ on every run. The pattern ignores them and keeps only the reason. A process that simply reaches the end of its block exits with the reason `:normal`.
@@ -9270,7 +9270,7 @@ main do
   let middle = spawn do
     let worker = spawn do
       receive do
-        :boom => Process.exit(Process.self, :dropped_a_bottle)
+        :boom => Process.exit(Process.self, :paper_jam)
       end
     end
 
@@ -9291,7 +9291,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-middle is down: :dropped_a_bottle
+middle is down: :paper_jam
 ```
 
 `middle` linked itself to `worker`, so when the worker crashed, `middle` went down with the same reason, before it could print anything.
@@ -9319,7 +9319,7 @@ Often you don't need a long-running process at all. You just want to compute som
 ```kex filename="tasks.kex"
 main do
   let sum = Task.start { (1..10).sum }
-  let shout = Task.start { "pálinka".upperCase }
+  let shout = Task.start { "Cecília".upperCase }
 
   IO.inspect(sum.await)
   IO.inspect(shout.await)
@@ -9328,25 +9328,25 @@ end
 
 ```output filename="OUTPUT"
 Ok(55) : Result<Integer, ?>
-Ok("PÁLINKA") : Result<String, ?>
+Ok("CECÍLIA") : Result<String, ?>
 ```
 
 `await` returns a [Result](../types/result/), since the work might fail in the other process. No `spawn`, `send` or `receive` was needed. `Task` is an ordinary library built on top of them.
 
 The real benefit shows when the work is slow. Start every task first, then wait for them:
 
-```kex filename="distillery.kex"
-foul distill(fruit: String) -> String do
-  Task.sleep(1.second)  # distilling takes a while
-  "${fruit} pálinka"
+```kex filename="harvest.kex"
+foul harvest(fruit: String) -> String do
+  Task.sleep(1.second)  # picking takes a while
+  "a crate of ${fruit}s"
 end
 
 main do
   let started = DateTime.now
 
-  let plum = Task.start { distill("plum") }
-  let apricot = Task.start { distill("apricot") }
-  let pear = Task.start { distill("pear") }
+  let plum = Task.start { harvest("plum") }
+  let apricot = Task.start { harvest("apricot") }
+  let pear = Task.start { harvest("pear") }
 
   IO.printLine(plum.await)
   IO.printLine(apricot.await)
@@ -9358,13 +9358,13 @@ end
 ```
 
 ```output filename="OUTPUT"
-plum pálinka
-apricot pálinka
-pear pálinka
+a crate of plums
+a crate of apricots
+a crate of pears
 Done in about 1 second(s)
 ```
 
-Three batches that each take a second were done in about one second, because they were distilled at the same time. If you awaited each task right after starting it, the program would take three seconds.
+Three crates that each take a second to fill were done in about one second, because they were picked at the same time. If you awaited each task right after starting it, the program would take three seconds.
 
 For a whole list of tasks, `Task.awaitAll` waits for each of them and returns their results in order:
 
@@ -9384,17 +9384,17 @@ end
 A task that crashes doesn't take the caller down. Its `await` returns an `Error` instead:
 
 ```kex filename="task_failure.kex"
-foul distill(fruit: String) -> String do
-  Process.exit(Process.self, :out_of_fruit) if fruit == "banana"
-  "${fruit} pálinka"
+foul harvest(fruit: String) -> String do
+  Process.exit(Process.self, :no_such_tree) if fruit == "banana"
+  "a crate of ${fruit}s"
 end
 
 main do
-  let plum = Task.start { distill("plum") }
-  let banana = Task.start { distill("banana") }
+  let plum = Task.start { harvest("plum") }
+  let banana = Task.start { harvest("banana") }
 
   match banana.await(1000) do
-    Ok(drink)     => IO.printLine("Cheers with ${drink}!")
+    Ok(crate)     => IO.printLine("We picked ${crate}!")
     Error(reason) => IO.printLine("No luck: ${reason}")
   end
 
@@ -9403,8 +9403,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-No luck: (:exit, :out_of_fruit)
-Ok("plum pálinka") : Result<String, ?>
+No luck: (:exit, :no_such_tree)
+Ok("a crate of plums") : Result<String, ?>
 ```
 
 `await(1000)` waits at most a second. A task that takes longer gives `Error(:timeout)`, but it is not cancelled. It keeps running, and you can wait for it again:
@@ -9435,35 +9435,35 @@ Monitors tell you that a process died. A **supervisor** goes one step further: i
 
 `Supervisor.start` takes a restart strategy and a block that lists the children. `Supervisor.worker` describes one child with a block that spawns it and returns its handle. The supervisor runs the same block again whenever it has to restart that child.
 
-Let's put the wall of bottles under supervision, and let an earthquake hit it:
+Let's put the ticket office under supervision, and cut its power:
 
-```kex filename="supervised_wall.kex"
-type WallMessage = TakeOne | HowMany(Process<Integer>) | Earthquake
+```kex filename="supervised_office.kex"
+type OfficeMessage = SellOne | HowMany(Process<Integer>) | PowerCut
 
-foul wall(bottles: Integer) do
+foul office(tickets: Integer) do
   receive do
-    TakeOne => wall(bottles - 1)
+    SellOne => office(tickets - 1)
     HowMany(sender) => do
-      sender.send(bottles)
-      wall(bottles)
+      sender.send(tickets)
+      office(tickets)
     end
-    Earthquake => Process.exit(Process.self, :earthquake)
+    PowerCut => Process.exit(Process.self, :power_cut)
   end
 end
 
-foul startWall -> Process<WallMessage> do
-  IO.printLine("Building a wall with 99 bottles")
-  let pid : Process<WallMessage> = spawn do wall(99) end
-  Process.register(pid, :wall)
+foul startOffice -> Process<OfficeMessage> do
+  IO.printLine("Opening an office with 100 tickets")
+  let pid : Process<OfficeMessage> = spawn do office(100) end
+  Process.register(pid, :office)
   pid
 end
 
-foul tellWall(message: WallMessage) do
-  Process.whereIs(:wall).map { |pid| pid.send(message) }
+foul tellOffice(message: OfficeMessage) do
+  Process.whereIs(:office).map { |pid| pid.send(message) }
 end
 
-foul bottlesLeft -> Integer do
-  tellWall(HowMany(Process.self))
+foul ticketsLeft -> Integer do
+  tellOffice(HowMany(Process.self))
   receive do
     n => n
   after timeout: 1000
@@ -9475,31 +9475,31 @@ main do
   BEAM.logger.set_primary_config(:level, :critical)
 
   let started = Supervisor.start(restart: :only_crashed) do
-    Supervisor.worker { startWall }
+    Supervisor.worker { startOffice }
   end
   IO.printLine(started.ok?)
 
-  tellWall(TakeOne)
-  tellWall(TakeOne)
-  IO.printLine("${bottlesLeft} bottles left")
+  tellOffice(SellOne)
+  tellOffice(SellOne)
+  IO.printLine("${ticketsLeft} tickets left")
 
-  tellWall(Earthquake)
+  tellOffice(PowerCut)
   Task.sleep(100.millisecond)
-  IO.printLine("${bottlesLeft} bottles left")
+  IO.printLine("${ticketsLeft} tickets left")
 end
 ```
 
 ```output filename="OUTPUT"
-Building a wall with 99 bottles
+Opening an office with 100 tickets
 true
-97 bottles left
-Building a wall with 99 bottles
-99 bottles left
+98 tickets left
+Opening an office with 100 tickets
+100 tickets left
 ```
 
-The earthquake killed the wall process, and the supervisor immediately built a new one. Because `startWall` registers each new wall as `:wall`, `tellWall` and `bottlesLeft` keep working without knowing that anything happened.
+The power cut killed the office process, and the supervisor immediately opened a new one. Because `startOffice` registers each new office as `:office`, `tellOffice` and `ticketsLeft` keep working without knowing that anything happened.
 
-The two bottles we took are back, though. The state lived in the crashed process and died with it. A restart brings back a known-good state, not the state from the moment of the crash. Anything that must survive a crash has to be stored somewhere else, for example in a file or a database.
+The two tickets we sold are for sale again, though, so two people might end up with the same seat. The state lived in the crashed process and died with it. A restart brings back a known-good state, not the state from the moment of the crash. Anything that must survive a crash has to be stored somewhere else, for example in a file or a database.
 
 > [!NOTE]
 > On BEAM, every restart is logged as a multi-line supervisor report. That's what you want in production, but it would bury the output of this example. The first line of `main` raises the log level to keep the example quiet. `BEAM.logger` calls Erlang's `logger` module directly.
@@ -9514,9 +9514,9 @@ When one child crashes, the strategy decides which of its siblings restart with 
 | `:crashed_and_newer` | The crashed child, and the children listed after it | `rest_for_one` |
 | `:all` | Every child of the supervisor | `one_for_all` |
 
-`Supervisor.supervisor` nests a supervisor with its own strategy, so one tree can mix them. Let's staff a pub. The jukebox can fail on its own, but the bartender and the beer tap only work together:
+`Supervisor.supervisor` nests a supervisor with its own strategy, so one tree can mix them. Let's staff a concert venue. The website can fail on its own, but the scanner at the door and the gate it opens only work together:
 
-```kex filename="pub.kex"
+```kex filename="venue.kex"
 foul staff do
   receive do
     :crash => Process.exit(Process.self, :crash)
@@ -9536,14 +9536,14 @@ foul crash(name: Atom) do
   Task.sleep(100.millisecond)
 end
 
-foul openPub do
+foul openVenue do
   using Supervisor, only: [worker, supervisor]
 
   Supervisor.start(restart: :only_crashed) do
-    worker { hire(:jukebox) }
+    worker { hire(:website) }
     supervisor(restart: :all) do
-      worker { hire(:bartender) }
-      worker { hire(:tap) }
+      worker { hire(:scanner) }
+      worker { hire(:gate) }
     end
   end
 end
@@ -9551,24 +9551,24 @@ end
 main do
   BEAM.logger.set_primary_config(:level, :critical)
 
-  openPub
-  crash(:jukebox)
-  crash(:tap)
+  openVenue
+  crash(:website)
+  crash(:gate)
 end
 ```
 
 ```output filename="OUTPUT"
-starting :jukebox
-starting :bartender
-starting :tap
--- crashing :jukebox
-starting :jukebox
--- crashing :tap
-starting :bartender
-starting :tap
+starting :website
+starting :scanner
+starting :gate
+-- crashing :website
+starting :website
+-- crashing :gate
+starting :scanner
+starting :gate
 ```
 
-When the jukebox crashed, the top supervisor (`:only_crashed`) restarted only the jukebox. When the tap crashed, its own supervisor (`:all`) restarted both the bartender and the tap.
+When the website crashed, the top supervisor (`:only_crashed`) restarted only the website. When the gate crashed, its own supervisor (`:all`) restarted both the scanner and the gate.
 
 `using Supervisor, only: [worker, supervisor]` lets the block say `worker` and `supervisor` instead of `Supervisor.worker` and `Supervisor.supervisor`. See [Modules](../modules/) for more on `using`.
 
@@ -10331,16 +10331,16 @@ end
 
 main do
   let numbers = Pair { left: 1, right: 2 }
-  let drinks = Pair { left: "pálinka", right: "fröccs" }
+  let cities = Pair { left: "Budapest", right: "Vienna" }
 
   IO.printLine(numbers.swapped)
-  IO.printLine(drinks.swapped)
+  IO.printLine(cities.swapped)
 end
 ```
 
 ```output filename="OUTPUT"
 Pair { left: 2, right: 1 }
-Pair { left: "fröccs", right: "pálinka" }
+Pair { left: "Vienna", right: "Budapest" }
 ```
 
 You don't have to write `Pair<Integer>` when creating one: the compiler infers `A` from the field values.
@@ -10391,51 +10391,51 @@ A **typed server** does the same with far less code. You describe the state as a
 
 ## A first server
 
-Let's rebuild the wall of bottles from the previous chapter:
+Let's rebuild the ticket office from the previous chapter:
 
-```kex filename="wall.kex"
-record Wall do
-  bottles : Integer = 99
+```kex filename="office.kex"
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 
-  async slot restock do
-    new = New { bottles: 99 }
+  async slot giveBack(n: Integer) do
+    new = New { tickets: @tickets + n }
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
+  let office = Process.spawn(BoxOffice {})
 
-  IO.inspect(wall.remaining)
-  IO.inspect(wall.takeDown(2))
-  wall.restock
-  IO.inspect(wall.remaining)
+  IO.inspect(office.remaining)
+  IO.inspect(office.sell(2))
+  office.giveBack(2)
+  IO.inspect(office.remaining)
 end
 ```
 
 ```output filename="OUTPUT"
-Ok(99) : Result<Integer, ?>
-Ok(97) : Result<Integer, ?>
-Ok(99) : Result<Integer, ?>
+Ok(100) : Result<Integer, ?>
+Ok(98) : Result<Integer, ?>
+Ok(100) : Result<Integer, ?>
 ```
 
 Let's take it apart:
 
-- `record Wall` is the state of the server. It is an ordinary record, so the field gets a default of `99`.
-- `serving Wall do ... end` lists what a process holding a `Wall` can do. Each operation is a `slot`.
-- Inside a slot, `@bottles` reads a field of the current state, just like in a `make` block.
-- The value of a slot is its answer, exactly like the result of a function. `remaining` answers `@bottles`, and `takeDown` answers its last line.
+- `record BoxOffice` is the state of the server. It is an ordinary record, so the field gets a default of `100`.
+- `serving BoxOffice do ... end` lists what a process holding a `BoxOffice` can do. Each operation is a `slot`.
+- Inside a slot, `@tickets` reads a field of the current state, just like in a `make` block.
+- The value of a slot is its answer, exactly like the result of a function. `remaining` answers `@tickets`, and `sell` answers its last line.
 - `new` is the next state. More on it [below](#changing-the-state).
-- `Process.spawn(Wall {})` starts a new process with `Wall {}` as its initial state and returns a handle of the type `Server<Wall>`.
-- Every slot becomes a function on that handle, so `wall.takeDown(2)` sends a request to the server process and waits for its answer.
+- `Process.spawn(BoxOffice {})` starts a new process with `BoxOffice {}` as its initial state and returns a handle of the type `Server<BoxOffice>`.
+- Every slot becomes a function on that handle, so `office.sell(2)` sends a request to the server process and waits for its answer.
 
 No message types, no `receive`, no return addresses. The process, the loop that receives requests, and the code that passes the new state to the next round are all generated.
 
@@ -10444,7 +10444,7 @@ No message types, no `receive`, no return addresses. The process, the loop that 
 
 ### Calls and casts
 
-Look at the three slots again. `remaining` and `takeDown` declare what they answer with `->`, while `restock` starts with `async` and answers nothing. That one word decides whether the sender waits:
+Look at the three slots again. `remaining` and `sell` declare what they answer with `->`, while `giveBack` starts with `async` and answers nothing. That one word decides whether the sender waits:
 
 | Slot | Kind | The sender... |
 | --- | --- | --- |
@@ -10453,7 +10453,7 @@ Look at the three slots again. `remaining` and `takeDown` declare what they answ
 
 The names come from Erlang: a **call** is like a phone call, you wait on the line until the other side answers. A **cast** is like posting a letter: it's on its way, and you go on with your day.
 
-`remaining` and `takeDown` are calls. Their answers come back wrapped in `Ok`, because talking to another process can always fail: it might have crashed, or it might be too slow. `MessageError` tells you what happened:
+`remaining` and `sell` are calls. Their answers come back wrapped in `Ok`, because talking to another process can always fail: it might have crashed, or it might be too slow. `MessageError` tells you what happened:
 
 ```kex filename="stdlib"
 # In the prelude:
@@ -10495,7 +10495,7 @@ main do
 
   IO.printLine("Ordering soup and going back to the guests...")
   kitchen.cookLater("soup")
-  IO.printLine("Pouring a fröccs in the meantime")
+  IO.printLine("Setting the tables in the meantime")
 
   IO.inspect(kitchen.served)
 end
@@ -10505,48 +10505,48 @@ end
 Ordering goulash and waiting for it...
 Ok("goulash is ready") : Result<String, ?>
 Ordering soup and going back to the guests...
-Pouring a fröccs in the meantime
+Setting the tables in the meantime
 (the kitchen finished the soup)
 Ok(2) : Result<Integer, ?>
 ```
 
-`cook` is a call, so `main` stands at the counter for the whole 200 milliseconds, and gets the dish in its hands. `cookLater` is a cast: `main` drops off the order and immediately pours a fröccs, while the soup is still cooking in the other process. That's the whole point of `async`: the sender doesn't wait for work it doesn't need the result of.
+`cook` is a call, so `main` stands at the counter for the whole 200 milliseconds, and gets the dish in its hands. `cookLater` is a cast: `main` drops off the order and immediately sets the tables, while the soup is still cooking in the other process. That's the whole point of `async`: the sender doesn't wait for work it doesn't need the result of.
 
 Then the last line asks how many dishes were served, and the answer is `2`, not `1`. The soup was still cooking when `main` asked, and yet the answer counts it. Requests from one sender are handled in the order they were sent, and the kitchen only gets to `served` after it finished `cookLater`. So a call always sees the effect of the casts the same sender sent before it. (Requests from *other* processes can still slip in between.)
 
 What you give up is the answer, and with it any news about failure. A cast returns as soon as the request is sent, so it can't tell you whether the server is even alive:
 
 ```kex filename="dead_letter.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  async slot restock do
-    new = New { bottles: 99 }
+  async slot giveBack(n: Integer) do
+    new = New { tickets: @tickets + n }
   end
 
-  slot close -> Reply<Integer> = Conclude(@bottles)
+  slot close -> Reply<Integer> = Conclude(@tickets)
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  wall.close
+  let office = Process.spawn(BoxOffice {})
+  office.close
 
-  wall.restock
-  IO.printLine("restock sent, no complaints")
-  IO.inspect(wall.remaining)
+  office.giveBack(2)
+  IO.printLine("giveBack sent, no complaints")
+  IO.inspect(office.remaining)
 end
 ```
 
 ```output filename="OUTPUT"
-restock sent, no complaints
+giveBack sent, no complaints
 Error(NoProcess) : Result<?, MessageError>
 ```
 
-`close` stopped the wall, so the `restock` went nowhere, and nobody told us. Only the next call found out, with `NoProcess`. A letter to an address where nobody lives anymore doesn't come back either.
+`close` stopped the office, so the `giveBack` went nowhere, and nobody told us. Only the next call found out, with `NoProcess`. A letter to an address where nobody lives anymore doesn't come back either.
 
 So which one should you use? A few rules of thumb:
 
@@ -10559,29 +10559,29 @@ An `async slot` has no `->` and no answer. There is one exception, and that's an
 
 ### Checked calls
 
-Since every slot is a function on `Server<Wall>`, the compiler checks every call. This example won't compile:
+Since every slot is a function on `Server<BoxOffice>`, the compiler checks every call. This example won't compile:
 
 ```kex filename="wrong_calls.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 end
 
-let peek(wall: Server<Wall>) = wall.remaining  # ERROR: cannot call foul function 'remaining'
-                                               # from pure context
+let peek(office: Server<BoxOffice>) = office.remaining  # ERROR: cannot call foul function 'remaining'
+                                                        # from pure context
 
 main do
-  let wall = Process.spawn(Wall {})
-  wall.takeDown("two")  # ERROR: `takeDown` expects argument 2 to be Integer, but got String
-  wall.drink            # ERROR: undefined function `drink` for `Server<Wall>`
+  let office = Process.spawn(BoxOffice {})
+  office.sell("two")  # ERROR: `sell` expects argument 2 to be Integer, but got String
+  office.refund       # ERROR: undefined function `refund` for `Server<BoxOffice>`
 end
 ```
 
@@ -10589,97 +10589,97 @@ Calling a slot sends a message to another process, which is a side-effect. So, j
 
 ## Changing the state
 
-A slot never modifies the state in place. Instead, every slot gets `new`, the state the server will continue with. It starts as a copy of the current state, and whatever it holds when the slot ends becomes the next state. You can assign its fields one by one, like `takeDown` does with `new.bottles = ...`, or replace the whole thing, like `restock` does with `new = New { bottles: 99 }`. A slot that never touches `new`, like `remaining`, leaves the state as it was.
+A slot never modifies the state in place. Instead, every slot gets `new`, the state the server will continue with. It starts as a copy of the current state, and whatever it holds when the slot ends becomes the next state. You can assign its fields one by one, like `sell` does with `new.tickets = ...`, or replace the whole thing, like `giveBack` does with `new = New { tickets: @tickets + n }`. A slot that never touches `new`, like `remaining`, leaves the state as it was.
 
-The answer and the next state are separate things: the answer is the slot's value, and the next state is `new`. That's why `takeDown` can answer `new.bottles`, the number after the change.
+The answer and the next state are separate things: the answer is the slot's value, and the next state is `new`. That's why `sell` can answer `new.tickets`, the number after the change.
 
-`@bottles` keeps reading the state that the request arrived with, even after `new.bottles` was assigned:
+`@tickets` keeps reading the state that the request arrived with, even after `new.tickets` was assigned:
 
 ```kex filename="before_after.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot takeDown(n: Integer) -> String do
-    new.bottles = @bottles - n
-    "${@bottles} became ${new.bottles}"
+serving BoxOffice do
+  slot sell(n: Integer) -> String do
+    new.tickets = @tickets - n
+    "${@tickets} became ${new.tickets}"
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  IO.printLine(wall.takeDown(2).or("?"))
-  IO.printLine(wall.takeDown(2).or("?"))
+  let office = Process.spawn(BoxOffice {})
+  IO.printLine(office.sell(2).or("?"))
+  IO.printLine(office.sell(2).or("?"))
 end
 ```
 
 ```output filename="OUTPUT"
-99 became 97
-97 became 95
+100 became 98
+98 became 96
 ```
 
 `new` and `New { ... }` work exactly as in [Records](../records/), and the original state is never mutated.
 
 ### Refusing a request
 
-So far, `takeDown` happily takes more bottles than there are. A slot can refuse by answering a [Result](../types/result/) of its own. Keep the decision in a plain function in a `make` block, and let the slot act on it:
+So far, `sell` happily sells more tickets than there are. A slot can refuse by answering a [Result](../types/result/) of its own. Keep the decision in a plain function in a `make` block, and let the slot act on it:
 
 ```kex filename="refuse.kex"
-type WallError = NotEnough(Integer)
+type SaleError = NotEnough(Integer)
 
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-make Wall do
-  let without(n: Integer) -> Wall or! WallError do
-    return Error(NotEnough(@bottles)) if n > @bottles
-    Ok(New { bottles: @bottles - n })
+make BoxOffice do
+  let selling(n: Integer) -> BoxOffice or! SaleError do
+    return Error(NotEnough(@tickets)) if n > @tickets
+    Ok(New { tickets: @tickets - n })
   end
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer or! WallError do
-    match this.without(n) do
-      Ok(wall) => do
-        new = wall
-        Ok(wall.bottles)
+  slot sell(n: Integer) -> Integer or! SaleError do
+    match this.selling(n) do
+      Ok(office) => do
+        new = office
+        Ok(office.tickets)
       end
       Error(error) => Error(error)
     end
   end
 end
 
-foul tryTaking(wall: Server<Wall>, n: Integer) do
-  match wall.takeDown(n) do
-    Ok(left)                                 => IO.printLine("Took ${n}, ${left} left")
-    Error(SlotError.Refused(NotEnough(has))) => IO.printLine("Can't take ${n}, only ${has} left")
-    Error(SlotError.Failed(_))               => IO.printLine("The wall is gone")
+foul trySelling(office: Server<BoxOffice>, n: Integer) do
+  match office.sell(n) do
+    Ok(left)                                 => IO.printLine("Sold ${n}, ${left} left")
+    Error(SlotError.Refused(NotEnough(has))) => IO.printLine("Can't sell ${n}, only ${has} left")
+    Error(SlotError.Failed(_))               => IO.printLine("The box office is gone")
   end
 end
 
 main do
-  let wall = Process.spawn(Wall { bottles: 5 })
-  tryTaking(wall, 3)
-  tryTaking(wall, 3)
+  let office = Process.spawn(BoxOffice { tickets: 5 })
+  trySelling(office, 3)
+  trySelling(office, 3)
 
-  # `without` is a plain function, it works without any process:
-  IO.printLine(Wall { bottles: 2 }.without(1))
+  # `selling` is a plain function, it works without any process:
+  IO.printLine(BoxOffice { tickets: 2 }.selling(1))
 end
 ```
 
 ```output filename="OUTPUT"
-Took 3, 2 left
-Can't take 3, only 2 left
-Wall { bottles: 1 }
+Sold 3, 2 left
+Can't sell 3, only 2 left
+BoxOffice { tickets: 1 }
 ```
 
-`new = wall` replaces the whole next state with the wall that `without` built. When `without` refuses, the slot doesn't touch `new`, so nothing changes.
+`new = office` replaces the whole next state with the office that `selling` built. When `selling` refuses, the slot doesn't touch `new`, so nothing changes.
 
-Two different things can go wrong for the sender now: the server can refuse, or the message can get lost on the way. Kex doesn't make you unwrap two layers of `Result` for that. A slot that answers `Integer or! WallError` reaches the sender as `Integer or! SlotError<WallError>`, and `SlotError` has one constructor for each case:
+Two different things can go wrong for the sender now: the server can refuse, or the message can get lost on the way. Kex doesn't make you unwrap two layers of `Result` for that. A slot that answers `Integer or! SaleError` reaches the sender as `Integer or! SlotError<SaleError>`, and `SlotError` has one constructor for each case:
 
 - `SlotError.Refused(reason)`: the server said no, and `reason` is the slot's own error.
 - `SlotError.Failed(error)`: no answer arrived, and `error` is the usual `MessageError`.
@@ -10687,37 +10687,37 @@ Two different things can go wrong for the sender now: the server can refuse, or 
 These two are always written with `SlotError.` in front. A bare `Refused` won't compile.
 
 > [!TIP]
-> **Keep the logic in `make`, and keep `serving` thin.** `without` is a pure function, so you can test it like any other value, as the last line of `main` does, without starting a process.
+> **Keep the logic in `make`, and keep `serving` thin.** `selling` is a pure function, so you can test it like any other value, as the last line of `main` does, without starting a process.
 
 ### Several clauses
 
 A slot can be written as several pattern-matching clauses, just like a [function](../functions/#multiple-clauses). Its type is then declared separately above the clauses, with `::>`:
 
-```kex filename="bar.kex"
-type Order = Shot | Glasses(Integer) | Bottle
+```kex filename="orders.kex"
+type Order = Single | Group(Integer) | Backstage
 
-record Bar do
-  poured : Integer = 0
+record Sales do
+  sold : Integer = 0
 end
 
-serving Bar do
+serving Sales do
   order ::> Order -> Integer
-  slot order(Shot) do
-    new.poured = @poured + 1
-    new.poured
+  slot order(Single) do
+    new.sold = @sold + 1
+    new.sold
   end
-  slot order(Glasses(n)) do
-    new.poured = @poured + n
-    new.poured
+  slot order(Group(n)) do
+    new.sold = @sold + n
+    new.sold
   end
-  slot order(Bottle) = -1  # we don't sell whole bottles
+  slot order(Backstage) = -1  # backstage passes are not for sale
 end
 
 main do
-  let bar = Process.spawn(Bar {})
-  IO.printLine(bar.order(Shot).or(0))
-  IO.printLine(bar.order(Glasses(3)).or(0))
-  IO.printLine(bar.order(Bottle).or(0))
+  let sales = Process.spawn(Sales {})
+  IO.printLine(sales.order(Single).or(0))
+  IO.printLine(sales.order(Group(3)).or(0))
+  IO.printLine(sales.order(Backstage).or(0))
 end
 ```
 
@@ -10727,7 +10727,7 @@ end
 -1
 ```
 
-`::>` has an extra colon compared to the `:>` of a `make` block, because besides the receiver it also brings `new` and the other names of a slot into scope. The declaration of a cast has no arrow, since nothing is answered: `close ::> Tab` declares an `async slot close` that takes a `Tab`. Whether the clauses are `slot` or `async slot` is written on the clauses, and they all have to agree.
+`::>` has an extra colon compared to the `:>` of a `make` block, because besides the receiver it also brings `new` and the other names of a slot into scope. The declaration of a cast has no arrow, since nothing is answered: `cancel ::> Booking` declares an `async slot cancel` that takes a `Booking`. Whether the clauses are `slot` or `async slot` is written on the clauses, and they all have to agree.
 
 ### Stopping
 
@@ -10742,122 +10742,122 @@ A plain `slot name -> T` always answers right away and keeps the server running.
 `close` answers with `Conclude`, so the server ends after the answer is sent. Any later call finds nobody home:
 
 ```kex filename="stop.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 
-  slot close -> Reply<Integer> = Conclude(@bottles)
+  slot close -> Reply<Integer> = Conclude(@tickets)
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  wall.takeDown(3)
+  let office = Process.spawn(BoxOffice {})
+  office.sell(3)
 
-  IO.inspect(wall.close)
-  IO.inspect(wall.remaining)
-  IO.inspect(wall.alive?)
+  IO.inspect(office.close)
+  IO.inspect(office.remaining)
+  IO.inspect(office.alive?)
 end
 ```
 
 ```output filename="OUTPUT"
-Ok(96) : Result<Integer, ?>
+Ok(97) : Result<Integer, ?>
 Error(NoProcess) : Result<?, MessageError>
 false : Bool
 ```
 
 The sender doesn't see any of this: `close` still answers `Integer or! MessageError`.
 
-A cast can stop the server too. Since nobody waits for its answer, it doesn't get a `Reply`. Instead it declares `-> Async` and ends with `Doing` to keep going, or `Done` to stop. Here the wall closes itself when the last bottle is gone:
+A cast can stop the server too. Since nobody waits for its answer, it doesn't get a `Reply`. Instead it declares `-> Async` and ends with `Doing` to keep going, or `Done` to stop. Here the office closes itself when the last ticket is sold:
 
-```kex filename="drink.kex"
-record Wall do
-  bottles : Integer = 3
+```kex filename="sold_out.kex"
+record BoxOffice do
+  tickets : Integer = 3
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  foul async slot drink -> Async do
-    new.bottles = @bottles - 1
-    IO.printLine("Gulp! ${new.bottles} left")
-    new.bottles > 0 then Doing else Done
+  foul async slot sellOne -> Async do
+    new.tickets = @tickets - 1
+    IO.printLine("Sold one, ${new.tickets} left")
+    new.tickets > 0 then Doing else Done
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  wall.drink
-  wall.drink
-  IO.inspect(wall.remaining)
-  wall.drink
+  let office = Process.spawn(BoxOffice {})
+  office.sellOne
+  office.sellOne
+  IO.inspect(office.remaining)
+  office.sellOne
   Task.sleep(50.millisecond)
-  IO.inspect(wall.alive?)
+  IO.inspect(office.alive?)
 end
 ```
 
 ```output filename="OUTPUT"
-Gulp! 2 left
-Gulp! 1 left
+Sold one, 2 left
+Sold one, 1 left
 Ok(1) : Result<Integer, ?>
-Gulp! 0 left
+Sold one, 0 left
 false : Bool
 ```
 
-`drink` prints, so it's a `foul async slot`, just like the kitchen's `cookLater`. The `Task.sleep` gives the server a moment to finish the last `drink`: `main` doesn't wait for a cast, so without it `alive?` could still see the server running.
+`sellOne` prints, so it's a `foul async slot`, just like the kitchen's `cookLater`. The `Task.sleep` gives the server a moment to finish the last `sellOne`: `main` doesn't wait for a cast, so without it `alive?` could still see the server running.
 
 ### Starting and stopping hooks
 
 Sometimes a server has to do something when it starts or ends, like opening a file or writing a log line. `starting` runs once in the new process before the first request, and `Process.spawn` returns only after it has finished. `stopping` runs once when the server stops, and can take a `StopCause` that tells why:
 
 ```kex filename="hooks.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
+serving BoxOffice do
   foul starting do
-    IO.printLine("Building the wall")
+    IO.printLine("Opening the box office")
   end
 
-  slot takeDown(n: Integer) -> Reply<Integer> do
-    return Conclude(0) if n >= @bottles
+  slot sell(n: Integer) -> Reply<Integer> do
+    return Conclude(0) if n >= @tickets
 
-    new.bottles = @bottles - n
-    Answer(new.bottles)
+    new.tickets = @tickets - n
+    Answer(new.tickets)
   end
 
   foul stopping(cause: StopCause) do
     match cause do
-      Concluded      => IO.printLine("The wall is empty")
-      Shutdown       => IO.printLine("The wall was taken down")
-      Crashed(crash) => IO.printLine("The wall fell: ${crash}")
+      Concluded      => IO.printLine("Sold out!")
+      Shutdown       => IO.printLine("The box office was closed")
+      Crashed(crash) => IO.printLine("The box office crashed: ${crash}")
     end
   end
 end
 
 main do
-  let wall = Process.spawn(Wall { bottles: 5 })
-  IO.inspect(wall.takeDown(3))
+  let office = Process.spawn(BoxOffice { tickets: 5 })
+  IO.inspect(office.sell(3))
 
-  let last = wall.takeDown(3)
+  let last = office.sell(3)
   Task.sleep(50.millisecond)  # give the hook time to print
   IO.inspect(last)
-  IO.inspect(wall.takeDown(3))
+  IO.inspect(office.sell(3))
 end
 ```
 
 ```output filename="OUTPUT"
-Building the wall
+Opening the box office
 Ok(2) : Result<Integer, ?>
-The wall is empty
+Sold out!
 Ok(0) : Result<Integer, ?>
 Error(NoProcess) : Result<?, MessageError>
 ```
@@ -10873,47 +10873,47 @@ Both hooks print, so both are `foul`. `starting` can also set up the initial sta
 
 A call waits five seconds for its answer by default. `within:` changes that for a single call, while `.within(milliseconds)` returns a handle on the same server with a different default:
 
-```kex filename="barrel.kex"
-record Barrel do
-  liters : Integer = 50
+```kex filename="slow_sale.kex"
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Barrel do
-  foul slot pour(glasses: Integer) -> Integer do
-    Task.sleep(500.millisecond)  # careful, don't spill it
-    new.liters = @liters - glasses
-    new.liters
+serving BoxOffice do
+  foul slot sell(n: Integer) -> Integer do
+    Task.sleep(500.millisecond)  # the card reader is slow today
+    new.tickets = @tickets - n
+    new.tickets
   end
 end
 
-foul report(poured: Integer or! MessageError) do
-  match poured do
-    Ok(left)     => IO.printLine("${left} liters left")
+foul report(sold: Integer or! MessageError) do
+  match sold do
+    Ok(left)     => IO.printLine("${left} tickets left")
     Error(error) => IO.printLine("No answer: ${error}")
   end
 end
 
 main do
-  let barrel = Process.spawn(Barrel {})
+  let office = Process.spawn(BoxOffice {})
 
-  report(barrel.pour(1, within: 100))
-  report(barrel.pour(1))
-  report(barrel.within(2000).pour(1))
+  report(office.sell(1, within: 100))
+  report(office.sell(1))
+  report(office.within(2000).sell(1))
 end
 ```
 
 ```output filename="OUTPUT"
 No answer: Timeout
-48 liters left
-47 liters left
+98 tickets left
+97 tickets left
 ```
 
-`pour` is declared as a `foul slot`, since sleeping is a side-effect. Slots are pure by default, just like functions. `within:` also takes a `Duration`, so `within: 1.second` works too.
+`sell` is declared as a `foul slot`, since sleeping is a side-effect. Slots are pure by default, just like functions. `within:` also takes a `Duration`, so `within: 1.second` works too.
 
-Look closely at the numbers. The first call gave up after 100 milliseconds, but the barrel still poured that glass: the second call answered `48`, not `49`. A timeout only means that the answer didn't arrive in time. It doesn't mean the request was ignored.
+Look closely at the numbers. The first call gave up after 100 milliseconds, but the office still sold that ticket: the second call answered `98`, not `99`. A timeout only means that the answer didn't arrive in time. It doesn't mean the request was ignored.
 
 > [!CAUTION]
-> **Don't retry a timed-out call blindly.** Retrying `pour(1)` could pour two glasses. Make the operation safe to repeat, for example by sending a request id that the server remembers, before you add retries.
+> **Don't retry a timed-out call blindly.** Retrying `sell(1)` could sell the same customer two tickets. Make the operation safe to repeat, for example by sending a request id that the server remembers, before you add retries.
 
 Keep slots short. A server handles one request at a time, so a slow slot makes every other sender wait in line.
 
@@ -10922,188 +10922,188 @@ Keep slots short. A server handles one request at a time, so a slow slot makes e
 Sometimes a slot has to do something slow before it can answer. Instead of blocking the server, a slot declared `-> Reply<T>` can answer `Deferred`, and hand the work to a [task](../processes/#tasks). Such a slot has `sender`, the sender waiting for this call, and the task answers it later with `sender.reply`:
 
 ```kex filename="deferred.kex"
-record Barrel do
-  liters : Integer = 50
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-foul distill(liters: Integer) -> Integer do
+foul printSeatingPlan(tickets: Integer) -> Integer do
   Task.sleep(300.millisecond)
-  liters
+  tickets
 end
 
-serving Barrel do
-  slot level -> Integer = @liters
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  foul slot refill(liters: Integer) -> Reply<Integer> do
-    new.liters = @liters + liters
-    let total = new.liters
-    Task.start { sender.reply(distill(total)) }
+  foul slot addSeats(n: Integer) -> Reply<Integer> do
+    new.tickets = @tickets + n
+    let total = new.tickets
+    Task.start { sender.reply(printSeatingPlan(total)) }
     Deferred
   end
 end
 
 main do
-  let barrel = Process.spawn(Barrel {})
+  let office = Process.spawn(BoxOffice {})
 
-  let refilling = Task.start { barrel.refill(10) }
+  let adding = Task.start { office.addSeats(10) }
   Task.sleep(50.millisecond)
 
-  IO.inspect(barrel.level)
-  IO.inspect(refilling.await)
+  IO.inspect(office.remaining)
+  IO.inspect(adding.await)
 end
 ```
 
 ```output filename="OUTPUT"
-Ok(60) : Result<Integer, ?>
-Ok(Ok(60)) : Result<Result<Integer, ?>, ?>
+Ok(110) : Result<Integer, ?>
+Ok(Ok(110)) : Result<Result<Integer, ?>, ?>
 ```
 
-`refill` answers `Deferred`, so the caller keeps waiting while the server goes on with other requests. That's why `level` could answer while the refill was still distilling. Each `sender` belongs to one call, so several callers waiting at the same time each get their own answer.
+`addSeats` answers `Deferred`, so the caller keeps waiting while the server goes on with other requests. That's why `remaining` could answer while the new seating plan was still printing. Each `sender` belongs to one call, so several callers waiting at the same time each get their own answer.
 
-`sender` is an ordinary value. A slot can also keep it in the state, and a later request can answer it, for example to make customers wait in line until the barrel is refilled. Answering is a side-effect, so the slot that calls `reply` has to be `foul`, but storing a `sender` isn't.
+`sender` is an ordinary value. A slot can also keep it in the state, and a later request can answer it, for example to make customers wait in line until more tickets go on sale. Answering is a side-effect, so the slot that calls `reply` has to be `foul`, but storing a `sender` isn't.
 
-The refill ran in a task here only so that `main` could ask for the level in the meantime. The outer `Ok` comes from the task, the inner one from the call.
+`addSeats` ran in a task here only so that `main` could ask for the remaining tickets in the meantime. The outer `Ok` comes from the task, the inner one from the call.
 
 ### Timers
 
-A server can send itself a message later. `self` is the server's own handle, and `self.after(duration)` gives you one whose casts arrive after the wait. This wall restocks itself a moment after the last bottle is gone:
+A server can send itself a message later. `self` is the server's own handle, and `self.after(duration)` gives you one whose casts arrive after the wait. This office puts a second batch of tickets on sale a moment after the first one sells out:
 
 ```kex filename="timer.kex"
-record Wall do
-  bottles : Integer = 3
+record BoxOffice do
+  tickets : Integer = 3
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  foul slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    self.after(100.millisecond).restock if new.bottles <= 0
-    new.bottles
+  foul slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    self.after(100.millisecond).nextBatch if new.tickets <= 0
+    new.tickets
   end
 
-  async slot restock do
-    new.bottles = 99
+  async slot nextBatch do
+    new.tickets = 100
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  IO.printLine(wall.takeDown(3).or(-1))
-  IO.printLine(wall.remaining.or(-1))
+  let office = Process.spawn(BoxOffice {})
+  IO.printLine(office.sell(3).or(-1))
+  IO.printLine(office.remaining.or(-1))
   Task.sleep(200.millisecond)
-  IO.printLine(wall.remaining.or(-1))
+  IO.printLine(office.remaining.or(-1))
 end
 ```
 
 ```output filename="OUTPUT"
 0
 0
-99
+100
 ```
 
-`self.after` returns a `Timer`, which you can `cancel` if the message isn't needed anymore. Setting up a timer is a side-effect, which is why `takeDown` became `foul`. Only casts can be sent this way: a server can never wait for an answer from itself.
+`self.after` returns a `Timer`, which you can `cancel` if the message isn't needed anymore. Setting up a timer is a side-effect, which is why `sell` became `foul`. Only casts can be sent this way: a server can never wait for an answer from itself.
 
 ## Private slots
 
-Not every slot is meant for the outside world. Slots in a `private` block can only be sent by the code of `Wall` itself: its `serving` and `make` blocks. A `make Server<Wall>` block adds plain functions to the handle. They run in the sender's process, like any function, and can send the private slots:
+Not every slot is meant for the outside world. Slots in a `private` block can only be sent by the code of `BoxOffice` itself: its `serving` and `make` blocks. A `make Server<BoxOffice>` block adds plain functions to the handle. They run in the sender's process, like any function, and can send the private slots:
 
 ```kex filename="private.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
   private do
-    slot takeDown(n: Integer) -> Integer do
-      new.bottles = @bottles - n
-      new.bottles
+    slot sell(n: Integer) -> Integer do
+      new.tickets = @tickets - n
+      new.tickets
     end
   end
 end
 
-make Server<Wall> do
-  foul drinkUp(guests: Integer) -> Integer do
-    (1..guests).each { |_| this.takeDown(1) }
+make Server<BoxOffice> do
+  foul sellToGroup(size: Integer) -> Integer do
+    (1..size).each { |_| this.sell(1) }
     this.remaining.or(0)
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  IO.printLine(wall.drinkUp(4))
+  let office = Process.spawn(BoxOffice {})
+  IO.printLine(office.sellToGroup(4))
 end
 ```
 
 ```output filename="OUTPUT"
-95
+96
 ```
 
-`wall.drinkUp(4)` is an ordinary function call, not a message. It sends five messages of its own: four `takeDown`s and a `remaining`. Calling `wall.takeDown(1)` from `main` directly doesn't compile:
+`office.sellToGroup(4)` is an ordinary function call, not a message. It sends five messages of its own: four `sell`s and a `remaining`. Calling `office.sell(1)` from `main` directly doesn't compile:
 
 ```kex filename="private_error.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
+serving BoxOffice do
   private do
-    slot takeDown(n: Integer) -> Integer do
-      new.bottles = @bottles - n
-      new.bottles
+    slot sell(n: Integer) -> Integer do
+      new.tickets = @tickets - n
+      new.tickets
     end
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
-  wall.takeDown(1)  # ERROR: `takeDown` is a private slot of `serving Wall`. Only the code of `Wall`
-                    # itself can send it: its `serving` block, its `make` blocks, and the module that
-                    # declares it
+  let office = Process.spawn(BoxOffice {})
+  office.sell(1)  # ERROR: `sell` is a private slot of `serving BoxOffice`. Only the code of
+                  # `BoxOffice` itself can send it: its `serving` block, its `make` blocks, and the
+                  # module that declares it
 end
 ```
 
 ## Named servers
 
-A handle from `Process.spawn` points to one process. If a [supervisor](../processes/#supervisors) restarts the server, the old handle points to a dead process. `Supervisor.register(Wall)` starts a `Wall` under a supervisor, built from the record's defaults, and registers it under its type, again after every restart. `Server.of(Wall)` then reaches whichever process holds that name:
+A handle from `Process.spawn` points to one process. If a [supervisor](../processes/#supervisors) restarts the server, the old handle points to a dead process. `Supervisor.register(BoxOffice)` starts a `BoxOffice` under a supervisor, built from the record's defaults, and registers it under its type, again after every restart. `Server.of(BoxOffice)` then reaches whichever process holds that name:
 
 ```kex filename="named.kex"
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+serving BoxOffice do
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 end
 
-foul takeOne -> Integer = Server.of(Wall).takeDown(1).or(0)
+foul buyOne -> Integer = Server.of(BoxOffice).sell(1).or(0)
 
 main do
   Supervisor.start(restart: :only_crashed) do
-    Supervisor.register(Wall)
-    Supervisor.register(Wall, as: :spare)
+    Supervisor.register(BoxOffice)
+    Supervisor.register(BoxOffice, as: :matinee)
   end
 
-  IO.printLine(takeOne)
-  IO.printLine(takeOne)
-  IO.printLine(Server.of(Wall, as: :spare).takeDown(1).or(0))
-  IO.inspect(Server.of(Wall, as: :garage).takeDown(1))
+  IO.printLine(buyOne)
+  IO.printLine(buyOne)
+  IO.printLine(Server.of(BoxOffice, as: :matinee).sell(1).or(0))
+  IO.inspect(Server.of(BoxOffice, as: :encore).sell(1))
 end
 ```
 
 ```output filename="OUTPUT"
+99
 98
-97
-98
+99
 Error(NoProcess) : Result<?, MessageError>
 ```
 
-`takeOne` doesn't need a handle passed around: it finds the wall by its type. `as:` registers a second server of the same type under another name. Nothing is registered as `:garage`, so that call gets `NoProcess`. Every field of the record needs a default here, since nobody passes an initial state.
+`buyOne` doesn't need a handle passed around: it finds the office by its type. `as:` registers a second server of the same type under another name, here for the afternoon show. Nothing is registered as `:encore`, so that call gets `NoProcess`. Every field of the record needs a default here, since nobody passes an initial state.
 
 ## Hot code reload
 
@@ -11213,14 +11213,14 @@ end
 
 ```sh filename="Terminal"
 curl http://127.0.0.1:48213/hello/J%C3%B3zsef
-curl http://127.0.0.1:48213/files/recipes/plum.txt
-curl -d 'Egészségedre!' 'http://127.0.0.1:48213/echo?glass=2'
+curl http://127.0.0.1:48213/files/posters/summer.pdf
+curl -d 'Jó szórakozást!' 'http://127.0.0.1:48213/echo?seats=2'
 ```
 
 ```output filename="OUTPUT"
 Hello, József!
-You asked for recipes/plum.txt
-POST /echo?glass=2: Egészségedre!
+You asked for posters/summer.pdf
+POST /echo?seats=2: Jó szórakozást!
 ```
 
 Captured parameters arrive already decoded, so `J%C3%B3zsef` became `József`. `parameter` returns a `Result`, because a handler can ask for a name that its route doesn't have.
@@ -11244,7 +11244,7 @@ using Net.HTTP
 using Net.Socket
 
 foul status(request: Request<Binary>, context: Context) -> Response<Binary> do
-  let body = JSON.stringify({ bottles: 97, drink: "pálinka" })
+  let body = JSON.stringify({ show: "Tavaszi koncert", tickets: 97 })
   let headers = Headers.empty.add("Content-Type", "application/json").try
   # ERROR: `.try` can fail, and `status` returns Net.HTTP.Response<Binary>, which cannot hold
   # the failure: return a Result or an Optional, or handle it with `trying` or a `rescue`
@@ -11264,7 +11264,7 @@ using Net.HTTP
 using Net.Socket
 
 foul status(request: Request<Binary>, context: Context) -> Response<Binary> do
-  let body = JSON.stringify({ bottles: 97, drink: "pálinka" })
+  let body = JSON.stringify({ show: "Tavaszi koncert", tickets: 97 })
   let headers = Headers.empty.add("Content-Type", "application/json").or(Headers.empty)
   Response.binary(200, body.to(Binary).or(Binary.empty), headers)
 end
@@ -11281,15 +11281,15 @@ curl -i http://127.0.0.1:48213/status
 ```output filename="OUTPUT"
 HTTP/1.1 200 OK
 Content-Type: application/json
-Content-Length: 33
+Content-Length: 39
 Connection: keep-alive
 
-{"bottles":97,"drink":"pálinka"}
+{"show":"Tavaszi koncert","tickets":97}
 ```
 
 `main` can use `.try` freely, so `Net.Port.from(48213).try` is fine there. If the port were invalid, the program would stop with an error before it starts serving.
 
-## A wall on the web
+## A ticket office on the web
 
 Time to put the two halves of this chapter together. The server handles every request in a process of its own, so many visitors can be served at the same time. That also means that handlers can't share a `var`. This compiles, but every request fails:
 
@@ -11319,35 +11319,35 @@ Internal Server Error
 
 The handler block tries to change a `var` that belongs to `main`, but it runs in a different process, which can't reach it. The compiler doesn't catch this mistake yet.
 
-State that several requests share belongs in a typed server. A handler doesn't have to be a named function: a block with `|request, context|` works too, and it can use the bindings around it, like the `wall` server handle:
+State that several requests share belongs in a typed server. A handler doesn't have to be a named function: a block with `|request, context|` works too, and it can use the bindings around it, like the `office` server handle:
 
-```kex filename="wall_web.kex"
+```kex filename="office_web.kex"
 using Net.HTTP
 using Net.Socket
 
-record Wall do
-  bottles : Integer = 99
+record BoxOffice do
+  tickets : Integer = 100
 end
 
-serving Wall do
-  slot remaining -> Integer = @bottles
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
 
-  slot takeDown(n: Integer) -> Integer do
-    new.bottles = @bottles - n
-    new.bottles
+  slot sell(n: Integer) -> Integer do
+    new.tickets = @tickets - n
+    new.tickets
   end
 end
 
 main do
-  let wall = Process.spawn(Wall {})
+  let office = Process.spawn(BoxOffice {})
 
   let router = Router.build
-    .get("/bottles", do |request, context|
-      Response.text(200, "${wall.remaining.or(0)} bottles of pálinka on the wall")
+    .get("/tickets", do |request, context|
+      Response.text(200, "${office.remaining.or(0)} tickets left for the concert")
     end)
-    .post("/bottles/take", do |request, context|
-      let left = wall.takeDown(1).or(0)
-      Response.text(200, "Took one down, ${left} left")
+    .post("/tickets/buy", do |request, context|
+      let left = office.sell(1).or(0)
+      Response.text(200, "Here is your ticket, ${left} left")
     end)
 
   IO.printLine("Listening on http://127.0.0.1:48213/")
@@ -11356,20 +11356,20 @@ end
 ```
 
 ```sh filename="Terminal"
-curl http://127.0.0.1:48213/bottles
-curl -X POST http://127.0.0.1:48213/bottles/take
-curl -X POST http://127.0.0.1:48213/bottles/take
-curl http://127.0.0.1:48213/bottles
+curl http://127.0.0.1:48213/tickets
+curl -X POST http://127.0.0.1:48213/tickets/buy
+curl -X POST http://127.0.0.1:48213/tickets/buy
+curl http://127.0.0.1:48213/tickets
 ```
 
 ```output filename="OUTPUT"
-99 bottles of pálinka on the wall
-Took one down, 98 left
-Took one down, 97 left
-97 bottles of pálinka on the wall
+100 tickets left for the concert
+Here is your ticket, 99 left
+Here is your ticket, 98 left
+98 tickets left for the concert
 ```
 
-Every request runs in its own process, but they all talk to the same `Wall` server. The server handles one request at a time, so two visitors taking a bottle at the same moment can never both see `98`.
+Every request runs in its own process, but they all talk to the same `BoxOffice` server. The server handles one request at a time, so two visitors buying a ticket at the same moment can never both see `99`.
 
 ### Starting and stopping from code
 
@@ -11698,17 +11698,17 @@ To find two even numbers, `evens` had to read `1`, `2`, `3` and `4` from `number
 
 ## Files as feeds
 
-Feeds are mostly used for reading files line by line. Let's write the distillery's log file and then look for errors in it:
+Feeds are mostly used for reading files line by line. Let's write a web shop's log file and then look for errors in it:
 
 ```kex filename="shop_log.kex"
 main do
   let log = [
-    "08:00 INFO  shop opened",
-    "08:15 INFO  sold 2 bottles of barack",
-    "09:02 ERROR card reader offline",
-    "09:30 INFO  sold 1 bottle of szilva",
-    "10:45 ERROR out of körte",
-    "11:00 INFO  lunch break"
+    "08:00 INFO  server started",
+    "08:15 INFO  order 1041: 2 x coffee mug",
+    "09:02 ERROR payment provider timed out",
+    "09:30 INFO  order 1042: 1 x notebook",
+    "10:45 ERROR out of stock: tea towel",
+    "11:00 INFO  order 1043: 3 x notebook"
   ]
   FS.File.write("shop.log", log.join("\n") + "\n").try
 
@@ -11719,8 +11719,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-09:02 ERROR card reader offline
-10:45 ERROR out of körte
+09:02 ERROR payment provider timed out
+10:45 ERROR out of stock: tea towel
 true
 ```
 
@@ -11734,21 +11734,21 @@ A CSV file usually starts with a header line. `pull` reads it, and the rest of t
 
 ```kex filename="sales.kex"
 main do
-  FS.File.write("sales.csv", "product,bottles\nbarack,2\nszilva,1\nkörte,3\n").try
+  FS.File.write("sales.csv", "product,quantity\nmug,2\nnotebook,1\ntea towel,3\n").try
 
   let sales = FS.File.feed("sales.csv").try
   IO.printLine(sales.pull)
 
-  var bottles = 0
+  var sold = 0
   sales.each do |line|
-    bottles += line.split(",").at(1).or("0").to(Integer).or(0)
+    sold += line.split(",").at(1).or("0").to(Integer).or(0)
   end
-  IO.printLine(bottles)
+  IO.printLine(sold)
 end
 ```
 
 ```output filename="OUTPUT"
-product,bottles
+product,quantity
 6
 ```
 
@@ -11832,7 +11832,7 @@ Continue with [Testing](../testing/).
 
 The [Values chapter](../values/) showed how to write strings: double quotes, interpolation with `${}`, and backtick strings. This chapter is about what you do with text once you have it. Most programs spend a surprising amount of time cleaning up, cutting apart and gluing together text, so the standard library ships with plenty of tools for it.
 
-Throughout the chapter we will help a small shop selling pálinka. Orders arrive as plain text, and by the end we will turn them into a nicely formatted receipt.
+Throughout the chapter we will help a small coffee roaster with a webshop. Orders arrive as plain text, and by the end we will turn them into a nicely formatted receipt.
 
 ## Characters, bytes and graphemes
 
@@ -11840,23 +11840,23 @@ A `String` holds [Unicode](https://en.wikipedia.org/wiki/Unicode) text, stored a
 
 ```kex filename="count.kex"
 main do
-  let drink = "pálinka"
+  let coffee = "kávé"
 
-  IO.printLine(drink.count)     # characters
-  IO.printLine(drink.byteSize)  # bytes
-  IO.printLine(drink.chars)
-  IO.printLine(drink.bytes)
+  IO.printLine(coffee.count)     # characters
+  IO.printLine(coffee.byteSize)  # bytes
+  IO.printLine(coffee.chars)
+  IO.printLine(coffee.bytes)
 end
 ```
 
 ```output filename="OUTPUT"
-7
-8
-['p', 'á', 'l', 'i', 'n', 'k', 'a']
-[112, 195, 161, 108, 105, 110, 107, 97]
+4
+6
+['k', 'á', 'v', 'é']
+[107, 195, 161, 118, 195, 169]
 ```
 
-`pálinka` has seven characters, but `á` needs two bytes in UTF-8 (`195, 161`), so the string takes eight bytes. `count` (and its alias `length`) always answers the first number. You only need `byteSize` when something outside your program measures in bytes, like a network protocol or a database column.
+`kávé` has four characters, but `á` and `é` need two bytes each in UTF-8 (`195, 161` and `195, 169`), so the string takes six bytes. `count` (and its alias `length`) always answers the first number. You only need `byteSize` when something outside your program measures in bytes, like a network protocol or a database column.
 
 What a person sees as one character might still be several Unicode characters, though. Flags and accented letters can be built from multiple [code points](https://en.wikipedia.org/wiki/Code_point):
 
@@ -11892,12 +11892,12 @@ The simplest questions about text are yes-or-no questions. As usual in Kex, func
 
 ```kex filename="order.kex"
 main do
-  let order = "3 bottles of pálinka, 12 bottles of wine"
+  let order = "3 bags of kávé, 12 bags of tea"
 
-  IO.printLine(order.contains?("pálinka"))
+  IO.printLine(order.contains?("kávé"))
   IO.printLine(order.startsWith?("3"))
-  IO.printLine(order.endsWith?("beer"))
-  IO.printLine(order.occurrences("bottles"))
+  IO.printLine(order.endsWith?("cake"))
+  IO.printLine(order.occurrences("bags"))
 end
 ```
 
@@ -11912,10 +11912,10 @@ Finding where something is might fail, since the thing might not be there at all
 
 ```kex filename="order.kex"
 main do
-  let order = "3 bottles of pálinka, 12 bottles of wine"
+  let order = "3 bags of kávé, 12 bags of tea"
 
-  IO.inspect(order.indexOf("bottles"))
-  IO.inspect(order.indexOf("beer"))
+  IO.inspect(order.indexOf("bags"))
+  IO.inspect(order.indexOf("cake"))
   IO.inspect(order.first)
   IO.inspect(order.get(-1))    # negative indexes count from the end
   IO.inspect(order.get(100))
@@ -11927,7 +11927,7 @@ end
 Just(2) : Optional<Integer>
 None : Optional
 Just('3') : Optional<Char>
-Just('e') : Optional<Char>
+Just('a') : Optional<Char>
 None : Optional
 '?' : Char
 ```
@@ -11962,24 +11962,24 @@ A
 
 ```kex filename="cut.kex"
 main do
-  let order = "3 bottles of pálinka, 12 bottles of wine"
+  let order = "3 bags of kávé, 12 bags of tea"
 
-  IO.printLine(order.take(9))
-  IO.printLine(order.drop(13))
-  IO.printLine(order.slice(13, 7))
-  IO.printLine(order[13..19])       # both ends included
-  IO.printLine(order.slice(-4, 4))  # the last four characters
+  IO.printLine(order.take(6))
+  IO.printLine(order.drop(10))
+  IO.printLine(order.slice(10, 4))
+  IO.printLine(order[10..13])       # both ends included
+  IO.printLine(order.slice(-3, 3))  # the last three characters
   IO.printLine(order.rest)          # everything but the first character
 end
 ```
 
 ```output filename="OUTPUT"
-3 bottles
-pálinka, 12 bottles of wine
-pálinka
-pálinka
-wine
- bottles of pálinka, 12 bottles of wine
+3 bags
+kávé, 12 bags of tea
+kávé
+kávé
+tea
+ bags of kávé, 12 bags of tea
 ```
 
 All of these count characters, so `á` never gets cut in half. None of them fail either: taking 100 characters of a short string just answers the whole string.
@@ -11988,22 +11988,22 @@ Strings also work with the same [higher-order functions](../functions/#higher-or
 
 ```kex filename="chars.kex"
 main do
-  let order = "3 bottles of pálinka, 12 bottles of wine"
+  let order = "3 bags of kávé, 12 bags of tea"
 
   IO.printLine(order.takeWhile(&.digit?))  # leading digits
   IO.printLine(order.filter(&.digit?))     # every digit
   IO.printLine(order.reject(&.space?))     # everything but whitespace
-  IO.printLine("pálinka".mapChars(&.upperCase))
-  IO.printLine("pálinka".map(&.upperCase))
+  IO.printLine("kávé".mapChars(&.upperCase))
+  IO.printLine("kávé".map(&.upperCase))
 end
 ```
 
 ```output filename="OUTPUT"
 3
 312
-3bottlesofpálinka,12bottlesofwine
-PÁLINKA
-['P', 'Á', 'L', 'I', 'N', 'K', 'A']
+3bagsofkávé,12bagsoftea
+KÁVÉ
+['K', 'Á', 'V', 'É']
 ```
 
 Notice the difference between the last two lines. `mapChars` puts the characters back into a `String`, while the general `map` builds a `[Char]` list, the same way it does for any collection. Use `mapChars` when you want text back.
@@ -12016,7 +12016,7 @@ Text typed by people (or exported by spreadsheets) is rarely tidy. Extra spaces 
 
 ```kex filename="clean.kex"
 main do
-  let raw = "   kecskeméti BARACK pálinka   "
+  let raw = "   etióp YIRGACHEFFE kávé   "
 
   IO.printLine("[${raw.trim}]")
   IO.printLine("[${raw.trimStart}]")
@@ -12030,12 +12030,12 @@ end
 ```
 
 ```output filename="OUTPUT"
-[kecskeméti BARACK pálinka]
-[kecskeméti BARACK pálinka   ]
-[   kecskeméti BARACK pálinka]
-KECSKEMÉTI BARACK PÁLINKA
-kecskeméti barack pálinka
-Kecskeméti barack pálinka
+[etióp YIRGACHEFFE kávé]
+[etióp YIRGACHEFFE kávé   ]
+[   etióp YIRGACHEFFE kávé]
+ETIÓP YIRGACHEFFE KÁVÉ
+etióp yirgacheffe kávé
+Etióp yirgacheffe kávé
 ```
 
 The square brackets only make the spaces visible. Case conversion understands accented letters, so `é` becomes `É`, not something broken. `capitalize` upper-cases the first character and lower-cases all the others.
@@ -12047,8 +12047,8 @@ main do
   IO.printLine("v1.2.3".removePrefix("v"))
   IO.printLine("report.txt".removeSuffix(".txt"))
   IO.printLine("report.txt".removeSuffix(".csv"))  # unchanged
-  IO.printLine("pálinka".enclose("*"))
-  IO.printLine("pálinka".enclose("(", ")"))
+  IO.printLine("kávé".enclose("*"))
+  IO.printLine("kávé".enclose("(", ")"))
   IO.printLine("ab".repeat(3))
 end
 ```
@@ -12057,21 +12057,21 @@ end
 1.2.3
 report
 report.txt
-*pálinka*
-(pálinka)
+*kávé*
+(kávé)
 ababab
 ```
 
 When you generate code, configuration or URLs you often have to convert names between conventions:
 
-| Function | `"bottle count".x` | `"HTTPServer".x` |
+| Function | `"order count".x` | `"HTTPServer".x` |
 | --- | --- | --- |
-| `snakeCase` | `bottle_count` | `http_server` |
-| `kebabCase` | `bottle-count` | `http-server` |
-| `camelCase` | `bottleCount` | `httpServer` |
-| `pascalCase` | `BottleCount` | `HttpServer` |
+| `snakeCase` | `order_count` | `http_server` |
+| `kebabCase` | `order-count` | `http-server` |
+| `camelCase` | `orderCount` | `httpServer` |
+| `pascalCase` | `OrderCount` | `HttpServer` |
 
-They split words at spaces, `_`, `-` and changes of case, so they also convert from one convention to another (`"bottleCount".snakeCase` is `bottle_count`).
+They split words at spaces, `_`, `-` and changes of case, so they also convert from one convention to another (`"orderCount".snakeCase` is `order_count`).
 
 Finally, `empty?` tells whether a string has no characters at all, while `blank?` is also `true` for a string of only whitespace, like `"   "`. `present?` is the opposite of `blank?`.
 
@@ -12081,7 +12081,7 @@ Now we can start working on the shop's orders. Each order line holds a product, 
 
 ```kex filename="split.kex"
 main do
-  let orders = "Barack pálinka,2,8900\nSzilva pálinka,1,7500\r\nKörte pálinka,3,9200"
+  let orders = "Etióp kávé,2,4900\nKenyai kávé,1,5500\r\nBrazil kávé,3,3900"
 
   IO.printLine(orders.lines)
   IO.printLine(orders.lines.count)
@@ -12090,9 +12090,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-["Barack pálinka,2,8900", "Szilva pálinka,1,7500", "Körte pálinka,3,9200"]
+["Etióp kávé,2,4900", "Kenyai kávé,1,5500", "Brazil kávé,3,3900"]
 3
-[["Barack pálinka", "2", "8900"], ["Szilva pálinka", "1", "7500"], ["Körte pálinka", "3", "9200"]]
+[["Etióp kávé", "2", "4900"], ["Kenyai kávé", "1", "5500"], ["Brazil kávé", "3", "3900"]]
 ```
 
 The second line ended with `\r\n` ([Windows-style](https://en.wikipedia.org/wiki/Newline#Representation)), but `lines` removes the `\r` for you, so files from any operating system split the same way.
@@ -12103,17 +12103,17 @@ The second line ended with `\r\n` ([Windows-style](https://en.wikipedia.org/wiki
 
 ```kex filename="join.kex"
 main do
-  let drinks = ["barack", "szilva", "körte"]
+  let origins = ["etióp", "kenyai", "brazil"]
 
-  IO.printLine(drinks.join(", "))
-  IO.printLine(drinks.join)
+  IO.printLine(origins.join(", "))
+  IO.printLine(origins.join)
   IO.printLine(['h', 'i'].join)
 end
 ```
 
 ```output filename="OUTPUT"
-barack, szilva, körte
-barackszilvakörte
+etióp, kenyai, brazil
+etiópkenyaibrazil
 hi
 ```
 
@@ -12123,14 +12123,14 @@ hi
 
 ```kex filename="replace.kex"
 main do
-  IO.printLine("99 bottles of beer".replace("beer", "pálinka"))
+  IO.printLine("2 bags of decaf".replace("decaf", "espresso"))
   IO.printLine("a-b-c".replace("-", "+"))
   IO.printLine("a-b-c".replaceFirst("-", "+"))
 end
 ```
 
 ```output filename="OUTPUT"
-99 bottles of pálinka
+2 bags of espresso
 a+b+c
 a+b-c
 ```
@@ -12139,13 +12139,13 @@ a+b-c
 
 ```kex filename="substitute.kex"
 main do
-  let message = "Dear NAME, your ORDER is ready."
-  IO.printLine(message.substitute({ "NAME": "Ada", "ORDER": "pálinka" }))
+  let message = "Dear NAME, your order ORDER has shipped."
+  IO.printLine(message.substitute({ "NAME": "Ada", "ORDER": "#1042" }))
 end
 ```
 
 ```output filename="OUTPUT"
-Dear Ada, your pálinka is ready.
+Dear Ada, your order #1042 has shipped.
 ```
 
 For anything bigger than this, use a real [template](#templates).
@@ -12156,7 +12156,7 @@ The `+` operator only joins strings with strings. Kex won't silently turn a numb
 
 ```kex filename="plus.kex"
 main do
-  IO.printLine("Bottles: " + 5)  # ERROR: cannot add String and Integer
+  IO.printLine("Bags: " + 5)  # ERROR: cannot add String and Integer
 end
 ```
 
@@ -12164,8 +12164,8 @@ Interpolation is almost always the nicer fix, since it turns any value into text
 
 ```kex filename="convert.kex"
 main do
-  IO.printLine("Bottles: ${5}")
-  IO.printLine("Bottles: " + 5.to(String).or(""))
+  IO.printLine("Bags: ${5}")
+  IO.printLine("Bags: " + 5.to(String).or(""))
 
   IO.inspect("42".to(Integer))
   IO.inspect("4x2".to(Integer))
@@ -12174,8 +12174,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-Bottles: 5
-Bottles: 5
+Bags: 5
+Bags: 5
 Just(42) : Optional<Integer>
 None : Optional
 Error(Trailing(4, "x2")) : Result<?, NumberParseError>
@@ -12197,13 +12197,13 @@ let parseOrder(line) do
 end
 
 main do
-  IO.inspect(parseOrder("Barack pálinka, 2, 8900"))
-  IO.inspect(parseOrder("Szilva pálinka, lots, 7500"))
+  IO.inspect(parseOrder("Etióp kávé, 2, 4900"))
+  IO.inspect(parseOrder("Kenyai kávé, lots, 5500"))
 end
 ```
 
 ```output filename="OUTPUT"
-Just(("Barack pálinka", 2, 8900)) : Optional<Tuple>
+Just(("Etióp kávé", 2, 4900)) : Optional<Tuple>
 None : Optional
 ```
 
@@ -12213,23 +12213,23 @@ Receipts and reports are usually laid out in columns. The padding functions fill
 
 ```kex filename="pad.kex"
 main do
-  IO.printLine("pálinka".padLeft(10) + "|")
-  IO.printLine("pálinka".padRight(10) + "|")
-  IO.printLine("pálinka".center(13, "*"))
+  IO.printLine("kávé".padLeft(10) + "|")
+  IO.printLine("kávé".padRight(10) + "|")
+  IO.printLine("kávé".center(12, "*"))
   IO.printLine("42".padLeft(6, "0"))
   IO.printLine("too long for this".padLeft(4))  # never cut
 end
 ```
 
 ```output filename="OUTPUT"
-   pálinka|
-pálinka   |
-***pálinka***
+      kávé|
+kávé      |
+****kávé****
 000042
 too long for this
 ```
 
-Since widths are counted in characters, `pálinka` lines up with plain ASCII words.
+Since widths are counted in characters, `kávé` lines up with plain ASCII words.
 
 For numbers, `Number.format` builds a format from a digit pattern: `0` is a digit that is always written, `#` is one that is only written when needed, and `.` starts the decimals:
 
@@ -12260,7 +12260,7 @@ main do
 end
 ```
 
-Putting everything together, we can print the shop's receipt. Somebody also ordered "lots" of sparkling wine, which `parseOrder` can't read, so that line is skipped:
+Putting everything together, we can print the shop's receipt. Somebody also ordered "lots" of tea, which `parseOrder` can't read, so that line is skipped:
 
 ```kex filename="receipt.kex"
 parseOrder : String -> (String, Integer, Integer)?
@@ -12285,7 +12285,7 @@ let receiptLine(order) do
 end
 
 main do
-  let orders = "Barack pálinka, 2, 8900\nSzilva pálinka, 1, 7500\nPezsgő, lots, 3000\nKörte pálinka, 3, 9200"
+  let orders = "Etióp kávé, 2, 4900\nKenyai kávé, 1, 5500\nZöld tea, lots, 2900\nBrazil kávé, 3, 3900"
   let parsed = orders.lines.map(parseOrder)
   let total = parsed.map { |o| o.map(lineTotal).or(0) }.sum
 
@@ -12302,14 +12302,14 @@ end
 
 ```output filename="OUTPUT"
              RECEIPT
-2 x Barack pálinka......17800 HUF
-1 x Szilva pálinka.......7500 HUF
-3 x Körte pálinka.......27600 HUF
+2 x Etióp kávé...........9800 HUF
+1 x Kenyai kávé..........5500 HUF
+3 x Brazil kávé.........11700 HUF
 ---------------------------------
-Total:                  52900 HUF
+Total:                  27000 HUF
 ```
 
-`parsed` is a list of optionals: one `Just` for every line we could read and a `None` for the wine. `if let` prints only the readable ones, while `o.map(lineTotal).or(0)` counts the unreadable line as zero.
+`parsed` is a list of optionals: one `Just` for every line we could read and a `None` for the tea. `if let` prints only the readable ones, while `o.map(lineTotal).or(0)` counts the unreadable line as zero.
 
 ## Regular expressions
 
@@ -12331,7 +12331,7 @@ With `using Regex` at the top of the file everything works:
 using Regex
 
 main do
-  let order = "3 bottles of pálinka, 12 bottles of wine"
+  let order = "3 bags of kávé, 12 bags of tea"
   let number = regex`\d+`
 
   IO.printLine(order.matches?(number))
@@ -12358,27 +12358,27 @@ Each match is a `Match` value. Group `0` is the whole match, `1`, `2` and so on 
 using Regex
 
 main do
-  let order = "3 bottles of pálinka, 12 bottles of wine"
-  let item = regex`(?<amount>\d+) bottles of (?<drink>\w+)`
+  let order = "3 bags of kávé, 12 bags of tea"
+  let item = regex`(?<amount>\d+) bags of (?<product>\w+)`
 
   if let Just(m) = order.matches(item)
     IO.printLine(m.get(0, ""))
     IO.printLine(m.get(1, ""))
-    IO.printLine(m.get(:drink, ""))
+    IO.printLine(m.get(:product, ""))
   end
 
   order.scan(item).each do |m|
-    IO.printLine("${m.get(:drink, "")}: ${m.get(:amount, "")}")
+    IO.printLine("${m.get(:product, "")}: ${m.get(:amount, "")}")
   end
 end
 ```
 
 ```output filename="OUTPUT"
-3 bottles of pálinka
+3 bags of kávé
 3
-pálinka
-pálinka: 3
-wine: 12
+kávé
+kávé: 3
+tea: 12
 ```
 
 `matches` (without the `?`) answers the first match as a `Match?`, so it has to be unwrapped. `get` with a default answers a plain `String`; without one it answers a `String?`, because a group might not take part in a match at all. Also notice that `\w` matched `á`: patterns understand Unicode.
@@ -12391,7 +12391,7 @@ wine: 12
 using Regex
 
 main do
-  let order = "3 bottles of pálinka, 12 bottles of wine"
+  let order = "3 bags of kávé, 12 bags of tea"
   let number = regex`\d+`
 
   IO.printLine(order.replace(number, "N"))
@@ -12404,9 +12404,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-N bottles of pálinka, N bottles of wine
-N bottles of pálinka, 12 bottles of wine
-6 bottles of pálinka, 24 bottles of wine
+N bags of kávé, N bags of tea
+N bags of kávé, 12 bags of tea
+6 bags of kávé, 24 bags of tea
 ["a", "b", "c"]
 ["a", "b,c"]
 ```
@@ -12492,15 +12492,15 @@ shout : [String] -> [Any] -> String
 let shout(parts, values) = parts.first.or("").upperCase + "!"
 
 main do
-  IO.printLine(shout`cheers`)
+  IO.printLine(shout`sale`)
 end
 ```
 
 ```output filename="OUTPUT"
-CHEERS!
+SALE!
 ```
 
-The name and the backtick must touch: `` shout `cheers` `` with a space would be two separate expressions.
+The name and the backtick must touch: `` shout `sale` `` with a space would be two separate expressions.
 
 If a pure function called `validate` followed by the tag's name exists (`validateShout` for `shout`), the compiler runs it on the literal while compiling. It answers a list of issues, and a fatal issue stops the build:
 
@@ -12536,14 +12536,14 @@ let loud(parts, values) do
 end
 
 main do
-  let drink = "pálinka"
+  let product = "kávé"
   let n = 3
-  IO.printLine(loud$`${n} bottles of ${drink}, please`)
+  IO.printLine(loud$`${n} bags of ${product}, please`)
 end
 ```
 
 ```output filename="OUTPUT"
-3 bottles of PÁLINKA, please
+3 bags of KÁVÉ, please
 ```
 
 `parts` holds one more piece than `values`: the text before, between and after the holes.
@@ -12582,15 +12582,15 @@ Free shipping included.
 ```kex filename="receipt_template.kex"
 main do
   let receipt = Template.text(Kex.embed("templates/receipt.txt.ket"))
-  IO.printLine(receipt("Ada", ["Barack pálinka", "Szilva pálinka"], 12500))
+  IO.printLine(receipt("Ada", ["Etióp kávé", "Kenyai kávé"], 12500))
 end
 ```
 
 ```output filename="OUTPUT"
 Thank you, Ada!
 
-- Barack pálinka
-- Szilva pálinka
+- Etióp kávé
+- Kenyai kávé
 
 Total: 12500 HUF
 Free shipping included.
@@ -12607,14 +12607,14 @@ When the template itself only arrives while the program runs, `Template.render` 
 using Template
 
 main do
-  let page = "Hello, <%= name %>! Your <%= drink %> is ready."
-  IO.printLine(Template.render(page, { "name": "Ada", "drink": "<pálinka>" }))
+  let page = "Hello, <%= name %>! Your <%= item %> has shipped."
+  IO.printLine(Template.render(page, { "name": "Ada", "item": "<kávé>" }))
   IO.inspect(Template.render(page, {}))
 end
 ```
 
 ```output filename="OUTPUT"
-Hello, Ada! Your &lt;pálinka&gt; is ready.
+Hello, Ada! Your &lt;kávé&gt; has shipped.
 Error(UndefinedVariable("name")) : Result<?, TemplateError>
 ```
 
@@ -12626,7 +12626,7 @@ Not every sequence of bytes is text. Files, network messages, images and hashes 
 
 ```kex filename="binary_data.kex"
 main do
-  let data = "pálinka".to(Binary).or(Binary.empty)
+  let data = "kávé".to(Binary).or(Binary.empty)
 
   IO.printLine(data)
   IO.printLine(data.length)
@@ -12640,11 +12640,11 @@ end
 ```
 
 ```output filename="OUTPUT"
-#Binary<8 bytes>
-8
-70c3a16c696e6b61
-cMOhbGlua2E=
-pálinka
+#Binary<6 bytes>
+6
+6bc3a176c3a9
+a8OhdsOp
+kávé
 <not text>
 ```
 
@@ -12654,17 +12654,17 @@ Printing a `Binary` only shows its size. It never tries to decode its content, s
 
 ```kex filename="from_bytes.kex"
 main do
-  IO.inspect(String.fromBytes([112, 195, 161]))
-  IO.inspect(String.fromBytes([112, 195]))   # cut in the middle of "á"
-  IO.inspect(String.fromCodepoint(0x1F37B))
+  IO.inspect(String.fromBytes([107, 195, 161]))
+  IO.inspect(String.fromBytes([107, 195]))   # cut in the middle of "á"
+  IO.inspect(String.fromCodepoint(0x2615))
   IO.inspect('á'.codepoint)
 end
 ```
 
 ```output filename="OUTPUT"
-Ok("pá") : Result<String, ?>
+Ok("ká") : Result<String, ?>
 Error(InvalidUtf8(1)) : Result<?, ReadError>
-Just("🍻") : Optional<String>
+Just("☕") : Optional<String>
 225 : Integer
 ```
 
@@ -13345,59 +13345,59 @@ Two more options are meant for editors and other tools rather than people:
 
 Sometimes several cases need the same preparation, or something to be cleaned up after them. Instead of repeating it in every case, put it in a **hook**. `before` runs before each case of its `describe`, `after` runs after each one. With `:all`, they run only once for the whole group. To see the order, here is a spec which only prints:
 
-```kex filename="pub.spec.kex"
-describe("the pub") do
+```kex filename="checkout.spec.kex"
+describe("the checkout") do
   before(:all) do
-    IO.printLine("open the doors")
+    IO.printLine("open the register")
   end
 
   before do
-    IO.printLine("  wipe the table")
+    IO.printLine("  empty the cart")
   end
 
   after do
-    IO.printLine("  collect the glasses")
+    IO.printLine("  print the receipt")
   end
 
   after(:all) do
-    IO.printLine("lock up")
+    IO.printLine("close the register")
   end
 
-  it("serves beer") do
-    IO.printLine("  serving beer")
+  it("sells a notebook") do
+    IO.printLine("  selling a notebook")
   end
 
-  describe("on Mondays") do
+  describe("with a coupon") do
     before do
-      IO.printLine("  sigh deeply")
+      IO.printLine("  scan the coupon")
     end
 
-    it("serves pálinka") do
-      IO.printLine("  serving pálinka")
+    it("sells a pen at half price") do
+      IO.printLine("  selling a pen")
     end
   end
 end
 ```
 
 ```output filename="OUTPUT"
-the pub
-open the doors
-  wipe the table
-  serving beer
-  collect the glasses
-  ✓ serves beer
-  on Mondays
-  wipe the table
-  sigh deeply
-  serving pálinka
-  collect the glasses
-    ✓ serves pálinka
-lock up
+the checkout
+open the register
+  empty the cart
+  selling a notebook
+  print the receipt
+  ✓ sells a notebook
+  with a coupon
+  empty the cart
+  scan the coupon
+  selling a pen
+  print the receipt
+    ✓ sells a pen at half price
+close the register
 
 2 passed, 0 failed
 ```
 
-Hooks of the outer group also run around the cases of the inner groups. Setup goes from the outside in (wipe the table, then sigh deeply), and cleanup goes from the inside out. `after` hooks run even when the case failed, which is what makes them the right place for cleanup.
+Hooks of the outer group also run around the cases of the inner groups. Setup goes from the outside in (empty the cart, then scan the coupon), and cleanup goes from the inside out. `after` hooks run even when the case failed, which is what makes them the right place for cleanup.
 
 > [!TIP]
 > **Prefer plain functions for test data.** If a few cases need the same value, a `let` at the top of the spec is simpler than a hook, and there is no hidden order to think about. Hooks are for effects: creating and removing things.
@@ -13582,7 +13582,7 @@ Continue with [Packages and tooling](../packages/).
 
 "How long does it take?", "What day is it?" and "When is one month from now?" sound like the same kind of question, but they are not. The first one asks about elapsed time, the second about a calendar, and the third about both. Many date bugs come from mixing these up, so Kex gives each of them its own type.
 
-Our running example is a small distillery: the fruit is harvested, the pálinka rests for a while, and then it gets bottled just in time for a New Year's Eve tasting.
+Our running example is a small orchard: the apples are harvested, they rest in the cold store for a while, and then they get baked into strudel just in time for a New Year's Eve party.
 
 ## Spans of time
 
@@ -13733,14 +13733,14 @@ You can move a date by a number of days or weeks, or ask how far apart two dates
 ```kex filename="dates.kex"
 main do
   let harvest = Date.of(2026, 9, 27).try
-  let tasting = Date.parse("2026-12-31").try
+  let party = Date.parse("2026-12-31").try
 
   IO.printLine(harvest + 10.day)
   IO.printLine(harvest - 1.week)
   IO.printLine(harvest.addDays(100))
-  IO.printLine(harvest.daysUntil(tasting))
-  IO.printLine(harvest.until(tasting))
-  IO.printLine(harvest.before?(tasting))
+  IO.printLine(harvest.daysUntil(party))
+  IO.printLine(harvest.until(party))
+  IO.printLine(harvest.before?(party))
   IO.printLine(harvest.endOfMonth)
   IO.printLine(harvest.startOfWeek)  # the Monday of its week
 end
@@ -13764,12 +13764,12 @@ Dates compare with `<`, `>` and the rest, just like numbers. Subtracting one dat
 ```kex filename="compare_dates.kex"
 main do
   let harvest = Date.of(2026, 9, 27).try
-  let tasting = Date.of(2026, 12, 31).try
+  let party = Date.of(2026, 12, 31).try
 
-  IO.printLine(harvest < tasting)
-  IO.printLine(tasting - harvest)
-  IO.printLine([tasting, harvest].min)
-  IO.printLine(harvest.compare(tasting))
+  IO.printLine(harvest < party)
+  IO.printLine(party - harvest)
+  IO.printLine([party, harvest].min)
+  IO.printLine(harvest.compare(party))
 end
 ```
 
@@ -13780,14 +13780,14 @@ true
 Less
 ```
 
-`tasting - harvest` is the same as `harvest.until(tasting)`. `compare` answers an `Ordering`, which is handy when you sort by something more complicated. If you prefer words, `harvest.before?(tasting)` reads well too.
+`party - harvest` is the same as `harvest.until(party)`. `compare` answers an `Ordering`, which is handy when you sort by something more complicated. If you prefer words, `harvest.before?(party)` reads well too.
 
 > [!CAUTION]
 > Adding a `Duration` to a `Date` only moves it by whole days, since a `Date` has no time to put the rest into. `harvest + 36.hour` is one day later, not one and a half.
 
 ## Calendar spans
 
-Now for the tricky part. The pálinka has to rest for three months. How many days is that? It depends on which months: a month is 28, 29, 30 or 31 days long. That's why `.month` and `.year` do not give a `Duration` at all, but a `Period`, which only the calendar can turn into days:
+Now for the tricky part. The apples have to rest in the cold store for three months. How many days is that? It depends on which months: a month is 28, 29, 30 or 31 days long. That's why `.month` and `.year` do not give a `Duration` at all, but a `Period`, which only the calendar can turn into days:
 
 ```kex filename="period.kex"
 main do
@@ -13846,7 +13846,7 @@ P1Y2M
 
 ## Times of day
 
-A `Time` is what a wall clock shows: hours, minutes, seconds and nanoseconds, without a date. The distillery shop is open from nine to half past five:
+A `Time` is what a wall clock shows: hours, minutes, seconds and nanoseconds, without a date. The orchard shop is open from nine to half past five:
 
 ```kex filename="opening_hours.kex"
 main do
@@ -13877,18 +13877,18 @@ Since a `Time` has no date, arithmetic wraps around midnight: eight hours after 
 
 ## Instants
 
-A `DateTime` names one exact moment. It combines a `Date`, a `Time` and an offset from [UTC](https://en.wikipedia.org/wiki/Coordinated_Universal_Time). The tasting starts at ten in the evening, Budapest time (UTC+1 in winter):
+A `DateTime` names one exact moment. It combines a `Date`, a `Time` and an offset from [UTC](https://en.wikipedia.org/wiki/Coordinated_Universal_Time). The party starts at ten in the evening, Budapest time (UTC+1 in winter):
 
-```kex filename="tasting.kex"
+```kex filename="party.kex"
 main do
-  let tasting = DateTime.parse("2026-12-31T22:00:00+01:00").try
+  let party = DateTime.parse("2026-12-31T22:00:00+01:00").try
 
-  IO.printLine(tasting)
-  IO.printLine(tasting.date)
-  IO.printLine(tasting.time)
-  IO.printLine(tasting.utc)
-  IO.printLine(tasting.at(Duration.utcOffset(-5, 0)))
-  IO.printLine(tasting + 3.hour)
+  IO.printLine(party)
+  IO.printLine(party.date)
+  IO.printLine(party.time)
+  IO.printLine(party.utc)
+  IO.printLine(party.at(Duration.utcOffset(-5, 0)))
+  IO.printLine(party + 3.hour)
 end
 ```
 
@@ -13901,18 +13901,18 @@ end
 2027-01-01T01:00:00+01:00
 ```
 
-`utc` and `at` don't change the moment, only the clock it is shown on: when the tasting starts in Budapest, it is 9 PM in London and 4 PM in New York. Unlike `Time`, adding three hours to a `DateTime` rolls over into the next year.
+`utc` and `at` don't change the moment, only the clock it is shown on: when the party starts in Budapest, it is 9 PM in London and 4 PM in New York. Unlike `Time`, adding three hours to a `DateTime` rolls over into the next year.
 
 You can also build an instant from its parts, and measure the time between two of them:
 
 ```kex filename="countdown.kex"
 main do
-  let tasting = DateTime.parse("2026-12-31T22:00:00+01:00").try
+  let party = DateTime.parse("2026-12-31T22:00:00+01:00").try
   let midnight = Date.of(2027, 1, 1).try.at(Time.midnight, Duration.utcOffset(1, 0))
 
   IO.printLine(midnight)
-  IO.printLine(tasting.until(midnight).scaled)
-  IO.printLine(tasting.until(midnight).wholeMinutes)
+  IO.printLine(party.until(midnight).scaled)
+  IO.printLine(party.until(midnight).wholeMinutes)
 end
 ```
 
@@ -13922,7 +13922,7 @@ end
 120
 ```
 
-Two hours of tasting before the fireworks. Sounds like a plan.
+Two hours of strudel before the fireworks. Sounds like a plan.
 
 ### Comparing instants
 
@@ -14053,10 +14053,10 @@ daysLeft : Date -> Date -> Integer
 let daysLeft(today, deadline) = today.daysUntil(deadline)
 
 main do
-  let tasting = Date.of(2026, 12, 31).try
+  let party = Date.of(2026, 12, 31).try
 
-  IO.printLine(daysLeft(Date.of(2026, 9, 27).try, tasting))
-  IO.printLine("${daysLeft(Date.today, tasting)} days left")  # depends on when you run it :)
+  IO.printLine(daysLeft(Date.of(2026, 9, 27).try, party))
+  IO.printLine("${daysLeft(Date.today, party)} days left")  # depends on when you run it :)
 end
 ```
 
@@ -14132,7 +14132,7 @@ main do
   IO.printLine(1500.megabyte)
   IO.printLine(1500000000.byte.to(String, in: GB).or(""))
   IO.printLine(1.gibibyte.convertTo(MiB))
-  IO.printLine("pálinka".byteSize.byte)
+  IO.printLine("rétes".byteSize.byte)
 end
 ```
 
@@ -14140,7 +14140,7 @@ end
 1500.0 MB
 1.5 GB
 1024.0 MiB
-8.0 B
+6.0 B
 ```
 
 File and network APIs report sizes as plain `Integer` byte counts. Wrapping them with `.byte` makes them easy to convert and display.
@@ -14452,8 +14452,8 @@ type Potion = Healing(Integer) | Poison | Mystery
 make Potion, implement: Showable do
   showValue :> String
   let showValue(@Healing(hp)) = "a healing potion (+${hp} HP)"
-  let showValue(@Poison) = "a bottle of poison"
-  let showValue(@Mystery) = "something that smells like pálinka"
+  let showValue(@Poison) = "a vial of poison"
+  let showValue(@Mystery) = "something that smells like old socks"
 end
 
 main do
@@ -14467,8 +14467,8 @@ end
 
 ```output filename="OUTPUT"
 Shelf 1: a healing potion (+25 HP)
-Shelf 2: a bottle of poison
-Shelf 3: something that smells like pálinka
+Shelf 2: a vial of poison
+Shelf 3: something that smells like old socks
 ```
 
 ### Comparable
@@ -14551,7 +14551,7 @@ main do
   IO.printLine(Gold.identity)
 
   IO.printLine(5.combine(10))
-  IO.printLine("pá".combine("linka"))
+  IO.printLine("back".combine("pack"))
   IO.printLine([1, 2].combine([3]))
 end
 ```
@@ -14561,7 +14561,7 @@ Gold { coins: 42 }
 Gold { coins: 21 }
 Gold { coins: 0 }
 15
-pálinka
+backpack
 [1, 2, 3]
 ```
 
@@ -14598,10 +14598,10 @@ make Backpack, implement: Enumerable do
 end
 
 main do
-  let backpack = Backpack {}.pack("rope").pack("pálinka").pack("sword")
+  let backpack = Backpack {}.pack("rope").pack("lantern").pack("sword")
 
   IO.printLine(backpack.count { |item| item.length > 4 })
-  IO.printLine(backpack.any? { |item| item == "pálinka" })
+  IO.printLine(backpack.any? { |item| item == "lantern" })
   IO.printLine(backpack.find { |item| item.startsWith?("s") })
   IO.printLine(backpack.map(&.upperCase))
   IO.printLine(backpack.filter { |item| item != "rope" })
@@ -14616,10 +14616,10 @@ end
 2
 true
 sword
-["SWORD", "PÁLINKA", "ROPE"]
-["sword", "pálinka"]
+["SWORD", "LANTERN", "ROPE"]
+["sword", "lantern"]
 1. sword
-2. pálinka
+2. lantern
 3. rope
 ```
 
@@ -14982,20 +14982,20 @@ end
 
 ## A match that misses a case
 
-```kex filename="drinks.kex"
-type Drink = Beer | Wine | Palinka
+```kex filename="fees.kex"
+type PaymentMethod = Cash | Card | Transfer
 
-let price(drink: Drink) -> Integer do
-  match drink do  # ERROR: non-exhaustive match on Drink: missing case(s) Palinka
-    Beer => 650
-    Wine => 900
+let fee(payment: PaymentMethod) -> Integer do
+  match payment do  # ERROR: non-exhaustive match on PaymentMethod: missing case(s) Transfer
+    Cash => 0
+    Card => 150
   end
 end
 ```
 
 **Why:** a `match` must handle every possible value, so that a new constructor can't slip through unnoticed.
 
-**Fix:** add the missing arm, or a `_ => ...` fallback when the remaining cases really are all the same. Prefer listing them: when somebody adds `Cider` later, the compiler will point at every `match` that needs a decision.
+**Fix:** add the missing arm, or a `_ => ...` fallback when the remaining cases really are all the same. Prefer listing them: when somebody adds `Voucher` later, the compiler will point at every `match` that needs a decision.
 
 ## Blocks and closures
 
@@ -15003,11 +15003,11 @@ end
 
 ```kex filename="lost_update.kex"
 main do
-  var cheers = 0
-  let cheer = { cheers += 1 }
-  cheer()
-  cheer()
-  IO.printLine(cheers)
+  var clicks = 0
+  let click = { clicks += 1 }
+  click()
+  click()
+  IO.printLine(clicks)
 end
 ```
 
@@ -15045,8 +15045,8 @@ let shoppingList(items: Block<[String]>) -> [String] = items()
 main do
   let list = shoppingList do
     "bread"
-    let drink = "pálinka"  # ERROR: type mismatch: expected String, got Void
-    drink
+    let extra = "milk"  # ERROR: type mismatch: expected String, got Void
+    extra
   end
 end
 ```
@@ -15094,38 +15094,38 @@ end
 
 ```kex filename="ambiguous.kex"
 module Hungarian do
-  let toast -> String = "Egészségedre!"
+  let greeting -> String = "Jó napot!"
 end
 
 module German do
-  let toast -> String = "Prost!"
+  let greeting -> String = "Guten Tag!"
 end
 
 using Hungarian
-using German  # ERROR: ambiguous name `toast`, imported from both `Hungarian` and `German`
+using German  # ERROR: ambiguous name `greeting`, imported from both `Hungarian` and `German`
 
 main do
-  IO.printLine(toast)
+  IO.printLine(greeting)
 end
 ```
 
 **Why:** two `using` lines brought the same name into scope, and the compiler won't guess which one you meant.
 
-**Fix:** import only what you need with `using Hungarian, only: [...]` or `except: [...]`, or call the qualified name, `Hungarian.toast`. See [Modules](../modules/).
+**Fix:** import only what you need with `using Hungarian, only: [...]` or `except: [...]`, or call the qualified name, `Hungarian.greeting`. See [Modules](../modules/).
 
 ### "module not found in source roots"
 
-```kex filename="party_app.kex"
-using Party  # ERROR: module not found in source roots: Party
+```kex filename="shop_app.kex"
+using Shop  # ERROR: module not found in source roots: Shop
 
 main do
-  IO.printLine(Party.toast("Ada"))
+  IO.printLine(Shop.welcome("Ada"))
 end
 ```
 
-**Why:** the compiler looks for `module Party` in a file named `party.kex`, next to the program or in its `lib/` directory. A file with a different name, in another directory, or without a `module Party` line is not found.
+**Why:** the compiler looks for `module Shop` in a file named `shop.kex`, next to the program or in its `lib/` directory. A file with a different name, in another directory, or without a `module Shop` line is not found.
 
-**Fix:** check the file name and its `module` line, add the directory with `kex --source-root vendor party_app.kex`, or, for a package with dependencies, run it through Tey (see [Packages](../packages/)). When the name of the file and the module disagree, the compiler tells you, for example: ``module `Party` is declared in a file whose path names `Partyy` ``.
+**Fix:** check the file name and its `module` line, add the directory with `kex --source-root vendor shop_app.kex`, or, for a package with dependencies, run it through Tey (see [Packages](../packages/)). When the name of the file and the module disagree, the compiler tells you, for example: ``module `Shop` is declared in a file whose path names `Shoop` ``.
 
 ## Backends
 
@@ -15160,20 +15160,20 @@ cannot open a client: Net.NetError { kind: UnsupportedBackend, message: "HTTP cl
 
 ```kex filename="endless.kex"
 main do
-  let bottles = Stream.from(99) { |n| n - 1 }
-  IO.printLine(bottles.filter { |n| n > 100 }.take(1))  # hangs forever
+  let countdown = Stream.from(99) { |n| n - 1 }
+  IO.printLine(countdown.filter { |n| n > 100 }.take(1))  # hangs forever
 end
 ```
 
-**Why:** a stream is infinite. `take(1)` waits for the first element that passes the filter, and since the bottles only ever go down, there never is one.
+**Why:** a stream is infinite. `take(1)` waits for the first element that passes the filter, and since the countdown only ever goes down, there never is one.
 
 **Fix:** limit the stream *before* searching it, so the question has an end:
 
 ```kex filename="bounded.kex"
 main do
-  let bottles = Stream.from(99) { |n| n - 1 }
-  IO.printLine(bottles.filter { |n| n.dividesBy?(10) }.take(3))
-  IO.inspect(bottles.take(100).find { |n| n > 100 })
+  let countdown = Stream.from(99) { |n| n - 1 }
+  IO.printLine(countdown.filter { |n| n.dividesBy?(10) }.take(3))
+  IO.inspect(countdown.take(100).find { |n| n > 100 })
 end
 ```
 
