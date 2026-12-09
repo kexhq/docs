@@ -64,26 +64,27 @@ Theme → Site, and the Guide link on the landing page.
 
 ## Verify the guide examples
 
-The current guide is `/guide/0.4.0-rc.5/`. Its executable Kex fences are
-checked directly from Markdown, so the tested code cannot drift from the
-published examples:
+The current guide is `/guide/0.4.0-rc.5/`. Its Kex examples are checked straight
+from the Markdown, so the tested code is the published code:
 
 ```sh
-python3 scripts/check-guide-examples.py --kex /path/to/kex
-# During an edit:
-python3 scripts/check-guide-examples.py --page records
+kex scripts/check-guide.kex -- --kex /path/to/kex
+# One or two pages while editing:
+kex scripts/check-guide.kex -- --kex /path/to/kex servers types/result
 ```
 
-Use the 0.4.0-rc.5 toolchain (the pre-release the guide follows). The default runs semantic analysis and execution on
-both backends; pages marked `guide-backend: beam` run only on BEAM. The HTTP
-example opens a temporary loopback listener. The walkthrough also checks real
-input, invalid input, missing input, and usage output. The file-handle helper
-is exercised against populated, empty, and missing files. All generated programs
-and build artifacts live in a temporary directory.
+Use the 0.4.0-rc.5 toolchain, the pre-release the guide follows. Every
+```` ```kex ```` fence is a program of its own: it must compile, a fence with
+`# ERROR: message` comments must fail with those messages, and a program
+followed by an ```` ```output filename="OUTPUT" ```` fence must print exactly
+that on the BEAM. `--interpreter` checks `kex -R` too.
 
-Kex blocks on one page form one program in reading order. Use
-`<!-- guide-example: name.kex -->` before each block in a multi-file example.
-Shell instructions and package-file excerpts use other fence languages and
-are not executed. Keep expected results as assertions. If the compiler needs
-an Erlang version other than the one on PATH, set `KEX_ERL` and `KEX_ERLC` to
-the matching runtime and compiler executables.
+A fence that only makes sense after the ones above it is checked with them in
+front of it. Fences named like files (`filename="tavern.kex"`,
+`filename="groceries.txt"`) are written next to the later examples that use
+them. Mark output that changes between runs as `filename="EXAMPLE OUTPUT"`, and
+a sketch that isn't meant to compile with ```` ```kex check="skip" ````. The
+header of `scripts/check-guide.kex` has the details.
+
+The repository holds no Python, JavaScript or TypeScript: scripts are
+written in Kex.

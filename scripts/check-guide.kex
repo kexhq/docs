@@ -1,0 +1,313 @@
+# Checks the guide's Kex examples against a compiler, one fence at a time.
+#
+#   kex scripts/check-guide.kex -- [--kex PATH] [--guide DIR] [--interpreter] [PAGE...]
+#
+# PAGE is a page's directory below the guide, like `servers` or
+# `types/result`; without one every page is checked. The guide defaults to
+# the newest edition in content/guide.
+#
+# Every ```kex fence is a program of its own:
+#
+# - A fence whose lines carry `# ERROR: message` must fail to compile, and
+#   each message must appear among the diagnostics.
+# - Any other fence must compile. A fragment that only makes sense after the
+#   fences above it (a type declared earlier, say) is retried with those
+#   fences in front of it, nearest first.
+# - A fence with a `main` and an ```output filename="OUTPUT"``` fence right
+#   after it is run on the BEAM, which is what `kex file.kex` uses, and must
+#   print exactly that. With --interpreter it must print the same with
+#   `kex -R` too. The interpreter is slower, and its IO.inspect shows less
+#   of a type, so that isn't the default. "EXAMPLE OUTPUT" marks output that changes from run to run
+#   (dates, dice, timing), so those programs are only compiled. A program
+#   with no output fence is only compiled too: some of them fail on purpose,
+#   or never end.
+# - A `*.spec.kex` fence is run as a spec, on the BEAM, against its output.
+#
+# Fences named like files (`filename="tavern.kex"`, `filename="groceries.txt"`)
+# are written next to the later examples: data files always, Kex files when
+# the example has a `using` or is a spec, so `using Tavern` and reading
+# groceries.txt work the way the page describes. The fences named "stdlib"
+# and "package.kex" are excerpts and are skipped, and so is a sketch marked
+# ```kex check="skip"```. With --interpreter, a page
+# whose frontmatter says `guide-backend: "beam"` still runs on the BEAM only.
+
+using FS
+using OptionParser
+
+let CLI = OptionParser.define("check-guide", "Check the guide's Kex examples against a compiler")
+  .string("kex", None, "The kex executable to check with", Just("kex"), false)
+  .string("guide", None, "The guide edition's directory (default: the newest in content/guide)", None, false)
+  .flag("interpreter", None, "Also compare the output of kex -R")
+
+main(args) do
+  match CLI.parse(args) do
+    Ok(options) => System.exit(check(options))
+    Error(e) => do
+      IO.printError(e.message)
+      IO.printError(CLI.help)
+      System.exit(2)
+    end
+  end
+end
+
+record Fence do
+  lang : String
+  # The fence's filename="…", or "".
+  name : String
+  # check="skip": a sketch that isn't meant to compile.
+  skip? : Bool
+  body : String
+  # The line the fence opens on, counted from 1.
+  line : Integer
+end
+
+record Outcome do
+  page : String
+  line : Integer
+  # "" when the example passed.
+  problem : String
+end
+
+foul check(options: ParsedOptions) -> Integer do
+  let given = options.value("kex", "kex")
+  # Examples run from their own directory, so a relative path to kex has to
+  # be made absolute first. A bare name is looked up on PATH.
+  let kex = given.contains?("/") && FS.Path.relative?(given) then FS.Path.join(FS.Directory.current, given) else given
+  let guide = options.value("guide", "").empty? then newestEdition else options.value("guide", "")
+  let wanted = options.arguments
+  let pages = pagesBelow(guide, "").filter { |page| wanted.empty? || wanted.contains?(page) }
+  if pages.empty?
+    IO.printError("check-guide: no pages to check in ${guide}")
+    return 2
+  end
+  let interpreter = options.flagEnabled?("interpreter")
+  let tasks = pages.map { |page| Task.start { checkPage(kex, guide, page, interpreter) } }
+  let outcomes = Task.awaitAll(tasks).into { |result| result.or([]) }
+  let failures = outcomes.filter { |o| !o.problem.empty? }
+  failures.each { |o| IO.printLine("FAIL ${o.page}/index.md:${o.line}\n${indented(o.problem)}") }
+  IO.printLine("${outcomes.count - failures.count} passed, ${failures.count} failed, in ${pages.count} page(s) of ${guide}")
+  failures.empty? then 0 else 1
+end
+
+foul newestEdition -> String do
+  let editions = FS.Directory.directories("content/guide").or([]).sort
+  FS.Path.join("content/guide", editions.last.or("0.4.0-rc.5"))
+end
+
+# The pages below `dir`, as their directories relative to the guide: "" for
+# the guide's own index, then "servers", "types/result" and so on.
+foul pagesBelow(root: String, rel: String) -> [String] do
+  let dir = rel.empty? then root else FS.Path.join(root, rel)
+  let here = FS.File.file?(FS.Path.join(dir, "index.md")) then [rel] else []
+  let below = FS.Directory.directories(dir).or([]).sort.into { |name|
+    pagesBelow(root, rel.empty? then name else "${rel}/${name}")
+  }
+  here + below
+end
+
+foul checkPage(kex: String, guide: String, page: String, interpreter: Bool) -> [Outcome] do
+  let text = FS.File.read(FS.Path.join(guide, page, "index.md")).or("")
+  let label = page.empty? then "." else page
+  let frontmatter = text.split("\n---\n").first.or("")
+  let beamOnly = frontmatter.lines.any? { |l| l.startsWith?("guide-backend:") && l.contains?("beam") }
+  let backends = interpreter && !beamOnly then [[], ["-R"]] else [[]]
+  let fences = parseFences(text.lines, 1, None, [], [])
+  fences.mapIndexed { |fence, i| (fence, i) }
+    .filter { |(fence, _)| checked?(fence) }
+    .map { |(fence, i)| Outcome { page: label, line: fence.line, problem: checkFence(kex, fences, i, backends) } }
+end
+
+let checked?(fence: Fence) -> Bool do
+  return false if fence.lang != "kex" || fence.skip?
+  return true if fence.name.empty?
+  fence.name.endsWith?(".kex") && fence.name != "package.kex"
+end
+
+# Splits a page into its fences. `open` is the fence being read, with its
+# lines so far, newest first.
+parseFences : [String] -> Integer -> (Fence, [String])? -> [String] -> [Fence] -> [Fence]
+let parseFences([], _, _, _, done) = done.reverse
+let parseFences([line | rest], n, None, _, done) do
+  return parseFences(rest, n + 1, None, [], done) if !line.startsWith?("```") || line.trim == "```"
+  let info = line.drop(3).trim
+  let lang = info.split(" ").first.or("")
+  let named = info.split("filename=\"").drop(1).first.or("")
+  let name = named.split("\"").first.or("")
+  let skip = info.contains?("check=\"skip\"")
+  parseFences(rest, n + 1, Just((Fence { lang: lang, name: name, skip?: skip, body: "", line: n }, [])), [], done)
+end
+let parseFences([line | rest], n, Just((fence, lines)), _, done) do
+  return parseFences(rest, n + 1, Just((fence, [line | lines])), [], done) if line != "```"
+  parseFences(rest, n + 1, None, [], [Fence { ...fence, body: lines.reverse.join("\n") } | done])
+end
+
+let indented(text: String) -> String = text.lines.map { |l| "  ${l}" }.join("\n")
+
+foul checkFence(kex: String, fences: [Fence], index: Integer, backends: [[String]]) -> String do
+  let dir = FS.Directory.createTemporary("kex-guide").or("")
+  return "cannot create a temporary directory" if dir.empty?
+  let problem = fenceProblem(kex, dir, fences, index, backends)
+  FS.Directory.deleteAll(dir)
+  problem
+end
+
+foul fenceProblem(kex: String, dir: String, fences: [Fence], index: Integer, backends: [[String]]) -> String do
+  let fence = fences.at(index).or(Fence { lang: "", name: "", skip?: true, body: "", line: 0 })
+  let before = fences.take(index)
+  let following = fences.at(index + 1)
+  let file = fence.name.empty? then "example.kex" else fence.name
+  # Earlier Kex files sit next to the example only when it imports or tests
+  # something: the compiler sees every file in the directory, and an unrelated
+  # one would only clash with it. Data files are always there.
+  let imports? = fence.body.lines.any? { |l| l.startsWith?("using ") } || file.endsWith?(".spec.kex")
+  let support = supportFiles(before, file).filter { |f| f.lang != "kex" || imports? }
+  support.each { |f| put(dir, f.name, f.lang == "kex" then withoutMain(f.body) else f.body) }
+  # A package's examples outside src/ (specs, scripts) find its modules the
+  # way Tey runs them, with src as a source root.
+  let roots = support.any? { |f| f.name.startsWith?("src/") } && !file.startsWith?("src/") then ["--source-root", "src"] else []
+  let body = indentedOnly?(fence.body) then "main do\n${fence.body}\nend" else fence.body
+  let claims = errorClaims(fence.body)
+  if !claims.empty?
+    let shown = grow(kex, dir, file, roots, body, contexts(before)) { |said| said.contains?("Error") && claims.all? { |c| said.contains?(c) } }
+    return "" if shown.set?
+    let said = compile(kex, dir, file, roots, body)
+    return said.empty? then "compiles, but the page says it fails with: ${claims.join("; ")}" else "the compiler doesn't say: ${claims.join("; ")}\nIt says:\n${said}"
+  end
+  let source = grow(kex, dir, file, roots, body, contexts(before)) { |said| said.empty? }.or("")
+  return "does not compile:\n${compile(kex, dir, file, roots, body)}" if source.empty?
+  put(dir, file, source)
+  return outputProblem(kex, dir, file, roots, following) if file.endsWith?(".spec.kex")
+  return "" if !hasMain?(source)
+  backends.map { |flags| outputProblem(kex, dir, file, flags + roots, following) }.find { |p| !p.empty? }.or("")
+end
+
+# The fences an example can lean on: data files, and the Kex files the page
+# named before it (the latest version of each).
+let supportFiles(before: [Fence], file: String) -> [Fence] do
+  let named = before.filter { |f| !f.name.empty? && f.name != file && f.lang != "output" && f.lang != "sh" && f.name != "stdlib" }
+  latestByName(named.filter { |f| f.lang != "kex" || errorClaims(f.body).empty? }.reverse, [])
+end
+
+latestByName : [Fence] -> [Fence] -> [Fence]
+let latestByName([], kept) = kept
+let latestByName([f | rest], kept) do
+  return latestByName(rest, kept) if kept.any? { |k| k.name == f.name }
+  latestByName(rest, [f | kept])
+end
+
+foul put(dir: String, name: String, body: String) -> Void do
+  let path = FS.Path.join(dir, name)
+  FS.Directory.create(FS.Path.dirname(path))
+  FS.File.write(path, body + "\n")
+  ()
+end
+
+# Runs kex with `args` from inside `dir`, so the example reads its data files
+# the way the page does. The arguments reach sh as "$@", never as shell
+# text, and stderr joins stdout in the order the program wrote them
+# (IO.inspect writes to stderr).
+foul runIn(dir: String, kex: String, args: [String]) -> Result<ProcessResult, String> do
+  Process.run("sh", ["-c", "cd \"$1\" && shift && exec \"$@\" 2>&1", "sh", dir, kex] + args, 120.second)
+end
+
+# The text after each `# ERROR:` (or the `# Error:` some pages write), up to
+# 40 characters: a long message goes on over the next comment lines. A
+# remark in parentheses, like "(the same error again)", is not a message.
+let errorClaims(body: String) -> [String] do
+  body.lines.filter { |l| l.contains?("# ERROR") || l.contains?("# Error:") }.map { |l|
+    let marker = l.contains?("# ERROR") then "# ERROR" else "# Error"
+    let claim = l.split(marker).drop(1).join(marker)
+    withoutTrailing(withoutColon(claim).trim.take(40)).trim
+  }.reject { |c| c.empty? || c.startsWith?("(") }
+end
+
+let withoutColon(s: String) -> String = s.startsWith?(":") then s.drop(1) else s
+
+let withoutTrailing(s: String) -> String do
+  return s if !(s.endsWith?(",") || s.endsWith?("."))
+  withoutTrailing(s.take(s.count - 1))
+end
+
+# A snippet from inside a function body: every line it has is indented.
+let indentedOnly?(body: String) -> Bool do
+  let lines = body.lines.reject { |l| l.trim.empty? }
+  !lines.empty? && lines.all? { |l| l.startsWith?(" ") }
+end
+
+# The fences above an example that may declare what it uses, nearest first,
+# without their `main` and without examples that fail on purpose, and then
+# every `using` line the page has written so far.
+let contexts(before: [Fence]) -> [String] do
+  let usable = before.filter { |f| f.lang == "kex" && !f.skip? && f.name != "stdlib" && f.name != "package.kex" && errorClaims(f.body).empty? }
+  let usings = usable.into { |f| f.body.lines.filter { |l| l.startsWith?("using ") } }.uniq.join("\n")
+  usable.reverse.take(12).map { |f| withoutMain(f.body) }.reject { |s| s.trim.empty? } + (usings.empty? then [] else [usings])
+end
+
+let withoutMain(body: String) -> String = dropMain(body.lines, false, []).reverse.join("\n")
+
+dropMain : [String] -> Bool -> [String] -> [String]
+let dropMain([], _, kept) = kept
+let dropMain([line | rest], true, kept) = dropMain(rest, line != "end", kept)
+let dropMain([line | rest], false, kept) do
+  return dropMain(rest, true, kept) if line.startsWith?("main ") || line.startsWith?("main(") || line == "main"
+  dropMain(rest, false, [line | kept])
+end
+
+# The example, with as few of the fences above it as `goal` needs. Each
+# candidate, nearest first, is kept only if it takes away some of the
+# errors; the ones left out get another try once something was kept, since a
+# fragment may only help after the type it uses is there. `goal` gets the
+# diagnostics ("" when the program compiles).
+foul grow(kex: String, dir: String, file: String, roots: [String], program: String, candidates: [String], goal: String -> Bool) -> String? do
+  let said = compile(kex, dir, file, roots, program)
+  return Just(program) if goal(said)
+  let (grown, left, done?) = growOnce(kex, dir, file, roots, program, said, candidates, [], goal)
+  return Just(grown) if done?
+  return None if left.count == candidates.count
+  grow(kex, dir, file, roots, grown, left, goal)
+end
+
+# One pass over the candidates: the program so far, the candidates it left
+# out, and whether `goal` was reached.
+foul growOnce(kex: String, dir: String, file: String, roots: [String], program: String, said: String, candidates: [String], left: [String], goal: String -> Bool) -> (String, [String], Bool) do
+  match candidates do
+    [] => (program, left.reverse, false)
+    [first | rest] => do
+      let bigger = first + "\n\n" + program
+      let saidBigger = compile(kex, dir, file, roots, bigger)
+      return (bigger, [], true) if goal(saidBigger)
+      if errorCount(saidBigger) < errorCount(said)
+        growOnce(kex, dir, file, roots, bigger, saidBigger, rest, left, goal)
+      else
+        growOnce(kex, dir, file, roots, program, said, rest, [first | left], goal)
+      end
+    end
+  end
+end
+
+let errorCount(said: String) -> Integer = said.split("]: Error").count - 1
+
+# The diagnostics for `source`, or "" when it compiles.
+foul compile(kex: String, dir: String, file: String, roots: [String], source: String) -> String do
+  put(dir, file, source)
+  match runIn(dir, kex, ["-C", "--no-colors"] + roots + [file]) do
+    Ok(r) => r.exitCode == 0 then "" else r.stdout.trim
+    Error(e) => "cannot run ${kex}: ${e}"
+  end
+end
+
+let hasMain?(source: String) -> Bool = source.lines.any? { |l| l.startsWith?("main ") || l.startsWith?("main(") || l == "main" }
+
+foul outputProblem(kex: String, dir: String, file: String, flags: [String], following: Fence?) -> String do
+  let output = following.filter { |f| f.lang == "output" && f.name == "OUTPUT" }
+  return "" if !output.set?
+  let expected = output.map(&.body).or("")
+  let backend = flags.empty? then "BEAM" else "interpreter"
+  match runIn(dir, kex, flags + ["--no-colors", file]) do
+    Error(e) => "cannot run ${kex}: ${e}"
+    Ok(r) => do
+      let got = r.stdout.trim
+      got == expected.trim then "" else "prints something else on the ${backend}:\n--- the page\n${expected.trim}\n--- the ${backend}\n${got}"
+    end
+  end
+end

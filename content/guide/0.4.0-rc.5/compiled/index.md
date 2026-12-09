@@ -439,7 +439,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-[Ada, Béla, Cecília]
+["Ada", "Béla", "Cecília"]
 3 guests invited
 ```
 
@@ -460,7 +460,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-[Ada, Béla, Cecília]
+["Ada", "Béla", "Cecília"]
 3
 ```
 

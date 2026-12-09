@@ -16,7 +16,7 @@ Welcome! This guide teaches you Kex, from your first `main` block to processes t
 >
 > **But, you can always try! Good luck! (^\_~)**
 
-This edition of the guide follows the **0.4.0-rc.5** pre-release. Every example was run with it, on both backends. If an example doesn't work for you, check `kex --version` first.
+This edition of the guide follows the **0.4.0-rc.5** pre-release. Every example was run with it. If an example doesn't work for you, check `kex --version` first.
 
 ## Start here
 

@@ -323,6 +323,8 @@ end
 Even more new types could be created from these generic types, by specializing them:
 
 ```kex
+using Date
+
 type UnsureText = Unsure<String>
 
 let doIHaveToGetUp(day: Weekday) -> UnsureText do
@@ -408,7 +410,7 @@ type BookingId = Integer
 
 And let's say we have defined functions on these:
 
-```kex
+```kex check="skip"
 foul currentUserId -> UserId do
   # ... gets the current user ...
 end
@@ -424,7 +426,7 @@ end
 
 And the function is used as such:
 
-```kex
+```kex check="skip"
 foul handleBookings do
   bookings.each do |bid|
     closeBookingOf(currentUserId, bid, currentAccountId)
@@ -473,7 +475,7 @@ end
 
 Fixing the call in `handleBookings` makes this work:
 
-```kex
+```kex check="skip"
 foul closeBookingOf(uid: UserId, accountId: AccountId, bId: BookingId) do
   IO.printLine("Closing booking (${bId}), for user [${uid}] in ${accountId})")
   # ...

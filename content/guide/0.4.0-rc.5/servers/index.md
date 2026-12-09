@@ -757,7 +757,7 @@ end
 
 Run it, and the program keeps running until you stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd>:
 
-```output filename="OUTPUT"
+```output filename="EXAMPLE OUTPUT"
 Listening on http://127.0.0.1:48213/
 ```
 

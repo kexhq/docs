@@ -29,7 +29,7 @@ main do
 end
 ```
 
-```output filename="OUTPUT"
+```output filename="EXAMPLE OUTPUT"
 Hello from main!
 Hello from another process!
 ```

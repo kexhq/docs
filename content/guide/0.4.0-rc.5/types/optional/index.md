@@ -162,18 +162,34 @@ end
 Error: .try failed with no rescue handler: None
 ```
 
-But, this is only true for `main`, putting it into a function looks like this:
+But, this is only true for `main`. Inside a function, `.try` doesn't stop the program, it hands the `None` back to whoever called the function:
 
 ```kex
 let addFirstOf(f: [Integer], s: [Integer]) do
-  return f.first.try + s.first.try  # Error: `.try` can fail, and `addFirstOf` declares no result and `return`s: declare it, as `Integer?` or `Integer or! E`, or handle the failure with `trying` or a `rescue`
+  return f.first.try + s.first.try
 end
 
 main do
   let nums = [1, 2, 3, 4, 5]
   let ns = []
 
-  IO.printLine(addFirstOf(nums, ns))
+  IO.inspect(addFirstOf(nums, ns))
+  IO.inspect(addFirstOf(nums, nums))
+end
+```
+
+```output filename="OUTPUT"
+None : Optional
+Just(2) : Optional<Integer>
+```
+
+`addFirstOf` doesn't say what it returns, so Kex works it out: the sum is an `Integer`, and `.try` may leave early with a `None`, so the result is an `Integer?`. That's why the second call answers `Just(2)` and not a plain `2`.
+
+If we promise a plain `Integer` instead, there's no room left for the `None`, and the compiler says so:
+
+```kex
+let addFirstOf(f: [Integer], s: [Integer]) -> Integer do
+  return f.first.try + s.first.try  # ERROR: `.try` can fail, and `addFirstOf` returns Integer, which cannot hold the failure: return a Result or an Optional, or handle it with `trying` or a `rescue`
 end
 ```
 

@@ -5,7 +5,6 @@ description: "Build a small command-line tool step by step: parse its input pure
 path: "/guide/0.4.0-rc.5/walkthrough/"
 draft: false
 template: "page"
-guide-example-files: "totals.kex totals.spec.kex"
 ---
 By now you have seen values, functions, records, errors, files and tests one by one. In this chapter we put them together and write a small but complete command-line program, one step at a time.
 

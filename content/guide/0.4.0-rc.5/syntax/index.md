@@ -238,7 +238,7 @@ end
 
 `if` can also be placed after the expression it guards:
 
-```kex
+```kex check="skip"
 let canUpload?(file: WebUpload, user: User) do
   return true if user.canUpload?
 
