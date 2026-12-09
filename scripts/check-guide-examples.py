@@ -18,7 +18,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-GUIDE = ROOT / "content/guide/0.4.0"
+GUIDE = ROOT / "content/guide/0.4.0-rc.5"
 
 
 def run(command, cwd, expected=None):

@@ -54,7 +54,7 @@ Every release has its own copy of the guide at `/guide/<version>/`. When Kex
 cuts a release, start the next edition from the current one:
 
 ```sh
-marq copy-collection /guide/0.4.0/ /guide/0.5.0/ . --title Guide --unlist
+marq copy-collection /guide/0.4.0-rc.5/ /guide/0.4.0-rc.6/ . --title Guide --unlist
 ```
 
 `--unlist` keeps the old edition built and linkable but out of the header;
@@ -64,7 +64,7 @@ Theme → Site, and the Guide link on the landing page.
 
 ## Verify the guide examples
 
-The current guide is `/guide/0.4.0/`. Its executable Kex fences are
+The current guide is `/guide/0.4.0-rc.5/`. Its executable Kex fences are
 checked directly from Markdown, so the tested code cannot drift from the
 published examples:
 
