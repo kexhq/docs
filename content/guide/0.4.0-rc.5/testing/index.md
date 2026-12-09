@@ -299,59 +299,59 @@ Two more options are meant for editors and other tools rather than people:
 
 Sometimes several cases need the same preparation, or something to be cleaned up after them. Instead of repeating it in every case, put it in a **hook**. `before` runs before each case of its `describe`, `after` runs after each one. With `:all`, they run only once for the whole group. To see the order, here is a spec which only prints:
 
-```kex filename="pub.spec.kex"
-describe("the pub") do
+```kex filename="checkout.spec.kex"
+describe("the checkout") do
   before(:all) do
-    IO.printLine("open the doors")
+    IO.printLine("open the register")
   end
 
   before do
-    IO.printLine("  wipe the table")
+    IO.printLine("  empty the cart")
   end
 
   after do
-    IO.printLine("  collect the glasses")
+    IO.printLine("  print the receipt")
   end
 
   after(:all) do
-    IO.printLine("lock up")
+    IO.printLine("close the register")
   end
 
-  it("serves beer") do
-    IO.printLine("  serving beer")
+  it("sells a notebook") do
+    IO.printLine("  selling a notebook")
   end
 
-  describe("on Mondays") do
+  describe("with a coupon") do
     before do
-      IO.printLine("  sigh deeply")
+      IO.printLine("  scan the coupon")
     end
 
-    it("serves pálinka") do
-      IO.printLine("  serving pálinka")
+    it("sells a pen at half price") do
+      IO.printLine("  selling a pen")
     end
   end
 end
 ```
 
 ```output filename="OUTPUT"
-the pub
-open the doors
-  wipe the table
-  serving beer
-  collect the glasses
-  ✓ serves beer
-  on Mondays
-  wipe the table
-  sigh deeply
-  serving pálinka
-  collect the glasses
-    ✓ serves pálinka
-lock up
+the checkout
+open the register
+  empty the cart
+  selling a notebook
+  print the receipt
+  ✓ sells a notebook
+  with a coupon
+  empty the cart
+  scan the coupon
+  selling a pen
+  print the receipt
+    ✓ sells a pen at half price
+close the register
 
 2 passed, 0 failed
 ```
 
-Hooks of the outer group also run around the cases of the inner groups. Setup goes from the outside in (wipe the table, then sigh deeply), and cleanup goes from the inside out. `after` hooks run even when the case failed, which is what makes them the right place for cleanup.
+Hooks of the outer group also run around the cases of the inner groups. Setup goes from the outside in (empty the cart, then scan the coupon), and cleanup goes from the inside out. `after` hooks run even when the case failed, which is what makes them the right place for cleanup.
 
 > [!TIP]
 > **Prefer plain functions for test data.** If a few cases need the same value, a `let` at the top of the spec is simpler than a hook, and there is no hidden order to think about. Hooks are for effects: creating and removing things.

@@ -8,7 +8,7 @@ template: "page"
 ---
 The [Functions chapter](../functions/) showed you how to hand a block to `map`, `filter` and `each`. This chapter switches sides: you will write the functions that receive blocks. That is how small, readable APIs are built in Kex, from a `twice do ... end` helper to a builder that describes a whole dinner menu.
 
-We are going to plan a party along the way, so expect some pálinka.
+We are going to plan a dinner along the way, from the guest list to the shopping.
 
 ## Writing a function that takes a block
 
@@ -36,14 +36,14 @@ Hip hip, hooray!
 
 You may have noticed that `twice` is a pure function (`let`), yet the block prints to the screen. The block was written in `main`, and `main` is allowed to have side-effects, so the effect belongs to `main`. `twice` only decides *when* the block runs. A pure function that writes an effectful block itself is still refused:
 
-```kex filename="pure_toasts.kex"
-let toastAll(names: [String]) -> Void do
-  names.each { |name| IO.printLine("Cheers, ${name}!") }
+```kex filename="pure_welcome.kex"
+let welcomeAll(names: [String]) -> Void do
+  names.each { |name| IO.printLine("Welcome, ${name}!") }
   # ERROR: cannot call foul function 'IO.printLine' from pure context
 end
 ```
 
-Making `toastAll` a `foul` function fixes it, just like in the [Functions chapter](../functions/).
+Making `welcomeAll` a `foul` function fixes it, just like in the [Functions chapter](../functions/).
 
 > [!NOTE]
 > Ruby programmers might look for `yield` and `block_given?`. Kex has neither. The block is a normal, named parameter, so you call it by its name, store it, or pass it on to another function, exactly as you would with any other value.
@@ -52,25 +52,25 @@ Making `toastAll` a `foul` function fixes it, just like in the [Functions chapte
 
 Most blocks want some input. The types the block receives come first in `Block<...>` and the result comes last:
 
-```kex filename="rounds.kex"
-let rounds(count: Integer, action: Block<Integer, Void>) -> Void do
-  (1..count).each { |round| action(round) }
+```kex filename="courses.kex"
+let courses(count: Integer, action: Block<Integer, Void>) -> Void do
+  (1..count).each { |course| action(course) }
 end
 
 main do
-  rounds(3) do |round|
-    IO.printLine("Round ${round}: cheers!")
+  courses(3) do |course|
+    IO.printLine("Serving course ${course}")
   end
 end
 ```
 
 ```output filename="OUTPUT"
-Round 1: cheers!
-Round 2: cheers!
-Round 3: cheers!
+Serving course 1
+Serving course 2
+Serving course 3
 ```
 
-`rounds` calls the block with the number of the current round, and the block receives it as `|round|`.
+`courses` calls the block with the number of the current course, and the block receives it as `|course|`.
 
 ### Getting a value back
 
@@ -82,18 +82,18 @@ let shout(text: String, decorate: String -> String) -> String do
 end
 
 main do
-  IO.printLine(shout("pálinka") { |t| "*** ${t} ***" })
-  IO.printLine(shout("beer", { |t| "${t}!" }))
+  IO.printLine(shout("dinner is ready") { |t| "*** ${t} ***" })
+  IO.printLine(shout("sit down", { |t| "${t}!" }))
 
   let framed: String -> String = { |t| "<${t}>" }
-  IO.printLine(shout("wine", framed))
+  IO.printLine(shout("dessert", framed))
 end
 ```
 
 ```output filename="OUTPUT"
-*** PÁLINKA ***
-BEER!
-<WINE>
+*** DINNER IS READY ***
+SIT DOWN!
+<DESSERT>
 ```
 
 This time the parameter's type is written as a plain function type, `String -> String`. A block with one parameter fits there just as well, as the section on block types below shows.
@@ -114,17 +114,17 @@ foul choose(ready?: Bool, yes: Block<Void>, no: Block<Void>) -> Void do
 end
 
 main do
-  choose(true, yes: { IO.printLine("The party starts!") }, no: { IO.printLine("Wait a bit") })
+  choose(true, yes: { IO.printLine("Dinner is served!") }, no: { IO.printLine("Wait a bit") })
 
-  choose(false, { IO.printLine("The party starts!") }) do
-    IO.printLine("The pálinka is still cooling")
+  choose(false, { IO.printLine("Dinner is served!") }) do
+    IO.printLine("The gulyás needs ten more minutes")
   end
 end
 ```
 
 ```output filename="OUTPUT"
-The party starts!
-The pálinka is still cooling
+Dinner is served!
+The gulyás needs ten more minutes
 ```
 
 > [!CAUTION]
@@ -233,7 +233,7 @@ let label(text: String) -> String = "[${text}]"
 let decorate(text: String, style: String -> String) -> String = style(text)
 
 main do
-  let shouted = decorate label("wine") do |t|
+  let shouted = decorate label("dessert") do |t|
     t.upperCase
   end
   IO.printLine(shouted)
@@ -241,24 +241,24 @@ end
 ```
 
 ```output filename="OUTPUT"
-[WINE]
+[DESSERT]
 ```
 
-Here the block went to `decorate`, so the call is `decorate(label("wine"), block)`. That was the intention. When it is not, the compiler complains about argument counts. This example won't compile, because the block was meant for `label`:
+Here the block went to `decorate`, so the call is `decorate(label("dessert"), block)`. That was the intention. When it is not, the compiler complains about argument counts. This example won't compile, because the block was meant for `label`:
 
 ```kex filename="outermost_wrong.kex"
 let label(text: String, style: String -> String) -> String = "[${style(text)}]"
 let decorate(text: String) -> String = "~${text}~"
 
 main do
-  let shouted = decorate label("wine") do |t|  # ERROR: `label` expects 2 argument(s), got 1
+  let shouted = decorate label("dessert") do |t|  # ERROR: `label` expects 2 argument(s), got 1
     t.upperCase                                # ERROR: `decorate` expects 1 argument(s), got 2
   end
   IO.printLine(shouted)
 end
 ```
 
-Adding parentheses around the inner call settles it: `decorate(label("wine") { |t| t.upperCase })` gives `label` its block and prints `~[WINE]~`.
+Adding parentheses around the inner call settles it: `decorate(label("dessert") { |t| t.upperCase })` gives `label` its block and prints `~[DESSERT]~`.
 
 > [!TIP]
 > **Use parentheses unless the call reads like a sentence.** Paren-less calls are great for DSL-style code such as `menu "Ada" do ... end`. For everything else, `f(x) { ... }` is never ambiguous.
@@ -325,11 +325,11 @@ main do
   [1, 2, 3].each { |n| total += n }
   IO.printLine(total)
 
-  var cheers = 0
+  var plates = 0
   twice do
-    cheers += 1
+    plates += 1
   end
-  IO.printLine(cheers)
+  IO.printLine(plates)
 end
 ```
 
@@ -342,11 +342,11 @@ This works with the standard library's functions and with your own (`twice`) ali
 
 ```kex filename="lost_update.kex"
 main do
-  var cheers = 0
-  let cheer = { cheers += 1 }
-  cheer()
-  cheer()
-  IO.printLine(cheers)
+  var plates = 0
+  let addPlate = { plates += 1 }
+  addPlate()
+  addPlate()
+  IO.printLine(plates)
 end
 ```
 
@@ -449,18 +449,18 @@ Usually there is a collection function that says what you mean better anyway:
 
 ```kex filename="instead_of_break.kex"
 main do
-  let bottles = [99, 98, 97, 0, 96]
+  let rsvps = [5, 4, 3, 0, 2]
 
-  bottles.takeWhile { |n| n > 0 }.each { |n| IO.printLine(n) }  # instead of break
-  IO.printLine(bottles.filter { |n| n.even? })                  # instead of next
+  rsvps.takeWhile { |n| n > 0 }.each { |n| IO.printLine(n) }  # instead of break
+  IO.printLine(rsvps.filter { |n| n.even? })                  # instead of next
 end
 ```
 
 ```output filename="OUTPUT"
-99
-98
-97
-[98, 0, 96]
+5
+4
+3
+[4, 0, 2]
 ```
 
 ## Shorthands: `&.` and `~`
@@ -562,14 +562,14 @@ let lastItem(items) = items()
 
 main do
   let list = shoppingList do
-    "pálinka"
+    "túró"
     "bread"
     "pogácsa"
   end
   IO.printLine(list)
 
   let single = lastItem do
-    "pálinka"
+    "túró"
     "bread"
   end
   IO.printLine(single)
@@ -577,7 +577,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-["pálinka", "bread", "pogácsa"]
+["túró", "bread", "pogácsa"]
 bread
 ```
 
@@ -595,10 +595,10 @@ main do
   let snacks = ["chips", "pogácsa"]
 
   let list = shoppingList do
-    "pálinka"
+    "túró"
     "bread"
     ...snacks
-    "more pálinka" if guestsComing
+    "extra túró" if guestsComing
     "salad" if false
   end
   IO.printLine(list)
@@ -610,11 +610,11 @@ end
 ```
 
 ```output filename="OUTPUT"
-["pálinka", "bread", "chips", "pogácsa", "more pálinka"]
+["túró", "bread", "chips", "pogácsa", "extra túró"]
 []
 ```
 
-`...snacks` inserted `"chips"` and `"pogácsa"` one by one. The guard on `"more pálinka"` held, so it made the list, while the salad stayed at the shop (sorry). An empty block gives an empty list.
+`...snacks` inserted `"chips"` and `"pogácsa"` one by one. The guard on `"extra túró"` held, so it made the list, while the salad stayed at the shop (sorry). An empty block gives an empty list.
 
 Since every line is an element, a `let` inside a collecting block is an element too, and a useless one. This example won't compile:
 
@@ -624,8 +624,8 @@ let shoppingList(items: Block<[String]>) -> [String] = items()
 main do
   let list = shoppingList do
     "bread"
-    let drink = "pálinka"  # ERROR: type mismatch: expected String, got Void
-    drink
+    let guests = 6  # ERROR: type mismatch: expected String, got Void
+    "${guests} eggs"
   end
   IO.printLine(list)
 end
@@ -637,23 +637,23 @@ Compute the values before the block instead:
 let shoppingList(items: Block<[String]>) -> [String] = items()
 
 main do
-  let drink = "pálinka"
+  let guests = 6
   let list = shoppingList do
     "bread"
-    drink
-    "${drink} glasses"
+    "${guests} eggs"
+    "${guests * 100} g túró"
   end
   IO.printLine(list)
 end
 ```
 
 ```output filename="OUTPUT"
-["bread", "pálinka", "pálinka glasses"]
+["bread", "6 eggs", "600 g túró"]
 ```
 
 ### Builder blocks
 
-A collecting block can also receive a value, with `Block<P, [A]>`. The function hands the block a *builder*, whose functions produce the elements. This keeps the builder's vocabulary out of the global namespace: `starter` and `drink` only make sense on a `MenuBuilder`.
+A collecting block can also receive a value, with `Block<P, [A]>`. The function hands the block a *builder*, whose functions produce the elements. This keeps the builder's vocabulary out of the global namespace: `starter` and `dessert` only make sense on a `MenuBuilder`.
 
 ```kex filename="menu.kex"
 record Dish do
@@ -668,7 +668,7 @@ end
 make MenuBuilder do
   let starter(name: String) -> Dish = Dish { name: name, course: "starter" }
   let mainCourse(name: String) -> Dish = Dish { name: name, course: "main course" }
-  let drink(name: String) -> Dish = Dish { name: name, course: "drink" }
+  let dessert(name: String) -> Dish = Dish { name: name, course: "dessert" }
 end
 
 let menu(host: String, dishes: Block<MenuBuilder, [Dish]>) -> [Dish] do
@@ -682,7 +682,7 @@ main do
     m.starter("lángos")
     m.mainCourse("gulyás") if !vegetarian
     m.mainCourse("lecsó") if vegetarian
-    m.drink("pálinka")
+    m.dessert("somlói galuska")
   end
 
   dinner.each do |dish|
@@ -694,7 +694,7 @@ end
 ```output filename="OUTPUT"
 starter: lángos
 main course: gulyás
-drink: pálinka
+dessert: somlói galuska
 ```
 
 Guards and spreads work exactly as before. Notice also that `menu "Ada" do |m| ... end` left out the parentheses, which is where paren-less calls shine.
@@ -790,7 +790,7 @@ The second call shows why this works well in Kex: there are no exceptions, so a 
 
 ## Scoped `using` blocks
 
-One more block is worth knowing for DSLs: `using Module do ... end` brings a module's names into scope for that block only. Inside it you can write `toast("Ada")` instead of `Party.toast("Ada")`; after its `end`, the bare name fails with ``undefined function: `toast`. `Party.toast` is not imported here``. The [Modules chapter](../modules/) explains `using` in full.
+One more block is worth knowing for DSLs: `using Module do ... end` brings a module's names into scope for that block only. Inside it you can write `invite("Ada")` instead of `Dinner.invite("Ada")`; after its `end`, the bare name fails with ``undefined function: `invite`. `Dinner.invite` is not imported here``. The [Modules chapter](../modules/) explains `using` in full.
 
 Blocks get you a long way towards a small DSL with nothing but ordinary functions. When parts of such a DSL are known before the program runs, Kex can even compute them while compiling.
 

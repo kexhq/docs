@@ -292,17 +292,17 @@ To find two even numbers, `evens` had to read `1`, `2`, `3` and `4` from `number
 
 ## Files as feeds
 
-Feeds are mostly used for reading files line by line. Let's write the distillery's log file and then look for errors in it:
+Feeds are mostly used for reading files line by line. Let's write a web shop's log file and then look for errors in it:
 
 ```kex filename="shop_log.kex"
 main do
   let log = [
-    "08:00 INFO  shop opened",
-    "08:15 INFO  sold 2 bottles of barack",
-    "09:02 ERROR card reader offline",
-    "09:30 INFO  sold 1 bottle of szilva",
-    "10:45 ERROR out of körte",
-    "11:00 INFO  lunch break"
+    "08:00 INFO  server started",
+    "08:15 INFO  order 1041: 2 x coffee mug",
+    "09:02 ERROR payment provider timed out",
+    "09:30 INFO  order 1042: 1 x notebook",
+    "10:45 ERROR out of stock: tea towel",
+    "11:00 INFO  order 1043: 3 x notebook"
   ]
   FS.File.write("shop.log", log.join("\n") + "\n").try
 
@@ -313,8 +313,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-09:02 ERROR card reader offline
-10:45 ERROR out of körte
+09:02 ERROR payment provider timed out
+10:45 ERROR out of stock: tea towel
 true
 ```
 
@@ -328,21 +328,21 @@ A CSV file usually starts with a header line. `pull` reads it, and the rest of t
 
 ```kex filename="sales.kex"
 main do
-  FS.File.write("sales.csv", "product,bottles\nbarack,2\nszilva,1\nkörte,3\n").try
+  FS.File.write("sales.csv", "product,quantity\nmug,2\nnotebook,1\ntea towel,3\n").try
 
   let sales = FS.File.feed("sales.csv").try
   IO.printLine(sales.pull)
 
-  var bottles = 0
+  var sold = 0
   sales.each do |line|
-    bottles += line.split(",").at(1).or("0").to(Integer).or(0)
+    sold += line.split(",").at(1).or("0").to(Integer).or(0)
   end
-  IO.printLine(bottles)
+  IO.printLine(sold)
 end
 ```
 
 ```output filename="OUTPUT"
-product,bottles
+product,quantity
 6
 ```
 

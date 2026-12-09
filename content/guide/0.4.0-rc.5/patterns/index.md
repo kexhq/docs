@@ -8,7 +8,7 @@ template: "page"
 ---
 The [Types chapter](../types/) used patterns to read data back out of constructors, and [Optional](../types/optional/) showed `if let`. Patterns are much more than that. They describe the *shape* of a value, and Kex lets you use them wherever a value gets taken apart: in `match`, in function clauses, in `let`, in `if let`, and in block parameters.
 
-In this chapter we'll go through every kind of pattern while building a tiny text adventure. By the end it will understand commands like `go north` and `take brass key`, walk between rooms and fill your bag. Pálinka is involved, as you might have guessed.
+In this chapter we'll go through every kind of pattern while building a tiny text adventure. By the end it will understand commands like `go north` and `take brass key`, walk between rooms and fill your bag. There is an old map in the cellar, too, in case you get lost.
 
 ## Matching literals
 
@@ -573,7 +573,7 @@ The [Functions chapter](../functions/) showed that a function can be split into 
 ```kex filename="items.kex"
 itemIn : String -> String?
 let itemIn("kitchen") = Just("lamp")
-let itemIn("cellar")  = Just("pálinka")
+let itemIn("cellar")  = Just("old map")
 let itemIn(_)         = None
 
 swap : (String, Integer) -> (Integer, String)
@@ -587,7 +587,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-pálinka
+old map
 nothing
 (1, "lamp")
 ```
@@ -747,7 +747,7 @@ end
 
 itemIn : String -> String?
 let itemIn("kitchen") = Just("lamp")
-let itemIn("cellar")  = Just("pálinka")
+let itemIn("cellar")  = Just("old map")
 let itemIn(_)         = None
 
 step : Player -> Command? -> (Player, String)
@@ -771,7 +771,7 @@ end
 
 main do
   let script = ["look", "go north", "take lamp", "go e", "take sword",
-                "take pálinka", "go up", "go west", "quit"]
+                "take old map", "go up", "go west", "quit"]
 
   let player = script.reduce(Player { room: "hall" }) do |player, input|
     let (after, message) = step(player, parse(input))
@@ -795,15 +795,15 @@ Taken: lamp.
 You walk east to the cellar.
 > take sword
 There is no sword here.
-> take pálinka
-Taken: pálinka.
+> take old map
+Taken: old map.
 > go up
 I don't understand that.
 > go west
 You walk west to the kitchen.
 > quit
 Bye!
-You finish in the kitchen, carrying pálinka and lamp.
+You finish in the kitchen, carrying old map and lamp.
 ```
 
 There isn't a single `if` in the game logic. Every decision is a pattern: a list of words in `parse`, a tuple in `move`, a string in `itemIn`, nested constructors in `step`, and a guard to check that the item you asked for is the one in the room. `reduce` feeds each command to `step` and carries the updated player on to the next one. `Player { ...player, room: room }` makes a copy of the player with a new room, and the [Records chapter](../records/) explains it.
