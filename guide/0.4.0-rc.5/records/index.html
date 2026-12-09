@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Records | Guide 0.4.0-rc.5 | kex docs</title>
+    <meta name="description" content="Declare records with named fields and defaults, attach functions to them with make, and build updated copies with spreads, New, new and This.">
+    <link rel="canonical" href="https://docs.kex.run/guide/0.4.0-rc.5/records/">
+    <meta property="og:url" content="https://docs.kex.run/guide/0.4.0-rc.5/records/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="kex docs">
+    <meta property="og:title" content="Records">
+    <meta name="twitter:title" content="Records">
+    <meta property="og:description" content="Declare records with named fields and defaults, attach functions to them with make, and build updated copies with spreads, New, new and This.">
+    <meta name="twitter:description" content="Declare records with named fields and defaults, attach functions to them with make, and build updated copies with spreads, New, new and This.">
+    <meta property="og:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#fcf5e2">
+    <link rel="icon" href="/_theme/icon.png" type="image/png" sizes="403x403">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Plus+Jakarta+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>/* Krix: the Kex documentation stylesheet, from Tey docgen (tey/src/tey/docgen/css.kex, MIT).
+   Marqraft additions follow the original rules. */
+/* kex docs — design tokens ported from kex.run (see module comment) */
+
+:root {
+  --bg: #fcf5e2;
+  --bg-subtle: #f6ecd0;
+  --bg-muted: #f0e2bc;
+  --bg-sunken: #ead9a8;
+  --ink: #2a1c0a;
+  --ink-soft: #54380f;
+  --muted: #7a5a25;
+  --faint: #9c7a3c;
+  --line: #ecdcb4;
+  --line-strong: #dbc78c;
+  --accent: #b06a14;
+  --accent-strong: #8a4f0a;
+  --accent-soft: #f4e2b8;
+  --accent-ink: #5a3408;
+  --code-bg: #1b140a;
+  --code-bg-soft: #221a0e;
+  --code-border: #382a16;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Fira Code", "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+/* JetBrains Mono ships programming ligatures (-> to a single arrow, =>,
+   !=, ...) on by default. They read well in code blocks, so they stay
+   there — but in the search box the reader is TYPING, and -> must
+   appear exactly as entered. Disable ligatures there only. */
+.search-modal-panel input, .search-page-box input {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0, "dlig" 0;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(236, 178, 94, 0.28), transparent 70%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+::selection { background: var(--accent-soft); color: var(--accent-ink); }
+
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.5rem; }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(252, 245, 226, 0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.top-inner { display: flex; align-items: center; gap: 0.75rem; height: 3.5rem; }
+
+/* ── Search ─────────────────────────────────────────────────────────── */
+
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 2.1rem;
+  min-width: 14rem;
+  padding: 0 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.search-trigger:hover { border-color: var(--accent); color: var(--ink); }
+.search-trigger kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--faint);
+}
+
+/* The modal is frosted glass: a translucent warm panel over a blurred
+   backdrop, in the same voice as the sticky header. */
+/* Above everything the page draws, including Marqraft's formatting toolbar
+   while authoring (z-index 2147481000); below its top bar and dialogs. */
+.search-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 15vh;
+  background: rgba(42, 28, 10, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.search-modal[hidden] { display: none; }
+
+.search-modal-panel {
+  width: min(44rem, 92vw);
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border: 1px solid rgba(236, 220, 180, 0.9);
+  box-shadow: 0 24px 72px rgba(42, 28, 10, 0.35);
+}
+
+.search-modal-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.05rem 1.3rem;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(236, 220, 180, 0.9);
+  outline: none;
+}
+.search-modal-panel input::placeholder { color: var(--faint); }
+
+.search-modal-results { max-height: 55vh; overflow-y: auto; padding: 0.5rem; }
+
+.search-hit {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.1rem;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.search-hit:hover { background: rgba(246, 236, 208, 0.6); }
+.search-hit.selected { background: rgba(244, 226, 184, 0.9); }
+
+.search-head { display: flex; align-items: baseline; gap: 0.6rem; }
+
+.search-kind {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-strong);
+}
+/* Each kind has its own hue, so a scan down the list separates
+   functions from types from modules at a glance. */
+.search-kind-module { color: #6b5bd2; }
+.search-kind-function { color: #2f855a; }
+.search-kind-make { color: #b06a14; }
+.search-kind-trait { color: #c2498a; }
+.search-kind-record { color: #2b6cb0; }
+.search-kind-type { color: #0f8a8a; }
+.search-kind-constant { color: #9a5a13; }
+/* The site's own pages and their sections (Marqraft's search index). */
+.search-kind-page { color: var(--accent-strong); }
+.search-kind-section { color: var(--muted); }
+.search-name { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--ink); }
+.search-qual { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-align: right; }
+.search-sig {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 12.5px;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-empty { padding: 0.8rem 0.9rem; font-size: 13px; color: var(--faint); }
+
+.search-modal-footer {
+  border-top: 1px solid rgba(236, 220, 180, 0.9);
+  padding: 0.55rem 0.9rem;
+  font-size: 12.5px;
+}
+.search-modal-footer a { color: var(--accent-strong); text-decoration: none; }
+.search-modal-footer a:hover { text-decoration: underline; }
+
+/* The empty state: an explainer, example chips, and this page's items. */
+.search-hint, .search-local { padding: 0.8rem 1rem 0.6rem; }
+
+.search-hint-title { margin: 0 0 0.25rem; font-size: 13px; font-weight: 600; color: var(--ink); }
+.search-hint-body { margin: 0 0 0.6rem; font-size: 12.5px; color: var(--muted); }
+
+.search-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.search-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 0.25rem 0.6rem;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.search-chip:hover { border-color: var(--accent); color: var(--ink); }
+
+.search-local { border-top: 1px solid rgba(236, 220, 180, 0.7); }
+
+/* ── Full search page ──────────────────────────────────────────────── */
+
+.search-page { max-width: 52rem; }
+
+.search-page-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.85rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--ink);
+  background: rgba(246, 236, 208, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+}
+.search-page-box input:focus { border-color: var(--accent); }
+
+.search-page-results { margin-top: 1.25rem; }
+
+.search-page-hit {
+  display: block;
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.search-page-hit:hover { background: var(--bg-subtle); }
+
+.search-summary {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  padding-top: 0.2rem;
+}
+
+.spacer { flex: 1; }
+
+.pkg-badge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+}
+
+/* The version in the badge; with sibling versions Marqraft renders it as a
+   select that opens the same page in the chosen version. */
+.pkg-badge .marq-versions {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.back { font-size: 13.5px; color: var(--muted); }
+.back:hover { color: var(--accent-strong); }
+
+/* ── Layout ─────────────────────────────────────────────────────────── */
+
+.layout {
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  padding-block: 2.5rem;
+}
+
+/* The home page belongs to no collection, so it has no sidebar. */
+.layout.home { grid-template-columns: minmax(0, 1fr); }
+
+/* The module list is longer than the viewport, and it is stuck to it —
+   so it needs its own scrollbar, or everything past the fold is
+   unreachable. The height is what is left below the sticky header. */
+.side nav {
+  position: sticky;
+  top: 5rem;
+  max-height: calc(100vh - 6.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.35rem;
+}
+
+.side-heading {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+.side-list { list-style: none; margin: 0; padding: 0; }
+
+.side-list > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.side-list > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+
+.side-list > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.side-sub { list-style: none; margin: 0.15rem 0 0.4rem; padding: 0 0 0 1.1rem; }
+
+.side-sub a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.15rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.side-sub a:hover { color: var(--accent-strong); background: var(--bg-subtle); }
+
+/* Nested modules ("FS" → "FS.Path"): same voice as the top list, one
+   step quieter and indented under their parent. */
+.side-nest { list-style: none; margin: 0; padding: 0 0 0.25rem 0.75rem; }
+.side-nest > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.side-nest > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-nest > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+/* Cross-reference links inside code spans: the code face stays, the
+   colour signals "this goes somewhere". */
+a.xref { color: var(--accent-strong); text-decoration: none; border-bottom: 1px solid color-mix(in oklab, var(--accent) 45%, transparent); }
+a.xref:hover { border-bottom-color: var(--accent-strong); }
+
+.content { min-width: 0; max-width: 48rem; }
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+  margin-bottom: 1rem;
+}
+
+.crumbs a:hover { color: var(--accent-strong); }
+.crumbs .sep { opacity: 0.6; }
+
+/* ── Prose ──────────────────────────────────────────────────────────── */
+
+.prose { color: var(--ink-soft); font-size: 1.0125rem; line-height: 1.75; }
+
+.prose h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 1rem; line-height: 1.15; }
+
+/* The standalone index pages (site root, package versions) carry their
+   h1 directly in .content.prose — unlike the entity pages, which get
+   top breathing room from .layout's padding. Give those a little air
+   under the header. */
+.content.prose > h1 { margin-top: 2rem; }
+
+.prose h1 .ver {
+  font-family: var(--font-mono);
+  font-size: 0.45em;
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: middle;
+  letter-spacing: 0;
+}
+
+.prose h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  margin: 2.6rem 0 0.9rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.prose h3 { font-size: 1.05rem; font-weight: 600; margin: 1.6rem 0 0.5rem; }
+
+.prose h5 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.4rem 0 0.4rem;
+}
+
+.prose p { margin: 0 0 1.1rem; }
+
+.prose a { color: var(--accent-strong); text-decoration: underline; text-decoration-color: var(--accent-soft); text-underline-offset: 3px; }
+.prose a:hover { text-decoration-color: currentColor; }
+
+.prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: var(--bg-muted);
+  border: 1px solid var(--line);
+  padding: 0.12rem 0.4rem;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.prose strong { color: var(--ink); font-weight: 600; }
+
+.lede { font-size: 1.05rem; color: var(--muted); }
+
+/* ── Entities ───────────────────────────────────────────────────────── */
+
+/* Anchor navigation lands a heading below the sticky header, not under
+   it: reserve the header's height (3.5rem) plus breathing room. */
+.entity, .fn { scroll-margin-top: 4.75rem; }
+
+.entity h2 code { font-size: 0.95em; }
+
+.kind {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 0.1rem 0.45rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+/* Each declaration kind has its own hue — the same palette as the
+   search results — so a module, a trait and a make are told apart at
+   a glance rather than all reading as one amber badge. */
+.kind-module { color: #6b5bd2; border-color: #d6cdf3; background: #efeafc; }
+.kind-function { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.kind-make { color: #b06a14; border-color: #ecd6ac; background: #f7ecd6; }
+.kind-trait { color: #c2498a; border-color: #efcfe0; background: #f9ecf3; }
+.kind-record { color: #2b6cb0; border-color: #c8dcf0; background: #e9f1fa; }
+.kind-type { color: #0f8a8a; border-color: #c0e4e2; background: #e4f4f3; }
+.kind-constant { color: #9a5a13; border-color: #e6d2b4; background: #f6ecdd; }
+
+.fields, .params { margin: 0 0 1.1rem; }
+
+.field, .param {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.field dt, .param dt { flex-shrink: 0; }
+.field dd, .param dd { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+.opt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  margin-left: 0.4rem;
+}
+
+.variants { margin: 0 0 1.1rem; padding-left: 1.3rem; list-style: disc; }
+.variants li { margin: 0.3rem 0; }
+.variants .abstract { color: var(--faint); }
+
+.fn {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 0.9rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.fn h4 { margin: 0 0 0.4rem; font-size: 1rem; }
+.fn p:last-child, .fn pre:last-child { margin-bottom: 0; }
+
+.fn h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+
+/* The heading of a member links to itself, so a reader can copy a
+   deep link without hunting for a pilcrow. */
+a.self { color: inherit; text-decoration: none; }
+a.self:hover code { border-color: var(--accent); }
+
+/* A method's signature leads its box: the call shape first, prose after. */
+pre.code.sig { margin-bottom: 0.8rem; padding: 0.6rem 0.9rem; }
+pre.code a.xref { color: inherit; border-bottom: 1px dotted color-mix(in oklab, #e6a960 60%, transparent); }
+
+/* "Implements Monoid, Enumerable." / "Implemented by ...": where a
+   type's methods come from, said right under its heading. */
+.implements, .home-note {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0 0 1.1rem;
+}
+
+/* A member group inside a type: "Methods", "On [Number]". */
+.members { margin-top: 1.8rem; }
+.members > h3, .entity > h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.3rem;
+}
+
+/* Which trait a member fulfils: a small link chip beside its name. */
+.tag-trait, .tag-kind, .tag-foul {
+  margin-left: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #efcfe0;
+  border-radius: 999px;
+  background: #f9ecf3;
+  color: #c2498a;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.tag-kind { border-color: #e6d2b4; background: #f6ecdd; color: #9a5a13; }
+/* Foul: may touch the outside world. The one chip that is a warning. */
+.tag-foul { border-color: #efcdc3; background: #fbece7; color: #b4432b; font-weight: 600; }
+.index .tag-foul { font-size: 11px; padding: 0.1rem 0.45rem; }
+.tag-trait:hover { border-color: #c2498a; }
+
+/* Methods a type gets from a trait without writing them. */
+.inherited dt, .elsewhere dt { min-width: 9rem; }
+
+/* ── Reference: finding a member ────────────────────────────────────── */
+
+/* What a declaration offers, ahead of the full entries: one line per
+   member, so a long type is read as a list before it is read as a page. */
+.summary { margin: 1.4rem 0 2.4rem; }
+.summary > h3 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.5rem 0 0.3rem;
+}
+.summary > h3:first-child { margin-top: 0; }
+.summary > h3 a, .summary > h3 a.xref { color: inherit; text-decoration: none; border-bottom: 0; }
+.summary > h3 code:not(pre code) { font-size: 1em; letter-spacing: 0; text-transform: none; }
+.summary .params { margin-bottom: 0; }
+.summary .param { padding: 0.28rem 0; }
+.summary dd { font-size: 0.9rem; }
+/* One name column for the whole list, as wide as its longest name and
+   its chip, so every summary starts on the same edge. */
+.summary .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1.2rem; }
+.summary .param { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+
+/* A member's entry is a card headed by its signature: a band across the
+   top, flush with the card's edges, rather than a box inside a box. The
+   band is light, so the dark surface is left to the examples and the two
+   are told apart at a glance. What the signature does not say shares the
+   band with it, at the right: whether the member is foul, the traits it
+   fulfils, its permalink. */
+.fn {
+  --fn-band: #faf7e4;
+  overflow: hidden;
+  padding: 0.95rem 1.2rem 1rem;
+  border-radius: 12px;
+}
+.fn:has(> .fn-head) { padding-top: 0; }
+.fn-head, .fn > pre.code.sig {
+  margin: 0 -1.2rem 0.95rem;
+  padding: 0.75rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--fn-band);
+}
+.fn-head { display: flex; align-items: flex-start; gap: 0.9rem; }
+.fn pre.code.sig {
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+/* A signature keeps its line: one longer than its room scrolls there,
+   beside the chips, never under them. */
+.sig-line { display: block; }
+.fn-head > pre.code.sig { flex: 1; min-width: 0; margin: 0; padding: 0; background: none; }
+/* A further overload: its own band, part-way down the card. */
+.fn > pre.code.sig { margin-top: 1.2rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+/* The token colours are made for the dark code surface. On the band every
+   token starts from the band's own ink, and only what helps read a
+   signature is picked out: the name, the types, the default values. */
+.fn pre.code.sig span { color: inherit; }
+.fn pre.code.sig .tok-fn { color: var(--ink); font-weight: 700; }
+.fn pre.code.sig .tok-type { color: var(--accent-strong); }
+.fn pre.code.sig .tok-op, .fn pre.code.sig .tok-punct { color: var(--faint); }
+.fn pre.code.sig :is(.tok-string, .tok-number, .tok-bool, .tok-atom) { color: var(--accent); }
+.fn pre.code.sig a.xref { border-bottom-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+
+/* The heading beside a signature repeats its name, so only its chips show. */
+.fn-head > :is(h3, h4) {
+  order: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  line-height: 1;
+}
+.fn-head > :is(h3, h4) a.self { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fn :is(h3, h4) :is(.tag-trait, .tag-kind, .tag-foul) { margin-left: 0; }
+.fn > :is(h3, h4) a.self + :is(.tag-trait, .tag-kind, .tag-foul, .permalink) { margin-left: 0.5rem; }
+.fn h5 { margin: 0.9rem 0 0.35rem; }
+
+/* Parameters as two aligned columns, and what comes back labelled the
+   same way: inside a card the rules between rows are one frame too many. */
+.fn .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 1rem; margin-bottom: 0.9rem; }
+.fn .param { display: contents; }
+.fn .returns { color: var(--muted); font-size: 0.95rem; }
+.fn .returns strong {
+  margin-right: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+/* A block of example code, and the control that copies it: in the block's
+   corner, waiting for the pointer like a card's permalink. */
+.code-block { position: relative; margin: 0 0 1.1rem; }
+.code-block > pre.code { margin: 0; }
+.fn .code-block:last-child { margin-bottom: 0; }
+.copy-code {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  height: 1.6rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  background: var(--code-bg-soft);
+  box-shadow: 0 0 0 0.35rem var(--code-bg);
+  color: #c9bfa9;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.copy-code:hover { color: #fff; border-color: #e6a960; }
+.copy-code.copied { color: #8fd3a8; border-color: #3d6b4c; }
+@media (hover: hover) {
+  .copy-code { opacity: 0; }
+  .code-block:hover .copy-code, .copy-code:focus-visible, .copy-code.copied { opacity: 1; }
+}
+
+/* The address of a declaration or member: a link to its own anchor that
+   the page script also copies to the clipboard. */
+.prose a.permalink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: middle;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.prose a.permalink:hover { color: var(--accent-strong); border-color: var(--accent); }
+.prose a.permalink.copied { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.entity > h2 a.permalink { margin-left: 0.4rem; }
+/* With a pointer, a permalink waits for it: beside a declaration's heading,
+   and in the corner of a member's card, where it takes no room from the
+   signature until the card is under the pointer. Without one it is always
+   there, in the row. */
+@media (hover: hover) {
+  .entity > h2 a.permalink { opacity: 0; }
+  .entity > h2:hover a.permalink, .entity > h2 a.permalink:focus-visible, .entity > h2 a.permalink.copied { opacity: 1; }
+  .fn { position: relative; }
+  .fn-head a.permalink {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.9rem;
+    opacity: 0;
+    background: var(--bg);
+    box-shadow: 0 0 0 0.4rem var(--fn-band);
+  }
+  .fn:hover .fn-head a.permalink, .fn-head a.permalink:focus-visible, .fn-head a.permalink.copied { opacity: 1; }
+  /* The chips step aside for it rather than sit under it. */
+  .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transition: transform 0.15s; }
+  .fn:hover .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transform: translateX(-2.1rem); }
+}
+
+.prose ul { margin: 0 0 1.1rem; padding-left: 1.3rem; }
+.prose li { margin: 0.25rem 0; }
+
+/* A file's opening comment: what the page is about, before any one
+   declaration. */
+.intro { font-size: 1.02rem; margin-bottom: 1.6rem; }
+
+.caption { margin: 0 0 0.3rem; color: var(--muted); font-size: 0.95rem; }
+
+.returns { color: var(--muted); }
+.returns strong { color: var(--ink-soft); }
+
+.deprecated {
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  padding: 0.7rem 1rem;
+  margin: 1.2rem 0;
+  border-radius: 0 8px 8px 0;
+}
+
+/* ── Code surface ───────────────────────────────────────────────────── */
+
+pre.code {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: #e9e0cf;
+}
+
+pre.code code { font-family: inherit; }
+
+.tok-comment { color: #94876a; font-style: italic; }
+.tok-keyword { color: #f0c987; }
+.tok-type    { color: #e6a960; }
+.tok-string  { color: #c9e0a0; }
+.tok-interp  { color: #e9e0cf; }
+.tok-number  { color: #ffc18a; }
+.tok-fn      { color: #ffe0a0; }
+.tok-method  { color: #ffe0a0; }
+.tok-op      { color: #d8b878; }
+.tok-punct   { color: #a89a78; }
+.tok-const   { color: #e6a960; }
+.tok-field   { color: #f0e8d4; }
+.tok-bool    { color: #ffc18a; }
+
+/* ── Cards (version index) ──────────────────────────────────────────── */
+
+.cards {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  margin-top: 1.6rem;
+}
+
+/* Section headings on the index and the prelude page: what separates
+   "given to you" from "one using away". */
+.group {
+  margin: 2.6rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.group-note { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+/* "prelude": this page needs no import. It sits on the page heading,
+   beside the module name it qualifies. */
+.tag-prelude {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+h1 .tag-prelude { font-size: 11px; vertical-align: 0.45em; }
+
+.prelude-list {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+}
+
+.prelude-list li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.prelude-note {
+  color: var(--faint);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.card:hover { border-color: var(--line-strong); background: var(--bg-subtle); }
+
+.card-title { display: block; font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
+.card:hover .card-title { color: var(--accent-strong); }
+.card-meta { display: block; margin-top: 0.25rem; font-size: 12.5px; color: var(--faint); }
+
+/* ── Footer ─────────────────────────────────────────────────────────── */
+
+.foot {
+  border-top: 1px solid var(--line);
+  margin-top: 3rem;
+  padding: 1.4rem 0 2rem;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.foot a:hover { color: var(--accent-strong); }
+.foot-links, .foot-links .marq-menu, .foot-links li { display: inline; margin: 0; padding: 0; }
+.foot-links li::before { content: " · "; }
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { display: none; }
+}
+
+/* ── Marqraft additions ───────────────────────────────────────────────── */
+
+/* Settings: links follow the accent, the column follows the content width. */
+.prose a, a.xref { color: var(--marq-accent, var(--accent-strong)); }
+.content { max-width: var(--marq-contentWidth, 48rem); }
+.site-logo { height: 1.4rem; margin-right: 0.4rem; vertical-align: -0.2rem; }
+
+/* The navigation binding renders nested ul/li/a; style it as the docgen sidebar. */
+.side-tree ul { list-style: none; margin: 0; padding: 0; }
+.side-tree li > a,
+.side-tree li > .marq-nav-row > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.side-tree li > a:hover,
+.side-tree li > .marq-nav-row > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-tree a[aria-current=page] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+.side-tree ul ul { padding: 0 0 0.25rem 0.75rem; }
+.side-tree ul ul a { padding-block: 0.18rem; font-size: 12.5px; color: var(--faint); }
+.marq-draft {
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+/* Chapter list on the index page. */
+.chapters ul { list-style: none; margin: 0.8rem 0 0; padding: 0; counter-reset: chapter; }
+.chapters ul ul { padding-left: 1.4rem; margin: 0; }
+.chapters li > a, .chapters li > .marq-nav-row > a {
+  display: block;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.chapters a:hover { color: var(--accent-strong); }
+
+/* Reading order: the docgen "prevnext" footer. */
+.marq-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.marq-pager a { text-decoration: none; display: flex; flex-direction: column; }
+.marq-pager small { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--faint); }
+.marq-pager span { color: var(--accent-strong); }
+.marq-pager-previous span::before { content: "← "; }
+.marq-pager-next { margin-left: auto; text-align: right; }
+.marq-pager-next span::after { content: " →"; }
+
+/* Prose elements docgen leaves to the browser. */
+.prose ul, .prose ol { margin: 0 0 1.1rem; padding-left: 1.4rem; }
+.prose li { margin: 0.2rem 0; }
+.prose li > ul, .prose li > ol { margin: 0.2rem 0; }
+.prose blockquote {
+  margin: 0 0 1.1rem;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+}
+.prose blockquote p:last-child { margin-bottom: 0; }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+.prose img { max-width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+.table-scroll { overflow-x: auto; margin: 0 0 1.1rem; }
+/* A framed grid: an outline rounded like code blocks and callouts, lines
+   between cells, a shaded header and light banding. Borders sit on the
+   cells' right and bottom sides (separate, not collapsed, so the outline
+   can be rounded), and the last column and row drop theirs. */
+.prose table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  margin: 0 0 1.1rem;
+  font-size: 0.93rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.table-scroll > table { margin: 0; }
+.prose th, .prose td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.8rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.prose :is(th, td):last-child { border-right: 0; }
+.prose tr:last-child > :is(th, td) { border-bottom: 0; }
+.prose th { font-weight: 600; color: var(--ink); background: var(--bg-subtle); border-bottom-color: var(--line-strong); }
+.prose tbody tr:nth-child(even) > td { background: color-mix(in srgb, var(--bg-subtle) 45%, transparent); }
+.prose pre:not(.code) {
+  background: var(--code-bg); color: #e9e0cf; border: 1px solid var(--code-border);
+  border-radius: 10px; padding: 0.9rem 1.1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.85rem;
+}
+
+/* Blocks. */
+/* A Code block is a window, as on kex.run: a bar with three dots, the
+   filename (or the language) and a Copy button, over the code, with an
+   optional caption under the window. */
+.marq-code { margin: 0 0 1.1rem; }
+.marq-code > .marq-code-bar + pre.code,
+.marq-code > .marq-code-bar + pre { margin: 0; border-top: 0; border-radius: 0 0 10px 10px; }
+.marq-code-bar {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--code-bg-soft);
+  border: 1px solid var(--code-border); border-bottom-color: color-mix(in srgb, var(--code-border) 70%, transparent);
+  border-radius: 10px 10px 0 0;
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.4;
+}
+.marq-code-dots { display: flex; gap: 6px; flex-shrink: 0; }
+.marq-code-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.marq-code-dots i:nth-child(2) { background: #febc2e; }
+.marq-code-dots i:nth-child(3) { background: #28c840; }
+.marq-code-file { color: #b8ab8e; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marq-code-language { color: #7d7159; text-transform: lowercase; }
+.marq-code-copy {
+  margin-left: auto; padding: 0.15rem 0.5rem; border: 0; border-radius: 6px;
+  background: transparent; color: #94876a; font: inherit; font-size: 11px; cursor: pointer;
+}
+.marq-code-copy:hover { background: rgba(255, 255, 255, 0.06); color: #e9e0cf; }
+/* Output uses the supported literal code block with its own plain transcript style. */
+.marq-code[data-language="output"] {
+  border-left: 3px solid var(--accent);
+  border-radius: 0;
+  background: var(--code-bg);
+}
+.marq-code[data-language="output"] .marq-code-bar {
+  padding: 0.65rem 1rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code[data-language="output"] .marq-code-dots,
+.marq-code[data-language="output"] .marq-code-copy,
+.marq-code[data-language="output"] .marq-code-language,
+.marq-code[data-language="output"] figcaption { display: none; }
+.marq-code[data-language="output"] .marq-code-file {
+  color: #b8ab8e;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  overflow: visible;
+  text-overflow: clip;
+  text-transform: uppercase;
+}
+.marq-code[data-language="output"] pre.code,
+.marq-code[data-language="output"] > .marq-code-bar + pre.code {
+  margin: 0;
+  padding: 0.45rem 1rem 0.85rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code figcaption { margin-top: 0.45rem; font-size: 12.5px; color: var(--muted); text-align: center; }
+.marq-tabs { border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem 1.1rem; margin: 0 0 1.1rem; background: rgba(255, 255, 255, 0.35); }
+.marq-area + .marq-area { border-top: 1px solid var(--line); }
+.marq-area h3 { margin: 0.8rem 0 0.4rem; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.14em; color: var(--faint); }
+/* GitHub alerts: > [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]. */
+.markdown-alert { margin: 0 0 1.1rem; padding: 0.7rem 1rem; border-left: 3px solid var(--accent); background: var(--bg-subtle); border-radius: 0 8px 8px 0; }
+.markdown-alert-note { border-left-color: #2b6cb0; background: #e9f1fa; }
+.markdown-alert-tip { border-left-color: #2f855a; background: #e8f4ec; }
+.markdown-alert-important { border-left-color: #6b5bd2; background: #efeafc; }
+.markdown-alert-warning { border-left-color: var(--accent); background: #f7ecd6; }
+.markdown-alert-caution { border-left-color: #c2498a; background: #f9ecf3; }
+.markdown-alert-title { margin: 0 0 0.2rem !important; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent-ink); }
+.markdown-alert-body > :last-child { margin-bottom: 0; }
+.marq-source { border: 1px dashed var(--line-strong); padding: 0.7rem; white-space: pre-wrap; }
+
+/* Collections: the top-level pages (Guide, Tutorial, ...) as header links. */
+.top-nav { margin-left: 1rem; }
+.top-nav ul { display: flex; align-items: center; gap: 0.2rem; list-style: none; margin: 0; padding: 0; }
+.top-nav li { position: relative; }
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.top-nav a:hover { color: var(--ink); background: var(--bg-subtle); }
+.top-nav a[aria-current] { color: var(--accent-ink); background: var(--accent-soft); font-weight: 500; }
+/* Header links: ordinary links after the version badge, e.g. kex.run. */
+.top-links .marq-menu { display: flex; align-items: center; gap: 0.9rem; list-style: none; margin: 0 0 0 0.75rem; padding: 0; }
+.top-links li { position: relative; }
+.top-links a { font-size: 13.5px; color: var(--muted); }
+.top-links a:hover { color: var(--accent-strong); }
+.top-links a[href^="http"]::after { content: " ↗"; }
+@media (max-width: 640px) { .brand-sub, .pkg-badge { display: none; } .top-nav { margin-left: 0.25rem; } }
+
+/* Authoring (marq dev only): keep the sticky header and toolbar below the Marqraft bar. */
+body:has(#marq-chrome) .top { top: 48px; }
+body:has(#marq-chrome) { --marq-toolbar-top: calc(48px + 3.5rem + 0.5rem); }
+body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
+
+/* Reference pages (reference.html.ket): generated API documentation with an
+   "On this page" rail beside the content. The producer (Tey docgen's
+   fragments output) renders the rail's list; the theme places it. */
+.layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr) 12rem; }
+.toc { font-size: 12.5px; }
+.toc > * { position: sticky; top: 5rem; }
+.toc-heading {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+.toc ul { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 8rem); overflow-y: auto; }
+.toc li a { display: block; padding: 0.2rem 0.5rem; border-left: 2px solid var(--line); color: var(--muted); }
+.toc li a:hover { color: var(--ink); border-left-color: var(--accent); }
+/* Where the reader is. */
+.toc li a.current { color: var(--ink); border-left-color: var(--accent); background: var(--bg-subtle); font-weight: 600; }
+.toc li.toc-nested a { padding-left: 1.1rem; }
+/* Members, under the declaration they belong to. */
+.toc li.toc-member a { padding: 0.1rem 0.5rem 0.1rem 1.1rem; font-family: var(--font-mono); font-size: 11.5px; }
+.reference .content { max-width: none; }
+@media (max-width: 1280px) { .layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr); } .toc { display: none; } }
+@media (max-width: 1024px) { .layout.has-toc { grid-template-columns: 1fr; } }
+
+:root{--marq-accent:#8a4f0a;--marq-contentWidth:48rem;}</style>
+    <script src="/_theme/search.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-inner">
+        <a class="brand" href="/">kex</a>
+        <span class="brand-sub">docs</span>
+        <nav class="top-nav" aria-label="Collections"><ul><li><a href="/guide/0.4.0-rc.5/" aria-current="true">Guide</a></li><li><a href="/prelude/">Standard Library</a></li><li><a href="/tey/">Tey</a></li></ul></nav>
+        <span class="spacer"></span>
+        <button class="search-trigger" id="search" type="button" aria-label="Search documentation" data-index="/search.json"><span>Search</span><kbd>/</kbd></button>
+        <span class="pkg-badge">Guide <span class="marq-version">0.4.0-rc.5</span></span>
+        <nav class="top-links" aria-label="Links"><ul class="marq-menu"><li><a href="https://kex.run/docs">kex.run</a></li></ul></nav>
+      </div>
+    </header>
+    <div class="wrap layout">
+      <aside class="side">
+        <nav aria-label="Guide">
+          <p class="side-heading"><a href="/guide/0.4.0-rc.5/">Guide</a></p>
+          <div class="side-tree"><ul><li><a href="/guide/0.4.0-rc.5/overview/">Overview</a></li><li><a href="/guide/0.4.0-rc.5/getting-started/">Getting started</a></li><li><a href="/guide/0.4.0-rc.5/syntax/">Syntax and control flow</a></li><li><a href="/guide/0.4.0-rc.5/values/">Values and primitive types</a></li><li><a href="/guide/0.4.0-rc.5/overview/compound-types/">Compound values</a></li><li><a href="/guide/0.4.0-rc.5/functions/">Functions and blocks</a></li><li><a href="/guide/0.4.0-rc.5/types/">Types</a><ul><li><a href="/guide/0.4.0-rc.5/types/optional/">Optional</a></li><li><a href="/guide/0.4.0-rc.5/types/either/">Either</a></li><li><a href="/guide/0.4.0-rc.5/types/result/">Result</a></li></ul></li><li><a href="/guide/0.4.0-rc.5/patterns/">Pattern matching</a></li><li><a href="/guide/0.4.0-rc.5/records/" aria-current="page">Records</a></li><li><a href="/guide/0.4.0-rc.5/traits/">Traits</a></li><li><a href="/guide/0.4.0-rc.5/errors/">Optional values and errors</a></li><li><a href="/guide/0.4.0-rc.5/effects/">Effects and local state</a></li><li><a href="/guide/0.4.0-rc.5/modules/">Modules</a></li><li><a href="/guide/0.4.0-rc.5/blocks/">Blocks and small DSLs</a></li><li><a href="/guide/0.4.0-rc.5/strings/">Strings and binary data</a></li><li><a href="/guide/0.4.0-rc.5/time/">Time and units</a></li><li><a href="/guide/0.4.0-rc.5/io/">Files and structured data</a></li><li><a href="/guide/0.4.0-rc.5/streams/">Streams and feeds</a></li><li><a href="/guide/0.4.0-rc.5/testing/">Testing</a></li><li><a href="/guide/0.4.0-rc.5/packages/">Packages and tooling</a></li><li><a href="/guide/0.4.0-rc.5/walkthrough/">A complete command-line program</a></li><li><a href="/guide/0.4.0-rc.5/processes/">Processes and tasks</a></li><li><a href="/guide/0.4.0-rc.5/servers/">Typed servers</a></li><li><a href="/guide/0.4.0-rc.5/networking/">Networking</a></li><li><a href="/guide/0.4.0-rc.5/compiled/">Compile-time programming</a></li><li><a href="/guide/0.4.0-rc.5/troubleshooting/">Troubleshooting</a></li><li><a href="/guide/0.4.0-rc.5/comparisons/">Kex vs X</a><ul><li><a href="/guide/0.4.0-rc.5/kex-vs-haskell/">Kex vs Haskell</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-ruby/">Kex vs Ruby</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-elixir/">Kex vs Elixir</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-typescript/">Kex vs TypeScript</a></li></ul></li></ul></div>
+        </nav>
+      </aside>
+      <main class="content">
+        <nav class="crumbs"><a href="/guide/0.4.0-rc.5/">Guide</a> <span class="sep">/</span> <span>Records</span></nav>
+        <article class="prose">
+          <h1>Records</h1>
+          <p>Tuples are a quick way to group a few values, but their positions have no names. Records fix that: they bundle named fields into a single value, and <code>make</code> blocks let you attach functions to them. This chapter builds a tiny role-playing game hero step by step.</p><h2 id="declaring-a-record">Declaring a record</h2><p>A tuple such as <code>(&quot;Mirkó&quot;, 1, 100)</code> could describe a hero, but anyone reading it has to guess what <code>1</code> and <code>100</code> mean, and nothing stops you from swapping them by accident. A record gives every value a name:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">hero.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+  health <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> hero <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">1</span><span class="tok-punct">,</span> health<span class="tok-op">:</span> <span class="tok-number">100</span> <span class="tok-punct">}</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>hero<span class="tok-op">.</span><span class="tok-method">name</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>hero<span class="tok-op">.</span><span class="tok-method">level</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">${</span>hero<span class="tok-op">.</span><span class="tok-method">name</span><span class="tok-string">}</span><span class="tok-string"> is level </span><span class="tok-string">${</span>hero<span class="tok-op">.</span><span class="tok-method">level</span><span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>hero<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span>hero<span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Mirkó
+1
+Mirkó is level 1
+Hero { name: &quot;Mirkó&quot;, level: 1, health: 100 }
+Hero { name: &quot;Mirkó&quot;, level: 1, health: 100 } : Hero</code></pre></figure><p>The <code>record</code> keyword declares a new type called <code>Hero</code>. Each line between <code>do</code> and <code>end</code> declares a field with its type, using the same <code>name : Type</code> notation as <a href="../functions/#separate-declarations">separate function declarations</a>. Record names start with a capital letter, just like every other type.</p><p>To create a hero, write the record's name followed by the fields between <code>{</code> and <code>}</code>. Each field is written as <code>field: value</code>. Read a field back with a dot: <code>hero.name</code>.</p><p>When you print a whole record, its fields are listed in the order they were declared. Strings inside it keep their quotes, so you can tell the text <code>&quot;1&quot;</code> from the number <code>1</code>. <code>IO.inspect</code> adds the type after the <code>:</code>.</p><div class="markdown-alert markdown-alert-note"><p class="markdown-alert-title">Note</p><div class="markdown-alert-body">
+<p>If you come from C, Go or Rust, a record is similar to a <code>struct</code>. If you come from Java or Ruby, it is like a class with only data in it. Unlike those, a Kex record is always <a href="https://en.wikipedia.org/wiki/Immutable_object">immutable</a>: once created, it never changes. Later sections show how to make an updated copy instead.</p>
+</div></div><h3 id="default-values">Default values</h3><p>Most heroes start at level 1 with full health, so writing those fields every time gets old quickly. A field can declare a default value after <code>=</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">defaults.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+  health <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">100</span>
+  alive? <span class="tok-op">:</span> <span class="tok-type">Bool</span> <span class="tok-op">=</span> <span class="tok-bool">true</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> mirko <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> boss <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Grumpy Dragon</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">40</span><span class="tok-punct">,</span> health<span class="tok-op">:</span> <span class="tok-number">9000</span> <span class="tok-punct">}</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>boss<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>boss<span class="tok-op">.</span><span class="tok-method">alive?</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Hero { name: &quot;Mirkó&quot;, level: 1, health: 100, alive?: true }
+Hero { name: &quot;Grumpy Dragon&quot;, level: 40, health: 9000, alive?: true }
+true</code></pre></figure><p><code>mirko</code> only supplied a <code>name</code>, so the other fields took their defaults. <code>boss</code> overrode <code>level</code> and <code>health</code>, but kept the default for <code>alive?</code>. Fields without a default, like <code>name</code>, are mandatory.</p><p>Field names follow the same rules as <a href="../syntax/#binding-names">binding names</a>. Boolean fields usually end with <code>?</code>, just like predicate functions.</p><h3 id="optional-fields">Optional fields</h3><p>Not every hero has a nickname. A field with an <a href="../types/optional/">Optional</a> type can be left out entirely, and its value becomes <code>None</code>. When you do set it, wrap the value in <code>Just</code>. This example won't compile:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">nickname_error.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+  nickname <span class="tok-op">:</span> <span class="tok-type">String?</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> mirko <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> boss <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Grumpy Dragon</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">40</span><span class="tok-punct">,</span> nickname<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Grumpy</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+  <span class="tok-comment"># ERROR: `Hero.nickname` expects String?, but got String</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>The fixed version:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">nickname.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+  nickname <span class="tok-op">:</span> <span class="tok-type">String?</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> mirko <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> boss <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Grumpy Dragon</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">40</span><span class="tok-punct">,</span> nickname<span class="tok-op">:</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Grumpy</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>boss<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Beware of </span><span class="tok-string">${</span>boss<span class="tok-op">.</span><span class="tok-method">nickname</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">the nameless</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-string">}</span><span class="tok-string">!</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Beware of </span><span class="tok-string">${</span>mirko<span class="tok-op">.</span><span class="tok-method">nickname</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">the nameless</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-string">}</span><span class="tok-string">!</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Hero { name: &quot;Mirkó&quot;, level: 1, nickname: None }
+Hero { name: &quot;Grumpy Dragon&quot;, level: 40, nickname: Just(&quot;Grumpy&quot;) }
+Beware of Grumpy!
+Beware of the nameless!</code></pre></figure><p><code>or</code> unwraps the optional, or falls back to the given value when it is <code>None</code>.</p><h3 id="mistakes-the-compiler-catches">Mistakes the compiler catches</h3><p>Since a record's fields are known at compile time, typos and missing values never reach a running program:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">record_errors.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> nobody <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> level<span class="tok-op">:</span> <span class="tok-number">3</span> <span class="tok-punct">}</span>              <span class="tok-comment"># ERROR: missing mandatory field `name` constructing `Hero`</span>
+  <span class="tok-keyword">let</span> typo <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> levle<span class="tok-op">:</span> <span class="tok-number">2</span> <span class="tok-punct">}</span> <span class="tok-comment"># ERROR: record `Hero` has no field `levle`. It has level, name</span>
+  <span class="tok-keyword">let</span> wrong <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-number">42</span> <span class="tok-punct">}</span>               <span class="tok-comment"># ERROR: `Hero.name` expects String, but got Integer</span>
+
+  <span class="tok-keyword">let</span> hero <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+  hero<span class="tok-op">.</span><span class="tok-method">level</span> <span class="tok-op">=</span> <span class="tok-number">2</span>                              <span class="tok-comment"># ERROR: cannot assign to immutable binding: hero</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>The last error is the same one you saw for <a href="../syntax/#binding-names">immutable bindings</a>. The <a href="#updating-records">Updating records</a> section shows what to do instead.</p><h3 id="field-shorthand">Field shorthand</h3><p>When a binding has the same name as a field, you can write the name alone. <code>Hero { name }</code> is short for <code>Hero { name: name }</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">shorthand.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> name <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">let</span> a <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> b <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> c <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">9</span> <span class="tok-punct">}</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>a <span class="tok-op">==</span> b<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>a <span class="tok-op">==</span> c<span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>true
+false</code></pre></figure><p>This example also shows that <code>==</code> compares records by their contents. <code>a</code> and <code>b</code> were created separately, but every field matches, so they are equal. <code>c</code> has a different level, so it is not.</p><h2 id="functions-with-make">Functions with <code>make</code></h2><p>A hero that only holds data is a bit boring. A <code>make</code> block attaches functions to a type:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">make_hero.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+  health <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">100</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> title <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span><span class="tok-keyword">this</span><span class="tok-op">.</span><span class="tok-method">name</span><span class="tok-string">}</span><span class="tok-string">, level </span><span class="tok-string">${</span><span class="tok-keyword">this</span><span class="tok-op">.</span><span class="tok-method">level</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>
+
+  <span class="tok-keyword">let</span> tough? <span class="tok-op">-&gt;</span> <span class="tok-type">Bool</span> <span class="tok-op">=</span> <span class="tok-op">@</span><span class="tok-field">health</span> <span class="tok-op">&gt;</span> <span class="tok-number">150</span>
+
+  <span class="tok-keyword">let</span> <span class="tok-fn">damageAfter</span><span class="tok-punct">(</span>hits<span class="tok-op">:</span> <span class="tok-type">Integer</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> hits <span class="tok-op">*</span> <span class="tok-number">12</span> <span class="tok-op">-</span> <span class="tok-op">@</span><span class="tok-field">level</span>
+
+  cheer <span class="tok-op">:</span><span class="tok-op">&gt;</span> <span class="tok-type">Integer</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span>
+  <span class="tok-keyword">let</span> <span class="tok-fn">cheer</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">name</span><span class="tok-string">}</span><span class="tok-string"> stays silent.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">let</span> <span class="tok-fn">cheer</span><span class="tok-punct">(</span>times<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">name</span><span class="tok-op">.</span><span class="tok-method">upperCase</span><span class="tok-string">}</span><span class="tok-string">: Hurray! (x</span><span class="tok-string">${</span>times<span class="tok-string">}</span><span class="tok-string">)</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> mirko <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-op">.</span><span class="tok-method">title</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-op">.</span><span class="tok-method">tough?</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-op">.</span><span class="tok-method">damageAfter</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-op">.</span><span class="tok-method">cheer</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-op">.</span><span class="tok-method">cheer</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">title</span><span class="tok-punct">(</span>mirko<span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Mirkó, level 1
+false
+35
+Mirkó stays silent.
+MIRKÓ: Hurray! (x3)
+Mirkó, level 1</code></pre></figure><p>Inside a <code>make Hero</code> block every function receives an extra, invisible first parameter called <code>this</code>, which is the hero the function was called on. <code>this.name</code> reads its name. Since reading the receiver's fields is so common, <code>@name</code> is a shorthand for <code>this.name</code>.</p><p><code>cheer</code> has two clauses, just like the <a href="../functions/#multiple-clauses">multi-clause functions</a> you already know, so its type is declared once above them. The difference is the arrow: <code>:&gt;</code> means the receiver is implicit, so <code>Integer -&gt; String</code> only lists the parameters after <code>this</code>. You can read <code>cheer :&gt; Integer -&gt; String</code> as &quot;called on a hero, <code>cheer</code> takes an <code>Integer</code> and returns a <code>String</code>&quot;. A single-clause function doesn't need a declaration, since its <code>let</code> line already carries the types.</p><p>If you are coming from an object-oriented language, these may look like methods, but Kex has none. They are ordinary functions: the last line shows that <code>title(mirko)</code> and <code>mirko.title</code> are the same call, thanks to <a href="../functions/#uniform-function-call-syntax-and-chaining">UFCS</a>.</p><p><code>@</code> also works for calling the other functions of the same <code>make</code> block. Inside the block you can even call them without any prefix:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">siblings.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> rank <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-op">@</span><span class="tok-field">level</span> <span class="tok-op">&gt;</span> <span class="tok-number">10</span> <span class="tok-keyword">then</span> <span class="tok-string">&quot;</span><span class="tok-string">Knight</span><span class="tok-string">&quot;</span> <span class="tok-keyword">else</span> <span class="tok-string">&quot;</span><span class="tok-string">Squire</span><span class="tok-string">&quot;</span>
+
+  <span class="tok-keyword">let</span> title <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>rank<span class="tok-string">}</span><span class="tok-string"> </span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">name</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">let</span> formalTitle <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">rank</span><span class="tok-string">}</span><span class="tok-string"> </span><span class="tok-string">${</span><span class="tok-keyword">this</span><span class="tok-op">.</span><span class="tok-method">name</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> hero <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">11</span> <span class="tok-punct">}</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>hero<span class="tok-op">.</span><span class="tok-method">title</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>hero<span class="tok-op">.</span><span class="tok-method">formalTitle</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Knight Mirkó
+Knight Mirkó</code></pre></figure><h3 id="why-not-plain-functions">Why not plain functions?</h3><p>A plain function with a <code>Hero</code> parameter would work too, and you could still call it with a dot. This example won't compile, though:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">greeter_error.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Greeter</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">Anonymous</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">greet</span><span class="tok-punct">(</span>greeter<span class="tok-op">:</span> <span class="tok-type">Greeter</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">Hello, </span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">name</span><span class="tok-string">}</span><span class="tok-string">!</span><span class="tok-string">&quot;</span>
+<span class="tok-comment"># ERROR: 'this' has no receiver here: it is only bound inside a function of a `make` block</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Greeter</span> <span class="tok-punct">{</span><span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">greet</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>Outside a <code>make</code> block there is no receiver, so there is no <code>this</code> and no <code>@</code> either. You can name the parameter explicitly, or move the function into a <code>make</code> block:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">greeter.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Greeter</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">Anonymous</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Greeter</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> greet <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">Hello, </span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">name</span><span class="tok-string">}</span><span class="tok-string">!</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> john <span class="tok-op">=</span> <span class="tok-type">Greeter</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">John</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> stranger <span class="tok-op">=</span> <span class="tok-type">Greeter</span> <span class="tok-punct">{</span><span class="tok-punct">}</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>john<span class="tok-op">.</span><span class="tok-method">greet</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>stranger<span class="tok-op">.</span><span class="tok-method">greet</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Hello, John!
+Hello, Anonymous!</code></pre></figure><p><code>Greeter {}</code> creates a greeter from defaults only. Watch out for the field syntax: writing <code>Greeter { name = &quot;John&quot; }</code> is a syntax error (<code>expected '}' to close record, got =</code>), since record fields always use <code>:</code>.</p><p>The bigger benefit of <code>make</code> is that the function belongs to the type. Two types can have functions with the same name, and the receiver decides which one runs:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">introductions.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Dragon</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  heads <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">3</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> introduce <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">I am </span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">name</span><span class="tok-string">}</span><span class="tok-string">, and I am here to help.</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Dragon</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> introduce <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">I am </span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">name</span><span class="tok-string">}</span><span class="tok-string">. All </span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">heads</span><span class="tok-string">}</span><span class="tok-string"> of me are hungry.</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">introduce</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Dragon</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Grumpy</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">introduce</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>I am Mirkó, and I am here to help.
+I am Grumpy. All 3 of me are hungry.</code></pre></figure><p>Keep this example in mind: the <a href="../traits/">Traits chapter</a> shows how to write a function that works with anything that can <code>introduce</code> itself.</p><h3 id="make-for-other-types"><code>make</code> for other types</h3><p><code>make</code> is not limited to records. Any named type can receive functions, including a tuple alias. This one calculates the <a href="https://en.wikipedia.org/wiki/Haversine_formula">great-circle distance</a> between two cities:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">cities.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Units</span><span class="tok-op">.</span><span class="tok-type">SI</span>
+
+<span class="tok-keyword">type</span> <span class="tok-type">CityCoordinate</span> <span class="tok-op">=</span> <span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-type">Float</span><span class="tok-punct">,</span> <span class="tok-type">Float</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">let</span> <span class="tok-type">EARTH_RADIUS</span> <span class="tok-op">=</span> <span class="tok-number">6371</span><span class="tok-op">.</span><span class="tok-method">kilometer</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">CityCoordinate</span> <span class="tok-keyword">do</span>
+  <span class="tok-comment"># Great-circle distance by the haversine formula</span>
+  <span class="tok-keyword">let</span> <span class="tok-fn">distanceTo</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <span class="tok-bool">This</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Measure</span><span class="tok-op">&lt;</span><span class="tok-type">Quantity</span><span class="tok-op">.</span><span class="tok-type">Length</span><span class="tok-op">&gt;</span> <span class="tok-keyword">do</span>
+    <span class="tok-keyword">let</span> <span class="tok-punct">(</span>_<span class="tok-punct">,</span> myLat<span class="tok-punct">,</span> myLon<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-keyword">this</span>
+    <span class="tok-keyword">let</span> <span class="tok-punct">(</span>_<span class="tok-punct">,</span> yourLat<span class="tok-punct">,</span> yourLon<span class="tok-punct">)</span> <span class="tok-op">=</span> other
+
+    <span class="tok-keyword">let</span> halfLat <span class="tok-op">=</span> <span class="tok-type">Math</span><span class="tok-op">.</span><span class="tok-method">sin</span><span class="tok-punct">(</span><span class="tok-type">Math</span><span class="tok-op">.</span><span class="tok-method">deg2Rad</span><span class="tok-punct">(</span>yourLat <span class="tok-op">-</span> myLat<span class="tok-punct">)</span> <span class="tok-op">/</span> <span class="tok-number">2.0</span><span class="tok-punct">)</span>
+    <span class="tok-keyword">let</span> halfLon <span class="tok-op">=</span> <span class="tok-type">Math</span><span class="tok-op">.</span><span class="tok-method">sin</span><span class="tok-punct">(</span><span class="tok-type">Math</span><span class="tok-op">.</span><span class="tok-method">deg2Rad</span><span class="tok-punct">(</span>yourLon <span class="tok-op">-</span> myLon<span class="tok-punct">)</span> <span class="tok-op">/</span> <span class="tok-number">2.0</span><span class="tok-punct">)</span>
+    <span class="tok-keyword">let</span> a <span class="tok-op">=</span> halfLat<span class="tok-op">^</span><span class="tok-number">2</span> <span class="tok-op">+</span> <span class="tok-type">Math</span><span class="tok-op">.</span><span class="tok-method">cos</span><span class="tok-punct">(</span><span class="tok-type">Math</span><span class="tok-op">.</span><span class="tok-method">deg2Rad</span><span class="tok-punct">(</span>myLat<span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">*</span> <span class="tok-type">Math</span><span class="tok-op">.</span><span class="tok-method">cos</span><span class="tok-punct">(</span><span class="tok-type">Math</span><span class="tok-op">.</span><span class="tok-method">deg2Rad</span><span class="tok-punct">(</span>yourLat<span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">*</span> halfLon<span class="tok-op">^</span><span class="tok-number">2</span>
+
+    <span class="tok-keyword">return</span> <span class="tok-type">EARTH_RADIUS</span><span class="tok-op">.</span><span class="tok-method">scale</span><span class="tok-punct">(</span><span class="tok-number">2.0</span> <span class="tok-op">*</span> <span class="tok-type">Math</span><span class="tok-op">.</span><span class="tok-method">asin</span><span class="tok-punct">(</span><span class="tok-type">Math</span><span class="tok-op">.</span><span class="tok-method">sqrt</span><span class="tok-punct">(</span>a<span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+
+  <span class="tok-keyword">let</span> cityName <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+    <span class="tok-keyword">let</span> <span class="tok-punct">(</span>city<span class="tok-punct">,</span> _<span class="tok-punct">,</span> _<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-keyword">this</span>
+    <span class="tok-keyword">return</span> city
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> bp <span class="tok-op">:</span> <span class="tok-type">CityCoordinate</span> <span class="tok-op">=</span> <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Budapest</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-number">47.4979</span><span class="tok-punct">,</span> <span class="tok-number">19.0402</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">let</span> cities <span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-type">CityCoordinate</span><span class="tok-punct">]</span> <span class="tok-op">=</span> <span class="tok-punct">[</span>
+    <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Paris</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-number">48.8566</span><span class="tok-punct">,</span> <span class="tok-number">2.3522</span><span class="tok-punct">)</span><span class="tok-punct">,</span>
+    <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">London</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-number">51.5074</span><span class="tok-punct">,</span> <span class="tok-op">-</span><span class="tok-number">0.1278</span><span class="tok-punct">)</span>
+  <span class="tok-punct">]</span>
+
+  cities<span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-keyword">do</span> <span class="tok-op">|</span>city<span class="tok-op">|</span>
+    <span class="tok-keyword">let</span> km <span class="tok-op">=</span> city<span class="tok-op">.</span><span class="tok-method">distanceTo</span><span class="tok-punct">(</span>bp<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-keyword">in</span><span class="tok-op">:</span> <span class="tok-type">Kilo</span><span class="tok-punct">(</span><span class="tok-type">Meter</span><span class="tok-punct">)</span><span class="tok-punct">,</span> format<span class="tok-op">:</span> <span class="tok-type">Number</span><span class="tok-op">.</span><span class="tok-method">format</span>`<span class="tok-comment">#`).or(&quot;&quot;)</span>
+    <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">${</span>city<span class="tok-op">.</span><span class="tok-method">cityName</span><span class="tok-string">}</span><span class="tok-string"> -&gt; </span><span class="tok-string">${</span>bp<span class="tok-op">.</span><span class="tok-method">cityName</span><span class="tok-string">}</span><span class="tok-string">: </span><span class="tok-string">${</span>km<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Paris -&gt; Budapest: 1244 km
+London -&gt; Budapest: 1449 km</code></pre></figure><p>Here <code>this</code> is the whole tuple, so the functions take it apart with a <a href="../overview/compound-types/#tuples">tuple pattern</a>. <code>This</code> (with a capital <code>T</code>) is the type the block is for, <code>CityCoordinate</code> in this case, so <code>distanceTo</code> only accepts another coordinate. The result is a length measure in SI units; the <a href="../time/">Time and units chapter</a> explains those.</p><div class="markdown-alert markdown-alert-caution"><p class="markdown-alert-title">Caution</p><div class="markdown-alert-body">
+<p><code>CityCoordinate</code> is a plain alias, so these functions work on <strong>every</strong> <code>(String, Float, Float)</code> tuple. <code>(&quot;Not a city&quot;, 1.0, 2.0).cityName</code> happily returns <code>&quot;Not a city&quot;</code>. If that is a problem, declare it as a <a href="../types/#distinct-types">distinct type</a> instead. Then a plain tuple is rejected with `<code>cityName` expects argument 1 to be CityCoordinate, but got (String, Float, Float)</code>, and you convert it via <code>.as(CityCoordinate)</code>.</p>
+</div></div><h3 id="operators">Operators</h3><p>A function's name can also be an operator. Gold coins are a good candidate for <code>+</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">gold.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Gold</span> <span class="tok-keyword">do</span>
+  coins <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Gold</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> <span class="tok-op">+</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <span class="tok-bool">This</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Gold</span> <span class="tok-op">=</span> <span class="tok-type">New</span> <span class="tok-punct">{</span> coins<span class="tok-op">:</span> <span class="tok-op">@</span><span class="tok-field">coins</span> <span class="tok-op">+</span> other<span class="tok-op">.</span><span class="tok-method">coins</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> <span class="tok-op">*</span><span class="tok-punct">(</span>times<span class="tok-op">:</span> <span class="tok-type">Integer</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Gold</span> <span class="tok-op">=</span> <span class="tok-type">New</span> <span class="tok-punct">{</span> coins<span class="tok-op">:</span> <span class="tok-op">@</span><span class="tok-field">coins</span> <span class="tok-op">*</span> times <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> reward <span class="tok-op">=</span> <span class="tok-type">Gold</span> <span class="tok-punct">{</span> coins<span class="tok-op">:</span> <span class="tok-number">30</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> loot <span class="tok-op">=</span> <span class="tok-type">Gold</span> <span class="tok-punct">{</span> coins<span class="tok-op">:</span> <span class="tok-number">12</span> <span class="tok-punct">}</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>reward <span class="tok-op">+</span> loot<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>loot <span class="tok-op">*</span> <span class="tok-number">3</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-punct">[</span>reward<span class="tok-punct">,</span> loot<span class="tok-punct">,</span> loot<span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">reduce</span><span class="tok-punct">(</span><span class="tok-type">Gold</span> <span class="tok-punct">{</span> coins<span class="tok-op">:</span> <span class="tok-number">0</span> <span class="tok-punct">}</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>sum<span class="tok-punct">,</span> g<span class="tok-op">|</span> sum <span class="tok-op">+</span> g <span class="tok-punct">}</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Gold { coins: 42 }
+Gold { coins: 36 }
+Gold { coins: 54 }</code></pre></figure><p>Without the <code>make</code> block, <code>Gold { coins: 1 } + Gold { coins: 2 }</code> fails with `<code>+` is not defined for Gold and Gold; declare it in a `make Gold` block</code>. <code>New</code> is explained in the next section.</p><div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p><div class="markdown-alert-body">
+<p><strong>Only define an operator when its meaning is obvious.</strong> Adding two piles of gold is clear. Adding two heroes is not, so give that a named function instead.</p>
+</div></div><h2 id="updating-records">Updating records</h2><p>Records never change, but games do. Heroes level up, take damage and occasionally die. Instead of modifying a record, you build a new one that differs in a few fields. Kex has several spellings for this, each suited to a different situation.</p><h3 id="spreading-a-record">Spreading a record</h3><p>The spread operator <code>...</code>, which you have already seen <a href="../overview/compound-types/#lists">with lists</a>, copies every field of an existing record into a new one. Fields listed after it override the copied values:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">spread.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+  health <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">100</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> mirko <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> veteran <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> <span class="tok-op">...</span>mirko<span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">12</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> renamed <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> <span class="tok-op">...</span>veteran<span class="tok-punct">,</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Sir Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> confused <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">first</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-op">...</span>mirko<span class="tok-punct">,</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">last</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>veteran<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>renamed<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>confused<span class="tok-op">.</span><span class="tok-method">name</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Hero { name: &quot;Mirkó&quot;, level: 1, health: 100 }
+Hero { name: &quot;Mirkó&quot;, level: 12, health: 100 }
+Hero { name: &quot;Sir Mirkó&quot;, level: 12, health: 100 }
+last</code></pre></figure><p><code>mirko</code> is untouched: <code>veteran</code> and <code>renamed</code> are brand new values. Entries apply from left to right, so in <code>confused</code> the spread overwrote <code>&quot;first&quot;</code>, then <code>&quot;last&quot;</code> overwrote the spread.</p><h3 id="new-inside-make"><code>New</code> inside <code>make</code></h3><p>In a <code>make</code> block you usually want a copy of the receiver itself. <code>New { ... }</code> is short for <code>This { ...this, ... }</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">level_up.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+  health <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">100</span>
+  alive? <span class="tok-op">:</span> <span class="tok-type">Bool</span> <span class="tok-op">=</span> <span class="tok-bool">true</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> levelUp <span class="tok-op">-&gt;</span> <span class="tok-type">Hero</span> <span class="tok-op">=</span> <span class="tok-type">New</span> <span class="tok-punct">{</span> level<span class="tok-op">:</span> <span class="tok-op">@</span><span class="tok-field">level</span> <span class="tok-op">+</span> <span class="tok-number">1</span> <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> mirko <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">4</span> <span class="tok-punct">}</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-op">.</span><span class="tok-method">levelUp</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-op">.</span><span class="tok-method">levelUp</span><span class="tok-op">.</span><span class="tok-method">levelUp</span><span class="tok-op">.</span><span class="tok-method">level</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-op">.</span><span class="tok-method">level</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Hero { name: &quot;Mirkó&quot;, level: 5, health: 100, alive?: true }
+6
+4</code></pre></figure><p>Every call returns a new hero, so calls chain nicely, while <code>mirko</code> itself stays at level 4.</p><h3 id="several-steps-with-new">Several steps with <code>new</code></h3><p>Taking a hit is more complicated: health goes down, and if it reaches zero the hero dies. One <code>New { ... }</code> expression gets awkward with conditions, so every function in a <code>make</code> block for a record also gets a local binding called <code>new</code>. It starts as a copy of <code>this</code>, and you can assign its fields one by one:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">hit.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+  health <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">100</span>
+  alive? <span class="tok-op">:</span> <span class="tok-type">Bool</span> <span class="tok-op">=</span> <span class="tok-bool">true</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> <span class="tok-fn">hit</span><span class="tok-punct">(</span>damage<span class="tok-op">:</span> <span class="tok-type">Integer</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+    <span class="tok-keyword">new</span><span class="tok-op">.</span><span class="tok-method">health</span> <span class="tok-op">=</span> <span class="tok-op">@</span><span class="tok-field">health</span> <span class="tok-op">-</span> damage
+
+    <span class="tok-keyword">if</span> <span class="tok-keyword">new</span><span class="tok-op">.</span><span class="tok-method">health</span> <span class="tok-op">&lt;=</span> <span class="tok-number">0</span>
+      <span class="tok-keyword">new</span><span class="tok-op">.</span><span class="tok-method">health</span> <span class="tok-op">=</span> <span class="tok-number">0</span>
+      <span class="tok-keyword">new</span><span class="tok-op">.</span><span class="tok-method">alive?</span> <span class="tok-op">=</span> <span class="tok-bool">false</span>
+    <span class="tok-keyword">end</span>
+
+    <span class="tok-keyword">return</span> <span class="tok-keyword">new</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> mirko <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">4</span> <span class="tok-punct">}</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-op">.</span><span class="tok-method">hit</span><span class="tok-punct">(</span><span class="tok-number">30</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-op">.</span><span class="tok-method">hit</span><span class="tok-punct">(</span><span class="tok-number">30</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">hit</span><span class="tok-punct">(</span><span class="tok-number">80</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Hero { name: &quot;Mirkó&quot;, level: 4, health: 70, alive?: true }
+Hero { name: &quot;Mirkó&quot;, level: 4, health: 0, alive?: false }
+Hero { name: &quot;Mirkó&quot;, level: 4, health: 100, alive?: true }</code></pre></figure><p>Each assignment builds a fresh record and rebinds <code>new</code> to it. Nothing is mutated: <code>@health</code> still reads the original receiver, and <code>mirko</code> is unchanged at the end. Don't forget to <code>return new</code>, otherwise your changes are thrown away.</p><h3 id="starting-over-with-this">Starting over with <code>This</code></h3><p><code>This { ... }</code> builds a record of the block's type from the declared defaults, ignoring the receiver. Mandatory fields still have to be given:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">reborn.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+  health <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">100</span>
+  alive? <span class="tok-op">:</span> <span class="tok-type">Bool</span> <span class="tok-op">=</span> <span class="tok-bool">true</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> fall <span class="tok-op">-&gt;</span> <span class="tok-type">Hero</span> <span class="tok-op">=</span> <span class="tok-type">New</span> <span class="tok-punct">{</span> health<span class="tok-op">:</span> <span class="tok-number">0</span><span class="tok-punct">,</span> alive?<span class="tok-op">:</span> <span class="tok-bool">false</span> <span class="tok-punct">}</span>
+
+  <span class="tok-keyword">let</span> reborn <span class="tok-op">-&gt;</span> <span class="tok-type">Hero</span> <span class="tok-op">=</span> <span class="tok-bool">This</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-op">@</span><span class="tok-field">name</span> <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> mirko <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">4</span> <span class="tok-punct">}</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>mirko<span class="tok-op">.</span><span class="tok-method">fall</span><span class="tok-op">.</span><span class="tok-method">reborn</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Hero { name: &quot;Mirkó&quot;, level: 1, health: 100, alive?: true }</code></pre></figure><p>Mirkó came back to life, but lost all of his levels. Choose <code>New</code> to keep the receiver's fields and <code>This</code> to start from scratch.</p><p><code>New</code>, <code>This { ... }</code> and <code>new</code> only make sense where there is a receiver. Elsewhere they are errors:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">new_error.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">levelUp</span><span class="tok-punct">(</span>hero<span class="tok-op">:</span> <span class="tok-type">Hero</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Hero</span> <span class="tok-op">=</span> <span class="tok-type">New</span> <span class="tok-punct">{</span> level<span class="tok-op">:</span> hero<span class="tok-op">.</span><span class="tok-method">level</span> <span class="tok-op">+</span> <span class="tok-number">1</span> <span class="tok-punct">}</span>
+<span class="tok-comment"># ERROR: `New` construction requires a make block receiver</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> fresh <span class="tok-op">-&gt;</span> <span class="tok-type">Hero</span> <span class="tok-op">=</span> <span class="tok-bool">This</span> <span class="tok-punct">{</span> level<span class="tok-op">:</span> <span class="tok-number">2</span> <span class="tok-punct">}</span>
+  <span class="tok-comment"># ERROR: missing mandatory field `name` constructing `Hero`</span>
+<span class="tok-keyword">end</span></code></pre></figure><h3 id="updating-a-var">Updating a <code>var</code></h3><p>Outside <code>make</code> blocks you can get the same convenience with a <a href="../syntax/#mutable-bindings">mutable binding</a>. Assigning a field of a <code>var</code> replaces the whole record with an updated copy:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">var_update.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+  health <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">100</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> levelUp <span class="tok-op">-&gt;</span> <span class="tok-type">Hero</span> <span class="tok-op">=</span> <span class="tok-type">New</span> <span class="tok-punct">{</span> level<span class="tok-op">:</span> <span class="tok-op">@</span><span class="tok-field">level</span> <span class="tok-op">+</span> <span class="tok-number">1</span> <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> original <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+
+  <span class="tok-keyword">var</span> hero <span class="tok-op">=</span> original
+  hero<span class="tok-op">.</span><span class="tok-method">health</span> <span class="tok-op">=</span> <span class="tok-number">40</span>
+  hero<span class="tok-op">.</span><span class="tok-method">level</span> <span class="tok-op">=</span> hero<span class="tok-op">.</span><span class="tok-method">level</span> <span class="tok-op">+</span> <span class="tok-number">1</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>hero<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>original<span class="tok-punct">)</span>
+
+  hero<span class="tok-op">.</span><span class="tok-method">levelUp!</span>
+  hero<span class="tok-op">.</span><span class="tok-method">levelUp!</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>hero<span class="tok-op">.</span><span class="tok-method">level</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Hero { name: &quot;Mirkó&quot;, level: 2, health: 40 }
+Hero { name: &quot;Mirkó&quot;, level: 1, health: 100 }
+4</code></pre></figure><p><code>original</code> keeps its values, because <code>hero.health = 40</code> rebinds <code>hero</code> to a new record. It does not reach into the value that <code>original</code> also refers to.</p><p>The <code>!</code> after a function name is shorthand for calling it and assigning the result back: <code>hero.levelUp!</code> is the same as <code>hero = hero.levelUp</code>. It works with any function that returns the same type as its receiver, and only on <code>var</code> bindings. On a <code>let</code> binding it fails with <code>cannot use '!' on immutable binding: hero</code>.</p><h3 id="nested-records">Nested records</h3><p>Field assignment only goes one level deep. With a <code>var party</code> that has a <code>leader : Hero</code> field, <code>party.leader.level = 5</code> fails with <code>nested record-field assignment is not supported yet</code>. Rebuild the inner record first, then assign it to the outer one:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">nested.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Party</span> <span class="tok-keyword">do</span>
+  leader <span class="tok-op">:</span> <span class="tok-type">Hero</span>
+  gold <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">0</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">var</span> party <span class="tok-op">=</span> <span class="tok-type">Party</span> <span class="tok-punct">{</span> leader<span class="tok-op">:</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span> <span class="tok-punct">}</span>
+  party<span class="tok-op">.</span><span class="tok-method">leader</span> <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> <span class="tok-op">...</span>party<span class="tok-op">.</span><span class="tok-method">leader</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">5</span> <span class="tok-punct">}</span>
+  party<span class="tok-op">.</span><span class="tok-method">gold</span> <span class="tok-op">=</span> <span class="tok-number">250</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>party<span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Party { leader: Hero { name: &quot;Mirkó&quot;, level: 5 }, gold: 250 }</code></pre></figure><h3 id="summary">Summary</h3><div class="table-scroll">
+<table>
+<thead><tr><th>Spelling</th><th>Where</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>Hero { name: &quot;Mirkó&quot; }</code></td><td>anywhere</td><td>A new record from the given fields and the defaults</td></tr>
+<tr><td><code>Hero { ...hero, level: 2 }</code></td><td>anywhere</td><td>A copy of <code>hero</code> with <code>level</code> replaced</td></tr>
+<tr><td><code>this</code></td><td><code>make</code> block</td><td>The receiver value</td></tr>
+<tr><td><code>@level</code></td><td><code>make</code> block</td><td>Short for <code>this.level</code>; <code>@rank</code> also calls a function of the block</td></tr>
+<tr><td><code>This</code></td><td><code>make</code> block</td><td>The type the block is for</td></tr>
+<tr><td><code>New { level: 2 }</code></td><td><code>make</code> block</td><td>A copy of <code>this</code> with <code>level</code> replaced</td></tr>
+<tr><td><code>This { name: &quot;Mirkó&quot; }</code></td><td><code>make</code> block</td><td>A new record from the defaults, ignoring <code>this</code></td></tr>
+<tr><td><code>new.level = 2</code></td><td><code>make</code> block for a record</td><td>Rebinds the local copy <code>new</code>; return it at the end</td></tr>
+<tr><td><code>hero.level = 2</code></td><td><code>var</code> binding</td><td>Rebinds <code>hero</code> to an updated copy</td></tr>
+<tr><td><code>hero.levelUp!</code></td><td><code>var</code> binding</td><td>Short for <code>hero = hero.levelUp</code></td></tr>
+</tbody>
+</table>
+</div><div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p><div class="markdown-alert-body">
+<p><strong>Prefer <code>New { ... }</code> for one compact change and <code>new</code> for several steps.</strong> Both leave the original value alone, so a function can never surprise its caller by modifying a hero it was only asked to look at.</p>
+</div></div><h2 id="constructors-in-a-module">Constructors in a module</h2><p>Sometimes there are a few common ways to create a record, and you want to give them names. A <a href="../modules/">module</a> with the same name as the record can hold those constructors and constants:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">constructors.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+  health <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">100</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">module</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> <span class="tok-type">Peasant</span> <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Nameless peasant</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> health<span class="tok-op">:</span> <span class="tok-number">20</span> <span class="tok-punct">}</span>
+
+  <span class="tok-keyword">let</span> <span class="tok-type">Named</span><span class="tok-punct">(</span>name<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Hero</span> <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> name <span class="tok-punct">}</span>
+
+  <span class="tok-keyword">let</span> <span class="tok-type">Veteran</span><span class="tok-punct">(</span>name<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-type">Integer</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Hero</span> <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> name<span class="tok-punct">,</span> level<span class="tok-op">:</span> level<span class="tok-punct">,</span> health<span class="tok-op">:</span> <span class="tok-number">100</span> <span class="tok-op">+</span> level <span class="tok-op">*</span> <span class="tok-number">10</span> <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> title <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">name</span><span class="tok-string">}</span><span class="tok-string"> (level </span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">level</span><span class="tok-string">}</span><span class="tok-string">, </span><span class="tok-string">${</span><span class="tok-op">@</span><span class="tok-field">health</span><span class="tok-string">}</span><span class="tok-string"> HP)</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Hero</span><span class="tok-op">.</span><span class="tok-type">Peasant</span><span class="tok-op">.</span><span class="tok-method">title</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Hero</span><span class="tok-op">.</span><span class="tok-type">Named</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">title</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Hero</span><span class="tok-op">.</span><span class="tok-type">Veteran</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Old Bálint</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-number">30</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">title</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Nameless peasant (level 1, 20 HP)
+Mirkó (level 1, 100 HP)
+Old Bálint (level 30, 400 HP)</code></pre></figure><p><code>Hero.Peasant</code> is a ready-made value, while <code>Hero.Named</code> and <code>Hero.Veteran</code> are functions that build one. By convention their names are capitalized, which makes them look like the constructors of a <a href="../types/#sum-types">sum type</a>.</p><p>The three declarations split the work: the <code>record</code> defines the data, the <code>module</code> holds the type-level constructors and constants, and the <code>make</code> block holds the functions called on a value. Module functions have no receiver, so they cannot use <code>this</code> or <code>@</code>.</p><p>The constructors stay inside their module. This example won't compile:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">constructor_error.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">module</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> <span class="tok-type">Named</span><span class="tok-punct">(</span>name<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Hero</span> <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> name <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Named</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>  <span class="tok-comment"># ERROR: undefined function: `Named`. `Hero.Named` is not imported here</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>Write <code>Hero.Named(&quot;Mirkó&quot;)</code> instead. The qualified name tells the reader exactly which type is being built.</p><h2 id="generic-records">Generic records</h2><p>Records can take <a href="../types/#generic-types">type parameters</a>, just like sum types. A pair of anything, as long as both sides have the same type:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">pair.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Pair</span><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span> <span class="tok-keyword">do</span>
+  left <span class="tok-op">:</span> <span class="tok-type">A</span>
+  right <span class="tok-op">:</span> <span class="tok-type">A</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">Pair</span><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> swapped <span class="tok-op">-&gt;</span> <span class="tok-type">Pair</span><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span> <span class="tok-op">=</span> <span class="tok-type">New</span> <span class="tok-punct">{</span> left<span class="tok-op">:</span> <span class="tok-op">@</span><span class="tok-field">right</span><span class="tok-punct">,</span> right<span class="tok-op">:</span> <span class="tok-op">@</span><span class="tok-field">left</span> <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> numbers <span class="tok-op">=</span> <span class="tok-type">Pair</span> <span class="tok-punct">{</span> left<span class="tok-op">:</span> <span class="tok-number">1</span><span class="tok-punct">,</span> right<span class="tok-op">:</span> <span class="tok-number">2</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> drinks <span class="tok-op">=</span> <span class="tok-type">Pair</span> <span class="tok-punct">{</span> left<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">pálinka</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> right<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">fröccs</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>numbers<span class="tok-op">.</span><span class="tok-method">swapped</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>drinks<span class="tok-op">.</span><span class="tok-method">swapped</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Pair { left: 2, right: 1 }
+Pair { left: &quot;fröccs&quot;, right: &quot;pálinka&quot; }</code></pre></figure><p>You don't have to write <code>Pair&lt;Integer&gt;</code> when creating one: the compiler infers <code>A</code> from the field values.</p><h2 id="matching-records">Matching records</h2><p>Records also work in patterns, using the same <code>{ field }</code> shorthand as construction. A field can be bound to a name or compared to a literal:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">match_hero.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Hero</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  level <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">1</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">describeHero</span><span class="tok-punct">(</span>hero<span class="tok-op">:</span> <span class="tok-type">Hero</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> hero <span class="tok-keyword">do</span>
+    <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">1</span> <span class="tok-punct">}</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>name<span class="tok-string">}</span><span class="tok-string"> is a beginner</span><span class="tok-string">&quot;</span>
+    <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-punct">,</span> level <span class="tok-punct">}</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>name<span class="tok-string">}</span><span class="tok-string"> is level </span><span class="tok-string">${</span>level<span class="tok-string">}</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">describeHero</span><span class="tok-punct">(</span><span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Mirkó</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">describeHero</span><span class="tok-punct">(</span><span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Bálint</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">9</span> <span class="tok-punct">}</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+
+  <span class="tok-keyword">let</span> <span class="tok-punct">{</span> level <span class="tok-punct">}</span> <span class="tok-op">=</span> <span class="tok-type">Hero</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Bálint</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> level<span class="tok-op">:</span> <span class="tok-number">9</span> <span class="tok-punct">}</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>level<span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Mirkó is a beginner
+Bálint is level 9
+9</code></pre></figure><p>The first arm only matches level 1 heroes, everyone else falls through to the second one. The last <code>let</code> takes a single field out of a record. The <a href="../patterns/">Pattern matching chapter</a> covers patterns in depth.</p><p>Continue with <a href="../traits/">Traits</a>.</p>
+          <nav class="marq-pager" aria-label="Reading order"><a class="marq-pager-previous" rel="prev" href="/guide/0.4.0-rc.5/patterns/"><small>Previous</small><span>Pattern matching</span></a><a class="marq-pager-next" rel="next" href="/guide/0.4.0-rc.5/traits/"><small>Next</small><span>Traits</span></a></nav>
+        </article>
+      </main>
+    </div>
+    <footer class="foot">
+      <div class="wrap">Built with Marqraft · <a href="https://www.kex.run">kex.run</a><nav class="foot-links" aria-label="More"><ul class="marq-menu"><li><a href="https://oops.kex.run">Errors &amp; warnings</a></li><li><a href="https://github.com/kexhq/kex/issues/new">Report a bug</a></li></ul></nav></div>
+    </footer>
+  </body>
+</html>

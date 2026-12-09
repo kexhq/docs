@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pattern matching | Guide 0.4.0-rc.5 | kex docs</title>
+    <meta name="description" content="Match literals, constructors, tuples, lists, strings and records, add guards, and let the compiler check that every case is handled.">
+    <link rel="canonical" href="https://docs.kex.run/guide/0.4.0-rc.5/patterns/">
+    <meta property="og:url" content="https://docs.kex.run/guide/0.4.0-rc.5/patterns/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="kex docs">
+    <meta property="og:title" content="Pattern matching">
+    <meta name="twitter:title" content="Pattern matching">
+    <meta property="og:description" content="Match literals, constructors, tuples, lists, strings and records, add guards, and let the compiler check that every case is handled.">
+    <meta name="twitter:description" content="Match literals, constructors, tuples, lists, strings and records, add guards, and let the compiler check that every case is handled.">
+    <meta property="og:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#fcf5e2">
+    <link rel="icon" href="/_theme/icon.png" type="image/png" sizes="403x403">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Plus+Jakarta+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>/* Krix: the Kex documentation stylesheet, from Tey docgen (tey/src/tey/docgen/css.kex, MIT).
+   Marqraft additions follow the original rules. */
+/* kex docs — design tokens ported from kex.run (see module comment) */
+
+:root {
+  --bg: #fcf5e2;
+  --bg-subtle: #f6ecd0;
+  --bg-muted: #f0e2bc;
+  --bg-sunken: #ead9a8;
+  --ink: #2a1c0a;
+  --ink-soft: #54380f;
+  --muted: #7a5a25;
+  --faint: #9c7a3c;
+  --line: #ecdcb4;
+  --line-strong: #dbc78c;
+  --accent: #b06a14;
+  --accent-strong: #8a4f0a;
+  --accent-soft: #f4e2b8;
+  --accent-ink: #5a3408;
+  --code-bg: #1b140a;
+  --code-bg-soft: #221a0e;
+  --code-border: #382a16;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Fira Code", "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+/* JetBrains Mono ships programming ligatures (-> to a single arrow, =>,
+   !=, ...) on by default. They read well in code blocks, so they stay
+   there — but in the search box the reader is TYPING, and -> must
+   appear exactly as entered. Disable ligatures there only. */
+.search-modal-panel input, .search-page-box input {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0, "dlig" 0;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(236, 178, 94, 0.28), transparent 70%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+::selection { background: var(--accent-soft); color: var(--accent-ink); }
+
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.5rem; }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(252, 245, 226, 0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.top-inner { display: flex; align-items: center; gap: 0.75rem; height: 3.5rem; }
+
+/* ── Search ─────────────────────────────────────────────────────────── */
+
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 2.1rem;
+  min-width: 14rem;
+  padding: 0 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.search-trigger:hover { border-color: var(--accent); color: var(--ink); }
+.search-trigger kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--faint);
+}
+
+/* The modal is frosted glass: a translucent warm panel over a blurred
+   backdrop, in the same voice as the sticky header. */
+/* Above everything the page draws, including Marqraft's formatting toolbar
+   while authoring (z-index 2147481000); below its top bar and dialogs. */
+.search-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 15vh;
+  background: rgba(42, 28, 10, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.search-modal[hidden] { display: none; }
+
+.search-modal-panel {
+  width: min(44rem, 92vw);
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border: 1px solid rgba(236, 220, 180, 0.9);
+  box-shadow: 0 24px 72px rgba(42, 28, 10, 0.35);
+}
+
+.search-modal-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.05rem 1.3rem;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(236, 220, 180, 0.9);
+  outline: none;
+}
+.search-modal-panel input::placeholder { color: var(--faint); }
+
+.search-modal-results { max-height: 55vh; overflow-y: auto; padding: 0.5rem; }
+
+.search-hit {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.1rem;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.search-hit:hover { background: rgba(246, 236, 208, 0.6); }
+.search-hit.selected { background: rgba(244, 226, 184, 0.9); }
+
+.search-head { display: flex; align-items: baseline; gap: 0.6rem; }
+
+.search-kind {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-strong);
+}
+/* Each kind has its own hue, so a scan down the list separates
+   functions from types from modules at a glance. */
+.search-kind-module { color: #6b5bd2; }
+.search-kind-function { color: #2f855a; }
+.search-kind-make { color: #b06a14; }
+.search-kind-trait { color: #c2498a; }
+.search-kind-record { color: #2b6cb0; }
+.search-kind-type { color: #0f8a8a; }
+.search-kind-constant { color: #9a5a13; }
+/* The site's own pages and their sections (Marqraft's search index). */
+.search-kind-page { color: var(--accent-strong); }
+.search-kind-section { color: var(--muted); }
+.search-name { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--ink); }
+.search-qual { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-align: right; }
+.search-sig {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 12.5px;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-empty { padding: 0.8rem 0.9rem; font-size: 13px; color: var(--faint); }
+
+.search-modal-footer {
+  border-top: 1px solid rgba(236, 220, 180, 0.9);
+  padding: 0.55rem 0.9rem;
+  font-size: 12.5px;
+}
+.search-modal-footer a { color: var(--accent-strong); text-decoration: none; }
+.search-modal-footer a:hover { text-decoration: underline; }
+
+/* The empty state: an explainer, example chips, and this page's items. */
+.search-hint, .search-local { padding: 0.8rem 1rem 0.6rem; }
+
+.search-hint-title { margin: 0 0 0.25rem; font-size: 13px; font-weight: 600; color: var(--ink); }
+.search-hint-body { margin: 0 0 0.6rem; font-size: 12.5px; color: var(--muted); }
+
+.search-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.search-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 0.25rem 0.6rem;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.search-chip:hover { border-color: var(--accent); color: var(--ink); }
+
+.search-local { border-top: 1px solid rgba(236, 220, 180, 0.7); }
+
+/* ── Full search page ──────────────────────────────────────────────── */
+
+.search-page { max-width: 52rem; }
+
+.search-page-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.85rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--ink);
+  background: rgba(246, 236, 208, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+}
+.search-page-box input:focus { border-color: var(--accent); }
+
+.search-page-results { margin-top: 1.25rem; }
+
+.search-page-hit {
+  display: block;
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.search-page-hit:hover { background: var(--bg-subtle); }
+
+.search-summary {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  padding-top: 0.2rem;
+}
+
+.spacer { flex: 1; }
+
+.pkg-badge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+}
+
+/* The version in the badge; with sibling versions Marqraft renders it as a
+   select that opens the same page in the chosen version. */
+.pkg-badge .marq-versions {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.back { font-size: 13.5px; color: var(--muted); }
+.back:hover { color: var(--accent-strong); }
+
+/* ── Layout ─────────────────────────────────────────────────────────── */
+
+.layout {
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  padding-block: 2.5rem;
+}
+
+/* The home page belongs to no collection, so it has no sidebar. */
+.layout.home { grid-template-columns: minmax(0, 1fr); }
+
+/* The module list is longer than the viewport, and it is stuck to it —
+   so it needs its own scrollbar, or everything past the fold is
+   unreachable. The height is what is left below the sticky header. */
+.side nav {
+  position: sticky;
+  top: 5rem;
+  max-height: calc(100vh - 6.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.35rem;
+}
+
+.side-heading {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+.side-list { list-style: none; margin: 0; padding: 0; }
+
+.side-list > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.side-list > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+
+.side-list > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.side-sub { list-style: none; margin: 0.15rem 0 0.4rem; padding: 0 0 0 1.1rem; }
+
+.side-sub a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.15rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.side-sub a:hover { color: var(--accent-strong); background: var(--bg-subtle); }
+
+/* Nested modules ("FS" → "FS.Path"): same voice as the top list, one
+   step quieter and indented under their parent. */
+.side-nest { list-style: none; margin: 0; padding: 0 0 0.25rem 0.75rem; }
+.side-nest > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.side-nest > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-nest > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+/* Cross-reference links inside code spans: the code face stays, the
+   colour signals "this goes somewhere". */
+a.xref { color: var(--accent-strong); text-decoration: none; border-bottom: 1px solid color-mix(in oklab, var(--accent) 45%, transparent); }
+a.xref:hover { border-bottom-color: var(--accent-strong); }
+
+.content { min-width: 0; max-width: 48rem; }
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+  margin-bottom: 1rem;
+}
+
+.crumbs a:hover { color: var(--accent-strong); }
+.crumbs .sep { opacity: 0.6; }
+
+/* ── Prose ──────────────────────────────────────────────────────────── */
+
+.prose { color: var(--ink-soft); font-size: 1.0125rem; line-height: 1.75; }
+
+.prose h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 1rem; line-height: 1.15; }
+
+/* The standalone index pages (site root, package versions) carry their
+   h1 directly in .content.prose — unlike the entity pages, which get
+   top breathing room from .layout's padding. Give those a little air
+   under the header. */
+.content.prose > h1 { margin-top: 2rem; }
+
+.prose h1 .ver {
+  font-family: var(--font-mono);
+  font-size: 0.45em;
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: middle;
+  letter-spacing: 0;
+}
+
+.prose h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  margin: 2.6rem 0 0.9rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.prose h3 { font-size: 1.05rem; font-weight: 600; margin: 1.6rem 0 0.5rem; }
+
+.prose h5 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.4rem 0 0.4rem;
+}
+
+.prose p { margin: 0 0 1.1rem; }
+
+.prose a { color: var(--accent-strong); text-decoration: underline; text-decoration-color: var(--accent-soft); text-underline-offset: 3px; }
+.prose a:hover { text-decoration-color: currentColor; }
+
+.prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: var(--bg-muted);
+  border: 1px solid var(--line);
+  padding: 0.12rem 0.4rem;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.prose strong { color: var(--ink); font-weight: 600; }
+
+.lede { font-size: 1.05rem; color: var(--muted); }
+
+/* ── Entities ───────────────────────────────────────────────────────── */
+
+/* Anchor navigation lands a heading below the sticky header, not under
+   it: reserve the header's height (3.5rem) plus breathing room. */
+.entity, .fn { scroll-margin-top: 4.75rem; }
+
+.entity h2 code { font-size: 0.95em; }
+
+.kind {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 0.1rem 0.45rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+/* Each declaration kind has its own hue — the same palette as the
+   search results — so a module, a trait and a make are told apart at
+   a glance rather than all reading as one amber badge. */
+.kind-module { color: #6b5bd2; border-color: #d6cdf3; background: #efeafc; }
+.kind-function { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.kind-make { color: #b06a14; border-color: #ecd6ac; background: #f7ecd6; }
+.kind-trait { color: #c2498a; border-color: #efcfe0; background: #f9ecf3; }
+.kind-record { color: #2b6cb0; border-color: #c8dcf0; background: #e9f1fa; }
+.kind-type { color: #0f8a8a; border-color: #c0e4e2; background: #e4f4f3; }
+.kind-constant { color: #9a5a13; border-color: #e6d2b4; background: #f6ecdd; }
+
+.fields, .params { margin: 0 0 1.1rem; }
+
+.field, .param {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.field dt, .param dt { flex-shrink: 0; }
+.field dd, .param dd { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+.opt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  margin-left: 0.4rem;
+}
+
+.variants { margin: 0 0 1.1rem; padding-left: 1.3rem; list-style: disc; }
+.variants li { margin: 0.3rem 0; }
+.variants .abstract { color: var(--faint); }
+
+.fn {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 0.9rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.fn h4 { margin: 0 0 0.4rem; font-size: 1rem; }
+.fn p:last-child, .fn pre:last-child { margin-bottom: 0; }
+
+.fn h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+
+/* The heading of a member links to itself, so a reader can copy a
+   deep link without hunting for a pilcrow. */
+a.self { color: inherit; text-decoration: none; }
+a.self:hover code { border-color: var(--accent); }
+
+/* A method's signature leads its box: the call shape first, prose after. */
+pre.code.sig { margin-bottom: 0.8rem; padding: 0.6rem 0.9rem; }
+pre.code a.xref { color: inherit; border-bottom: 1px dotted color-mix(in oklab, #e6a960 60%, transparent); }
+
+/* "Implements Monoid, Enumerable." / "Implemented by ...": where a
+   type's methods come from, said right under its heading. */
+.implements, .home-note {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0 0 1.1rem;
+}
+
+/* A member group inside a type: "Methods", "On [Number]". */
+.members { margin-top: 1.8rem; }
+.members > h3, .entity > h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.3rem;
+}
+
+/* Which trait a member fulfils: a small link chip beside its name. */
+.tag-trait, .tag-kind, .tag-foul {
+  margin-left: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #efcfe0;
+  border-radius: 999px;
+  background: #f9ecf3;
+  color: #c2498a;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.tag-kind { border-color: #e6d2b4; background: #f6ecdd; color: #9a5a13; }
+/* Foul: may touch the outside world. The one chip that is a warning. */
+.tag-foul { border-color: #efcdc3; background: #fbece7; color: #b4432b; font-weight: 600; }
+.index .tag-foul { font-size: 11px; padding: 0.1rem 0.45rem; }
+.tag-trait:hover { border-color: #c2498a; }
+
+/* Methods a type gets from a trait without writing them. */
+.inherited dt, .elsewhere dt { min-width: 9rem; }
+
+/* ── Reference: finding a member ────────────────────────────────────── */
+
+/* What a declaration offers, ahead of the full entries: one line per
+   member, so a long type is read as a list before it is read as a page. */
+.summary { margin: 1.4rem 0 2.4rem; }
+.summary > h3 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.5rem 0 0.3rem;
+}
+.summary > h3:first-child { margin-top: 0; }
+.summary > h3 a, .summary > h3 a.xref { color: inherit; text-decoration: none; border-bottom: 0; }
+.summary > h3 code:not(pre code) { font-size: 1em; letter-spacing: 0; text-transform: none; }
+.summary .params { margin-bottom: 0; }
+.summary .param { padding: 0.28rem 0; }
+.summary dd { font-size: 0.9rem; }
+/* One name column for the whole list, as wide as its longest name and
+   its chip, so every summary starts on the same edge. */
+.summary .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1.2rem; }
+.summary .param { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+
+/* A member's entry is a card headed by its signature: a band across the
+   top, flush with the card's edges, rather than a box inside a box. The
+   band is light, so the dark surface is left to the examples and the two
+   are told apart at a glance. What the signature does not say shares the
+   band with it, at the right: whether the member is foul, the traits it
+   fulfils, its permalink. */
+.fn {
+  --fn-band: #faf7e4;
+  overflow: hidden;
+  padding: 0.95rem 1.2rem 1rem;
+  border-radius: 12px;
+}
+.fn:has(> .fn-head) { padding-top: 0; }
+.fn-head, .fn > pre.code.sig {
+  margin: 0 -1.2rem 0.95rem;
+  padding: 0.75rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--fn-band);
+}
+.fn-head { display: flex; align-items: flex-start; gap: 0.9rem; }
+.fn pre.code.sig {
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+/* A signature keeps its line: one longer than its room scrolls there,
+   beside the chips, never under them. */
+.sig-line { display: block; }
+.fn-head > pre.code.sig { flex: 1; min-width: 0; margin: 0; padding: 0; background: none; }
+/* A further overload: its own band, part-way down the card. */
+.fn > pre.code.sig { margin-top: 1.2rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+/* The token colours are made for the dark code surface. On the band every
+   token starts from the band's own ink, and only what helps read a
+   signature is picked out: the name, the types, the default values. */
+.fn pre.code.sig span { color: inherit; }
+.fn pre.code.sig .tok-fn { color: var(--ink); font-weight: 700; }
+.fn pre.code.sig .tok-type { color: var(--accent-strong); }
+.fn pre.code.sig .tok-op, .fn pre.code.sig .tok-punct { color: var(--faint); }
+.fn pre.code.sig :is(.tok-string, .tok-number, .tok-bool, .tok-atom) { color: var(--accent); }
+.fn pre.code.sig a.xref { border-bottom-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+
+/* The heading beside a signature repeats its name, so only its chips show. */
+.fn-head > :is(h3, h4) {
+  order: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  line-height: 1;
+}
+.fn-head > :is(h3, h4) a.self { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fn :is(h3, h4) :is(.tag-trait, .tag-kind, .tag-foul) { margin-left: 0; }
+.fn > :is(h3, h4) a.self + :is(.tag-trait, .tag-kind, .tag-foul, .permalink) { margin-left: 0.5rem; }
+.fn h5 { margin: 0.9rem 0 0.35rem; }
+
+/* Parameters as two aligned columns, and what comes back labelled the
+   same way: inside a card the rules between rows are one frame too many. */
+.fn .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 1rem; margin-bottom: 0.9rem; }
+.fn .param { display: contents; }
+.fn .returns { color: var(--muted); font-size: 0.95rem; }
+.fn .returns strong {
+  margin-right: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+/* A block of example code, and the control that copies it: in the block's
+   corner, waiting for the pointer like a card's permalink. */
+.code-block { position: relative; margin: 0 0 1.1rem; }
+.code-block > pre.code { margin: 0; }
+.fn .code-block:last-child { margin-bottom: 0; }
+.copy-code {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  height: 1.6rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  background: var(--code-bg-soft);
+  box-shadow: 0 0 0 0.35rem var(--code-bg);
+  color: #c9bfa9;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.copy-code:hover { color: #fff; border-color: #e6a960; }
+.copy-code.copied { color: #8fd3a8; border-color: #3d6b4c; }
+@media (hover: hover) {
+  .copy-code { opacity: 0; }
+  .code-block:hover .copy-code, .copy-code:focus-visible, .copy-code.copied { opacity: 1; }
+}
+
+/* The address of a declaration or member: a link to its own anchor that
+   the page script also copies to the clipboard. */
+.prose a.permalink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: middle;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.prose a.permalink:hover { color: var(--accent-strong); border-color: var(--accent); }
+.prose a.permalink.copied { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.entity > h2 a.permalink { margin-left: 0.4rem; }
+/* With a pointer, a permalink waits for it: beside a declaration's heading,
+   and in the corner of a member's card, where it takes no room from the
+   signature until the card is under the pointer. Without one it is always
+   there, in the row. */
+@media (hover: hover) {
+  .entity > h2 a.permalink { opacity: 0; }
+  .entity > h2:hover a.permalink, .entity > h2 a.permalink:focus-visible, .entity > h2 a.permalink.copied { opacity: 1; }
+  .fn { position: relative; }
+  .fn-head a.permalink {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.9rem;
+    opacity: 0;
+    background: var(--bg);
+    box-shadow: 0 0 0 0.4rem var(--fn-band);
+  }
+  .fn:hover .fn-head a.permalink, .fn-head a.permalink:focus-visible, .fn-head a.permalink.copied { opacity: 1; }
+  /* The chips step aside for it rather than sit under it. */
+  .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transition: transform 0.15s; }
+  .fn:hover .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transform: translateX(-2.1rem); }
+}
+
+.prose ul { margin: 0 0 1.1rem; padding-left: 1.3rem; }
+.prose li { margin: 0.25rem 0; }
+
+/* A file's opening comment: what the page is about, before any one
+   declaration. */
+.intro { font-size: 1.02rem; margin-bottom: 1.6rem; }
+
+.caption { margin: 0 0 0.3rem; color: var(--muted); font-size: 0.95rem; }
+
+.returns { color: var(--muted); }
+.returns strong { color: var(--ink-soft); }
+
+.deprecated {
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  padding: 0.7rem 1rem;
+  margin: 1.2rem 0;
+  border-radius: 0 8px 8px 0;
+}
+
+/* ── Code surface ───────────────────────────────────────────────────── */
+
+pre.code {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: #e9e0cf;
+}
+
+pre.code code { font-family: inherit; }
+
+.tok-comment { color: #94876a; font-style: italic; }
+.tok-keyword { color: #f0c987; }
+.tok-type    { color: #e6a960; }
+.tok-string  { color: #c9e0a0; }
+.tok-interp  { color: #e9e0cf; }
+.tok-number  { color: #ffc18a; }
+.tok-fn      { color: #ffe0a0; }
+.tok-method  { color: #ffe0a0; }
+.tok-op      { color: #d8b878; }
+.tok-punct   { color: #a89a78; }
+.tok-const   { color: #e6a960; }
+.tok-field   { color: #f0e8d4; }
+.tok-bool    { color: #ffc18a; }
+
+/* ── Cards (version index) ──────────────────────────────────────────── */
+
+.cards {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  margin-top: 1.6rem;
+}
+
+/* Section headings on the index and the prelude page: what separates
+   "given to you" from "one using away". */
+.group {
+  margin: 2.6rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.group-note { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+/* "prelude": this page needs no import. It sits on the page heading,
+   beside the module name it qualifies. */
+.tag-prelude {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+h1 .tag-prelude { font-size: 11px; vertical-align: 0.45em; }
+
+.prelude-list {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+}
+
+.prelude-list li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.prelude-note {
+  color: var(--faint);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.card:hover { border-color: var(--line-strong); background: var(--bg-subtle); }
+
+.card-title { display: block; font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
+.card:hover .card-title { color: var(--accent-strong); }
+.card-meta { display: block; margin-top: 0.25rem; font-size: 12.5px; color: var(--faint); }
+
+/* ── Footer ─────────────────────────────────────────────────────────── */
+
+.foot {
+  border-top: 1px solid var(--line);
+  margin-top: 3rem;
+  padding: 1.4rem 0 2rem;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.foot a:hover { color: var(--accent-strong); }
+.foot-links, .foot-links .marq-menu, .foot-links li { display: inline; margin: 0; padding: 0; }
+.foot-links li::before { content: " · "; }
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { display: none; }
+}
+
+/* ── Marqraft additions ───────────────────────────────────────────────── */
+
+/* Settings: links follow the accent, the column follows the content width. */
+.prose a, a.xref { color: var(--marq-accent, var(--accent-strong)); }
+.content { max-width: var(--marq-contentWidth, 48rem); }
+.site-logo { height: 1.4rem; margin-right: 0.4rem; vertical-align: -0.2rem; }
+
+/* The navigation binding renders nested ul/li/a; style it as the docgen sidebar. */
+.side-tree ul { list-style: none; margin: 0; padding: 0; }
+.side-tree li > a,
+.side-tree li > .marq-nav-row > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.side-tree li > a:hover,
+.side-tree li > .marq-nav-row > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-tree a[aria-current=page] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+.side-tree ul ul { padding: 0 0 0.25rem 0.75rem; }
+.side-tree ul ul a { padding-block: 0.18rem; font-size: 12.5px; color: var(--faint); }
+.marq-draft {
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+/* Chapter list on the index page. */
+.chapters ul { list-style: none; margin: 0.8rem 0 0; padding: 0; counter-reset: chapter; }
+.chapters ul ul { padding-left: 1.4rem; margin: 0; }
+.chapters li > a, .chapters li > .marq-nav-row > a {
+  display: block;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.chapters a:hover { color: var(--accent-strong); }
+
+/* Reading order: the docgen "prevnext" footer. */
+.marq-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.marq-pager a { text-decoration: none; display: flex; flex-direction: column; }
+.marq-pager small { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--faint); }
+.marq-pager span { color: var(--accent-strong); }
+.marq-pager-previous span::before { content: "← "; }
+.marq-pager-next { margin-left: auto; text-align: right; }
+.marq-pager-next span::after { content: " →"; }
+
+/* Prose elements docgen leaves to the browser. */
+.prose ul, .prose ol { margin: 0 0 1.1rem; padding-left: 1.4rem; }
+.prose li { margin: 0.2rem 0; }
+.prose li > ul, .prose li > ol { margin: 0.2rem 0; }
+.prose blockquote {
+  margin: 0 0 1.1rem;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+}
+.prose blockquote p:last-child { margin-bottom: 0; }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+.prose img { max-width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+.table-scroll { overflow-x: auto; margin: 0 0 1.1rem; }
+/* A framed grid: an outline rounded like code blocks and callouts, lines
+   between cells, a shaded header and light banding. Borders sit on the
+   cells' right and bottom sides (separate, not collapsed, so the outline
+   can be rounded), and the last column and row drop theirs. */
+.prose table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  margin: 0 0 1.1rem;
+  font-size: 0.93rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.table-scroll > table { margin: 0; }
+.prose th, .prose td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.8rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.prose :is(th, td):last-child { border-right: 0; }
+.prose tr:last-child > :is(th, td) { border-bottom: 0; }
+.prose th { font-weight: 600; color: var(--ink); background: var(--bg-subtle); border-bottom-color: var(--line-strong); }
+.prose tbody tr:nth-child(even) > td { background: color-mix(in srgb, var(--bg-subtle) 45%, transparent); }
+.prose pre:not(.code) {
+  background: var(--code-bg); color: #e9e0cf; border: 1px solid var(--code-border);
+  border-radius: 10px; padding: 0.9rem 1.1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.85rem;
+}
+
+/* Blocks. */
+/* A Code block is a window, as on kex.run: a bar with three dots, the
+   filename (or the language) and a Copy button, over the code, with an
+   optional caption under the window. */
+.marq-code { margin: 0 0 1.1rem; }
+.marq-code > .marq-code-bar + pre.code,
+.marq-code > .marq-code-bar + pre { margin: 0; border-top: 0; border-radius: 0 0 10px 10px; }
+.marq-code-bar {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--code-bg-soft);
+  border: 1px solid var(--code-border); border-bottom-color: color-mix(in srgb, var(--code-border) 70%, transparent);
+  border-radius: 10px 10px 0 0;
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.4;
+}
+.marq-code-dots { display: flex; gap: 6px; flex-shrink: 0; }
+.marq-code-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.marq-code-dots i:nth-child(2) { background: #febc2e; }
+.marq-code-dots i:nth-child(3) { background: #28c840; }
+.marq-code-file { color: #b8ab8e; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marq-code-language { color: #7d7159; text-transform: lowercase; }
+.marq-code-copy {
+  margin-left: auto; padding: 0.15rem 0.5rem; border: 0; border-radius: 6px;
+  background: transparent; color: #94876a; font: inherit; font-size: 11px; cursor: pointer;
+}
+.marq-code-copy:hover { background: rgba(255, 255, 255, 0.06); color: #e9e0cf; }
+/* Output uses the supported literal code block with its own plain transcript style. */
+.marq-code[data-language="output"] {
+  border-left: 3px solid var(--accent);
+  border-radius: 0;
+  background: var(--code-bg);
+}
+.marq-code[data-language="output"] .marq-code-bar {
+  padding: 0.65rem 1rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code[data-language="output"] .marq-code-dots,
+.marq-code[data-language="output"] .marq-code-copy,
+.marq-code[data-language="output"] .marq-code-language,
+.marq-code[data-language="output"] figcaption { display: none; }
+.marq-code[data-language="output"] .marq-code-file {
+  color: #b8ab8e;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  overflow: visible;
+  text-overflow: clip;
+  text-transform: uppercase;
+}
+.marq-code[data-language="output"] pre.code,
+.marq-code[data-language="output"] > .marq-code-bar + pre.code {
+  margin: 0;
+  padding: 0.45rem 1rem 0.85rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code figcaption { margin-top: 0.45rem; font-size: 12.5px; color: var(--muted); text-align: center; }
+.marq-tabs { border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem 1.1rem; margin: 0 0 1.1rem; background: rgba(255, 255, 255, 0.35); }
+.marq-area + .marq-area { border-top: 1px solid var(--line); }
+.marq-area h3 { margin: 0.8rem 0 0.4rem; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.14em; color: var(--faint); }
+/* GitHub alerts: > [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]. */
+.markdown-alert { margin: 0 0 1.1rem; padding: 0.7rem 1rem; border-left: 3px solid var(--accent); background: var(--bg-subtle); border-radius: 0 8px 8px 0; }
+.markdown-alert-note { border-left-color: #2b6cb0; background: #e9f1fa; }
+.markdown-alert-tip { border-left-color: #2f855a; background: #e8f4ec; }
+.markdown-alert-important { border-left-color: #6b5bd2; background: #efeafc; }
+.markdown-alert-warning { border-left-color: var(--accent); background: #f7ecd6; }
+.markdown-alert-caution { border-left-color: #c2498a; background: #f9ecf3; }
+.markdown-alert-title { margin: 0 0 0.2rem !important; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent-ink); }
+.markdown-alert-body > :last-child { margin-bottom: 0; }
+.marq-source { border: 1px dashed var(--line-strong); padding: 0.7rem; white-space: pre-wrap; }
+
+/* Collections: the top-level pages (Guide, Tutorial, ...) as header links. */
+.top-nav { margin-left: 1rem; }
+.top-nav ul { display: flex; align-items: center; gap: 0.2rem; list-style: none; margin: 0; padding: 0; }
+.top-nav li { position: relative; }
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.top-nav a:hover { color: var(--ink); background: var(--bg-subtle); }
+.top-nav a[aria-current] { color: var(--accent-ink); background: var(--accent-soft); font-weight: 500; }
+/* Header links: ordinary links after the version badge, e.g. kex.run. */
+.top-links .marq-menu { display: flex; align-items: center; gap: 0.9rem; list-style: none; margin: 0 0 0 0.75rem; padding: 0; }
+.top-links li { position: relative; }
+.top-links a { font-size: 13.5px; color: var(--muted); }
+.top-links a:hover { color: var(--accent-strong); }
+.top-links a[href^="http"]::after { content: " ↗"; }
+@media (max-width: 640px) { .brand-sub, .pkg-badge { display: none; } .top-nav { margin-left: 0.25rem; } }
+
+/* Authoring (marq dev only): keep the sticky header and toolbar below the Marqraft bar. */
+body:has(#marq-chrome) .top { top: 48px; }
+body:has(#marq-chrome) { --marq-toolbar-top: calc(48px + 3.5rem + 0.5rem); }
+body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
+
+/* Reference pages (reference.html.ket): generated API documentation with an
+   "On this page" rail beside the content. The producer (Tey docgen's
+   fragments output) renders the rail's list; the theme places it. */
+.layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr) 12rem; }
+.toc { font-size: 12.5px; }
+.toc > * { position: sticky; top: 5rem; }
+.toc-heading {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+.toc ul { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 8rem); overflow-y: auto; }
+.toc li a { display: block; padding: 0.2rem 0.5rem; border-left: 2px solid var(--line); color: var(--muted); }
+.toc li a:hover { color: var(--ink); border-left-color: var(--accent); }
+/* Where the reader is. */
+.toc li a.current { color: var(--ink); border-left-color: var(--accent); background: var(--bg-subtle); font-weight: 600; }
+.toc li.toc-nested a { padding-left: 1.1rem; }
+/* Members, under the declaration they belong to. */
+.toc li.toc-member a { padding: 0.1rem 0.5rem 0.1rem 1.1rem; font-family: var(--font-mono); font-size: 11.5px; }
+.reference .content { max-width: none; }
+@media (max-width: 1280px) { .layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr); } .toc { display: none; } }
+@media (max-width: 1024px) { .layout.has-toc { grid-template-columns: 1fr; } }
+
+:root{--marq-accent:#8a4f0a;--marq-contentWidth:48rem;}</style>
+    <script src="/_theme/search.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-inner">
+        <a class="brand" href="/">kex</a>
+        <span class="brand-sub">docs</span>
+        <nav class="top-nav" aria-label="Collections"><ul><li><a href="/guide/0.4.0-rc.5/" aria-current="true">Guide</a></li><li><a href="/prelude/">Standard Library</a></li><li><a href="/tey/">Tey</a></li></ul></nav>
+        <span class="spacer"></span>
+        <button class="search-trigger" id="search" type="button" aria-label="Search documentation" data-index="/search.json"><span>Search</span><kbd>/</kbd></button>
+        <span class="pkg-badge">Guide <span class="marq-version">0.4.0-rc.5</span></span>
+        <nav class="top-links" aria-label="Links"><ul class="marq-menu"><li><a href="https://kex.run/docs">kex.run</a></li></ul></nav>
+      </div>
+    </header>
+    <div class="wrap layout">
+      <aside class="side">
+        <nav aria-label="Guide">
+          <p class="side-heading"><a href="/guide/0.4.0-rc.5/">Guide</a></p>
+          <div class="side-tree"><ul><li><a href="/guide/0.4.0-rc.5/overview/">Overview</a></li><li><a href="/guide/0.4.0-rc.5/getting-started/">Getting started</a></li><li><a href="/guide/0.4.0-rc.5/syntax/">Syntax and control flow</a></li><li><a href="/guide/0.4.0-rc.5/values/">Values and primitive types</a></li><li><a href="/guide/0.4.0-rc.5/overview/compound-types/">Compound values</a></li><li><a href="/guide/0.4.0-rc.5/functions/">Functions and blocks</a></li><li><a href="/guide/0.4.0-rc.5/types/">Types</a><ul><li><a href="/guide/0.4.0-rc.5/types/optional/">Optional</a></li><li><a href="/guide/0.4.0-rc.5/types/either/">Either</a></li><li><a href="/guide/0.4.0-rc.5/types/result/">Result</a></li></ul></li><li><a href="/guide/0.4.0-rc.5/patterns/" aria-current="page">Pattern matching</a></li><li><a href="/guide/0.4.0-rc.5/records/">Records</a></li><li><a href="/guide/0.4.0-rc.5/traits/">Traits</a></li><li><a href="/guide/0.4.0-rc.5/errors/">Optional values and errors</a></li><li><a href="/guide/0.4.0-rc.5/effects/">Effects and local state</a></li><li><a href="/guide/0.4.0-rc.5/modules/">Modules</a></li><li><a href="/guide/0.4.0-rc.5/blocks/">Blocks and small DSLs</a></li><li><a href="/guide/0.4.0-rc.5/strings/">Strings and binary data</a></li><li><a href="/guide/0.4.0-rc.5/time/">Time and units</a></li><li><a href="/guide/0.4.0-rc.5/io/">Files and structured data</a></li><li><a href="/guide/0.4.0-rc.5/streams/">Streams and feeds</a></li><li><a href="/guide/0.4.0-rc.5/testing/">Testing</a></li><li><a href="/guide/0.4.0-rc.5/packages/">Packages and tooling</a></li><li><a href="/guide/0.4.0-rc.5/walkthrough/">A complete command-line program</a></li><li><a href="/guide/0.4.0-rc.5/processes/">Processes and tasks</a></li><li><a href="/guide/0.4.0-rc.5/servers/">Typed servers</a></li><li><a href="/guide/0.4.0-rc.5/networking/">Networking</a></li><li><a href="/guide/0.4.0-rc.5/compiled/">Compile-time programming</a></li><li><a href="/guide/0.4.0-rc.5/troubleshooting/">Troubleshooting</a></li><li><a href="/guide/0.4.0-rc.5/comparisons/">Kex vs X</a><ul><li><a href="/guide/0.4.0-rc.5/kex-vs-haskell/">Kex vs Haskell</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-ruby/">Kex vs Ruby</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-elixir/">Kex vs Elixir</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-typescript/">Kex vs TypeScript</a></li></ul></li></ul></div>
+        </nav>
+      </aside>
+      <main class="content">
+        <nav class="crumbs"><a href="/guide/0.4.0-rc.5/">Guide</a> <span class="sep">/</span> <span>Pattern matching</span></nav>
+        <article class="prose">
+          <h1>Pattern matching</h1>
+          <p>The <a href="../types/">Types chapter</a> used patterns to read data back out of constructors, and <a href="../types/optional/">Optional</a> showed <code>if let</code>. Patterns are much more than that. They describe the <em>shape</em> of a value, and Kex lets you use them wherever a value gets taken apart: in <code>match</code>, in function clauses, in <code>let</code>, in <code>if let</code>, and in block parameters.</p><p>In this chapter we'll go through every kind of pattern while building a tiny text adventure. By the end it will understand commands like <code>go north</code> and <code>take brass key</code>, walk between rooms and fill your bag. Pálinka is involved, as you might have guessed.</p><h2 id="matching-literals">Matching literals</h2><p>The <a href="../syntax/">Syntax chapter</a> introduced <code>match</code> with numbers. Strings work exactly the same way, which is all we need to answer the first few commands of our game:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">respond.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">respond</span><span class="tok-punct">(</span>command<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> command <span class="tok-keyword">do</span>
+    <span class="tok-string">&quot;</span><span class="tok-string">look</span><span class="tok-string">&quot;</span>      <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You are in a dusty hall. Stairs lead north.</span><span class="tok-string">&quot;</span>
+    <span class="tok-string">&quot;</span><span class="tok-string">inventory</span><span class="tok-string">&quot;</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You carry nothing but hope.</span><span class="tok-string">&quot;</span>
+    <span class="tok-string">&quot;</span><span class="tok-string">quit</span><span class="tok-string">&quot;</span>      <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">Bye!</span><span class="tok-string">&quot;</span>
+    _           <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">I don't understand that.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">look</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">inventory</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">dance</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>You are in a dusty hall. Stairs lead north.
+You carry nothing but hope.
+I don't understand that.</code></pre></figure><p><code>match</code> compares the value against each arm from top to bottom and evaluates the first one that fits. The arms are written <code>pattern =&gt; result</code>. The <code>_</code> at the end matches anything, so every other command ends up there.</p><p>Any literal can be a pattern:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Pattern</th><th>Matches</th></tr></thead>
+<tbody>
+<tr><td><code>42</code>, <code>-1</code>, <code>0x2A</code></td><td>An equal number. <code>1</code> also matches <code>1.0</code>, since literal patterns follow <code>==</code></td></tr>
+<tr><td><code>&quot;look&quot;</code></td><td>An equal string</td></tr>
+<tr><td><code>'n'</code></td><td>An equal character</td></tr>
+<tr><td><code>:north</code></td><td>An equal atom</td></tr>
+<tr><td><code>true</code>, <code>false</code></td><td>A boolean</td></tr>
+</tbody>
+</table>
+</div><div class="markdown-alert markdown-alert-note"><p class="markdown-alert-title">Note</p><div class="markdown-alert-body">
+<p>Arms use <code>=&gt;</code>, while <code>-&gt;</code> belongs to types: <code>Integer -&gt; String</code>, or a function's return type. Mixing them up is a syntax error:</p>
+<pre class="code"><code class="language-kex"><span class="tok-keyword">match</span> command <span class="tok-keyword">do</span>
+  <span class="tok-string">&quot;</span><span class="tok-string">look</span><span class="tok-string">&quot;</span> <span class="tok-op">-&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">A dusty hall.</span><span class="tok-string">&quot;</span>  <span class="tok-comment"># ERROR: Expected '=&gt;' in match clause, got -&gt;</span>
+<span class="tok-keyword">end</span></code></pre>
+</div></div><h3 id="several-values-in-one-arm">Several values in one arm</h3><p>Players are lazy typists, so <code>l</code> should work as well as <code>look</code>. Separate the values with commas and an arm matches any of them:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">shortcuts.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">respond</span><span class="tok-punct">(</span>command<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> command <span class="tok-keyword">do</span>
+    <span class="tok-string">&quot;</span><span class="tok-string">look</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">l</span><span class="tok-string">&quot;</span>             <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You are in a dusty hall.</span><span class="tok-string">&quot;</span>
+    <span class="tok-string">&quot;</span><span class="tok-string">inventory</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">inv</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">i</span><span class="tok-string">&quot;</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You carry nothing but hope.</span><span class="tok-string">&quot;</span>
+    <span class="tok-string">&quot;</span><span class="tok-string">quit</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">exit</span><span class="tok-string">&quot;</span>          <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">Bye!</span><span class="tok-string">&quot;</span>
+    other                   <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">I don't know how to </span><span class="tok-string">${</span>other<span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">l</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">inv</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">exit</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">dance</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>You are in a dusty hall.
+You carry nothing but hope.
+Bye!
+I don't know how to dance.</code></pre></figure><h3 id="binding-names">Binding names</h3><p>The last arm above isn't <code>_</code> anymore. A plain name in a pattern matches anything, just like <code>_</code>, but it also binds the matched value, so the arm can use it. <code>other</code> is <code>&quot;dance&quot;</code> in the last call.</p><p>This has a surprising consequence. A name in a pattern <strong>always</strong> creates a new binding. It never compares against a binding that already exists:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">guess.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">check</span><span class="tok-punct">(</span>guess<span class="tok-op">:</span> <span class="tok-type">Integer</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> secret <span class="tok-op">=</span> <span class="tok-number">7</span>
+  <span class="tok-keyword">match</span> guess <span class="tok-keyword">do</span>
+    secret <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You got it!</span><span class="tok-string">&quot;</span>  <span class="tok-comment"># matches every guess, binding it as `secret`</span>
+    _      <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">Nope.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">check</span><span class="tok-punct">(</span><span class="tok-number">7</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">check</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>You got it!
+You got it!</code></pre></figure><p>The <code>secret</code> inside the pattern is a brand-new name that shadows the outer one and matches any number, so the game becomes rather easy. The compiler doesn't warn about the unreachable <code>_</code> either. To compare against an existing value, use a guard.</p><h2 id="guards">Guards</h2><p>A guard is a condition written after the pattern with <code>when</code>. The arm is only chosen if both the pattern matches and the guard is <code>true</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">guess.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">check</span><span class="tok-punct">(</span>guess<span class="tok-op">:</span> <span class="tok-type">Integer</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> secret <span class="tok-op">=</span> <span class="tok-number">7</span>
+  <span class="tok-keyword">match</span> guess <span class="tok-keyword">do</span>
+    n <span class="tok-keyword">when</span> n <span class="tok-op">==</span> secret <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You got it!</span><span class="tok-string">&quot;</span>
+    n <span class="tok-keyword">when</span> n <span class="tok-op">&gt;</span> secret  <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">Too high.</span><span class="tok-string">&quot;</span>
+    _                  <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">Too low.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">check</span><span class="tok-punct">(</span><span class="tok-number">7</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">check</span><span class="tok-punct">(</span><span class="tok-number">9</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">check</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>You got it!
+Too high.
+Too low.</code></pre></figure><p>Guards are ordinary expressions, so they can call any pure function. Here they check the player's health:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">health.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">health</span><span class="tok-punct">(</span>hp<span class="tok-op">:</span> <span class="tok-type">Integer</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> hp <span class="tok-keyword">do</span>
+    <span class="tok-number">0</span>                   <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You are dead.</span><span class="tok-string">&quot;</span>
+    n <span class="tok-keyword">when</span> n <span class="tok-op">&lt;</span> <span class="tok-number">0</span>        <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You are very dead.</span><span class="tok-string">&quot;</span>
+    n <span class="tok-keyword">when</span> n<span class="tok-op">.</span><span class="tok-method">in?</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-number">30</span><span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You are badly hurt (</span><span class="tok-string">${</span>n<span class="tok-string">}</span><span class="tok-string"> HP).</span><span class="tok-string">&quot;</span>
+    <span class="tok-number">100</span>                 <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You feel great.</span><span class="tok-string">&quot;</span>
+    _                   <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You feel fine.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-punct">[</span><span class="tok-number">0</span><span class="tok-punct">,</span> <span class="tok-op">-</span><span class="tok-number">5</span><span class="tok-punct">,</span> <span class="tok-number">12</span><span class="tok-punct">,</span> <span class="tok-number">100</span><span class="tok-punct">,</span> <span class="tok-number">64</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>hp<span class="tok-op">|</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">health</span><span class="tok-punct">(</span>hp<span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>You are dead.
+You are very dead.
+You are badly hurt (12 HP).
+You feel great.
+You feel fine.</code></pre></figure><p>When the shape doesn't matter, only the condition, an arm can be a bare <code>when</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">weather.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">weather</span><span class="tok-punct">(</span>temperature<span class="tok-op">:</span> <span class="tok-type">Integer</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> temperature <span class="tok-keyword">do</span>
+    <span class="tok-keyword">when</span> temperature <span class="tok-op">&lt;</span> <span class="tok-number">0</span>  <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">The lake is frozen.</span><span class="tok-string">&quot;</span>
+    <span class="tok-keyword">when</span> temperature <span class="tok-op">&lt;</span> <span class="tok-number">20</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">A chilly wind blows.</span><span class="tok-string">&quot;</span>
+    _                     <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">The sun is shining.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">weather</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">weather</span><span class="tok-punct">(</span><span class="tok-number">12</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">weather</span><span class="tok-punct">(</span><span class="tok-number">31</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>The lake is frozen.
+A chilly wind blows.
+The sun is shining.</code></pre></figure><p>Since arms are tried in order, put the more specific ones first. Swap the first two arms of <code>weather</code> and the lake never freezes again, because <code>-3 &lt; 20</code> already holds.</p><div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p><div class="markdown-alert-body">
+<p><strong>Don't <code>match</code> on <code>true</code> and <code>false</code>.</strong> If every arm is a bare <code>when</code>, an <a href="../syntax/"><code>if ... elif ... else</code></a> says the same thing with less noise. Reach for <code>match</code> when the shape of the value matters.</p>
+</div></div><h2 id="every-case-must-be-covered">Every case must be covered</h2><p><code>match</code> is an expression, so it has to produce a value whatever comes in. The compiler checks this before the program runs. Without the final <code>_</code>, the <code>health</code> function would have no answer for <code>55</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">health.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">health</span><span class="tok-punct">(</span>hp<span class="tok-op">:</span> <span class="tok-type">Integer</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> hp <span class="tok-keyword">do</span>  <span class="tok-comment"># ERROR: non-exhaustive match: missing case(s) _</span>
+    <span class="tok-number">0</span>   <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You are dead.</span><span class="tok-string">&quot;</span>
+    <span class="tok-number">100</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You feel great.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>For a sum type the compiler knows every constructor, so it can tell you exactly which ones you've forgotten. Let's give our commands a proper type:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">commands.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">Direction</span> <span class="tok-op">=</span> <span class="tok-type">North</span> <span class="tok-op">|</span> <span class="tok-type">South</span> <span class="tok-op">|</span> <span class="tok-type">East</span> <span class="tok-op">|</span> <span class="tok-type">West</span>
+<span class="tok-keyword">type</span> <span class="tok-type">Command</span> <span class="tok-op">=</span> <span class="tok-type">Go</span><span class="tok-punct">(</span><span class="tok-type">Direction</span><span class="tok-punct">)</span> <span class="tok-op">|</span> <span class="tok-type">Take</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">|</span> <span class="tok-type">Look</span> <span class="tok-op">|</span> <span class="tok-type">Quit</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">respond</span><span class="tok-punct">(</span>command<span class="tok-op">:</span> <span class="tok-type">Command</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> command <span class="tok-keyword">do</span>  <span class="tok-comment"># ERROR: non-exhaustive match on Command: missing case(s) Quit</span>
+    <span class="tok-type">Go</span><span class="tok-punct">(</span>direction<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You walk </span><span class="tok-string">${</span>direction<span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-string">&quot;</span>
+    <span class="tok-type">Take</span><span class="tok-punct">(</span>item<span class="tok-punct">)</span>    <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You pick up the </span><span class="tok-string">${</span>item<span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-string">&quot;</span>
+    <span class="tok-type">Look</span>          <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">A dusty hall.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>This is one of the most useful checks in the language. When you add a new constructor to a type later, every <code>match</code> that doesn't handle it becomes a compile error, so the compiler finds every place you have to update for you.</p><div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p><div class="markdown-alert-body">
+<p><strong>Avoid <code>_</code> on your own sum types.</strong> A catch-all arm also catches the constructors you add next year, and then the compiler can't remind you about them. List the constructors instead, and keep <code>_</code> for values that really have endless possibilities, like numbers and strings.</p>
+</div></div><h2 id="taking-data-apart">Taking data apart</h2><h3 id="constructors">Constructors</h3><p>A constructor pattern matches one alternative of a sum type and binds the data inside it. Patterns nest as deep as the data does, so <code>Just(Go(North))</code> matches an optional command that is a <code>Go</code> whose direction is <code>North</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">respond.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">Direction</span> <span class="tok-op">=</span> <span class="tok-type">North</span> <span class="tok-op">|</span> <span class="tok-type">South</span> <span class="tok-op">|</span> <span class="tok-type">East</span> <span class="tok-op">|</span> <span class="tok-type">West</span>
+<span class="tok-keyword">type</span> <span class="tok-type">Command</span> <span class="tok-op">=</span> <span class="tok-type">Go</span><span class="tok-punct">(</span><span class="tok-type">Direction</span><span class="tok-punct">)</span> <span class="tok-op">|</span> <span class="tok-type">Take</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">|</span> <span class="tok-type">Look</span> <span class="tok-op">|</span> <span class="tok-type">Quit</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">respond</span><span class="tok-punct">(</span>command<span class="tok-op">:</span> <span class="tok-type">Command?</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> command <span class="tok-keyword">do</span>
+    <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Go</span><span class="tok-punct">(</span><span class="tok-type">North</span><span class="tok-punct">)</span><span class="tok-punct">)</span>  <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You climb the creaky stairs.</span><span class="tok-string">&quot;</span>
+    <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Go</span><span class="tok-punct">(</span>other<span class="tok-punct">)</span><span class="tok-punct">)</span>  <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You can't go </span><span class="tok-string">${</span>other<span class="tok-string">}</span><span class="tok-string"> from here.</span><span class="tok-string">&quot;</span>
+    <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Take</span><span class="tok-punct">(</span>item<span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">You pick up the </span><span class="tok-string">${</span>item<span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-string">&quot;</span>
+    <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Look</span><span class="tok-punct">)</span>       <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">A dusty hall. Stairs lead north.</span><span class="tok-string">&quot;</span>
+    <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Quit</span><span class="tok-punct">)</span>       <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">Bye!</span><span class="tok-string">&quot;</span>
+    <span class="tok-bool">None</span>             <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">I don't understand that.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Go</span><span class="tok-punct">(</span><span class="tok-type">North</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Go</span><span class="tok-punct">(</span><span class="tok-type">West</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Take</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">lamp</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-bool">None</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>You climb the creaky stairs.
+You can't go West from here.
+You pick up the lamp.
+I don't understand that.</code></pre></figure><p><code>Just(Go(North))</code> comes before <code>Just(Go(other))</code>, so going north gets its own message and every other direction falls through to the second arm with <code>other</code> bound to it.</p><p>The same works for <code>Result</code>. <code>Ok(Just(x))</code> matches a successful result holding a value, and <code>Error(_)</code> any failure.</p><h3 id="tuples">Tuples</h3><p>Sometimes a decision depends on two values at once. Put them in a tuple and match on that. Here is the map of our world: which room you get to from which room, going which way:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">world.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">Direction</span> <span class="tok-op">=</span> <span class="tok-type">North</span> <span class="tok-op">|</span> <span class="tok-type">South</span> <span class="tok-op">|</span> <span class="tok-type">East</span> <span class="tok-op">|</span> <span class="tok-type">West</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">move</span><span class="tok-punct">(</span>room<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">,</span> direction<span class="tok-op">:</span> <span class="tok-type">Direction</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> <span class="tok-punct">(</span>room<span class="tok-punct">,</span> direction<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hall</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">North</span><span class="tok-punct">)</span>    <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">South</span><span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hall</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">East</span><span class="tok-punct">)</span>  <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">cellar</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">cellar</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">West</span><span class="tok-punct">)</span>   <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    _                  <span class="tok-op">=&gt;</span> <span class="tok-bool">None</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">move</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hall</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">North</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">nowhere</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">move</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">East</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">nowhere</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">move</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hall</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">West</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">nowhere</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>kitchen
+cellar
+nowhere</code></pre></figure><p>Each element of a tuple pattern is a pattern of its own, so <code>(&quot;hall&quot;, North)</code> checks the room and the direction in one go.</p><div class="markdown-alert markdown-alert-note"><p class="markdown-alert-title">Note</p><div class="markdown-alert-body">
+<p>A name can appear only once in a pattern. <code>(x, x)</code> doesn't mean &quot;both elements are equal&quot;, it's an error: <code>cannot redeclare immutable binding: x</code>. Write <code>(x, y) when x == y</code> instead.</p>
+</div></div><h3 id="lists">Lists</h3><p>List patterns match on how many elements a list has, and what they are:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Pattern</th><th>Matches</th></tr></thead>
+<tbody>
+<tr><td><code>[]</code></td><td>An empty list</td></tr>
+<tr><td><code>[x]</code></td><td>A list with exactly one element</td></tr>
+<tr><td><code>[x, y]</code></td><td>Exactly two elements</td></tr>
+<tr><td>`[first \</td><td>rest]`</td><td>At least one element. <code>rest</code> is the list of the remaining ones, possibly empty</td></tr>
+<tr><td>`[a, b \</td><td>rest]`</td><td>At least two elements</td></tr>
+</tbody>
+</table>
+</div><p>Splitting what the player typed into words gives a list of strings, which is exactly what our parser needs:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">parse.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">Direction</span> <span class="tok-op">=</span> <span class="tok-type">North</span> <span class="tok-op">|</span> <span class="tok-type">South</span> <span class="tok-op">|</span> <span class="tok-type">East</span> <span class="tok-op">|</span> <span class="tok-type">West</span>
+<span class="tok-keyword">type</span> <span class="tok-type">Command</span> <span class="tok-op">=</span> <span class="tok-type">Go</span><span class="tok-punct">(</span><span class="tok-type">Direction</span><span class="tok-punct">)</span> <span class="tok-op">|</span> <span class="tok-type">Take</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">|</span> <span class="tok-type">Look</span> <span class="tok-op">|</span> <span class="tok-type">Quit</span>
+
+directionOf <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Direction?</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">north</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">North</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">south</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">South</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">east</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>  <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">East</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">west</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>  <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">West</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span>       <span class="tok-op">=</span> <span class="tok-bool">None</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">parse</span><span class="tok-punct">(</span>input<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Command?</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> input<span class="tok-op">.</span><span class="tok-method">split</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string"> </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">look</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>         <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Look</span><span class="tok-punct">)</span>
+    <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">quit</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>         <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Quit</span><span class="tok-punct">)</span>
+    <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">take</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>         <span class="tok-op">=&gt;</span> <span class="tok-bool">None</span>
+    <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">take</span><span class="tok-string">&quot;</span> <span class="tok-op">|</span> words<span class="tok-punct">]</span> <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Take</span><span class="tok-punct">(</span>words<span class="tok-op">.</span><span class="tok-method">join</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string"> </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+    <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">go</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> word<span class="tok-punct">]</span>     <span class="tok-op">=&gt;</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span>word<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>d<span class="tok-op">|</span> <span class="tok-type">Go</span><span class="tok-punct">(</span>d<span class="tok-punct">)</span> <span class="tok-punct">}</span>
+    _                <span class="tok-op">=&gt;</span> <span class="tok-bool">None</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-fn">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">look</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-fn">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">go north</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-fn">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">take brass key</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-fn">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">take</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-fn">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">go up</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Just(Look) : Optional&lt;Command&gt;
+Just(Go(North)) : Optional&lt;Command&gt;
+Just(Take(&quot;brass key&quot;)) : Optional&lt;Command&gt;
+None : Optional
+None : Optional</code></pre></figure><p><code>[&quot;look&quot;]</code> only matches a single word, so <code>look around</code> falls through to <code>_</code>. <code>[&quot;take&quot; | words]</code> matches <code>take</code> followed by anything. <code>[&quot;take&quot;]</code> comes first, so <code>words</code> is never empty there, and <code>take brass key</code> becomes <code>Take(&quot;brass key&quot;)</code>. <code>[&quot;go&quot;, word]</code> wants exactly two words and leaves the second one for <code>directionOf</code> to make sense of.</p><h3 id="strings-as-lists">Strings as lists</h3><p>That <code>directionOf</code> is a bit strict: nobody wants to type <code>north</code> in full. A string can be matched with list patterns too. The elements are its characters, and the rest is the remaining <code>String</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">directions.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">Direction</span> <span class="tok-op">=</span> <span class="tok-type">North</span> <span class="tok-op">|</span> <span class="tok-type">South</span> <span class="tok-op">|</span> <span class="tok-type">East</span> <span class="tok-op">|</span> <span class="tok-type">West</span>
+
+directionOf <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Direction?</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-punct">[</span>'n' <span class="tok-op">|</span> _<span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">North</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-punct">[</span>'s' <span class="tok-op">|</span> _<span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">South</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-punct">[</span>'e' <span class="tok-op">|</span> _<span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">East</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-punct">[</span>'w' <span class="tok-op">|</span> _<span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">West</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span>         <span class="tok-op">=</span> <span class="tok-bool">None</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">n</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">north</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">up</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Just(North) : Optional&lt;Direction&gt;
+Just(North) : Optional&lt;Direction&gt;
+None : Optional</code></pre></figure><p>Now <code>n</code>, <code>north</code> and even <code>nowhere</code> all lead north. Close enough for a game. String literals and list patterns can be mixed freely: <code>&quot;&quot;</code> matches the empty string, and <code>[c | &quot;!&quot;]</code> matches a single character followed by an exclamation mark.</p><h3 id="records">Records</h3><p>A record pattern names the record type, then lists the fields it cares about between <code>{</code> and <code>}</code>. Each field can be matched against another pattern (<code>room: &quot;cellar&quot;</code>, <code>bag: []</code>), and a field name on its own binds the field's value under the same name:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">status.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Player</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  room <span class="tok-op">:</span> <span class="tok-type">String</span>
+  hp   <span class="tok-op">:</span> <span class="tok-type">Integer</span>  <span class="tok-op">=</span> <span class="tok-number">100</span>
+  bag  <span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-type">String</span><span class="tok-punct">]</span> <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-punct">]</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">status</span><span class="tok-punct">(</span>player<span class="tok-op">:</span> <span class="tok-type">Player</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> player <span class="tok-keyword">do</span>
+    <span class="tok-type">Player</span> <span class="tok-punct">{</span> hp<span class="tok-op">:</span> <span class="tok-number">0</span> <span class="tok-punct">}</span>                <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>player<span class="tok-op">.</span><span class="tok-method">name</span><span class="tok-string">}</span><span class="tok-string"> has fallen.</span><span class="tok-string">&quot;</span>
+    <span class="tok-type">Player</span> <span class="tok-punct">{</span> room<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">cellar</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> name <span class="tok-punct">}</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>name<span class="tok-string">}</span><span class="tok-string"> stumbles around in the dark.</span><span class="tok-string">&quot;</span>
+    <span class="tok-type">Player</span> <span class="tok-punct">{</span> name<span class="tok-punct">,</span> bag<span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-punct">]</span> <span class="tok-punct">}</span>        <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>name<span class="tok-string">}</span><span class="tok-string"> carries nothing.</span><span class="tok-string">&quot;</span>
+    <span class="tok-type">Player</span> <span class="tok-punct">{</span> name<span class="tok-punct">,</span> bag <span class="tok-punct">}</span>            <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>name<span class="tok-string">}</span><span class="tok-string"> carries: </span><span class="tok-string">${</span>bag<span class="tok-op">.</span><span class="tok-method">join</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">, </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> ada <span class="tok-op">=</span> <span class="tok-type">Player</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Ada</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> room<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">hall</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> bag<span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">lamp</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">brass key</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> bob <span class="tok-op">=</span> <span class="tok-type">Player</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Bob</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> room<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> eve <span class="tok-op">=</span> <span class="tok-type">Player</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Eve</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> room<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">cellar</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> zed <span class="tok-op">=</span> <span class="tok-type">Player</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Zed</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> room<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">hall</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> hp<span class="tok-op">:</span> <span class="tok-number">0</span> <span class="tok-punct">}</span>
+
+  <span class="tok-punct">[</span>ada<span class="tok-punct">,</span> bob<span class="tok-punct">,</span> eve<span class="tok-punct">,</span> zed<span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>p<span class="tok-op">|</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">status</span><span class="tok-punct">(</span>p<span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Ada carries: lamp, brass key.
+Bob carries nothing.
+Eve stumbles around in the dark.
+Zed has fallen.</code></pre></figure><p>Fields you don't mention are ignored, so <code>Player { hp: 0 }</code> matches any fallen player, whatever their name, room or bag.</p><p>The record's name in front of the braces is part of the pattern. <code>Player { name }</code> only matches a <code>Player</code>, even if another record type also has a <code>name</code> field. When the type is already known, as in a <code>let</code>, you can leave the name out. To bind a field under a different name, write <code>field: newName</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">destructure.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Player</span> <span class="tok-keyword">do</span>
+  name <span class="tok-op">:</span> <span class="tok-type">String</span>
+  room <span class="tok-op">:</span> <span class="tok-type">String</span>
+  hp   <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">100</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> ada <span class="tok-op">=</span> <span class="tok-type">Player</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Ada</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> room<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">hall</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+
+  <span class="tok-keyword">let</span> <span class="tok-punct">{</span> name<span class="tok-punct">,</span> room <span class="tok-punct">}</span> <span class="tok-op">=</span> ada
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">${</span>name<span class="tok-string">}</span><span class="tok-string"> is in the </span><span class="tok-string">${</span>room<span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+
+  <span class="tok-keyword">let</span> <span class="tok-punct">{</span> name<span class="tok-op">:</span> who<span class="tok-punct">,</span> hp<span class="tok-op">:</span> health <span class="tok-punct">}</span> <span class="tok-op">=</span> ada
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">${</span>who<span class="tok-string">}</span><span class="tok-string"> has </span><span class="tok-string">${</span>health<span class="tok-string">}</span><span class="tok-string"> HP.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Ada is in the hall.
+Ada has 100 HP.</code></pre></figure><p><a href="../records/">Records</a> covers records themselves in detail.</p><h3 id="maps">Maps</h3><p>A map pattern takes values out by key:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">stats.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> stats <span class="tok-op">=</span> <span class="tok-punct">{</span> <span class="tok-string">&quot;</span><span class="tok-string">hp</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-number">80</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">gold</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-number">12</span> <span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> <span class="tok-punct">{</span> <span class="tok-string">&quot;</span><span class="tok-string">hp</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> hp<span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">gold</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> gold <span class="tok-punct">}</span> <span class="tok-op">=</span> stats
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">${</span>hp<span class="tok-string">}</span><span class="tok-string"> HP, </span><span class="tok-string">${</span>gold<span class="tok-string">}</span><span class="tok-string"> gold</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>80 HP, 12 gold</code></pre></figure><p>The compiler can't know which keys a map will have at runtime, so a missing key only shows up when the program runs: <code>let { &quot;mana&quot;: mana } = stats</code> stops with <code>runtime error: pattern mismatch</code>. When a key might be missing, use <code>stats.get(&quot;mana&quot;)</code>, which returns an <a href="../types/optional/">optional</a>.</p><h3 id="ranges">Ranges</h3><p>A range pattern takes a <code>Range</code> value apart into its two ends:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">dice.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">describeRange</span><span class="tok-punct">(</span>r<span class="tok-op">:</span> <span class="tok-type">Range</span><span class="tok-op">&lt;</span><span class="tok-type">Integer</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> r <span class="tok-keyword">do</span>
+    <span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-number">6</span><span class="tok-punct">)</span>      <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">a standard dice roll</span><span class="tok-string">&quot;</span>
+    <span class="tok-punct">(</span>low<span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-method">high</span><span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">anything from </span><span class="tok-string">${</span>low<span class="tok-string">}</span><span class="tok-string"> to </span><span class="tok-string">${</span>high<span class="tok-string">}</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">describeRange</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-number">6</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">describeRange</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-number">12</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>a standard dice roll
+anything from 2 to 12</code></pre></figure><div class="markdown-alert markdown-alert-important"><p class="markdown-alert-title">Important</p><div class="markdown-alert-body">
+<p><strong>A range pattern matches a range, not the numbers inside it.</strong> To check whether a number falls between two values, use a guard as <code>health</code> did above: <code>n when n.in?(1..30)</code>.</p>
+</div></div><h3 id="types">Types</h3><p>A value of type <code>Any</code> can be anything at all, and a type pattern, written <code>name : Type</code>, checks which type it actually has. Inside the arm, the name has that type:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">kinds.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">kind</span><span class="tok-punct">(</span>value<span class="tok-op">:</span> <span class="tok-type">Any</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-keyword">match</span> value <span class="tok-keyword">do</span>
+  s <span class="tok-op">:</span> <span class="tok-type">String</span>  <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">the text '</span><span class="tok-string">${</span>s<span class="tok-op">.</span><span class="tok-method">upperCase</span><span class="tok-string">}</span><span class="tok-string">'</span><span class="tok-string">&quot;</span>
+  n <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">the number </span><span class="tok-string">${</span>n <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>
+  _           <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">something else</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>You won't need this often, since most values in Kex have a more precise type than <code>Any</code>.</p><h2 id="more-room-in-an-arm">More room in an arm</h2><p>An arm whose result needs more than one line can use a <code>do ... end</code> block. The value of the block's last expression is the arm's result:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">look.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">respond</span><span class="tok-punct">(</span>command<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> command <span class="tok-keyword">do</span>
+    <span class="tok-string">&quot;</span><span class="tok-string">look</span><span class="tok-string">&quot;</span> <span class="tok-op">=&gt;</span> <span class="tok-keyword">do</span>
+      <span class="tok-keyword">let</span> exits <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">north</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">east</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>
+      <span class="tok-string">&quot;</span><span class="tok-string">A dusty hall. Exits: </span><span class="tok-string">${</span>exits<span class="tok-op">.</span><span class="tok-method">join</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">, </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-string">&quot;</span>
+    <span class="tok-keyword">end</span>
+    _ <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">I don't understand that.</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">respond</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">look</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>A dusty hall. Exits: north, east.</code></pre></figure><h3 id="naming-the-matched-value">Naming the matched value</h3><p><code>match</code> can also give a name to the whole value it matches, written like a block parameter after <code>do</code>. That's handy when an arm wants to return the value untouched:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">coins.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">coins</span><span class="tok-punct">(</span>input<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> or! <span class="tok-type">NumberParseError</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>input<span class="tok-punct">)</span> <span class="tok-keyword">do</span> <span class="tok-op">|</span>parsed<span class="tok-op">|</span>
+    <span class="tok-bool">Ok</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span> <span class="tok-keyword">when</span> n <span class="tok-op">&lt;</span> <span class="tok-number">0</span> <span class="tok-op">=&gt;</span> <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span>
+    _                <span class="tok-op">=&gt;</span> parsed
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">coins</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">12</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">coins</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">-5</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">coins</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">lots</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">ok?</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>12
+0
+false</code></pre></figure><p>Negative amounts are corrected to zero, and everything else, including parse errors, is passed on as it was.</p><h2 id="patterns-in-function-clauses">Patterns in function clauses</h2><p>The <a href="../functions/">Functions chapter</a> showed that a function can be split into clauses with a pattern in place of each parameter. <code>directionOf</code> above is one. Every pattern from this chapter works there, and the clauses are tried from top to bottom, just like <code>match</code> arms:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">items.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>itemIn <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">itemIn</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">lamp</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">itemIn</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">cellar</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>  <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">pálinka</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">itemIn</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span>         <span class="tok-op">=</span> <span class="tok-bool">None</span>
+
+swap <span class="tok-op">:</span> <span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-type">Integer</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-punct">,</span> <span class="tok-type">String</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">swap</span><span class="tok-punct">(</span><span class="tok-punct">(</span>name<span class="tok-punct">,</span> count<span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-punct">(</span>count<span class="tok-punct">,</span> name<span class="tok-punct">)</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">itemIn</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">cellar</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">nothing</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">itemIn</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hall</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">nothing</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">swap</span><span class="tok-punct">(</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">lamp</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>pálinka
+nothing
+(1, &quot;lamp&quot;)</code></pre></figure><p><code>swap</code> takes one tuple and takes it apart right in its parameter list. Note the double parentheses: <code>swap(name, count)</code> would be a function of two parameters.</p><p>Function clauses can't have guards. This example won't compile:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">clause_guard.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>health <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">health</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span> <span class="tok-keyword">when</span> n <span class="tok-op">&lt;</span> <span class="tok-number">0</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">You are very dead.</span><span class="tok-string">&quot;</span>  <span class="tok-comment"># ERROR: a function clause cannot have a `when`</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">health</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">You feel fine.</span><span class="tok-string">&quot;</span>                 <span class="tok-comment">#        guard: match on the parameter in the body instead</span></code></pre></figure><p>Use a <code>match</code> with guards in the function's body instead, as <code>health</code> did earlier.</p><div class="markdown-alert markdown-alert-caution"><p class="markdown-alert-title">Caution</p><div class="markdown-alert-body">
+<p>The compiler checks that clauses on constructors cover every case, just like a <code>match</code>: forget <code>Square</code> and you get <code>non-exhaustive clauses of `area`: missing case(s) Square of Shape</code>. Clauses on literals such as numbers or strings are not checked yet, and a call that none of them matches stops the program at runtime. Finish those with a catch-all clause like <code>itemIn(_)</code>.</p>
+</div></div><p>Inside a <code>make</code> block, <code>@</code> matches the value the function was called on, so <code>let second(@[_, x | _]) = Just(x)</code> works on any list with at least two elements. <a href="../records/">Records</a> explains <code>make</code> and <code>@</code>.</p><h2 id="patterns-in-let">Patterns in <code>let</code></h2><p>You've used patterns in <code>let</code> since the <a href="../overview/compound-types/">Compound values</a> chapter: <code>let (city, lat, lon) = location</code>. Every pattern from this chapter works there, but there is no other arm to fall back to. If the value doesn't fit, the program stops:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">lantern.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> <span class="tok-punct">(</span>_<span class="tok-punct">,</span> second<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">lamp</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">rope</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>second<span class="tok-punct">)</span>
+
+  <span class="tok-keyword">let</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span>item<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">first</span>  <span class="tok-comment"># compiles, but fails at runtime</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>item<span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>The program prints <code>rope</code>, then stops at the second <code>let</code> with <code>runtime error: pattern mismatch — got None</code>, because the empty list has no first element. The compiler accepts the program, since <code>Just(item)</code> is a perfectly valid pattern for an optional. It just can't know that this particular optional will be <code>None</code>.</p><p>Tuples and records always have the same shape, so their patterns are safe in a <code>let</code>. For lists, optionals and other sum types, use <code>match</code> or <code>if let</code>, which handle the case where the value doesn't fit.</p><h2 id="patterns-in-if-let">Patterns in <code>if let</code></h2><p><code>if let</code> runs its body only when the pattern matches, and an optional <code>else</code> handles everything else. The bindings exist only inside the body:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">dark.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> bag <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">lamp</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">brass key</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>
+
+  <span class="tok-keyword">if</span> <span class="tok-keyword">let</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span>item<span class="tok-punct">)</span> <span class="tok-op">=</span> bag<span class="tok-op">.</span><span class="tok-method">first</span>
+    <span class="tok-keyword">if</span> item <span class="tok-op">==</span> <span class="tok-string">&quot;</span><span class="tok-string">lamp</span><span class="tok-string">&quot;</span>
+      <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">The lamp lights up the room.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    <span class="tok-keyword">end</span>
+  <span class="tok-keyword">else</span>
+    <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">It is pitch dark.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>The lamp lights up the room.</code></pre></figure><p>You might be tempted to write the two conditions in one line. That doesn't work, because the <code>&amp;&amp;</code> becomes part of the matched value:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">dark.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">if</span> <span class="tok-keyword">let</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span>item<span class="tok-punct">)</span> <span class="tok-op">=</span> bag<span class="tok-op">.</span><span class="tok-method">first</span> <span class="tok-op">&amp;&amp;</span> item <span class="tok-op">==</span> <span class="tok-string">&quot;</span><span class="tok-string">lamp</span><span class="tok-string">&quot;</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">The lamp lights up the room.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span>
+<span class="tok-comment"># ERROR: undefined name: `item`</span>
+<span class="tok-comment"># ERROR: `Just` is a constructor of `Optional`, but the value being matched</span>
+<span class="tok-comment">#        has type `Bool`. This pattern can never match</span></code></pre></figure><p>Nest the condition as above, or use a <code>match</code> arm with a guard: <code>Just(item) when item == &quot;lamp&quot; =&gt; ...</code>.</p><p>There is also no <code>while let</code>. To keep taking a list apart in a loop, combine <code>loop</code> with <code>match</code> and <code>break</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">queue.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">var</span> queue <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">look</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">go north</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">quit</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>
+
+  <span class="tok-keyword">loop</span> <span class="tok-keyword">do</span>
+    <span class="tok-keyword">match</span> queue <span class="tok-keyword">do</span>
+      <span class="tok-punct">[</span><span class="tok-punct">]</span> <span class="tok-op">=&gt;</span> <span class="tok-keyword">break</span>
+      <span class="tok-punct">[</span>command <span class="tok-op">|</span> rest<span class="tok-punct">]</span> <span class="tok-op">=&gt;</span> <span class="tok-keyword">do</span>
+        <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&gt; </span><span class="tok-string">${</span>command<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+        queue <span class="tok-op">=</span> rest
+      <span class="tok-keyword">end</span>
+    <span class="tok-keyword">end</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>&gt; look
+&gt; go north
+&gt; quit</code></pre></figure><p>Most of the time <code>queue.each { |command| ... }</code> is simpler, though. Keep the loop for when you need to decide how much of the list to consume at each step.</p><h2 id="patterns-in-blocks">Patterns in blocks</h2><p>Block parameters take tuples apart automatically. Iterating a list of pairs, or a map, gives you the parts as separate names:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">loot.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> loot <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">lamp</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-punct">,</span> <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">coin</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-number">12</span><span class="tok-punct">)</span><span class="tok-punct">]</span>
+  loot<span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>item<span class="tok-punct">,</span> count<span class="tok-op">|</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">${</span>count<span class="tok-string">}</span><span class="tok-string"> × </span><span class="tok-string">${</span>item<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>1 × lamp
+12 × coin</code></pre></figure><h2 id="putting-it-together">Putting it together</h2><p>Here is the whole adventure. <code>parse</code> turns text into a <code>Command?</code>, <code>move</code> and <code>itemIn</code> describe the world, and <code>step</code> takes the player and a command and returns the updated player along with a message. Each clause of <code>step</code> handles one kind of command:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">adventure.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">Direction</span> <span class="tok-op">=</span> <span class="tok-type">North</span> <span class="tok-op">|</span> <span class="tok-type">South</span> <span class="tok-op">|</span> <span class="tok-type">East</span> <span class="tok-op">|</span> <span class="tok-type">West</span>
+<span class="tok-keyword">type</span> <span class="tok-type">Command</span> <span class="tok-op">=</span> <span class="tok-type">Go</span><span class="tok-punct">(</span><span class="tok-type">Direction</span><span class="tok-punct">)</span> <span class="tok-op">|</span> <span class="tok-type">Take</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">|</span> <span class="tok-type">Look</span> <span class="tok-op">|</span> <span class="tok-type">Quit</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Player</span> <span class="tok-keyword">do</span>
+  room <span class="tok-op">:</span> <span class="tok-type">String</span>
+  bag  <span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-type">String</span><span class="tok-punct">]</span> <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-punct">]</span>
+<span class="tok-keyword">end</span>
+
+directionOf <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Direction?</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-punct">[</span>'n' <span class="tok-op">|</span> _<span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">North</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-punct">[</span>'s' <span class="tok-op">|</span> _<span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">South</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-punct">[</span>'e' <span class="tok-op">|</span> _<span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">East</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span><span class="tok-punct">[</span>'w' <span class="tok-op">|</span> _<span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">West</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span>         <span class="tok-op">=</span> <span class="tok-bool">None</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">parse</span><span class="tok-punct">(</span>input<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Command?</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> input<span class="tok-op">.</span><span class="tok-method">split</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string"> </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">look</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>         <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Look</span><span class="tok-punct">)</span>
+    <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">quit</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>         <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Quit</span><span class="tok-punct">)</span>
+    <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">take</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>         <span class="tok-op">=&gt;</span> <span class="tok-bool">None</span>
+    <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">take</span><span class="tok-string">&quot;</span> <span class="tok-op">|</span> words<span class="tok-punct">]</span> <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Take</span><span class="tok-punct">(</span>words<span class="tok-op">.</span><span class="tok-method">join</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string"> </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+    <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">go</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> word<span class="tok-punct">]</span>     <span class="tok-op">=&gt;</span> <span class="tok-fn">directionOf</span><span class="tok-punct">(</span>word<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>d<span class="tok-op">|</span> <span class="tok-type">Go</span><span class="tok-punct">(</span>d<span class="tok-punct">)</span> <span class="tok-punct">}</span>
+    _                <span class="tok-op">=&gt;</span> <span class="tok-bool">None</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">move</span><span class="tok-punct">(</span>room<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">,</span> direction<span class="tok-op">:</span> <span class="tok-type">Direction</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> <span class="tok-punct">(</span>room<span class="tok-punct">,</span> direction<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hall</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">North</span><span class="tok-punct">)</span>    <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">South</span><span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hall</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">East</span><span class="tok-punct">)</span>  <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">cellar</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    <span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">cellar</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">West</span><span class="tok-punct">)</span>   <span class="tok-op">=&gt;</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    _                  <span class="tok-op">=&gt;</span> <span class="tok-bool">None</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+itemIn <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String?</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">itemIn</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">kitchen</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">lamp</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">itemIn</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">cellar</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>  <span class="tok-op">=</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">pálinka</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">itemIn</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span>         <span class="tok-op">=</span> <span class="tok-bool">None</span>
+
+step <span class="tok-op">:</span> <span class="tok-type">Player</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Command?</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">(</span><span class="tok-type">Player</span><span class="tok-punct">,</span> <span class="tok-type">String</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">step</span><span class="tok-punct">(</span>player<span class="tok-punct">,</span> <span class="tok-bool">None</span><span class="tok-punct">)</span>       <span class="tok-op">=</span> <span class="tok-punct">(</span>player<span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">I don't understand that.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">step</span><span class="tok-punct">(</span>player<span class="tok-punct">,</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Look</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-punct">(</span>player<span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">You are in the </span><span class="tok-string">${</span>player<span class="tok-op">.</span><span class="tok-method">room</span><span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">step</span><span class="tok-punct">(</span>player<span class="tok-punct">,</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Quit</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-punct">(</span>player<span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">Bye!</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">step</span><span class="tok-punct">(</span>player<span class="tok-punct">,</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Go</span><span class="tok-punct">(</span>direction<span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> way <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>direction<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-op">.</span><span class="tok-method">lowerCase</span>
+
+  <span class="tok-keyword">match</span> <span class="tok-fn">move</span><span class="tok-punct">(</span>player<span class="tok-op">.</span><span class="tok-method">room</span><span class="tok-punct">,</span> direction<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-bool">Just</span><span class="tok-punct">(</span>room<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-punct">(</span><span class="tok-type">Player</span> <span class="tok-punct">{</span> <span class="tok-op">...</span>player<span class="tok-punct">,</span> room<span class="tok-op">:</span> room <span class="tok-punct">}</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">You walk </span><span class="tok-string">${</span>way<span class="tok-string">}</span><span class="tok-string"> to the </span><span class="tok-string">${</span>room<span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    <span class="tok-bool">None</span>       <span class="tok-op">=&gt;</span> <span class="tok-punct">(</span>player<span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">You can't go </span><span class="tok-string">${</span>way<span class="tok-string">}</span><span class="tok-string"> from here.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">step</span><span class="tok-punct">(</span>player<span class="tok-punct">,</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Take</span><span class="tok-punct">(</span>item<span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> <span class="tok-fn">itemIn</span><span class="tok-punct">(</span>player<span class="tok-op">.</span><span class="tok-method">room</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-bool">Just</span><span class="tok-punct">(</span>found<span class="tok-punct">)</span> <span class="tok-keyword">when</span> found <span class="tok-op">==</span> item <span class="tok-op">=&gt;</span> <span class="tok-punct">(</span><span class="tok-type">Player</span> <span class="tok-punct">{</span> <span class="tok-op">...</span>player<span class="tok-punct">,</span> bag<span class="tok-op">:</span> <span class="tok-punct">[</span>item <span class="tok-op">|</span> player<span class="tok-op">.</span><span class="tok-method">bag</span><span class="tok-punct">]</span> <span class="tok-punct">}</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">Taken: </span><span class="tok-string">${</span>item<span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    _                              <span class="tok-op">=&gt;</span> <span class="tok-punct">(</span>player<span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">There is no </span><span class="tok-string">${</span>item<span class="tok-string">}</span><span class="tok-string"> here.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> script <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">look</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">go north</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">take lamp</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">go e</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">take sword</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span>
+                <span class="tok-string">&quot;</span><span class="tok-string">take pálinka</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">go up</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">go west</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">quit</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>
+
+  <span class="tok-keyword">let</span> player <span class="tok-op">=</span> script<span class="tok-op">.</span><span class="tok-method">reduce</span><span class="tok-punct">(</span><span class="tok-type">Player</span> <span class="tok-punct">{</span> room<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">hall</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span> <span class="tok-op">|</span>player<span class="tok-punct">,</span> input<span class="tok-op">|</span>
+    <span class="tok-keyword">let</span> <span class="tok-punct">(</span><span class="tok-keyword">after</span><span class="tok-punct">,</span> message<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-fn">step</span><span class="tok-punct">(</span>player<span class="tok-punct">,</span> <span class="tok-fn">parse</span><span class="tok-punct">(</span>input<span class="tok-punct">)</span><span class="tok-punct">)</span>
+    <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&gt; </span><span class="tok-string">${</span>input<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>message<span class="tok-punct">)</span>
+    <span class="tok-keyword">after</span>
+  <span class="tok-keyword">end</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">You finish in the </span><span class="tok-string">${</span>player<span class="tok-op">.</span><span class="tok-method">room</span><span class="tok-string">}</span><span class="tok-string">, carrying </span><span class="tok-string">${</span>player<span class="tok-op">.</span><span class="tok-method">bag</span><span class="tok-op">.</span><span class="tok-method">join</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string"> and </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>&gt; look
+You are in the hall.
+&gt; go north
+You walk north to the kitchen.
+&gt; take lamp
+Taken: lamp.
+&gt; go e
+You walk east to the cellar.
+&gt; take sword
+There is no sword here.
+&gt; take pálinka
+Taken: pálinka.
+&gt; go up
+I don't understand that.
+&gt; go west
+You walk west to the kitchen.
+&gt; quit
+Bye!
+You finish in the kitchen, carrying pálinka and lamp.</code></pre></figure><p>There isn't a single <code>if</code> in the game logic. Every decision is a pattern: a list of words in <code>parse</code>, a tuple in <code>move</code>, a string in <code>itemIn</code>, nested constructors in <code>step</code>, and a guard to check that the item you asked for is the one in the room. <code>reduce</code> feeds each command to <code>step</code> and carries the updated player on to the next one. <code>Player { ...player, room: room }</code> makes a copy of the player with a new room, and the <a href="../records/">Records chapter</a> explains it.</p><p>Continue with <a href="../records/">Records</a>.</p>
+          <nav class="marq-pager" aria-label="Reading order"><a class="marq-pager-previous" rel="prev" href="/guide/0.4.0-rc.5/types/result/"><small>Previous</small><span>Result</span></a><a class="marq-pager-next" rel="next" href="/guide/0.4.0-rc.5/records/"><small>Next</small><span>Records</span></a></nav>
+        </article>
+      </main>
+    </div>
+    <footer class="foot">
+      <div class="wrap">Built with Marqraft · <a href="https://www.kex.run">kex.run</a><nav class="foot-links" aria-label="More"><ul class="marq-menu"><li><a href="https://oops.kex.run">Errors &amp; warnings</a></li><li><a href="https://github.com/kexhq/kex/issues/new">Report a bug</a></li></ul></nav></div>
+    </footer>
+  </body>
+</html>

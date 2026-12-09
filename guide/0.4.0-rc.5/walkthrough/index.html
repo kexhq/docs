@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A complete command-line program | Guide 0.4.0-rc.5 | kex docs</title>
+    <meta name="description" content="Build a small command-line tool step by step: parse its input purely, report problems precisely, read a file, and test the core.">
+    <link rel="canonical" href="https://docs.kex.run/guide/0.4.0-rc.5/walkthrough/">
+    <meta property="og:url" content="https://docs.kex.run/guide/0.4.0-rc.5/walkthrough/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="kex docs">
+    <meta property="og:title" content="A complete command-line program">
+    <meta name="twitter:title" content="A complete command-line program">
+    <meta property="og:description" content="Build a small command-line tool step by step: parse its input purely, report problems precisely, read a file, and test the core.">
+    <meta name="twitter:description" content="Build a small command-line tool step by step: parse its input purely, report problems precisely, read a file, and test the core.">
+    <meta property="og:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#fcf5e2">
+    <link rel="icon" href="/_theme/icon.png" type="image/png" sizes="403x403">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Plus+Jakarta+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>/* Krix: the Kex documentation stylesheet, from Tey docgen (tey/src/tey/docgen/css.kex, MIT).
+   Marqraft additions follow the original rules. */
+/* kex docs — design tokens ported from kex.run (see module comment) */
+
+:root {
+  --bg: #fcf5e2;
+  --bg-subtle: #f6ecd0;
+  --bg-muted: #f0e2bc;
+  --bg-sunken: #ead9a8;
+  --ink: #2a1c0a;
+  --ink-soft: #54380f;
+  --muted: #7a5a25;
+  --faint: #9c7a3c;
+  --line: #ecdcb4;
+  --line-strong: #dbc78c;
+  --accent: #b06a14;
+  --accent-strong: #8a4f0a;
+  --accent-soft: #f4e2b8;
+  --accent-ink: #5a3408;
+  --code-bg: #1b140a;
+  --code-bg-soft: #221a0e;
+  --code-border: #382a16;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Fira Code", "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+/* JetBrains Mono ships programming ligatures (-> to a single arrow, =>,
+   !=, ...) on by default. They read well in code blocks, so they stay
+   there — but in the search box the reader is TYPING, and -> must
+   appear exactly as entered. Disable ligatures there only. */
+.search-modal-panel input, .search-page-box input {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0, "dlig" 0;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(236, 178, 94, 0.28), transparent 70%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+::selection { background: var(--accent-soft); color: var(--accent-ink); }
+
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.5rem; }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(252, 245, 226, 0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.top-inner { display: flex; align-items: center; gap: 0.75rem; height: 3.5rem; }
+
+/* ── Search ─────────────────────────────────────────────────────────── */
+
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 2.1rem;
+  min-width: 14rem;
+  padding: 0 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.search-trigger:hover { border-color: var(--accent); color: var(--ink); }
+.search-trigger kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--faint);
+}
+
+/* The modal is frosted glass: a translucent warm panel over a blurred
+   backdrop, in the same voice as the sticky header. */
+/* Above everything the page draws, including Marqraft's formatting toolbar
+   while authoring (z-index 2147481000); below its top bar and dialogs. */
+.search-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 15vh;
+  background: rgba(42, 28, 10, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.search-modal[hidden] { display: none; }
+
+.search-modal-panel {
+  width: min(44rem, 92vw);
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border: 1px solid rgba(236, 220, 180, 0.9);
+  box-shadow: 0 24px 72px rgba(42, 28, 10, 0.35);
+}
+
+.search-modal-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.05rem 1.3rem;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(236, 220, 180, 0.9);
+  outline: none;
+}
+.search-modal-panel input::placeholder { color: var(--faint); }
+
+.search-modal-results { max-height: 55vh; overflow-y: auto; padding: 0.5rem; }
+
+.search-hit {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.1rem;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.search-hit:hover { background: rgba(246, 236, 208, 0.6); }
+.search-hit.selected { background: rgba(244, 226, 184, 0.9); }
+
+.search-head { display: flex; align-items: baseline; gap: 0.6rem; }
+
+.search-kind {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-strong);
+}
+/* Each kind has its own hue, so a scan down the list separates
+   functions from types from modules at a glance. */
+.search-kind-module { color: #6b5bd2; }
+.search-kind-function { color: #2f855a; }
+.search-kind-make { color: #b06a14; }
+.search-kind-trait { color: #c2498a; }
+.search-kind-record { color: #2b6cb0; }
+.search-kind-type { color: #0f8a8a; }
+.search-kind-constant { color: #9a5a13; }
+/* The site's own pages and their sections (Marqraft's search index). */
+.search-kind-page { color: var(--accent-strong); }
+.search-kind-section { color: var(--muted); }
+.search-name { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--ink); }
+.search-qual { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-align: right; }
+.search-sig {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 12.5px;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-empty { padding: 0.8rem 0.9rem; font-size: 13px; color: var(--faint); }
+
+.search-modal-footer {
+  border-top: 1px solid rgba(236, 220, 180, 0.9);
+  padding: 0.55rem 0.9rem;
+  font-size: 12.5px;
+}
+.search-modal-footer a { color: var(--accent-strong); text-decoration: none; }
+.search-modal-footer a:hover { text-decoration: underline; }
+
+/* The empty state: an explainer, example chips, and this page's items. */
+.search-hint, .search-local { padding: 0.8rem 1rem 0.6rem; }
+
+.search-hint-title { margin: 0 0 0.25rem; font-size: 13px; font-weight: 600; color: var(--ink); }
+.search-hint-body { margin: 0 0 0.6rem; font-size: 12.5px; color: var(--muted); }
+
+.search-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.search-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 0.25rem 0.6rem;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.search-chip:hover { border-color: var(--accent); color: var(--ink); }
+
+.search-local { border-top: 1px solid rgba(236, 220, 180, 0.7); }
+
+/* ── Full search page ──────────────────────────────────────────────── */
+
+.search-page { max-width: 52rem; }
+
+.search-page-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.85rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--ink);
+  background: rgba(246, 236, 208, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+}
+.search-page-box input:focus { border-color: var(--accent); }
+
+.search-page-results { margin-top: 1.25rem; }
+
+.search-page-hit {
+  display: block;
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.search-page-hit:hover { background: var(--bg-subtle); }
+
+.search-summary {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  padding-top: 0.2rem;
+}
+
+.spacer { flex: 1; }
+
+.pkg-badge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+}
+
+/* The version in the badge; with sibling versions Marqraft renders it as a
+   select that opens the same page in the chosen version. */
+.pkg-badge .marq-versions {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.back { font-size: 13.5px; color: var(--muted); }
+.back:hover { color: var(--accent-strong); }
+
+/* ── Layout ─────────────────────────────────────────────────────────── */
+
+.layout {
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  padding-block: 2.5rem;
+}
+
+/* The home page belongs to no collection, so it has no sidebar. */
+.layout.home { grid-template-columns: minmax(0, 1fr); }
+
+/* The module list is longer than the viewport, and it is stuck to it —
+   so it needs its own scrollbar, or everything past the fold is
+   unreachable. The height is what is left below the sticky header. */
+.side nav {
+  position: sticky;
+  top: 5rem;
+  max-height: calc(100vh - 6.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.35rem;
+}
+
+.side-heading {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+.side-list { list-style: none; margin: 0; padding: 0; }
+
+.side-list > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.side-list > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+
+.side-list > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.side-sub { list-style: none; margin: 0.15rem 0 0.4rem; padding: 0 0 0 1.1rem; }
+
+.side-sub a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.15rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.side-sub a:hover { color: var(--accent-strong); background: var(--bg-subtle); }
+
+/* Nested modules ("FS" → "FS.Path"): same voice as the top list, one
+   step quieter and indented under their parent. */
+.side-nest { list-style: none; margin: 0; padding: 0 0 0.25rem 0.75rem; }
+.side-nest > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.side-nest > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-nest > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+/* Cross-reference links inside code spans: the code face stays, the
+   colour signals "this goes somewhere". */
+a.xref { color: var(--accent-strong); text-decoration: none; border-bottom: 1px solid color-mix(in oklab, var(--accent) 45%, transparent); }
+a.xref:hover { border-bottom-color: var(--accent-strong); }
+
+.content { min-width: 0; max-width: 48rem; }
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+  margin-bottom: 1rem;
+}
+
+.crumbs a:hover { color: var(--accent-strong); }
+.crumbs .sep { opacity: 0.6; }
+
+/* ── Prose ──────────────────────────────────────────────────────────── */
+
+.prose { color: var(--ink-soft); font-size: 1.0125rem; line-height: 1.75; }
+
+.prose h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 1rem; line-height: 1.15; }
+
+/* The standalone index pages (site root, package versions) carry their
+   h1 directly in .content.prose — unlike the entity pages, which get
+   top breathing room from .layout's padding. Give those a little air
+   under the header. */
+.content.prose > h1 { margin-top: 2rem; }
+
+.prose h1 .ver {
+  font-family: var(--font-mono);
+  font-size: 0.45em;
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: middle;
+  letter-spacing: 0;
+}
+
+.prose h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  margin: 2.6rem 0 0.9rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.prose h3 { font-size: 1.05rem; font-weight: 600; margin: 1.6rem 0 0.5rem; }
+
+.prose h5 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.4rem 0 0.4rem;
+}
+
+.prose p { margin: 0 0 1.1rem; }
+
+.prose a { color: var(--accent-strong); text-decoration: underline; text-decoration-color: var(--accent-soft); text-underline-offset: 3px; }
+.prose a:hover { text-decoration-color: currentColor; }
+
+.prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: var(--bg-muted);
+  border: 1px solid var(--line);
+  padding: 0.12rem 0.4rem;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.prose strong { color: var(--ink); font-weight: 600; }
+
+.lede { font-size: 1.05rem; color: var(--muted); }
+
+/* ── Entities ───────────────────────────────────────────────────────── */
+
+/* Anchor navigation lands a heading below the sticky header, not under
+   it: reserve the header's height (3.5rem) plus breathing room. */
+.entity, .fn { scroll-margin-top: 4.75rem; }
+
+.entity h2 code { font-size: 0.95em; }
+
+.kind {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 0.1rem 0.45rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+/* Each declaration kind has its own hue — the same palette as the
+   search results — so a module, a trait and a make are told apart at
+   a glance rather than all reading as one amber badge. */
+.kind-module { color: #6b5bd2; border-color: #d6cdf3; background: #efeafc; }
+.kind-function { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.kind-make { color: #b06a14; border-color: #ecd6ac; background: #f7ecd6; }
+.kind-trait { color: #c2498a; border-color: #efcfe0; background: #f9ecf3; }
+.kind-record { color: #2b6cb0; border-color: #c8dcf0; background: #e9f1fa; }
+.kind-type { color: #0f8a8a; border-color: #c0e4e2; background: #e4f4f3; }
+.kind-constant { color: #9a5a13; border-color: #e6d2b4; background: #f6ecdd; }
+
+.fields, .params { margin: 0 0 1.1rem; }
+
+.field, .param {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.field dt, .param dt { flex-shrink: 0; }
+.field dd, .param dd { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+.opt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  margin-left: 0.4rem;
+}
+
+.variants { margin: 0 0 1.1rem; padding-left: 1.3rem; list-style: disc; }
+.variants li { margin: 0.3rem 0; }
+.variants .abstract { color: var(--faint); }
+
+.fn {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 0.9rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.fn h4 { margin: 0 0 0.4rem; font-size: 1rem; }
+.fn p:last-child, .fn pre:last-child { margin-bottom: 0; }
+
+.fn h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+
+/* The heading of a member links to itself, so a reader can copy a
+   deep link without hunting for a pilcrow. */
+a.self { color: inherit; text-decoration: none; }
+a.self:hover code { border-color: var(--accent); }
+
+/* A method's signature leads its box: the call shape first, prose after. */
+pre.code.sig { margin-bottom: 0.8rem; padding: 0.6rem 0.9rem; }
+pre.code a.xref { color: inherit; border-bottom: 1px dotted color-mix(in oklab, #e6a960 60%, transparent); }
+
+/* "Implements Monoid, Enumerable." / "Implemented by ...": where a
+   type's methods come from, said right under its heading. */
+.implements, .home-note {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0 0 1.1rem;
+}
+
+/* A member group inside a type: "Methods", "On [Number]". */
+.members { margin-top: 1.8rem; }
+.members > h3, .entity > h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.3rem;
+}
+
+/* Which trait a member fulfils: a small link chip beside its name. */
+.tag-trait, .tag-kind, .tag-foul {
+  margin-left: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #efcfe0;
+  border-radius: 999px;
+  background: #f9ecf3;
+  color: #c2498a;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.tag-kind { border-color: #e6d2b4; background: #f6ecdd; color: #9a5a13; }
+/* Foul: may touch the outside world. The one chip that is a warning. */
+.tag-foul { border-color: #efcdc3; background: #fbece7; color: #b4432b; font-weight: 600; }
+.index .tag-foul { font-size: 11px; padding: 0.1rem 0.45rem; }
+.tag-trait:hover { border-color: #c2498a; }
+
+/* Methods a type gets from a trait without writing them. */
+.inherited dt, .elsewhere dt { min-width: 9rem; }
+
+/* ── Reference: finding a member ────────────────────────────────────── */
+
+/* What a declaration offers, ahead of the full entries: one line per
+   member, so a long type is read as a list before it is read as a page. */
+.summary { margin: 1.4rem 0 2.4rem; }
+.summary > h3 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.5rem 0 0.3rem;
+}
+.summary > h3:first-child { margin-top: 0; }
+.summary > h3 a, .summary > h3 a.xref { color: inherit; text-decoration: none; border-bottom: 0; }
+.summary > h3 code:not(pre code) { font-size: 1em; letter-spacing: 0; text-transform: none; }
+.summary .params { margin-bottom: 0; }
+.summary .param { padding: 0.28rem 0; }
+.summary dd { font-size: 0.9rem; }
+/* One name column for the whole list, as wide as its longest name and
+   its chip, so every summary starts on the same edge. */
+.summary .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1.2rem; }
+.summary .param { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+
+/* A member's entry is a card headed by its signature: a band across the
+   top, flush with the card's edges, rather than a box inside a box. The
+   band is light, so the dark surface is left to the examples and the two
+   are told apart at a glance. What the signature does not say shares the
+   band with it, at the right: whether the member is foul, the traits it
+   fulfils, its permalink. */
+.fn {
+  --fn-band: #faf7e4;
+  overflow: hidden;
+  padding: 0.95rem 1.2rem 1rem;
+  border-radius: 12px;
+}
+.fn:has(> .fn-head) { padding-top: 0; }
+.fn-head, .fn > pre.code.sig {
+  margin: 0 -1.2rem 0.95rem;
+  padding: 0.75rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--fn-band);
+}
+.fn-head { display: flex; align-items: flex-start; gap: 0.9rem; }
+.fn pre.code.sig {
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+/* A signature keeps its line: one longer than its room scrolls there,
+   beside the chips, never under them. */
+.sig-line { display: block; }
+.fn-head > pre.code.sig { flex: 1; min-width: 0; margin: 0; padding: 0; background: none; }
+/* A further overload: its own band, part-way down the card. */
+.fn > pre.code.sig { margin-top: 1.2rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+/* The token colours are made for the dark code surface. On the band every
+   token starts from the band's own ink, and only what helps read a
+   signature is picked out: the name, the types, the default values. */
+.fn pre.code.sig span { color: inherit; }
+.fn pre.code.sig .tok-fn { color: var(--ink); font-weight: 700; }
+.fn pre.code.sig .tok-type { color: var(--accent-strong); }
+.fn pre.code.sig .tok-op, .fn pre.code.sig .tok-punct { color: var(--faint); }
+.fn pre.code.sig :is(.tok-string, .tok-number, .tok-bool, .tok-atom) { color: var(--accent); }
+.fn pre.code.sig a.xref { border-bottom-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+
+/* The heading beside a signature repeats its name, so only its chips show. */
+.fn-head > :is(h3, h4) {
+  order: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  line-height: 1;
+}
+.fn-head > :is(h3, h4) a.self { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fn :is(h3, h4) :is(.tag-trait, .tag-kind, .tag-foul) { margin-left: 0; }
+.fn > :is(h3, h4) a.self + :is(.tag-trait, .tag-kind, .tag-foul, .permalink) { margin-left: 0.5rem; }
+.fn h5 { margin: 0.9rem 0 0.35rem; }
+
+/* Parameters as two aligned columns, and what comes back labelled the
+   same way: inside a card the rules between rows are one frame too many. */
+.fn .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 1rem; margin-bottom: 0.9rem; }
+.fn .param { display: contents; }
+.fn .returns { color: var(--muted); font-size: 0.95rem; }
+.fn .returns strong {
+  margin-right: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+/* A block of example code, and the control that copies it: in the block's
+   corner, waiting for the pointer like a card's permalink. */
+.code-block { position: relative; margin: 0 0 1.1rem; }
+.code-block > pre.code { margin: 0; }
+.fn .code-block:last-child { margin-bottom: 0; }
+.copy-code {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  height: 1.6rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  background: var(--code-bg-soft);
+  box-shadow: 0 0 0 0.35rem var(--code-bg);
+  color: #c9bfa9;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.copy-code:hover { color: #fff; border-color: #e6a960; }
+.copy-code.copied { color: #8fd3a8; border-color: #3d6b4c; }
+@media (hover: hover) {
+  .copy-code { opacity: 0; }
+  .code-block:hover .copy-code, .copy-code:focus-visible, .copy-code.copied { opacity: 1; }
+}
+
+/* The address of a declaration or member: a link to its own anchor that
+   the page script also copies to the clipboard. */
+.prose a.permalink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: middle;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.prose a.permalink:hover { color: var(--accent-strong); border-color: var(--accent); }
+.prose a.permalink.copied { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.entity > h2 a.permalink { margin-left: 0.4rem; }
+/* With a pointer, a permalink waits for it: beside a declaration's heading,
+   and in the corner of a member's card, where it takes no room from the
+   signature until the card is under the pointer. Without one it is always
+   there, in the row. */
+@media (hover: hover) {
+  .entity > h2 a.permalink { opacity: 0; }
+  .entity > h2:hover a.permalink, .entity > h2 a.permalink:focus-visible, .entity > h2 a.permalink.copied { opacity: 1; }
+  .fn { position: relative; }
+  .fn-head a.permalink {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.9rem;
+    opacity: 0;
+    background: var(--bg);
+    box-shadow: 0 0 0 0.4rem var(--fn-band);
+  }
+  .fn:hover .fn-head a.permalink, .fn-head a.permalink:focus-visible, .fn-head a.permalink.copied { opacity: 1; }
+  /* The chips step aside for it rather than sit under it. */
+  .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transition: transform 0.15s; }
+  .fn:hover .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transform: translateX(-2.1rem); }
+}
+
+.prose ul { margin: 0 0 1.1rem; padding-left: 1.3rem; }
+.prose li { margin: 0.25rem 0; }
+
+/* A file's opening comment: what the page is about, before any one
+   declaration. */
+.intro { font-size: 1.02rem; margin-bottom: 1.6rem; }
+
+.caption { margin: 0 0 0.3rem; color: var(--muted); font-size: 0.95rem; }
+
+.returns { color: var(--muted); }
+.returns strong { color: var(--ink-soft); }
+
+.deprecated {
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  padding: 0.7rem 1rem;
+  margin: 1.2rem 0;
+  border-radius: 0 8px 8px 0;
+}
+
+/* ── Code surface ───────────────────────────────────────────────────── */
+
+pre.code {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: #e9e0cf;
+}
+
+pre.code code { font-family: inherit; }
+
+.tok-comment { color: #94876a; font-style: italic; }
+.tok-keyword { color: #f0c987; }
+.tok-type    { color: #e6a960; }
+.tok-string  { color: #c9e0a0; }
+.tok-interp  { color: #e9e0cf; }
+.tok-number  { color: #ffc18a; }
+.tok-fn      { color: #ffe0a0; }
+.tok-method  { color: #ffe0a0; }
+.tok-op      { color: #d8b878; }
+.tok-punct   { color: #a89a78; }
+.tok-const   { color: #e6a960; }
+.tok-field   { color: #f0e8d4; }
+.tok-bool    { color: #ffc18a; }
+
+/* ── Cards (version index) ──────────────────────────────────────────── */
+
+.cards {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  margin-top: 1.6rem;
+}
+
+/* Section headings on the index and the prelude page: what separates
+   "given to you" from "one using away". */
+.group {
+  margin: 2.6rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.group-note { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+/* "prelude": this page needs no import. It sits on the page heading,
+   beside the module name it qualifies. */
+.tag-prelude {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+h1 .tag-prelude { font-size: 11px; vertical-align: 0.45em; }
+
+.prelude-list {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+}
+
+.prelude-list li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.prelude-note {
+  color: var(--faint);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.card:hover { border-color: var(--line-strong); background: var(--bg-subtle); }
+
+.card-title { display: block; font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
+.card:hover .card-title { color: var(--accent-strong); }
+.card-meta { display: block; margin-top: 0.25rem; font-size: 12.5px; color: var(--faint); }
+
+/* ── Footer ─────────────────────────────────────────────────────────── */
+
+.foot {
+  border-top: 1px solid var(--line);
+  margin-top: 3rem;
+  padding: 1.4rem 0 2rem;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.foot a:hover { color: var(--accent-strong); }
+.foot-links, .foot-links .marq-menu, .foot-links li { display: inline; margin: 0; padding: 0; }
+.foot-links li::before { content: " · "; }
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { display: none; }
+}
+
+/* ── Marqraft additions ───────────────────────────────────────────────── */
+
+/* Settings: links follow the accent, the column follows the content width. */
+.prose a, a.xref { color: var(--marq-accent, var(--accent-strong)); }
+.content { max-width: var(--marq-contentWidth, 48rem); }
+.site-logo { height: 1.4rem; margin-right: 0.4rem; vertical-align: -0.2rem; }
+
+/* The navigation binding renders nested ul/li/a; style it as the docgen sidebar. */
+.side-tree ul { list-style: none; margin: 0; padding: 0; }
+.side-tree li > a,
+.side-tree li > .marq-nav-row > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.side-tree li > a:hover,
+.side-tree li > .marq-nav-row > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-tree a[aria-current=page] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+.side-tree ul ul { padding: 0 0 0.25rem 0.75rem; }
+.side-tree ul ul a { padding-block: 0.18rem; font-size: 12.5px; color: var(--faint); }
+.marq-draft {
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+/* Chapter list on the index page. */
+.chapters ul { list-style: none; margin: 0.8rem 0 0; padding: 0; counter-reset: chapter; }
+.chapters ul ul { padding-left: 1.4rem; margin: 0; }
+.chapters li > a, .chapters li > .marq-nav-row > a {
+  display: block;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.chapters a:hover { color: var(--accent-strong); }
+
+/* Reading order: the docgen "prevnext" footer. */
+.marq-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.marq-pager a { text-decoration: none; display: flex; flex-direction: column; }
+.marq-pager small { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--faint); }
+.marq-pager span { color: var(--accent-strong); }
+.marq-pager-previous span::before { content: "← "; }
+.marq-pager-next { margin-left: auto; text-align: right; }
+.marq-pager-next span::after { content: " →"; }
+
+/* Prose elements docgen leaves to the browser. */
+.prose ul, .prose ol { margin: 0 0 1.1rem; padding-left: 1.4rem; }
+.prose li { margin: 0.2rem 0; }
+.prose li > ul, .prose li > ol { margin: 0.2rem 0; }
+.prose blockquote {
+  margin: 0 0 1.1rem;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+}
+.prose blockquote p:last-child { margin-bottom: 0; }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+.prose img { max-width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+.table-scroll { overflow-x: auto; margin: 0 0 1.1rem; }
+/* A framed grid: an outline rounded like code blocks and callouts, lines
+   between cells, a shaded header and light banding. Borders sit on the
+   cells' right and bottom sides (separate, not collapsed, so the outline
+   can be rounded), and the last column and row drop theirs. */
+.prose table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  margin: 0 0 1.1rem;
+  font-size: 0.93rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.table-scroll > table { margin: 0; }
+.prose th, .prose td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.8rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.prose :is(th, td):last-child { border-right: 0; }
+.prose tr:last-child > :is(th, td) { border-bottom: 0; }
+.prose th { font-weight: 600; color: var(--ink); background: var(--bg-subtle); border-bottom-color: var(--line-strong); }
+.prose tbody tr:nth-child(even) > td { background: color-mix(in srgb, var(--bg-subtle) 45%, transparent); }
+.prose pre:not(.code) {
+  background: var(--code-bg); color: #e9e0cf; border: 1px solid var(--code-border);
+  border-radius: 10px; padding: 0.9rem 1.1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.85rem;
+}
+
+/* Blocks. */
+/* A Code block is a window, as on kex.run: a bar with three dots, the
+   filename (or the language) and a Copy button, over the code, with an
+   optional caption under the window. */
+.marq-code { margin: 0 0 1.1rem; }
+.marq-code > .marq-code-bar + pre.code,
+.marq-code > .marq-code-bar + pre { margin: 0; border-top: 0; border-radius: 0 0 10px 10px; }
+.marq-code-bar {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--code-bg-soft);
+  border: 1px solid var(--code-border); border-bottom-color: color-mix(in srgb, var(--code-border) 70%, transparent);
+  border-radius: 10px 10px 0 0;
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.4;
+}
+.marq-code-dots { display: flex; gap: 6px; flex-shrink: 0; }
+.marq-code-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.marq-code-dots i:nth-child(2) { background: #febc2e; }
+.marq-code-dots i:nth-child(3) { background: #28c840; }
+.marq-code-file { color: #b8ab8e; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marq-code-language { color: #7d7159; text-transform: lowercase; }
+.marq-code-copy {
+  margin-left: auto; padding: 0.15rem 0.5rem; border: 0; border-radius: 6px;
+  background: transparent; color: #94876a; font: inherit; font-size: 11px; cursor: pointer;
+}
+.marq-code-copy:hover { background: rgba(255, 255, 255, 0.06); color: #e9e0cf; }
+/* Output uses the supported literal code block with its own plain transcript style. */
+.marq-code[data-language="output"] {
+  border-left: 3px solid var(--accent);
+  border-radius: 0;
+  background: var(--code-bg);
+}
+.marq-code[data-language="output"] .marq-code-bar {
+  padding: 0.65rem 1rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code[data-language="output"] .marq-code-dots,
+.marq-code[data-language="output"] .marq-code-copy,
+.marq-code[data-language="output"] .marq-code-language,
+.marq-code[data-language="output"] figcaption { display: none; }
+.marq-code[data-language="output"] .marq-code-file {
+  color: #b8ab8e;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  overflow: visible;
+  text-overflow: clip;
+  text-transform: uppercase;
+}
+.marq-code[data-language="output"] pre.code,
+.marq-code[data-language="output"] > .marq-code-bar + pre.code {
+  margin: 0;
+  padding: 0.45rem 1rem 0.85rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code figcaption { margin-top: 0.45rem; font-size: 12.5px; color: var(--muted); text-align: center; }
+.marq-tabs { border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem 1.1rem; margin: 0 0 1.1rem; background: rgba(255, 255, 255, 0.35); }
+.marq-area + .marq-area { border-top: 1px solid var(--line); }
+.marq-area h3 { margin: 0.8rem 0 0.4rem; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.14em; color: var(--faint); }
+/* GitHub alerts: > [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]. */
+.markdown-alert { margin: 0 0 1.1rem; padding: 0.7rem 1rem; border-left: 3px solid var(--accent); background: var(--bg-subtle); border-radius: 0 8px 8px 0; }
+.markdown-alert-note { border-left-color: #2b6cb0; background: #e9f1fa; }
+.markdown-alert-tip { border-left-color: #2f855a; background: #e8f4ec; }
+.markdown-alert-important { border-left-color: #6b5bd2; background: #efeafc; }
+.markdown-alert-warning { border-left-color: var(--accent); background: #f7ecd6; }
+.markdown-alert-caution { border-left-color: #c2498a; background: #f9ecf3; }
+.markdown-alert-title { margin: 0 0 0.2rem !important; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent-ink); }
+.markdown-alert-body > :last-child { margin-bottom: 0; }
+.marq-source { border: 1px dashed var(--line-strong); padding: 0.7rem; white-space: pre-wrap; }
+
+/* Collections: the top-level pages (Guide, Tutorial, ...) as header links. */
+.top-nav { margin-left: 1rem; }
+.top-nav ul { display: flex; align-items: center; gap: 0.2rem; list-style: none; margin: 0; padding: 0; }
+.top-nav li { position: relative; }
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.top-nav a:hover { color: var(--ink); background: var(--bg-subtle); }
+.top-nav a[aria-current] { color: var(--accent-ink); background: var(--accent-soft); font-weight: 500; }
+/* Header links: ordinary links after the version badge, e.g. kex.run. */
+.top-links .marq-menu { display: flex; align-items: center; gap: 0.9rem; list-style: none; margin: 0 0 0 0.75rem; padding: 0; }
+.top-links li { position: relative; }
+.top-links a { font-size: 13.5px; color: var(--muted); }
+.top-links a:hover { color: var(--accent-strong); }
+.top-links a[href^="http"]::after { content: " ↗"; }
+@media (max-width: 640px) { .brand-sub, .pkg-badge { display: none; } .top-nav { margin-left: 0.25rem; } }
+
+/* Authoring (marq dev only): keep the sticky header and toolbar below the Marqraft bar. */
+body:has(#marq-chrome) .top { top: 48px; }
+body:has(#marq-chrome) { --marq-toolbar-top: calc(48px + 3.5rem + 0.5rem); }
+body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
+
+/* Reference pages (reference.html.ket): generated API documentation with an
+   "On this page" rail beside the content. The producer (Tey docgen's
+   fragments output) renders the rail's list; the theme places it. */
+.layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr) 12rem; }
+.toc { font-size: 12.5px; }
+.toc > * { position: sticky; top: 5rem; }
+.toc-heading {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+.toc ul { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 8rem); overflow-y: auto; }
+.toc li a { display: block; padding: 0.2rem 0.5rem; border-left: 2px solid var(--line); color: var(--muted); }
+.toc li a:hover { color: var(--ink); border-left-color: var(--accent); }
+/* Where the reader is. */
+.toc li a.current { color: var(--ink); border-left-color: var(--accent); background: var(--bg-subtle); font-weight: 600; }
+.toc li.toc-nested a { padding-left: 1.1rem; }
+/* Members, under the declaration they belong to. */
+.toc li.toc-member a { padding: 0.1rem 0.5rem 0.1rem 1.1rem; font-family: var(--font-mono); font-size: 11.5px; }
+.reference .content { max-width: none; }
+@media (max-width: 1280px) { .layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr); } .toc { display: none; } }
+@media (max-width: 1024px) { .layout.has-toc { grid-template-columns: 1fr; } }
+
+:root{--marq-accent:#8a4f0a;--marq-contentWidth:48rem;}</style>
+    <script src="/_theme/search.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-inner">
+        <a class="brand" href="/">kex</a>
+        <span class="brand-sub">docs</span>
+        <nav class="top-nav" aria-label="Collections"><ul><li><a href="/guide/0.4.0-rc.5/" aria-current="true">Guide</a></li><li><a href="/prelude/">Standard Library</a></li><li><a href="/tey/">Tey</a></li></ul></nav>
+        <span class="spacer"></span>
+        <button class="search-trigger" id="search" type="button" aria-label="Search documentation" data-index="/search.json"><span>Search</span><kbd>/</kbd></button>
+        <span class="pkg-badge">Guide <span class="marq-version">0.4.0-rc.5</span></span>
+        <nav class="top-links" aria-label="Links"><ul class="marq-menu"><li><a href="https://kex.run/docs">kex.run</a></li></ul></nav>
+      </div>
+    </header>
+    <div class="wrap layout">
+      <aside class="side">
+        <nav aria-label="Guide">
+          <p class="side-heading"><a href="/guide/0.4.0-rc.5/">Guide</a></p>
+          <div class="side-tree"><ul><li><a href="/guide/0.4.0-rc.5/overview/">Overview</a></li><li><a href="/guide/0.4.0-rc.5/getting-started/">Getting started</a></li><li><a href="/guide/0.4.0-rc.5/syntax/">Syntax and control flow</a></li><li><a href="/guide/0.4.0-rc.5/values/">Values and primitive types</a></li><li><a href="/guide/0.4.0-rc.5/overview/compound-types/">Compound values</a></li><li><a href="/guide/0.4.0-rc.5/functions/">Functions and blocks</a></li><li><a href="/guide/0.4.0-rc.5/types/">Types</a><ul><li><a href="/guide/0.4.0-rc.5/types/optional/">Optional</a></li><li><a href="/guide/0.4.0-rc.5/types/either/">Either</a></li><li><a href="/guide/0.4.0-rc.5/types/result/">Result</a></li></ul></li><li><a href="/guide/0.4.0-rc.5/patterns/">Pattern matching</a></li><li><a href="/guide/0.4.0-rc.5/records/">Records</a></li><li><a href="/guide/0.4.0-rc.5/traits/">Traits</a></li><li><a href="/guide/0.4.0-rc.5/errors/">Optional values and errors</a></li><li><a href="/guide/0.4.0-rc.5/effects/">Effects and local state</a></li><li><a href="/guide/0.4.0-rc.5/modules/">Modules</a></li><li><a href="/guide/0.4.0-rc.5/blocks/">Blocks and small DSLs</a></li><li><a href="/guide/0.4.0-rc.5/strings/">Strings and binary data</a></li><li><a href="/guide/0.4.0-rc.5/time/">Time and units</a></li><li><a href="/guide/0.4.0-rc.5/io/">Files and structured data</a></li><li><a href="/guide/0.4.0-rc.5/streams/">Streams and feeds</a></li><li><a href="/guide/0.4.0-rc.5/testing/">Testing</a></li><li><a href="/guide/0.4.0-rc.5/packages/">Packages and tooling</a></li><li><a href="/guide/0.4.0-rc.5/walkthrough/" aria-current="page">A complete command-line program</a></li><li><a href="/guide/0.4.0-rc.5/processes/">Processes and tasks</a></li><li><a href="/guide/0.4.0-rc.5/servers/">Typed servers</a></li><li><a href="/guide/0.4.0-rc.5/networking/">Networking</a></li><li><a href="/guide/0.4.0-rc.5/compiled/">Compile-time programming</a></li><li><a href="/guide/0.4.0-rc.5/troubleshooting/">Troubleshooting</a></li><li><a href="/guide/0.4.0-rc.5/comparisons/">Kex vs X</a><ul><li><a href="/guide/0.4.0-rc.5/kex-vs-haskell/">Kex vs Haskell</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-ruby/">Kex vs Ruby</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-elixir/">Kex vs Elixir</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-typescript/">Kex vs TypeScript</a></li></ul></li></ul></div>
+        </nav>
+      </aside>
+      <main class="content">
+        <nav class="crumbs"><a href="/guide/0.4.0-rc.5/">Guide</a> <span class="sep">/</span> <span>A complete command-line program</span></nav>
+        <article class="prose">
+          <h1>A complete command-line program</h1>
+          <p>By now you have seen values, functions, records, errors, files and tests one by one. In this chapter we put them together and write a small but complete command-line program, one step at a time.</p><p>The program is called <code>totals</code>. It reads a file which has one integer per line, and prints how many numbers it found and their sum. Blank lines are skipped, and if a line is not a number, the program says exactly which line was wrong. When we are done, it will work like this:</p><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>kex totals<span class="tok-op">.</span><span class="tok-method">kex</span> numbers<span class="tok-op">.</span><span class="tok-method">txt</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>count=3, sum=25</code></pre></figure><p>The plan is the one the <a href="../io/">Files chapter</a> recommended: a pure core which turns text into a result, and a thin <code>foul</code> shell around it which deals with the command line and the file.</p><h2 id="step-1-look-at-the-input">Step 1: Look at the input</h2><p>Here is the file we will work with. Save it as <code>numbers.txt</code>. Note the blank third line:</p><figure class="marq-code" data-language="text"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">numbers.txt</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>10
+20
+
+-5</code></pre></figure><p>Before reading any files, let's see what this text looks like to Kex. We'll put the same content into a string, and split it into lines:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">totals.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> text <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">10\n20\n\n-5\n</span><span class="tok-string">&quot;</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>text<span class="tok-op">.</span><span class="tok-method">lines</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>text<span class="tok-op">.</span><span class="tok-method">lines</span><span class="tok-op">.</span><span class="tok-method">count</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>[&quot;10&quot;, &quot;20&quot;, &quot;&quot;, &quot;-5&quot;]
+4</code></pre></figure><p>Four lines, and the third one is empty. The final newline didn't produce a fifth, empty line, which is exactly what we want. The blank line, however, will have to be skipped.</p><h2 id="step-2-parse-one-number">Step 2: Parse one number</h2><p>Each line is a <code>String</code>, and we need an <code>Integer</code>. <code>Integer.parse</code> does the conversion, and since a line might not be a number at all, it returns a <a href="../types/result/"><code>Result</code></a>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">totals.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">10</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">-5</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">twenty</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string"> 20 </span><span class="tok-string">&quot;</span><span class="tok-op">.</span><span class="tok-method">trim</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Ok(10) : Result&lt;Integer, ?&gt;
+Ok(-5) : Result&lt;Integer, ?&gt;
+Error(NoDigits(0)) : Result&lt;?, NumberParseError&gt;
+Ok(20) : Result&lt;Integer, ?&gt;</code></pre></figure><p>Numbers become <code>Ok</code>, words become an <code>Error</code> with a detailed <code>NumberParseError</code>. The last line shows that it is a good idea to <code>trim</code> the lines first, since people (and editors) love to leave spaces around.</p><h2 id="step-3-add-them-up">Step 3: Add them up</h2><p>We need two numbers at the end, the count and the sum, so let's give them a name with a <a href="../records/">record</a>. Both fields default to <code>0</code>, so <code>Totals {}</code> is an empty tally. <code>addNumber</code> takes a tally and one more number, and returns the next tally:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">totals.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">Totals</span> <span class="tok-keyword">do</span>
+  count <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">0</span>
+  sum   <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">0</span>
+<span class="tok-keyword">end</span>
+
+addNumber <span class="tok-op">:</span> <span class="tok-type">Totals</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Totals</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">addNumber</span><span class="tok-punct">(</span>totals<span class="tok-punct">,</span> n<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Totals</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> totals<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-punct">,</span> sum<span class="tok-op">:</span> totals<span class="tok-op">.</span><span class="tok-method">sum</span> <span class="tok-op">+</span> n <span class="tok-punct">}</span>
+
+parseTotals <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Totals</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseTotals</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> lines <span class="tok-op">=</span> text<span class="tok-op">.</span><span class="tok-method">lines</span><span class="tok-op">.</span><span class="tok-method">map</span><span class="tok-punct">(</span><span class="tok-op">&amp;</span><span class="tok-op">.</span><span class="tok-method">trim</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">reject</span><span class="tok-punct">(</span><span class="tok-op">&amp;</span><span class="tok-op">.</span><span class="tok-method">empty?</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">let</span> numbers <span class="tok-op">=</span> lines<span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>line<span class="tok-op">|</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>line<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>
+  numbers<span class="tok-op">.</span><span class="tok-method">reduce</span><span class="tok-punct">(</span><span class="tok-type">Totals</span> <span class="tok-punct">{</span><span class="tok-punct">}</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>totals<span class="tok-punct">,</span> n<span class="tok-op">|</span> <span class="tok-fn">addNumber</span><span class="tok-punct">(</span>totals<span class="tok-punct">,</span> n<span class="tok-punct">)</span> <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseTotals</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">10\n20\n\n-5\n</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseTotals</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">10\ntwenty\n</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Totals { count: 3, sum: 25 }
+Totals { count: 2, sum: 10 }</code></pre></figure><p><code>parseTotals</code> trims the lines, drops the empty ones, parses the rest, then folds the numbers into a single <code>Totals</code> with <code>reduce</code>, starting from the empty one. The first result is right: three numbers, <code>10 + 20 - 5 = 25</code>.</p><p>The second one is a lie, though. <code>.or(0)</code> quietly turned <code>twenty</code> into a zero, and the program claims it found two numbers. Imagine using this to add up an invoice! The <code>Result</code> was trying to tell us something, and we threw it away.</p><h2 id="step-4-report-the-bad-line">Step 4: Report the bad line</h2><p>To report a problem, we first have to describe it. A one-variant <a href="../types/">sum type</a> is enough for now, and it leaves room for more kinds of problems later. It carries the line number and the offending text:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">totals.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">TotalsProblem</span> <span class="tok-op">=</span> <span class="tok-op">|</span> <span class="tok-type">InvalidNumber</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-punct">,</span> <span class="tok-type">String</span><span class="tok-punct">)</span></code></pre></figure><div class="markdown-alert markdown-alert-note"><p class="markdown-alert-title">Note</p><div class="markdown-alert-body">
+<p>The leading <code>|</code> marks a sum type with a single variant. The compiler accepts it without the bar, too, but with it the definition reads as a choice which just happens to have one option so far.</p>
+</div></div><p>The line number is the tricky part. Once the blank lines are dropped, we no longer know where the remaining ones were. So the lines have to be numbered first, with <code>mapIndexed</code>, and only then filtered.</p><p>You might be tempted to use a loop with <code>next</code> to skip blank lines. This example won't compile:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">totals.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">parseTotals</span><span class="tok-punct">(</span>text<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">var</span> total <span class="tok-op">=</span> <span class="tok-number">0</span>
+  text<span class="tok-op">.</span><span class="tok-method">lines</span><span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-keyword">do</span> <span class="tok-op">|</span>line<span class="tok-op">|</span>
+    <span class="tok-keyword">next</span> <span class="tok-keyword">if</span> line<span class="tok-op">.</span><span class="tok-method">trim</span><span class="tok-op">.</span><span class="tok-method">empty?</span>  <span class="tok-comment"># ERROR: 'next' cannot be used inside a closure</span>
+    total <span class="tok-op">+</span><span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>line<span class="tok-op">.</span><span class="tok-method">trim</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+  total
+<span class="tok-keyword">end</span></code></pre></figure><p>The block passed to <code>each</code> is a closure, a little function of its own, and <code>next</code> only works in real <code>while</code> and <code>loop</code> loops. So we filter the blank lines out with <code>reject</code> before walking the rest:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">totals.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">TotalsProblem</span> <span class="tok-op">=</span> <span class="tok-op">|</span> <span class="tok-type">InvalidNumber</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-punct">,</span> <span class="tok-type">String</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Totals</span> <span class="tok-keyword">do</span>
+  count <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">0</span>
+  sum   <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">0</span>
+<span class="tok-keyword">end</span>
+
+addNumber <span class="tok-op">:</span> <span class="tok-type">Totals</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Totals</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">addNumber</span><span class="tok-punct">(</span>totals<span class="tok-punct">,</span> n<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Totals</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> totals<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-punct">,</span> sum<span class="tok-op">:</span> totals<span class="tok-op">.</span><span class="tok-method">sum</span> <span class="tok-op">+</span> n <span class="tok-punct">}</span>
+
+parseTotals <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Result</span><span class="tok-op">&lt;</span><span class="tok-type">Totals</span><span class="tok-punct">,</span> <span class="tok-type">TotalsProblem</span><span class="tok-op">&gt;</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseTotals</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">var</span> totals <span class="tok-op">=</span> <span class="tok-type">Totals</span> <span class="tok-punct">{</span><span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> numbered <span class="tok-op">=</span> text<span class="tok-op">.</span><span class="tok-method">lines</span><span class="tok-op">.</span><span class="tok-method">mapIndexed</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>line<span class="tok-punct">,</span> i<span class="tok-op">|</span> <span class="tok-punct">(</span>i <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-punct">,</span> line<span class="tok-op">.</span><span class="tok-method">trim</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>
+
+  numbered<span class="tok-op">.</span><span class="tok-method">reject</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>_<span class="tok-punct">,</span> line<span class="tok-op">|</span> line<span class="tok-op">.</span><span class="tok-method">empty?</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-keyword">do</span> <span class="tok-op">|</span>lineNumber<span class="tok-punct">,</span> line<span class="tok-op">|</span>
+    <span class="tok-keyword">match</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>line<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+      <span class="tok-bool">Ok</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span>    <span class="tok-op">=&gt;</span> totals <span class="tok-op">=</span> <span class="tok-fn">addNumber</span><span class="tok-punct">(</span>totals<span class="tok-punct">,</span> n<span class="tok-punct">)</span>
+      <span class="tok-bool">Error</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-keyword">return</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">InvalidNumber</span><span class="tok-punct">(</span>lineNumber<span class="tok-punct">,</span> line<span class="tok-punct">)</span><span class="tok-punct">)</span>
+    <span class="tok-keyword">end</span>
+  <span class="tok-keyword">end</span>
+
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span>totals<span class="tok-punct">)</span>
+<span class="tok-keyword">end</span>
+
+report <span class="tok-op">:</span> <span class="tok-type">Result</span><span class="tok-op">&lt;</span><span class="tok-type">Totals</span><span class="tok-punct">,</span> <span class="tok-type">TotalsProblem</span><span class="tok-op">&gt;</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">report</span><span class="tok-punct">(</span>result<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-keyword">match</span> result <span class="tok-keyword">do</span>
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span>totals<span class="tok-punct">)</span>                       <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">count=</span><span class="tok-string">${</span>totals<span class="tok-op">.</span><span class="tok-method">count</span><span class="tok-string">}</span><span class="tok-string">, sum=</span><span class="tok-string">${</span>totals<span class="tok-op">.</span><span class="tok-method">sum</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">InvalidNumber</span><span class="tok-punct">(</span>line<span class="tok-punct">,</span> text<span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">line </span><span class="tok-string">${</span>line<span class="tok-string">}</span><span class="tok-string">: invalid integer '</span><span class="tok-string">${</span>text<span class="tok-string">}</span><span class="tok-string">'</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">report</span><span class="tok-punct">(</span><span class="tok-fn">parseTotals</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">10\n20\n\n-5\n</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">report</span><span class="tok-punct">(</span><span class="tok-fn">parseTotals</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">10\ntwenty\n</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">report</span><span class="tok-punct">(</span><span class="tok-fn">parseTotals</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>count=3, sum=25
+line 2: invalid integer 'twenty'
+count=0, sum=0</code></pre></figure><p>That's much more honest. A few things happened here:</p><ul>
+<li><code>mapIndexed</code> turned every line into a <code>(lineNumber, line)</code> tuple. Indexes start from <code>0</code>, but people count lines from <code>1</code>, hence <code>i + 1</code>.</li>
+<li>The blocks of <code>reject</code> and <code>each</code> take the tuple apart into two parameters, so <code>|_, line|</code> ignores the number while <code>|lineNumber, line|</code> keeps both.</li>
+<li><code>return</code> inside the <code>each</code> block leaves <code>parseTotals</code> itself, as soon as the first bad line is found. There is no point in adding up the rest.</li>
+<li><code>totals</code> is a <code>var</code>, a <a href="../effects/">local mutable binding</a>. It never leaves the function, so <code>parseTotals</code> is still pure: same text in, same result out.</li>
+<li><code>report</code> turns either outcome into the text we want to print. Since it is pure too, it can be tested without capturing any output.</li>
+</ul><p>An empty input is not an error, it simply has no numbers in it.</p><div class="markdown-alert markdown-alert-note"><p class="markdown-alert-title">Note</p><div class="markdown-alert-body">
+<p><code>report</code> could also be written with two clauses, <code>report(Ok(totals))</code> and <code>report(Error(...))</code>. Both forms are checked the same way: leave out the <code>Error</code> case, and the compiler refuses to build the program with <code>non-exhaustive clauses of `report` </code>. Choosing between them is a matter of style, as the <a href="../functions/#multiple-clauses">Functions chapter</a> says.</p>
+</div></div><h2 id="step-5-read-the-file">Step 5: Read the file</h2><p>The core is ready, and so far it never touched the outside world. Now comes the thin shell. <code>main</code> can take the command-line arguments as a list of strings, and we expect exactly one of them, the path of the file:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">totals.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">FS</span>
+
+<span class="tok-keyword">type</span> <span class="tok-type">TotalsProblem</span> <span class="tok-op">=</span> <span class="tok-op">|</span> <span class="tok-type">InvalidNumber</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-punct">,</span> <span class="tok-type">String</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Totals</span> <span class="tok-keyword">do</span>
+  count <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">0</span>
+  sum   <span class="tok-op">:</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-number">0</span>
+<span class="tok-keyword">end</span>
+
+addNumber <span class="tok-op">:</span> <span class="tok-type">Totals</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Totals</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">addNumber</span><span class="tok-punct">(</span>totals<span class="tok-punct">,</span> n<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Totals</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> totals<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-punct">,</span> sum<span class="tok-op">:</span> totals<span class="tok-op">.</span><span class="tok-method">sum</span> <span class="tok-op">+</span> n <span class="tok-punct">}</span>
+
+parseTotals <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Result</span><span class="tok-op">&lt;</span><span class="tok-type">Totals</span><span class="tok-punct">,</span> <span class="tok-type">TotalsProblem</span><span class="tok-op">&gt;</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseTotals</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">var</span> totals <span class="tok-op">=</span> <span class="tok-type">Totals</span> <span class="tok-punct">{</span><span class="tok-punct">}</span>
+  <span class="tok-keyword">let</span> numbered <span class="tok-op">=</span> text<span class="tok-op">.</span><span class="tok-method">lines</span><span class="tok-op">.</span><span class="tok-method">mapIndexed</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>line<span class="tok-punct">,</span> i<span class="tok-op">|</span> <span class="tok-punct">(</span>i <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-punct">,</span> line<span class="tok-op">.</span><span class="tok-method">trim</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>
+
+  numbered<span class="tok-op">.</span><span class="tok-method">reject</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>_<span class="tok-punct">,</span> line<span class="tok-op">|</span> line<span class="tok-op">.</span><span class="tok-method">empty?</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-keyword">do</span> <span class="tok-op">|</span>lineNumber<span class="tok-punct">,</span> line<span class="tok-op">|</span>
+    <span class="tok-keyword">match</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>line<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+      <span class="tok-bool">Ok</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span>    <span class="tok-op">=&gt;</span> totals <span class="tok-op">=</span> <span class="tok-fn">addNumber</span><span class="tok-punct">(</span>totals<span class="tok-punct">,</span> n<span class="tok-punct">)</span>
+      <span class="tok-bool">Error</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-keyword">return</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">InvalidNumber</span><span class="tok-punct">(</span>lineNumber<span class="tok-punct">,</span> line<span class="tok-punct">)</span><span class="tok-punct">)</span>
+    <span class="tok-keyword">end</span>
+  <span class="tok-keyword">end</span>
+
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span>totals<span class="tok-punct">)</span>
+<span class="tok-keyword">end</span>
+
+report <span class="tok-op">:</span> <span class="tok-type">Result</span><span class="tok-op">&lt;</span><span class="tok-type">Totals</span><span class="tok-punct">,</span> <span class="tok-type">TotalsProblem</span><span class="tok-op">&gt;</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">report</span><span class="tok-punct">(</span>result<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-keyword">match</span> result <span class="tok-keyword">do</span>
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span>totals<span class="tok-punct">)</span>                       <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">count=</span><span class="tok-string">${</span>totals<span class="tok-op">.</span><span class="tok-method">count</span><span class="tok-string">}</span><span class="tok-string">, sum=</span><span class="tok-string">${</span>totals<span class="tok-op">.</span><span class="tok-method">sum</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">InvalidNumber</span><span class="tok-punct">(</span>line<span class="tok-punct">,</span> text<span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">line </span><span class="tok-string">${</span>line<span class="tok-string">}</span><span class="tok-string">: invalid integer '</span><span class="tok-string">${</span>text<span class="tok-string">}</span><span class="tok-string">'</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span><span class="tok-punct">(</span>args<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> args <span class="tok-keyword">do</span>
+    <span class="tok-punct">[</span>path<span class="tok-punct">]</span> <span class="tok-op">=&gt;</span> <span class="tok-keyword">match</span> <span class="tok-type">FS</span><span class="tok-op">.</span><span class="tok-type">File</span><span class="tok-op">.</span><span class="tok-method">read</span><span class="tok-punct">(</span>path<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+      <span class="tok-bool">Ok</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">report</span><span class="tok-punct">(</span><span class="tok-fn">parseTotals</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+      <span class="tok-bool">Error</span><span class="tok-punct">(</span>e<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">cannot read input: </span><span class="tok-string">${</span>e<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+    <span class="tok-keyword">end</span>
+    _ <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">usage: kex totals.kex &lt;file&gt;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>This is the complete program. Everything above <code>main</code> is the core from the previous step, unchanged. <code>main</code> itself only has to make two decisions:</p><ol>
+<li><strong>Are the arguments right?</strong> The pattern <code>[path]</code> only matches a list with exactly one element. Anything else, no arguments or too many, falls to <code>_</code> and gets the usage message.</li>
+<li><strong>Could the file be read?</strong> <code>FS.File.read</code> returns a <code>Result</code>, so a missing file is just another branch of a <code>match</code>.</li>
+</ol><p>The diagnostics go to standard error with <code>IO.printError</code>, so they won't mix with the real output if someone redirects it into a file.</p><p>Let's try it with our <code>numbers.txt</code>:</p><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>kex totals<span class="tok-op">.</span><span class="tok-method">kex</span> numbers<span class="tok-op">.</span><span class="tok-method">txt</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>count=3, sum=25</code></pre></figure><p>Now with a file called <code>invalid.txt</code>, where the second line is spelled out:</p><figure class="marq-code" data-language="text"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">invalid.txt</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>10
+twenty</code></pre></figure><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>kex totals<span class="tok-op">.</span><span class="tok-method">kex</span> invalid<span class="tok-op">.</span><span class="tok-method">txt</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>line 2: invalid integer 'twenty'</code></pre></figure><p>A file that doesn't exist:</p><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>kex totals<span class="tok-op">.</span><span class="tok-method">kex</span> missing<span class="tok-op">.</span><span class="tok-method">txt</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>cannot read input: ReadFailed(missing.txt)</code></pre></figure><p>And finally, forgetting the argument:</p><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>kex totals<span class="tok-op">.</span><span class="tok-method">kex</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>usage: kex totals.kex &lt;file&gt;</code></pre></figure><div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p><div class="markdown-alert-body">
+<p><strong>Report failures with an exit status, too.</strong> Scripts calling your program usually don't read its messages, they check whether it succeeded. Our teaching version always finishes normally, which counts as success. A real tool would end the failing branches with <code>System.exit</code>, using a non-zero code:</p>
+<pre class="code"><code class="language-kex filename=&quot;totals.kex&quot;">_ =&gt; do
+  IO.printError(&quot;usage: kex totals.kex &lt;file&gt;&quot;)
+  System.exit(2)
+end</code></pre>
+</div></div><h2 id="step-6-test-the-core">Step 6: Test the core</h2><p>Since all the interesting logic lives in pure functions, testing them needs no files, no mocks and no command-line arguments, just strings. Save this next to the program as <code>totals.spec.kex</code>. As the <a href="../testing/">Testing chapter</a> explained, a spec file sees the declarations of the file it is named after, without running its <code>main</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">totals.spec.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-fn">describe</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">parseTotals</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-fn">it</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">adds up the numbers and skips blank lines</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-type">Assert</span><span class="tok-op">.</span><span class="tok-method">equal</span><span class="tok-punct">(</span><span class="tok-fn">parseTotals</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">10\n20\n\n-5\n</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">,</span> <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-type">Totals</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> <span class="tok-number">3</span><span class="tok-punct">,</span> sum<span class="tok-op">:</span> <span class="tok-number">25</span> <span class="tok-punct">}</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+
+  <span class="tok-fn">it</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">accepts an empty input</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-type">Assert</span><span class="tok-op">.</span><span class="tok-method">equal</span><span class="tok-punct">(</span><span class="tok-fn">parseTotals</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">,</span> <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-type">Totals</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> <span class="tok-number">0</span><span class="tok-punct">,</span> sum<span class="tok-op">:</span> <span class="tok-number">0</span> <span class="tok-punct">}</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+
+  <span class="tok-fn">it</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">reports the original line number</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-type">Assert</span><span class="tok-op">.</span><span class="tok-method">equal</span><span class="tok-punct">(</span><span class="tok-fn">parseTotals</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">10\n\nbad</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">,</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">InvalidNumber</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">bad</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-fn">describe</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">report</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-fn">it</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">shows the totals</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-type">Assert</span><span class="tok-op">.</span><span class="tok-method">equal</span><span class="tok-punct">(</span><span class="tok-fn">report</span><span class="tok-punct">(</span><span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-type">Totals</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> <span class="tok-number">2</span><span class="tok-punct">,</span> sum<span class="tok-op">:</span> <span class="tok-number">5</span> <span class="tok-punct">}</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">count=2, sum=5</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+
+  <span class="tok-fn">it</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">explains the problem</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-type">Assert</span><span class="tok-op">.</span><span class="tok-method">equal</span><span class="tok-punct">(</span><span class="tok-fn">report</span><span class="tok-punct">(</span><span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">InvalidNumber</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">twenty</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">line 2: invalid integer 'twenty'</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>kex totals<span class="tok-op">.</span><span class="tok-method">spec</span><span class="tok-op">.</span><span class="tok-method">kex</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>parseTotals
+  ✓ adds up the numbers and skips blank lines
+  ✓ accepts an empty input
+  ✓ reports the original line number
+report
+  ✓ shows the totals
+  ✓ explains the problem
+
+5 passed, 0 failed</code></pre></figure><p>The third case is the important one: <code>bad</code> is on the third line, after a blank one, and the reported number is still <code>3</code>. That is exactly the bug the numbering-before-filtering order protects us from. If someone ever &quot;simplifies&quot; <code>parseTotals</code> by swapping the two, this test will tell them.</p><p>The only untested part is <code>main</code>, which is a few lines of plumbing. We tried it by hand above. If it ever grows, move the file reading into a small <code>foul</code> function, and test that with <code>Mock.Files</code>, as the <a href="../testing/">Testing chapter</a> shows.</p><h2 id="where-to-go-from-here">Where to go from here</h2><p><code>totals</code> is small, but it already has the shape of most command-line tools: arguments come in, a pure core does the work, and the result or a precise error goes out. Some ideas, if you want to keep going:</p><ul>
+<li><strong>Larger inputs.</strong> <code>FS.File.read</code> loads the whole file into memory. For huge files, <code>FS.File.feed</code> reads the lines one by one; see <a href="../streams/">Streams and feeds</a>.</li>
+<li><strong>More problems.</strong> Add a variant to <code>TotalsProblem</code>, say for numbers that are too large, and watch the compiler point at the <code>match</code> in <code>report</code>, since it no longer covers every case.</li>
+<li><strong>Options.</strong> If the tool grows flags like <code>--average</code>, don't take <code>args</code> apart by hand. The standard library's <code>OptionParser</code> declares the options, prints the help and reports bad input for you. Run <code>kex -s OptionParser</code> to see it.</li>
+<li><strong>A package.</strong> Once there are a few files and specs, turn it into a package with <code>tey new</code>, as described in <a href="../packages/">Packages and tooling</a>.</li>
+</ul><p>Continue with <a href="../processes/">Processes and tasks</a>.</p>
+          <nav class="marq-pager" aria-label="Reading order"><a class="marq-pager-previous" rel="prev" href="/guide/0.4.0-rc.5/packages/"><small>Previous</small><span>Packages and tooling</span></a><a class="marq-pager-next" rel="next" href="/guide/0.4.0-rc.5/processes/"><small>Next</small><span>Processes and tasks</span></a></nav>
+        </article>
+      </main>
+    </div>
+    <footer class="foot">
+      <div class="wrap">Built with Marqraft · <a href="https://www.kex.run">kex.run</a><nav class="foot-links" aria-label="More"><ul class="marq-menu"><li><a href="https://oops.kex.run">Errors &amp; warnings</a></li><li><a href="https://github.com/kexhq/kex/issues/new">Report a bug</a></li></ul></nav></div>
+    </footer>
+  </body>
+</html>

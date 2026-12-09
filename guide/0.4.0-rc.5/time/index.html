@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Time and units | Guide 0.4.0-rc.5 | kex docs</title>
+    <meta name="description" content="Measure elapsed time, step through the calendar, and keep dates, times, instants and physical units apart.">
+    <link rel="canonical" href="https://docs.kex.run/guide/0.4.0-rc.5/time/">
+    <meta property="og:url" content="https://docs.kex.run/guide/0.4.0-rc.5/time/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="kex docs">
+    <meta property="og:title" content="Time and units">
+    <meta name="twitter:title" content="Time and units">
+    <meta property="og:description" content="Measure elapsed time, step through the calendar, and keep dates, times, instants and physical units apart.">
+    <meta name="twitter:description" content="Measure elapsed time, step through the calendar, and keep dates, times, instants and physical units apart.">
+    <meta property="og:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#fcf5e2">
+    <link rel="icon" href="/_theme/icon.png" type="image/png" sizes="403x403">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Plus+Jakarta+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>/* Krix: the Kex documentation stylesheet, from Tey docgen (tey/src/tey/docgen/css.kex, MIT).
+   Marqraft additions follow the original rules. */
+/* kex docs — design tokens ported from kex.run (see module comment) */
+
+:root {
+  --bg: #fcf5e2;
+  --bg-subtle: #f6ecd0;
+  --bg-muted: #f0e2bc;
+  --bg-sunken: #ead9a8;
+  --ink: #2a1c0a;
+  --ink-soft: #54380f;
+  --muted: #7a5a25;
+  --faint: #9c7a3c;
+  --line: #ecdcb4;
+  --line-strong: #dbc78c;
+  --accent: #b06a14;
+  --accent-strong: #8a4f0a;
+  --accent-soft: #f4e2b8;
+  --accent-ink: #5a3408;
+  --code-bg: #1b140a;
+  --code-bg-soft: #221a0e;
+  --code-border: #382a16;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Fira Code", "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+/* JetBrains Mono ships programming ligatures (-> to a single arrow, =>,
+   !=, ...) on by default. They read well in code blocks, so they stay
+   there — but in the search box the reader is TYPING, and -> must
+   appear exactly as entered. Disable ligatures there only. */
+.search-modal-panel input, .search-page-box input {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0, "dlig" 0;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(236, 178, 94, 0.28), transparent 70%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+::selection { background: var(--accent-soft); color: var(--accent-ink); }
+
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.5rem; }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(252, 245, 226, 0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.top-inner { display: flex; align-items: center; gap: 0.75rem; height: 3.5rem; }
+
+/* ── Search ─────────────────────────────────────────────────────────── */
+
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 2.1rem;
+  min-width: 14rem;
+  padding: 0 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.search-trigger:hover { border-color: var(--accent); color: var(--ink); }
+.search-trigger kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--faint);
+}
+
+/* The modal is frosted glass: a translucent warm panel over a blurred
+   backdrop, in the same voice as the sticky header. */
+/* Above everything the page draws, including Marqraft's formatting toolbar
+   while authoring (z-index 2147481000); below its top bar and dialogs. */
+.search-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 15vh;
+  background: rgba(42, 28, 10, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.search-modal[hidden] { display: none; }
+
+.search-modal-panel {
+  width: min(44rem, 92vw);
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border: 1px solid rgba(236, 220, 180, 0.9);
+  box-shadow: 0 24px 72px rgba(42, 28, 10, 0.35);
+}
+
+.search-modal-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.05rem 1.3rem;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(236, 220, 180, 0.9);
+  outline: none;
+}
+.search-modal-panel input::placeholder { color: var(--faint); }
+
+.search-modal-results { max-height: 55vh; overflow-y: auto; padding: 0.5rem; }
+
+.search-hit {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.1rem;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.search-hit:hover { background: rgba(246, 236, 208, 0.6); }
+.search-hit.selected { background: rgba(244, 226, 184, 0.9); }
+
+.search-head { display: flex; align-items: baseline; gap: 0.6rem; }
+
+.search-kind {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-strong);
+}
+/* Each kind has its own hue, so a scan down the list separates
+   functions from types from modules at a glance. */
+.search-kind-module { color: #6b5bd2; }
+.search-kind-function { color: #2f855a; }
+.search-kind-make { color: #b06a14; }
+.search-kind-trait { color: #c2498a; }
+.search-kind-record { color: #2b6cb0; }
+.search-kind-type { color: #0f8a8a; }
+.search-kind-constant { color: #9a5a13; }
+/* The site's own pages and their sections (Marqraft's search index). */
+.search-kind-page { color: var(--accent-strong); }
+.search-kind-section { color: var(--muted); }
+.search-name { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--ink); }
+.search-qual { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-align: right; }
+.search-sig {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 12.5px;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-empty { padding: 0.8rem 0.9rem; font-size: 13px; color: var(--faint); }
+
+.search-modal-footer {
+  border-top: 1px solid rgba(236, 220, 180, 0.9);
+  padding: 0.55rem 0.9rem;
+  font-size: 12.5px;
+}
+.search-modal-footer a { color: var(--accent-strong); text-decoration: none; }
+.search-modal-footer a:hover { text-decoration: underline; }
+
+/* The empty state: an explainer, example chips, and this page's items. */
+.search-hint, .search-local { padding: 0.8rem 1rem 0.6rem; }
+
+.search-hint-title { margin: 0 0 0.25rem; font-size: 13px; font-weight: 600; color: var(--ink); }
+.search-hint-body { margin: 0 0 0.6rem; font-size: 12.5px; color: var(--muted); }
+
+.search-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.search-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 0.25rem 0.6rem;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.search-chip:hover { border-color: var(--accent); color: var(--ink); }
+
+.search-local { border-top: 1px solid rgba(236, 220, 180, 0.7); }
+
+/* ── Full search page ──────────────────────────────────────────────── */
+
+.search-page { max-width: 52rem; }
+
+.search-page-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.85rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--ink);
+  background: rgba(246, 236, 208, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+}
+.search-page-box input:focus { border-color: var(--accent); }
+
+.search-page-results { margin-top: 1.25rem; }
+
+.search-page-hit {
+  display: block;
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.search-page-hit:hover { background: var(--bg-subtle); }
+
+.search-summary {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  padding-top: 0.2rem;
+}
+
+.spacer { flex: 1; }
+
+.pkg-badge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+}
+
+/* The version in the badge; with sibling versions Marqraft renders it as a
+   select that opens the same page in the chosen version. */
+.pkg-badge .marq-versions {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.back { font-size: 13.5px; color: var(--muted); }
+.back:hover { color: var(--accent-strong); }
+
+/* ── Layout ─────────────────────────────────────────────────────────── */
+
+.layout {
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  padding-block: 2.5rem;
+}
+
+/* The home page belongs to no collection, so it has no sidebar. */
+.layout.home { grid-template-columns: minmax(0, 1fr); }
+
+/* The module list is longer than the viewport, and it is stuck to it —
+   so it needs its own scrollbar, or everything past the fold is
+   unreachable. The height is what is left below the sticky header. */
+.side nav {
+  position: sticky;
+  top: 5rem;
+  max-height: calc(100vh - 6.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.35rem;
+}
+
+.side-heading {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+.side-list { list-style: none; margin: 0; padding: 0; }
+
+.side-list > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.side-list > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+
+.side-list > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.side-sub { list-style: none; margin: 0.15rem 0 0.4rem; padding: 0 0 0 1.1rem; }
+
+.side-sub a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.15rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.side-sub a:hover { color: var(--accent-strong); background: var(--bg-subtle); }
+
+/* Nested modules ("FS" → "FS.Path"): same voice as the top list, one
+   step quieter and indented under their parent. */
+.side-nest { list-style: none; margin: 0; padding: 0 0 0.25rem 0.75rem; }
+.side-nest > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.side-nest > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-nest > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+/* Cross-reference links inside code spans: the code face stays, the
+   colour signals "this goes somewhere". */
+a.xref { color: var(--accent-strong); text-decoration: none; border-bottom: 1px solid color-mix(in oklab, var(--accent) 45%, transparent); }
+a.xref:hover { border-bottom-color: var(--accent-strong); }
+
+.content { min-width: 0; max-width: 48rem; }
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+  margin-bottom: 1rem;
+}
+
+.crumbs a:hover { color: var(--accent-strong); }
+.crumbs .sep { opacity: 0.6; }
+
+/* ── Prose ──────────────────────────────────────────────────────────── */
+
+.prose { color: var(--ink-soft); font-size: 1.0125rem; line-height: 1.75; }
+
+.prose h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 1rem; line-height: 1.15; }
+
+/* The standalone index pages (site root, package versions) carry their
+   h1 directly in .content.prose — unlike the entity pages, which get
+   top breathing room from .layout's padding. Give those a little air
+   under the header. */
+.content.prose > h1 { margin-top: 2rem; }
+
+.prose h1 .ver {
+  font-family: var(--font-mono);
+  font-size: 0.45em;
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: middle;
+  letter-spacing: 0;
+}
+
+.prose h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  margin: 2.6rem 0 0.9rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.prose h3 { font-size: 1.05rem; font-weight: 600; margin: 1.6rem 0 0.5rem; }
+
+.prose h5 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.4rem 0 0.4rem;
+}
+
+.prose p { margin: 0 0 1.1rem; }
+
+.prose a { color: var(--accent-strong); text-decoration: underline; text-decoration-color: var(--accent-soft); text-underline-offset: 3px; }
+.prose a:hover { text-decoration-color: currentColor; }
+
+.prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: var(--bg-muted);
+  border: 1px solid var(--line);
+  padding: 0.12rem 0.4rem;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.prose strong { color: var(--ink); font-weight: 600; }
+
+.lede { font-size: 1.05rem; color: var(--muted); }
+
+/* ── Entities ───────────────────────────────────────────────────────── */
+
+/* Anchor navigation lands a heading below the sticky header, not under
+   it: reserve the header's height (3.5rem) plus breathing room. */
+.entity, .fn { scroll-margin-top: 4.75rem; }
+
+.entity h2 code { font-size: 0.95em; }
+
+.kind {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 0.1rem 0.45rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+/* Each declaration kind has its own hue — the same palette as the
+   search results — so a module, a trait and a make are told apart at
+   a glance rather than all reading as one amber badge. */
+.kind-module { color: #6b5bd2; border-color: #d6cdf3; background: #efeafc; }
+.kind-function { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.kind-make { color: #b06a14; border-color: #ecd6ac; background: #f7ecd6; }
+.kind-trait { color: #c2498a; border-color: #efcfe0; background: #f9ecf3; }
+.kind-record { color: #2b6cb0; border-color: #c8dcf0; background: #e9f1fa; }
+.kind-type { color: #0f8a8a; border-color: #c0e4e2; background: #e4f4f3; }
+.kind-constant { color: #9a5a13; border-color: #e6d2b4; background: #f6ecdd; }
+
+.fields, .params { margin: 0 0 1.1rem; }
+
+.field, .param {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.field dt, .param dt { flex-shrink: 0; }
+.field dd, .param dd { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+.opt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  margin-left: 0.4rem;
+}
+
+.variants { margin: 0 0 1.1rem; padding-left: 1.3rem; list-style: disc; }
+.variants li { margin: 0.3rem 0; }
+.variants .abstract { color: var(--faint); }
+
+.fn {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 0.9rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.fn h4 { margin: 0 0 0.4rem; font-size: 1rem; }
+.fn p:last-child, .fn pre:last-child { margin-bottom: 0; }
+
+.fn h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+
+/* The heading of a member links to itself, so a reader can copy a
+   deep link without hunting for a pilcrow. */
+a.self { color: inherit; text-decoration: none; }
+a.self:hover code { border-color: var(--accent); }
+
+/* A method's signature leads its box: the call shape first, prose after. */
+pre.code.sig { margin-bottom: 0.8rem; padding: 0.6rem 0.9rem; }
+pre.code a.xref { color: inherit; border-bottom: 1px dotted color-mix(in oklab, #e6a960 60%, transparent); }
+
+/* "Implements Monoid, Enumerable." / "Implemented by ...": where a
+   type's methods come from, said right under its heading. */
+.implements, .home-note {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0 0 1.1rem;
+}
+
+/* A member group inside a type: "Methods", "On [Number]". */
+.members { margin-top: 1.8rem; }
+.members > h3, .entity > h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.3rem;
+}
+
+/* Which trait a member fulfils: a small link chip beside its name. */
+.tag-trait, .tag-kind, .tag-foul {
+  margin-left: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #efcfe0;
+  border-radius: 999px;
+  background: #f9ecf3;
+  color: #c2498a;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.tag-kind { border-color: #e6d2b4; background: #f6ecdd; color: #9a5a13; }
+/* Foul: may touch the outside world. The one chip that is a warning. */
+.tag-foul { border-color: #efcdc3; background: #fbece7; color: #b4432b; font-weight: 600; }
+.index .tag-foul { font-size: 11px; padding: 0.1rem 0.45rem; }
+.tag-trait:hover { border-color: #c2498a; }
+
+/* Methods a type gets from a trait without writing them. */
+.inherited dt, .elsewhere dt { min-width: 9rem; }
+
+/* ── Reference: finding a member ────────────────────────────────────── */
+
+/* What a declaration offers, ahead of the full entries: one line per
+   member, so a long type is read as a list before it is read as a page. */
+.summary { margin: 1.4rem 0 2.4rem; }
+.summary > h3 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.5rem 0 0.3rem;
+}
+.summary > h3:first-child { margin-top: 0; }
+.summary > h3 a, .summary > h3 a.xref { color: inherit; text-decoration: none; border-bottom: 0; }
+.summary > h3 code:not(pre code) { font-size: 1em; letter-spacing: 0; text-transform: none; }
+.summary .params { margin-bottom: 0; }
+.summary .param { padding: 0.28rem 0; }
+.summary dd { font-size: 0.9rem; }
+/* One name column for the whole list, as wide as its longest name and
+   its chip, so every summary starts on the same edge. */
+.summary .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1.2rem; }
+.summary .param { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+
+/* A member's entry is a card headed by its signature: a band across the
+   top, flush with the card's edges, rather than a box inside a box. The
+   band is light, so the dark surface is left to the examples and the two
+   are told apart at a glance. What the signature does not say shares the
+   band with it, at the right: whether the member is foul, the traits it
+   fulfils, its permalink. */
+.fn {
+  --fn-band: #faf7e4;
+  overflow: hidden;
+  padding: 0.95rem 1.2rem 1rem;
+  border-radius: 12px;
+}
+.fn:has(> .fn-head) { padding-top: 0; }
+.fn-head, .fn > pre.code.sig {
+  margin: 0 -1.2rem 0.95rem;
+  padding: 0.75rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--fn-band);
+}
+.fn-head { display: flex; align-items: flex-start; gap: 0.9rem; }
+.fn pre.code.sig {
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+/* A signature keeps its line: one longer than its room scrolls there,
+   beside the chips, never under them. */
+.sig-line { display: block; }
+.fn-head > pre.code.sig { flex: 1; min-width: 0; margin: 0; padding: 0; background: none; }
+/* A further overload: its own band, part-way down the card. */
+.fn > pre.code.sig { margin-top: 1.2rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+/* The token colours are made for the dark code surface. On the band every
+   token starts from the band's own ink, and only what helps read a
+   signature is picked out: the name, the types, the default values. */
+.fn pre.code.sig span { color: inherit; }
+.fn pre.code.sig .tok-fn { color: var(--ink); font-weight: 700; }
+.fn pre.code.sig .tok-type { color: var(--accent-strong); }
+.fn pre.code.sig .tok-op, .fn pre.code.sig .tok-punct { color: var(--faint); }
+.fn pre.code.sig :is(.tok-string, .tok-number, .tok-bool, .tok-atom) { color: var(--accent); }
+.fn pre.code.sig a.xref { border-bottom-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+
+/* The heading beside a signature repeats its name, so only its chips show. */
+.fn-head > :is(h3, h4) {
+  order: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  line-height: 1;
+}
+.fn-head > :is(h3, h4) a.self { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fn :is(h3, h4) :is(.tag-trait, .tag-kind, .tag-foul) { margin-left: 0; }
+.fn > :is(h3, h4) a.self + :is(.tag-trait, .tag-kind, .tag-foul, .permalink) { margin-left: 0.5rem; }
+.fn h5 { margin: 0.9rem 0 0.35rem; }
+
+/* Parameters as two aligned columns, and what comes back labelled the
+   same way: inside a card the rules between rows are one frame too many. */
+.fn .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 1rem; margin-bottom: 0.9rem; }
+.fn .param { display: contents; }
+.fn .returns { color: var(--muted); font-size: 0.95rem; }
+.fn .returns strong {
+  margin-right: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+/* A block of example code, and the control that copies it: in the block's
+   corner, waiting for the pointer like a card's permalink. */
+.code-block { position: relative; margin: 0 0 1.1rem; }
+.code-block > pre.code { margin: 0; }
+.fn .code-block:last-child { margin-bottom: 0; }
+.copy-code {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  height: 1.6rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  background: var(--code-bg-soft);
+  box-shadow: 0 0 0 0.35rem var(--code-bg);
+  color: #c9bfa9;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.copy-code:hover { color: #fff; border-color: #e6a960; }
+.copy-code.copied { color: #8fd3a8; border-color: #3d6b4c; }
+@media (hover: hover) {
+  .copy-code { opacity: 0; }
+  .code-block:hover .copy-code, .copy-code:focus-visible, .copy-code.copied { opacity: 1; }
+}
+
+/* The address of a declaration or member: a link to its own anchor that
+   the page script also copies to the clipboard. */
+.prose a.permalink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: middle;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.prose a.permalink:hover { color: var(--accent-strong); border-color: var(--accent); }
+.prose a.permalink.copied { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.entity > h2 a.permalink { margin-left: 0.4rem; }
+/* With a pointer, a permalink waits for it: beside a declaration's heading,
+   and in the corner of a member's card, where it takes no room from the
+   signature until the card is under the pointer. Without one it is always
+   there, in the row. */
+@media (hover: hover) {
+  .entity > h2 a.permalink { opacity: 0; }
+  .entity > h2:hover a.permalink, .entity > h2 a.permalink:focus-visible, .entity > h2 a.permalink.copied { opacity: 1; }
+  .fn { position: relative; }
+  .fn-head a.permalink {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.9rem;
+    opacity: 0;
+    background: var(--bg);
+    box-shadow: 0 0 0 0.4rem var(--fn-band);
+  }
+  .fn:hover .fn-head a.permalink, .fn-head a.permalink:focus-visible, .fn-head a.permalink.copied { opacity: 1; }
+  /* The chips step aside for it rather than sit under it. */
+  .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transition: transform 0.15s; }
+  .fn:hover .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transform: translateX(-2.1rem); }
+}
+
+.prose ul { margin: 0 0 1.1rem; padding-left: 1.3rem; }
+.prose li { margin: 0.25rem 0; }
+
+/* A file's opening comment: what the page is about, before any one
+   declaration. */
+.intro { font-size: 1.02rem; margin-bottom: 1.6rem; }
+
+.caption { margin: 0 0 0.3rem; color: var(--muted); font-size: 0.95rem; }
+
+.returns { color: var(--muted); }
+.returns strong { color: var(--ink-soft); }
+
+.deprecated {
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  padding: 0.7rem 1rem;
+  margin: 1.2rem 0;
+  border-radius: 0 8px 8px 0;
+}
+
+/* ── Code surface ───────────────────────────────────────────────────── */
+
+pre.code {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: #e9e0cf;
+}
+
+pre.code code { font-family: inherit; }
+
+.tok-comment { color: #94876a; font-style: italic; }
+.tok-keyword { color: #f0c987; }
+.tok-type    { color: #e6a960; }
+.tok-string  { color: #c9e0a0; }
+.tok-interp  { color: #e9e0cf; }
+.tok-number  { color: #ffc18a; }
+.tok-fn      { color: #ffe0a0; }
+.tok-method  { color: #ffe0a0; }
+.tok-op      { color: #d8b878; }
+.tok-punct   { color: #a89a78; }
+.tok-const   { color: #e6a960; }
+.tok-field   { color: #f0e8d4; }
+.tok-bool    { color: #ffc18a; }
+
+/* ── Cards (version index) ──────────────────────────────────────────── */
+
+.cards {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  margin-top: 1.6rem;
+}
+
+/* Section headings on the index and the prelude page: what separates
+   "given to you" from "one using away". */
+.group {
+  margin: 2.6rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.group-note { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+/* "prelude": this page needs no import. It sits on the page heading,
+   beside the module name it qualifies. */
+.tag-prelude {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+h1 .tag-prelude { font-size: 11px; vertical-align: 0.45em; }
+
+.prelude-list {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+}
+
+.prelude-list li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.prelude-note {
+  color: var(--faint);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.card:hover { border-color: var(--line-strong); background: var(--bg-subtle); }
+
+.card-title { display: block; font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
+.card:hover .card-title { color: var(--accent-strong); }
+.card-meta { display: block; margin-top: 0.25rem; font-size: 12.5px; color: var(--faint); }
+
+/* ── Footer ─────────────────────────────────────────────────────────── */
+
+.foot {
+  border-top: 1px solid var(--line);
+  margin-top: 3rem;
+  padding: 1.4rem 0 2rem;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.foot a:hover { color: var(--accent-strong); }
+.foot-links, .foot-links .marq-menu, .foot-links li { display: inline; margin: 0; padding: 0; }
+.foot-links li::before { content: " · "; }
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { display: none; }
+}
+
+/* ── Marqraft additions ───────────────────────────────────────────────── */
+
+/* Settings: links follow the accent, the column follows the content width. */
+.prose a, a.xref { color: var(--marq-accent, var(--accent-strong)); }
+.content { max-width: var(--marq-contentWidth, 48rem); }
+.site-logo { height: 1.4rem; margin-right: 0.4rem; vertical-align: -0.2rem; }
+
+/* The navigation binding renders nested ul/li/a; style it as the docgen sidebar. */
+.side-tree ul { list-style: none; margin: 0; padding: 0; }
+.side-tree li > a,
+.side-tree li > .marq-nav-row > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.side-tree li > a:hover,
+.side-tree li > .marq-nav-row > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-tree a[aria-current=page] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+.side-tree ul ul { padding: 0 0 0.25rem 0.75rem; }
+.side-tree ul ul a { padding-block: 0.18rem; font-size: 12.5px; color: var(--faint); }
+.marq-draft {
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+/* Chapter list on the index page. */
+.chapters ul { list-style: none; margin: 0.8rem 0 0; padding: 0; counter-reset: chapter; }
+.chapters ul ul { padding-left: 1.4rem; margin: 0; }
+.chapters li > a, .chapters li > .marq-nav-row > a {
+  display: block;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.chapters a:hover { color: var(--accent-strong); }
+
+/* Reading order: the docgen "prevnext" footer. */
+.marq-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.marq-pager a { text-decoration: none; display: flex; flex-direction: column; }
+.marq-pager small { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--faint); }
+.marq-pager span { color: var(--accent-strong); }
+.marq-pager-previous span::before { content: "← "; }
+.marq-pager-next { margin-left: auto; text-align: right; }
+.marq-pager-next span::after { content: " →"; }
+
+/* Prose elements docgen leaves to the browser. */
+.prose ul, .prose ol { margin: 0 0 1.1rem; padding-left: 1.4rem; }
+.prose li { margin: 0.2rem 0; }
+.prose li > ul, .prose li > ol { margin: 0.2rem 0; }
+.prose blockquote {
+  margin: 0 0 1.1rem;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+}
+.prose blockquote p:last-child { margin-bottom: 0; }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+.prose img { max-width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+.table-scroll { overflow-x: auto; margin: 0 0 1.1rem; }
+/* A framed grid: an outline rounded like code blocks and callouts, lines
+   between cells, a shaded header and light banding. Borders sit on the
+   cells' right and bottom sides (separate, not collapsed, so the outline
+   can be rounded), and the last column and row drop theirs. */
+.prose table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  margin: 0 0 1.1rem;
+  font-size: 0.93rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.table-scroll > table { margin: 0; }
+.prose th, .prose td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.8rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.prose :is(th, td):last-child { border-right: 0; }
+.prose tr:last-child > :is(th, td) { border-bottom: 0; }
+.prose th { font-weight: 600; color: var(--ink); background: var(--bg-subtle); border-bottom-color: var(--line-strong); }
+.prose tbody tr:nth-child(even) > td { background: color-mix(in srgb, var(--bg-subtle) 45%, transparent); }
+.prose pre:not(.code) {
+  background: var(--code-bg); color: #e9e0cf; border: 1px solid var(--code-border);
+  border-radius: 10px; padding: 0.9rem 1.1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.85rem;
+}
+
+/* Blocks. */
+/* A Code block is a window, as on kex.run: a bar with three dots, the
+   filename (or the language) and a Copy button, over the code, with an
+   optional caption under the window. */
+.marq-code { margin: 0 0 1.1rem; }
+.marq-code > .marq-code-bar + pre.code,
+.marq-code > .marq-code-bar + pre { margin: 0; border-top: 0; border-radius: 0 0 10px 10px; }
+.marq-code-bar {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--code-bg-soft);
+  border: 1px solid var(--code-border); border-bottom-color: color-mix(in srgb, var(--code-border) 70%, transparent);
+  border-radius: 10px 10px 0 0;
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.4;
+}
+.marq-code-dots { display: flex; gap: 6px; flex-shrink: 0; }
+.marq-code-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.marq-code-dots i:nth-child(2) { background: #febc2e; }
+.marq-code-dots i:nth-child(3) { background: #28c840; }
+.marq-code-file { color: #b8ab8e; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marq-code-language { color: #7d7159; text-transform: lowercase; }
+.marq-code-copy {
+  margin-left: auto; padding: 0.15rem 0.5rem; border: 0; border-radius: 6px;
+  background: transparent; color: #94876a; font: inherit; font-size: 11px; cursor: pointer;
+}
+.marq-code-copy:hover { background: rgba(255, 255, 255, 0.06); color: #e9e0cf; }
+/* Output uses the supported literal code block with its own plain transcript style. */
+.marq-code[data-language="output"] {
+  border-left: 3px solid var(--accent);
+  border-radius: 0;
+  background: var(--code-bg);
+}
+.marq-code[data-language="output"] .marq-code-bar {
+  padding: 0.65rem 1rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code[data-language="output"] .marq-code-dots,
+.marq-code[data-language="output"] .marq-code-copy,
+.marq-code[data-language="output"] .marq-code-language,
+.marq-code[data-language="output"] figcaption { display: none; }
+.marq-code[data-language="output"] .marq-code-file {
+  color: #b8ab8e;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  overflow: visible;
+  text-overflow: clip;
+  text-transform: uppercase;
+}
+.marq-code[data-language="output"] pre.code,
+.marq-code[data-language="output"] > .marq-code-bar + pre.code {
+  margin: 0;
+  padding: 0.45rem 1rem 0.85rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code figcaption { margin-top: 0.45rem; font-size: 12.5px; color: var(--muted); text-align: center; }
+.marq-tabs { border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem 1.1rem; margin: 0 0 1.1rem; background: rgba(255, 255, 255, 0.35); }
+.marq-area + .marq-area { border-top: 1px solid var(--line); }
+.marq-area h3 { margin: 0.8rem 0 0.4rem; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.14em; color: var(--faint); }
+/* GitHub alerts: > [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]. */
+.markdown-alert { margin: 0 0 1.1rem; padding: 0.7rem 1rem; border-left: 3px solid var(--accent); background: var(--bg-subtle); border-radius: 0 8px 8px 0; }
+.markdown-alert-note { border-left-color: #2b6cb0; background: #e9f1fa; }
+.markdown-alert-tip { border-left-color: #2f855a; background: #e8f4ec; }
+.markdown-alert-important { border-left-color: #6b5bd2; background: #efeafc; }
+.markdown-alert-warning { border-left-color: var(--accent); background: #f7ecd6; }
+.markdown-alert-caution { border-left-color: #c2498a; background: #f9ecf3; }
+.markdown-alert-title { margin: 0 0 0.2rem !important; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent-ink); }
+.markdown-alert-body > :last-child { margin-bottom: 0; }
+.marq-source { border: 1px dashed var(--line-strong); padding: 0.7rem; white-space: pre-wrap; }
+
+/* Collections: the top-level pages (Guide, Tutorial, ...) as header links. */
+.top-nav { margin-left: 1rem; }
+.top-nav ul { display: flex; align-items: center; gap: 0.2rem; list-style: none; margin: 0; padding: 0; }
+.top-nav li { position: relative; }
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.top-nav a:hover { color: var(--ink); background: var(--bg-subtle); }
+.top-nav a[aria-current] { color: var(--accent-ink); background: var(--accent-soft); font-weight: 500; }
+/* Header links: ordinary links after the version badge, e.g. kex.run. */
+.top-links .marq-menu { display: flex; align-items: center; gap: 0.9rem; list-style: none; margin: 0 0 0 0.75rem; padding: 0; }
+.top-links li { position: relative; }
+.top-links a { font-size: 13.5px; color: var(--muted); }
+.top-links a:hover { color: var(--accent-strong); }
+.top-links a[href^="http"]::after { content: " ↗"; }
+@media (max-width: 640px) { .brand-sub, .pkg-badge { display: none; } .top-nav { margin-left: 0.25rem; } }
+
+/* Authoring (marq dev only): keep the sticky header and toolbar below the Marqraft bar. */
+body:has(#marq-chrome) .top { top: 48px; }
+body:has(#marq-chrome) { --marq-toolbar-top: calc(48px + 3.5rem + 0.5rem); }
+body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
+
+/* Reference pages (reference.html.ket): generated API documentation with an
+   "On this page" rail beside the content. The producer (Tey docgen's
+   fragments output) renders the rail's list; the theme places it. */
+.layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr) 12rem; }
+.toc { font-size: 12.5px; }
+.toc > * { position: sticky; top: 5rem; }
+.toc-heading {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+.toc ul { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 8rem); overflow-y: auto; }
+.toc li a { display: block; padding: 0.2rem 0.5rem; border-left: 2px solid var(--line); color: var(--muted); }
+.toc li a:hover { color: var(--ink); border-left-color: var(--accent); }
+/* Where the reader is. */
+.toc li a.current { color: var(--ink); border-left-color: var(--accent); background: var(--bg-subtle); font-weight: 600; }
+.toc li.toc-nested a { padding-left: 1.1rem; }
+/* Members, under the declaration they belong to. */
+.toc li.toc-member a { padding: 0.1rem 0.5rem 0.1rem 1.1rem; font-family: var(--font-mono); font-size: 11.5px; }
+.reference .content { max-width: none; }
+@media (max-width: 1280px) { .layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr); } .toc { display: none; } }
+@media (max-width: 1024px) { .layout.has-toc { grid-template-columns: 1fr; } }
+
+:root{--marq-accent:#8a4f0a;--marq-contentWidth:48rem;}</style>
+    <script src="/_theme/search.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-inner">
+        <a class="brand" href="/">kex</a>
+        <span class="brand-sub">docs</span>
+        <nav class="top-nav" aria-label="Collections"><ul><li><a href="/guide/0.4.0-rc.5/" aria-current="true">Guide</a></li><li><a href="/prelude/">Standard Library</a></li><li><a href="/tey/">Tey</a></li></ul></nav>
+        <span class="spacer"></span>
+        <button class="search-trigger" id="search" type="button" aria-label="Search documentation" data-index="/search.json"><span>Search</span><kbd>/</kbd></button>
+        <span class="pkg-badge">Guide <span class="marq-version">0.4.0-rc.5</span></span>
+        <nav class="top-links" aria-label="Links"><ul class="marq-menu"><li><a href="https://kex.run/docs">kex.run</a></li></ul></nav>
+      </div>
+    </header>
+    <div class="wrap layout">
+      <aside class="side">
+        <nav aria-label="Guide">
+          <p class="side-heading"><a href="/guide/0.4.0-rc.5/">Guide</a></p>
+          <div class="side-tree"><ul><li><a href="/guide/0.4.0-rc.5/overview/">Overview</a></li><li><a href="/guide/0.4.0-rc.5/getting-started/">Getting started</a></li><li><a href="/guide/0.4.0-rc.5/syntax/">Syntax and control flow</a></li><li><a href="/guide/0.4.0-rc.5/values/">Values and primitive types</a></li><li><a href="/guide/0.4.0-rc.5/overview/compound-types/">Compound values</a></li><li><a href="/guide/0.4.0-rc.5/functions/">Functions and blocks</a></li><li><a href="/guide/0.4.0-rc.5/types/">Types</a><ul><li><a href="/guide/0.4.0-rc.5/types/optional/">Optional</a></li><li><a href="/guide/0.4.0-rc.5/types/either/">Either</a></li><li><a href="/guide/0.4.0-rc.5/types/result/">Result</a></li></ul></li><li><a href="/guide/0.4.0-rc.5/patterns/">Pattern matching</a></li><li><a href="/guide/0.4.0-rc.5/records/">Records</a></li><li><a href="/guide/0.4.0-rc.5/traits/">Traits</a></li><li><a href="/guide/0.4.0-rc.5/errors/">Optional values and errors</a></li><li><a href="/guide/0.4.0-rc.5/effects/">Effects and local state</a></li><li><a href="/guide/0.4.0-rc.5/modules/">Modules</a></li><li><a href="/guide/0.4.0-rc.5/blocks/">Blocks and small DSLs</a></li><li><a href="/guide/0.4.0-rc.5/strings/">Strings and binary data</a></li><li><a href="/guide/0.4.0-rc.5/time/" aria-current="page">Time and units</a></li><li><a href="/guide/0.4.0-rc.5/io/">Files and structured data</a></li><li><a href="/guide/0.4.0-rc.5/streams/">Streams and feeds</a></li><li><a href="/guide/0.4.0-rc.5/testing/">Testing</a></li><li><a href="/guide/0.4.0-rc.5/packages/">Packages and tooling</a></li><li><a href="/guide/0.4.0-rc.5/walkthrough/">A complete command-line program</a></li><li><a href="/guide/0.4.0-rc.5/processes/">Processes and tasks</a></li><li><a href="/guide/0.4.0-rc.5/servers/">Typed servers</a></li><li><a href="/guide/0.4.0-rc.5/networking/">Networking</a></li><li><a href="/guide/0.4.0-rc.5/compiled/">Compile-time programming</a></li><li><a href="/guide/0.4.0-rc.5/troubleshooting/">Troubleshooting</a></li><li><a href="/guide/0.4.0-rc.5/comparisons/">Kex vs X</a><ul><li><a href="/guide/0.4.0-rc.5/kex-vs-haskell/">Kex vs Haskell</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-ruby/">Kex vs Ruby</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-elixir/">Kex vs Elixir</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-typescript/">Kex vs TypeScript</a></li></ul></li></ul></div>
+        </nav>
+      </aside>
+      <main class="content">
+        <nav class="crumbs"><a href="/guide/0.4.0-rc.5/">Guide</a> <span class="sep">/</span> <span>Time and units</span></nav>
+        <article class="prose">
+          <h1>Time and units</h1>
+          <p>&quot;How long does it take?&quot;, &quot;What day is it?&quot; and &quot;When is one month from now?&quot; sound like the same kind of question, but they are not. The first one asks about elapsed time, the second about a calendar, and the third about both. Many date bugs come from mixing these up, so Kex gives each of them its own type.</p><p>Our running example is a small distillery: the fruit is harvested, the pálinka rests for a while, and then it gets bottled just in time for a New Year's Eve tasting.</p><h2 id="spans-of-time">Spans of time</h2><p>The simplest thing to describe is an amount of elapsed time. Write a number, a dot and a unit:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">spans.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">5</span><span class="tok-op">.</span><span class="tok-method">second</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">90</span><span class="tok-op">.</span><span class="tok-method">minute</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">2.5</span><span class="tok-op">.</span><span class="tok-method">hour</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">500</span><span class="tok-op">.</span><span class="tok-method">millisecond</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-op">.</span><span class="tok-method">week</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>5.0 s
+90.0 min
+2.5 h
+500.0 ms
+2.0 wk</code></pre></figure><p>These look like special syntax, but they are ordinary functions on numbers, called through <a href="../functions/#uniform-function-call-syntax-and-chaining">UFCS</a>: <code>5.second</code> is the same as <code>second(5)</code>. Both integers and floats have them, so <code>2.5.hour</code> is just as valid as <code>2.hour</code>.</p><p>The available units are:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Spelling</th><th>Unit</th><th>Shown as</th></tr></thead>
+<tbody>
+<tr><td><code>n.nanosecond</code></td><td>nanoseconds</td><td><code>ns</code></td></tr>
+<tr><td><code>n.microsecond</code></td><td>microseconds</td><td><code>μs</code></td></tr>
+<tr><td><code>n.millisecond</code></td><td>milliseconds</td><td><code>ms</code></td></tr>
+<tr><td><code>n.second</code></td><td>seconds</td><td><code>s</code></td></tr>
+<tr><td><code>n.minute</code></td><td>minutes</td><td><code>min</code></td></tr>
+<tr><td><code>n.hour</code></td><td>hours</td><td><code>h</code></td></tr>
+<tr><td><code>n.day</code></td><td>days of exactly 24 hours</td><td><code>d</code></td></tr>
+<tr><td><code>n.week</code></td><td>weeks of exactly 7 days</td><td><code>wk</code></td></tr>
+</tbody>
+</table>
+</div><p>The unit names are always singular, even for <code>5.second</code>. Coming from Ruby on Rails, you might try <code>5.seconds</code> or a shorter <code>5.sec</code>. Neither of them compiles:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">plural.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> a <span class="tok-op">=</span> <span class="tok-number">5</span><span class="tok-op">.</span><span class="tok-method">seconds</span> <span class="tok-comment"># ERROR: `seconds` expects argument 1 to be Measure&lt;Quantity.Time&gt;, but got Integer</span>
+  <span class="tok-keyword">let</span> b <span class="tok-op">=</span> <span class="tok-number">5</span><span class="tok-op">.</span><span class="tok-method">sec</span>     <span class="tok-comment"># ERROR: undefined function `sec` for `Integer`</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>There is no <code>sec</code> at all, while <code>seconds</code> does exist, but it goes the other way: it reads the length of a span back as a <code>Float</code>.</p><h3 id="calculating-with-spans">Calculating with spans</h3><p>Each of these values is a <code>Duration</code>. A duration remembers the unit it was written in, but underneath it counts whole nanoseconds, so you can freely mix units and nothing gets lost to rounding:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">durations.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> rest <span class="tok-op">=</span> <span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">hour</span> <span class="tok-op">+</span> <span class="tok-number">30</span><span class="tok-op">.</span><span class="tok-method">minute</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>rest<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">30</span><span class="tok-op">.</span><span class="tok-method">minute</span> <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">hour</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>rest <span class="tok-op">*</span> <span class="tok-number">2</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>rest <span class="tok-op">&gt;</span> <span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">hour</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>rest <span class="tok-op">&gt;=</span> <span class="tok-number">2</span><span class="tok-op">.</span><span class="tok-method">hour</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>1.5 h
+90.0 min
+3.0 h
+true
+false</code></pre></figure><p>The result of <code>+</code> is shown in the unit of its left side: <code>1.hour + 30.minute</code> is <code>1.5 h</code>, while <code>30.minute + 1.hour</code> is <code>90.0 min</code>. They are the same amount of time, written differently. Durations compare with the usual <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code> and <code>&gt;=</code>. <code>*</code> and <code>/</code> take a plain number. The number must be on the right, so write <code>rest * 2</code>, not <code>2 * rest</code>.</p><p>To get a number back out of a duration, ask for it in the unit you need:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">read_back.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> rest <span class="tok-op">=</span> <span class="tok-number">90</span><span class="tok-op">.</span><span class="tok-method">minute</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>rest<span class="tok-op">.</span><span class="tok-method">seconds</span><span class="tok-punct">)</span>          <span class="tok-comment"># Float, with fractions</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>rest<span class="tok-op">.</span><span class="tok-method">wholeMinutes</span><span class="tok-punct">)</span>     <span class="tok-comment"># Integer</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>rest<span class="tok-op">.</span><span class="tok-method">wholeHours</span><span class="tok-punct">)</span>       <span class="tok-comment"># truncated: 1.5 hours is 1 whole hour</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>rest<span class="tok-op">.</span><span class="tok-method">convertTo</span><span class="tok-punct">(</span><span class="tok-type">TimeUnit</span><span class="tok-op">.</span><span class="tok-type">Hour</span><span class="tok-punct">)</span><span class="tok-punct">)</span>  <span class="tok-comment"># the same span, shown in hours</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">7200</span><span class="tok-op">.</span><span class="tok-method">second</span><span class="tok-op">.</span><span class="tok-method">scaled</span><span class="tok-punct">)</span>    <span class="tok-comment"># the largest unit that still fits</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>rest<span class="tok-op">.</span><span class="tok-method">iso</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>5400.0
+90
+1
+1.5 h
+2.0 h
+PT1H30M</code></pre></figure><p>The units themselves are the <code>TimeUnit</code> type, and they are always written with that name in front: <code>TimeUnit.Hour</code>, never a bare <code>Hour</code>. That way they never get mixed up with an <code>Hour</code> of your own.</p><p><code>iso</code> writes the <a href="https://en.wikipedia.org/wiki/ISO_8601#Durations">ISO 8601 duration</a> form, which is what most protocols and APIs expect.</p><div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p><div class="markdown-alert-body">
+<p><strong>Pass <code>Duration</code> values instead of bare numbers.</strong> A function taking <code>timeout: Integer</code> makes every caller guess whether it means seconds or milliseconds. <code>timeout: Duration</code> lets the caller write <code>500.millisecond</code> or <code>2.second</code>, and the function reads back whichever unit it needs.</p>
+</div></div><h3 id="durations-are-measures">Durations are measures</h3><p>A <code>Duration</code> is really a <code>Measure&lt;Quantity.Time&gt;</code>: a number with a unit of time. Measures exist for other kinds of quantities too, like lengths or data sizes (shown at the <a href="#other-units">end of this chapter</a>). The kind is part of the type, so adding a distance to a time is a compile error, not a silently wrong number:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">mixed_units.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Units</span><span class="tok-op">.</span><span class="tok-type">SI</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> nonsense <span class="tok-op">=</span> <span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">hour</span> <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">meter</span>
+  <span class="tok-comment"># ERROR: `+` expects argument 2 to be Measure&lt;A&gt;, but got Measure&lt;Quantity.Length&gt;</span>
+<span class="tok-keyword">end</span></code></pre></figure><h2 id="calendar-dates">Calendar dates</h2><p>A <code>Date</code> is a day on the calendar: a year, a month and a day, without a time or a time zone. <code>Date.of</code> builds one, but not every combination of numbers is a real date, so it answers a <a href="../types/result/"><code>Result</code></a>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">harvest.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> harvest <span class="tok-op">=</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">9</span><span class="tok-punct">,</span> <span class="tok-number">27</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">weekday</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">weekday</span> <span class="tok-op">==</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-type">Weekday</span><span class="tok-op">.</span><span class="tok-type">Sunday</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">dayOfYear</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">30</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>2026-09-27
+Sunday
+true
+270
+Error(InvalidDate(2026, 2, 30)) : Result&lt;?, TimeError&gt;</code></pre></figure><p>Dates print in the <a href="https://en.wikipedia.org/wiki/ISO_8601">ISO 8601</a> form, year first, which also sorts correctly as text. <code>weekday</code> answers the <code>Weekday</code> sum type you met in the <a href="../types/#sum-types">Types chapter</a>. The standard library's version lives in the <code>Date</code> module, and its days are written with the type name in front, so Sunday is <code>Date.Weekday.Sunday</code>. A bare <code>Sunday</code> won't compile. There is no February 30th, so that one is an error.</p><p>You can move a date by a number of days or weeks, or ask how far apart two dates are:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">dates.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> harvest <span class="tok-op">=</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">9</span><span class="tok-punct">,</span> <span class="tok-number">27</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> tasting <span class="tok-op">=</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2026-12-31</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest <span class="tok-op">+</span> <span class="tok-number">10</span><span class="tok-op">.</span><span class="tok-method">day</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest <span class="tok-op">-</span> <span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">week</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">addDays</span><span class="tok-punct">(</span><span class="tok-number">100</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">daysUntil</span><span class="tok-punct">(</span>tasting<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">until</span><span class="tok-punct">(</span>tasting<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">before?</span><span class="tok-punct">(</span>tasting<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">endOfMonth</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">startOfWeek</span><span class="tok-punct">)</span>  <span class="tok-comment"># the Monday of its week</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>2026-10-07
+2026-09-20
+2027-01-05
+95
+95.0 d
+true
+2026-09-30
+2026-09-21</code></pre></figure><p><code>daysUntil</code> answers a plain <code>Integer</code>, while <code>until</code> answers a <code>Duration</code>, so you can keep calculating with it. Both are negative when the other date is earlier.</p><p>Dates compare with <code>&lt;</code>, <code>&gt;</code> and the rest, just like numbers. Subtracting one date from another gives the <code>Duration</code> between them, and <code>min</code>, <code>max</code> and <code>sort</code> work on lists of dates:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">compare_dates.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> harvest <span class="tok-op">=</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">9</span><span class="tok-punct">,</span> <span class="tok-number">27</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> tasting <span class="tok-op">=</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">12</span><span class="tok-punct">,</span> <span class="tok-number">31</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest <span class="tok-op">&lt;</span> tasting<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>tasting <span class="tok-op">-</span> harvest<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-punct">[</span>tasting<span class="tok-punct">,</span> harvest<span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">min</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">compare</span><span class="tok-punct">(</span>tasting<span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>true
+95.0 d
+2026-09-27
+Less</code></pre></figure><p><code>tasting - harvest</code> is the same as <code>harvest.until(tasting)</code>. <code>compare</code> answers an <code>Ordering</code>, which is handy when you sort by something more complicated. If you prefer words, <code>harvest.before?(tasting)</code> reads well too.</p><div class="markdown-alert markdown-alert-caution"><p class="markdown-alert-title">Caution</p><div class="markdown-alert-body">
+<p>Adding a <code>Duration</code> to a <code>Date</code> only moves it by whole days, since a <code>Date</code> has no time to put the rest into. <code>harvest + 36.hour</code> is one day later, not one and a half.</p>
+</div></div><h2 id="calendar-spans">Calendar spans</h2><p>Now for the tricky part. The pálinka has to rest for three months. How many days is that? It depends on which months: a month is 28, 29, 30 or 31 days long. That's why <code>.month</code> and <code>.year</code> do not give a <code>Duration</code> at all, but a <code>Period</code>, which only the calendar can turn into days:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">period.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> harvest <span class="tok-op">=</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">9</span><span class="tok-punct">,</span> <span class="tok-number">27</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-op">.</span><span class="tok-method">month</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest <span class="tok-op">+</span> <span class="tok-number">3</span><span class="tok-op">.</span><span class="tok-method">month</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">31</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span> <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">month</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">31</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span> <span class="tok-op">+</span> <span class="tok-number">30</span><span class="tok-op">.</span><span class="tok-method">day</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2024</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">29</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span> <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">year</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>P3M
+2026-12-27
+2026-02-28
+2026-03-02
+2025-02-28</code></pre></figure><p>Adding a month keeps the day of the month where it can. January 31st plus one month would be February 31st, which doesn't exist, so the day is clamped to the last day of February. Adding <code>30.day</code> instead counts exact days and lands in March. Leap days get the same treatment when adding years.</p><p>Which one to use depends on the question you are asking:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Spelling</th><th>Type</th><th>Length</th></tr></thead>
+<tbody>
+<tr><td><code>n.second</code> ... <code>n.week</code></td><td><code>Duration</code></td><td>Always the same number of seconds</td></tr>
+<tr><td><code>n.month</code>, <code>n.year</code></td><td><code>Period</code></td><td>Decided by the calendar it is added to</td></tr>
+<tr><td><code>Period.days(n)</code>, <code>Period.weeks(n)</code></td><td><code>Period</code></td><td>Calendar days</td></tr>
+<tr><td><code>Period.of(years, months, days)</code></td><td><code>Period</code></td><td>All three at once</td></tr>
+</tbody>
+</table>
+</div><p>Periods can be added to each other, but not to durations, since the result would have no meaningful length:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">period_mix.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> tooLong <span class="tok-op">=</span> <span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">hour</span> <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">month</span>
+  <span class="tok-comment"># ERROR: `+` expects argument 2 to be Measure&lt;A&gt;, but got Period.Period</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">period_sum.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">year</span> <span class="tok-op">+</span> <span class="tok-number">2</span><span class="tok-op">.</span><span class="tok-method">month</span> <span class="tok-op">+</span> <span class="tok-type">Period</span><span class="tok-op">.</span><span class="tok-method">days</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">14</span><span class="tok-op">.</span><span class="tok-method">month</span><span class="tok-op">.</span><span class="tok-method">normalized</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>P1Y2M3D
+P1Y2M</code></pre></figure><div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p><div class="markdown-alert-body">
+<p><strong>Use a <code>Period</code> for things people put in a calendar, and a <code>Duration</code> for things a stopwatch measures.</strong> A monthly subscription renews after <code>1.month</code>. A session that times out after an hour of inactivity uses <code>1.hour</code>.</p>
+</div></div><h2 id="times-of-day">Times of day</h2><p>A <code>Time</code> is what a wall clock shows: hours, minutes, seconds and nanoseconds, without a date. The distillery shop is open from nine to half past five:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">opening_hours.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> opening <span class="tok-op">=</span> <span class="tok-type">Time</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">9</span><span class="tok-punct">,</span> <span class="tok-number">0</span><span class="tok-punct">,</span> <span class="tok-number">0</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> closing <span class="tok-op">=</span> <span class="tok-type">Time</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">17:30</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>opening<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>closing<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>opening<span class="tok-op">.</span><span class="tok-method">until</span><span class="tok-punct">(</span>closing<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">scaled</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>opening<span class="tok-op">.</span><span class="tok-method">until</span><span class="tok-punct">(</span>closing<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">wholeMinutes</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>closing <span class="tok-op">+</span> <span class="tok-number">8</span><span class="tok-op">.</span><span class="tok-method">hour</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>opening<span class="tok-op">.</span><span class="tok-method">before?</span><span class="tok-punct">(</span>closing<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-type">Time</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">25</span><span class="tok-punct">,</span> <span class="tok-number">0</span><span class="tok-punct">,</span> <span class="tok-number">0</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>09:00:00
+17:30:00
+8.5 h
+510
+01:30:00
+true
+Error(InvalidTime(25, 0, 0)) : Result&lt;?, TimeError&gt;</code></pre></figure><p>Since a <code>Time</code> has no date, arithmetic wraps around midnight: eight hours after closing is half past one at night, and there is no &quot;next day&quot; to report. If the day rolling over matters, you need a <code>DateTime</code>.</p><h2 id="instants">Instants</h2><p>A <code>DateTime</code> names one exact moment. It combines a <code>Date</code>, a <code>Time</code> and an offset from <a href="https://en.wikipedia.org/wiki/Coordinated_Universal_Time">UTC</a>. The tasting starts at ten in the evening, Budapest time (UTC+1 in winter):</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">tasting.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> tasting <span class="tok-op">=</span> <span class="tok-type">DateTime</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2026-12-31T22:00:00+01:00</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>tasting<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>tasting<span class="tok-op">.</span><span class="tok-method">date</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>tasting<span class="tok-op">.</span><span class="tok-method">time</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>tasting<span class="tok-op">.</span><span class="tok-method">utc</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>tasting<span class="tok-op">.</span><span class="tok-method">at</span><span class="tok-punct">(</span><span class="tok-type">Duration</span><span class="tok-op">.</span><span class="tok-method">utcOffset</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">5</span><span class="tok-punct">,</span> <span class="tok-number">0</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>tasting <span class="tok-op">+</span> <span class="tok-number">3</span><span class="tok-op">.</span><span class="tok-method">hour</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>2026-12-31T22:00:00+01:00
+2026-12-31
+22:00:00
+2026-12-31T21:00:00Z
+2026-12-31T16:00:00-05:00
+2027-01-01T01:00:00+01:00</code></pre></figure><p><code>utc</code> and <code>at</code> don't change the moment, only the clock it is shown on: when the tasting starts in Budapest, it is 9 PM in London and 4 PM in New York. Unlike <code>Time</code>, adding three hours to a <code>DateTime</code> rolls over into the next year.</p><p>You can also build an instant from its parts, and measure the time between two of them:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">countdown.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> tasting <span class="tok-op">=</span> <span class="tok-type">DateTime</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2026-12-31T22:00:00+01:00</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> midnight <span class="tok-op">=</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2027</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">at</span><span class="tok-punct">(</span><span class="tok-type">Time</span><span class="tok-op">.</span><span class="tok-method">midnight</span><span class="tok-punct">,</span> <span class="tok-type">Duration</span><span class="tok-op">.</span><span class="tok-method">utcOffset</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">0</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>midnight<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>tasting<span class="tok-op">.</span><span class="tok-method">until</span><span class="tok-punct">(</span>midnight<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">scaled</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>tasting<span class="tok-op">.</span><span class="tok-method">until</span><span class="tok-punct">(</span>midnight<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">wholeMinutes</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>2027-01-01T00:00:00+01:00
+2.0 h
+120</code></pre></figure><p>Two hours of tasting before the fireworks. Sounds like a plan.</p><h3 id="comparing-instants">Comparing instants</h3><p>The same moment can be written with different offsets. <code>==</code> compares values field by field, so it says they differ. To ask whether two values are the same moment, use <code>compare</code> or compare their <code>epochSeconds</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">same_instant.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> budapest <span class="tok-op">=</span> <span class="tok-type">DateTime</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2026-12-31T22:00:00+01:00</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> london <span class="tok-op">=</span> <span class="tok-type">DateTime</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2026-12-31T21:00:00Z</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>budapest <span class="tok-op">==</span> london<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>budapest<span class="tok-op">.</span><span class="tok-method">compare</span><span class="tok-punct">(</span>london<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>budapest<span class="tok-op">.</span><span class="tok-method">epochSeconds</span> <span class="tok-op">==</span> london<span class="tok-op">.</span><span class="tok-method">epochSeconds</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>budapest<span class="tok-op">.</span><span class="tok-method">epochSeconds</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>false
+Equal
+true
+1798750800</code></pre></figure><p><code>epochSeconds</code> counts the seconds since the <a href="https://en.wikipedia.org/wiki/Unix_time">Unix epoch</a>, January 1st 1970 at UTC. <code>&lt;</code>, <code>&gt;</code>, <code>before?</code> and <code>after?</code> compare moments too, whatever offsets they are written with. Only <code>==</code> looks at the fields.</p><div class="markdown-alert markdown-alert-caution"><p class="markdown-alert-title">Caution</p><div class="markdown-alert-body">
+<p>An offset like <code>+01:00</code> is not a time zone. Budapest is <code>+01:00</code> in winter and <code>+02:00</code> in summer, and the rules for switching have changed many times in history. A <code>DateTime</code> only remembers the offset it was given. Don't use today's offset to calculate a local time months from now.</p>
+</div></div><h2 id="formatting-and-parsing">Formatting and parsing</h2><p><code>iso</code> and printing always use the ISO 8601 forms. For people you usually want something friendlier. <code>Date.format</code> takes a <a href="https://en.wikipedia.org/wiki/Common_Locale_Data_Repository">CLDR</a>-style pattern, where letters stand for fields:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Pattern</th><th>Meaning</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td><code>yyyy</code>, <code>yy</code></td><td>Year</td><td><code>2026</code>, <code>26</code></td></tr>
+<tr><td><code>M</code>, <code>MM</code></td><td>Month number</td><td><code>9</code>, <code>09</code></td></tr>
+<tr><td><code>MMM</code>, <code>MMMM</code></td><td>Month name</td><td><code>Sep</code>, <code>September</code></td></tr>
+<tr><td><code>d</code>, <code>dd</code></td><td>Day of the month</td><td><code>7</code>, <code>07</code></td></tr>
+<tr><td><code>EEE</code>, <code>EEEE</code></td><td>Weekday name</td><td><code>Sun</code>, <code>Sunday</code></td></tr>
+<tr><td><code>H</code>, <code>HH</code></td><td>Hour (0-23)</td><td><code>9</code>, <code>09</code></td></tr>
+<tr><td><code>h</code>, <code>hh</code>, <code>a</code></td><td>Hour (1-12) and AM/PM</td><td><code>5</code>, <code>05</code>, <code>PM</code></td></tr>
+<tr><td><code>mm</code>, <code>ss</code></td><td>Minutes, seconds</td><td><code>30</code>, <code>00</code></td></tr>
+<tr><td><code>XXX</code></td><td>Offset</td><td><code>+01:00</code> or <code>Z</code></td></tr>
+<tr><td><code>'text'</code></td><td>Literal text</td><td></td></tr>
+</tbody>
+</table>
+</div><p>The same formats work on <code>Date</code>, <code>Time</code> and <code>DateTime</code>, through <code>to(String, ...)</code>. Month and weekday names in other languages come from a <code>Culture</code>, which needs <code>using Culture</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">date_formats.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Culture</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> harvest <span class="tok-op">=</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">9</span><span class="tok-punct">,</span> <span class="tok-number">27</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> closing <span class="tok-op">=</span> <span class="tok-type">Time</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">17</span><span class="tok-punct">,</span> <span class="tok-number">30</span><span class="tok-punct">,</span> <span class="tok-number">0</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> hungarian <span class="tok-op">=</span> <span class="tok-type">Culture</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">HU_HU</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-type">Culture</span><span class="tok-op">.</span><span class="tok-type">DEFAULT</span><span class="tok-punct">)</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">format</span>`<span class="tok-type">EEEE</span><span class="tok-punct">,</span> d <span class="tok-type">MMMM</span> yyyy`<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">format</span>`d <span class="tok-type">MMMM</span> yyyy`<span class="tok-punct">,</span> culture<span class="tok-op">:</span> hungarian<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">,</span> culture<span class="tok-op">:</span> hungarian<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>closing<span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">format</span>`h<span class="tok-op">:</span>mm a`<span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Sunday, 27 September 2026
+27 szeptember 2026
+2026.09.27
+5:30 PM</code></pre></figure><p>Names are English unless you pass a <code>culture:</code>. Given only a culture, <code>to(String, culture:)</code> writes the date the way that culture usually does, which is year first with dots in Hungary.</p><p><code>Date.format`...`</code> is a <a href="../strings/#tagged-literals">tagged literal</a>, so the pattern is checked while compiling. Letters outside quotes are fields, so forgetting to quote a word is caught:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">bad_date_format.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> harvest <span class="tok-op">=</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">9</span><span class="tok-punct">,</span> <span class="tok-number">27</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>harvest<span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">format</span>`yyyy<span class="tok-op">-</span><span class="tok-type">MM</span><span class="tok-op">-</span>dd at <span class="tok-type">HH</span>`<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-comment"># ERROR: `t` is not a date or time field; quote literal text, as in `'at'`</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>Going the other way, <code>Date.parse</code>, <code>Time.parse</code> and <code>DateTime.parse</code> read ISO 8601 text and answer a <code>Result</code>. Every error has a <code>message</code>, which turns it into a sentence for the user:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">parse_dates.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>describeDate <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">describeDate</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-bool">Ok</span><span class="tok-punct">(</span>d<span class="tok-punct">)</span>    <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>d<span class="tok-string">}</span><span class="tok-string"> is a </span><span class="tok-string">${</span>d<span class="tok-op">.</span><span class="tok-method">weekday</span><span class="tok-op">.</span><span class="tok-method">name</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>
+    <span class="tok-bool">Error</span><span class="tok-punct">(</span>e<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">can't read </span><span class="tok-string">${</span>text<span class="tok-string">}</span><span class="tok-string">: </span><span class="tok-string">${</span>e<span class="tok-op">.</span><span class="tok-method">message</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">describeDate</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2026-09-27</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">describeDate</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2026-02-30</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">describeDate</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">27/09/2026</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>2026-09-27 is a Sunday
+can't read 2026-02-30: not a calendar date: 2026-2-30
+can't read 27/09/2026: cannot parse as a date/time: 27/09/2026</code></pre></figure><h2 id="reading-the-clock">Reading the clock</h2><p>Everything so far was pure: the same input always gave the same date. Asking what time it is <em>now</em> is different, since the answer changes every time you ask. Reading the clock is a side effect, so the functions doing it are <code>foul</code>, and a pure function can't call them.</p><p>This is also the first time we write <code>Date</code> as a type, in a function's parameters. Calls like <code>Date.of</code> and <code>Date.today</code> work anywhere, but the type itself lives inside the <code>Date</code> module, so its full name is <code>Date.Date</code>. Writing just <code>Date</code> gets you &quot;undefined constructor or type: <code>Date</code>&quot;. Just like with <a href="../strings/#regular-expressions"><code>Regex</code></a>, a <code>using Date</code> at the top of the file fixes that, and the weekdays become <code>Weekday.Sunday</code> as well.</p><p>With that sorted, this example still won't compile:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">days_left.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Date</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">daysLeft</span><span class="tok-punct">(</span>deadline<span class="tok-op">:</span> <span class="tok-type">Date</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> <span class="tok-op">=</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">today</span><span class="tok-op">.</span><span class="tok-method">daysUntil</span><span class="tok-punct">(</span>deadline<span class="tok-punct">)</span>
+<span class="tok-comment"># ERROR: cannot call foul function 'Date.today' from pure context</span></code></pre></figure><p>You could make <code>daysLeft</code> <code>foul</code> as well, but there is a better fix: let the caller read the clock and pass the date in. The function stays pure and easy to test with any date you like:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">days_left.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Date</span>
+
+daysLeft <span class="tok-op">:</span> <span class="tok-type">Date</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Date</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">daysLeft</span><span class="tok-punct">(</span>today<span class="tok-punct">,</span> deadline<span class="tok-punct">)</span> <span class="tok-op">=</span> today<span class="tok-op">.</span><span class="tok-method">daysUntil</span><span class="tok-punct">(</span>deadline<span class="tok-punct">)</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> tasting <span class="tok-op">=</span> <span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">12</span><span class="tok-punct">,</span> <span class="tok-number">31</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">daysLeft</span><span class="tok-punct">(</span><span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-number">2026</span><span class="tok-punct">,</span> <span class="tok-number">9</span><span class="tok-punct">,</span> <span class="tok-number">27</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">,</span> tasting<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">${</span><span class="tok-fn">daysLeft</span><span class="tok-punct">(</span><span class="tok-type">Date</span><span class="tok-op">.</span><span class="tok-method">today</span><span class="tok-punct">,</span> tasting<span class="tok-punct">)</span><span class="tok-string">}</span><span class="tok-string"> days left</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>  <span class="tok-comment"># depends on when you run it :)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">EXAMPLE OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>95
+34 days left</code></pre></figure><p>The clock functions are:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Spelling</th><th>Answers</th></tr></thead>
+<tbody>
+<tr><td><code>Date.today</code></td><td>Today's <code>Date</code> in this machine's time zone</td></tr>
+<tr><td><code>Date.utcToday</code></td><td>Today's <code>Date</code> at UTC</td></tr>
+<tr><td><code>Time.now</code>, <code>Time.utcNow</code></td><td>The current <code>Time</code> of day</td></tr>
+<tr><td><code>DateTime.now</code></td><td>The current instant, at this machine's offset</td></tr>
+<tr><td><code>DateTime.utcNow</code></td><td>The current instant, at UTC</td></tr>
+</tbody>
+</table>
+</div><p>To measure how long something takes, read the clock twice and subtract. <code>Task.sleep</code> waits for a <code>Duration</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">stopwatch.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> start <span class="tok-op">=</span> <span class="tok-type">DateTime</span><span class="tok-op">.</span><span class="tok-method">utcNow</span>
+  <span class="tok-type">Task</span><span class="tok-op">.</span><span class="tok-method">sleep</span><span class="tok-punct">(</span><span class="tok-number">200</span><span class="tok-op">.</span><span class="tok-method">millisecond</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">let</span> elapsed <span class="tok-op">=</span> <span class="tok-type">DateTime</span><span class="tok-op">.</span><span class="tok-method">utcNow</span> <span class="tok-op">-</span> start
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>elapsed<span class="tok-op">.</span><span class="tok-method">wholeMilliseconds</span> <span class="tok-op">&gt;=</span> <span class="tok-number">200</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>elapsed <span class="tok-op">&lt;</span> <span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">second</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>true
+true</code></pre></figure><h2 id="other-units">Other units</h2><p>Time is not the only thing with units. The <code>Units.SI</code> module adds the <a href="https://en.wikipedia.org/wiki/International_System_of_Units">SI units</a> and <code>Units.Data</code> adds data sizes. They are not part of the prelude, so ask for them with <code>using</code>. Every value is a <code>Measure</code>, so everything you saw with durations works the same way:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">speed.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Units</span><span class="tok-op">.</span><span class="tok-type">SI</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> sprint <span class="tok-op">=</span> <span class="tok-number">100</span><span class="tok-op">.</span><span class="tok-method">meter</span>
+  <span class="tok-keyword">let</span> time <span class="tok-op">=</span> <span class="tok-number">9.58</span><span class="tok-op">.</span><span class="tok-method">second</span>
+  <span class="tok-keyword">let</span> speed <span class="tok-op">=</span> sprint <span class="tok-op">/</span> time
+
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>speed<span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>speed<span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">,</span> format<span class="tok-op">:</span> <span class="tok-type">Number</span><span class="tok-op">.</span><span class="tok-method">format</span>`<span class="tok-comment">#.00`))</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">kilometer</span> <span class="tok-op">+</span> <span class="tok-number">300</span><span class="tok-op">.</span><span class="tok-method">meter</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">5000</span><span class="tok-op">.</span><span class="tok-method">meter</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-keyword">in</span><span class="tok-op">:</span> <span class="tok-type">Kilo</span><span class="tok-punct">(</span><span class="tok-type">Meter</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">0.7</span><span class="tok-op">.</span><span class="tok-method">liter</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>10.438413361169102 m/s
+10.44 m/s
+1.3 km
+5.0 km
+0.7 L</code></pre></figure><p>Dividing a length by a time gives a speed, measured in meters per second. Kex keeps track of the dimensions for you. It's the same <code>Number.format</code> you saw in the <a href="../strings/#formatting-output">Strings chapter</a>.</p><p>Data sizes come in two families: <code>KB</code> is 1000 bytes, while <code>KiB</code> is 1024. Both count bytes underneath, so they convert freely:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">data_sizes.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Units</span><span class="tok-op">.</span><span class="tok-type">Data</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">1500</span><span class="tok-op">.</span><span class="tok-method">megabyte</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">1500000000</span><span class="tok-op">.</span><span class="tok-method">byte</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-keyword">in</span><span class="tok-op">:</span> <span class="tok-type">GB</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">gibibyte</span><span class="tok-op">.</span><span class="tok-method">convertTo</span><span class="tok-punct">(</span><span class="tok-type">MiB</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">pálinka</span><span class="tok-string">&quot;</span><span class="tok-op">.</span><span class="tok-method">byteSize</span><span class="tok-op">.</span><span class="tok-method">byte</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>1500.0 MB
+1.5 GB
+1024.0 MiB
+8.0 B</code></pre></figure><p>File and network APIs report sizes as plain <code>Integer</code> byte counts. Wrapping them with <code>.byte</code> makes them easy to convert and display.</p><p>Continue with <a href="../io/">Files and structured data</a>.</p>
+          <nav class="marq-pager" aria-label="Reading order"><a class="marq-pager-previous" rel="prev" href="/guide/0.4.0-rc.5/strings/"><small>Previous</small><span>Strings and binary data</span></a><a class="marq-pager-next" rel="next" href="/guide/0.4.0-rc.5/io/"><small>Next</small><span>Files and structured data</span></a></nav>
+        </article>
+      </main>
+    </div>
+    <footer class="foot">
+      <div class="wrap">Built with Marqraft · <a href="https://www.kex.run">kex.run</a><nav class="foot-links" aria-label="More"><ul class="marq-menu"><li><a href="https://oops.kex.run">Errors &amp; warnings</a></li><li><a href="https://github.com/kexhq/kex/issues/new">Report a bug</a></li></ul></nav></div>
+    </footer>
+  </body>
+</html>

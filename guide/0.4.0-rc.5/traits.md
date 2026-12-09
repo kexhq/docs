@@ -1,0 +1,610 @@
+# Traits
+
+At the end of the [Records chapter](../records/) both `Hero` and `Dragon` could `introduce` themselves, but there was no way to write one function that accepts either of them. Traits solve this. A trait is a contract: it lists what a type has to provide, and in return every type that keeps the contract can be used wherever the trait is expected.
+
+## Declaring a trait
+
+A trait lists the functions a type must have, using the same `:>` declarations you have seen in `make` blocks. Types sign the contract with `implement:`:
+
+```kex filename="herald.kex"
+trait Introducing do
+  introduce :> String
+end
+
+record Hero do
+  name : String
+end
+
+record Dragon do
+  name : String
+  heads : Integer = 3
+end
+
+make Hero, implement: Introducing do
+  let introduce -> String = "I am ${@name}, and I am here to help."
+end
+
+make Dragon, implement: Introducing do
+  let introduce -> String = "I am ${@name}. All ${@heads} of me are hungry."
+end
+
+foul announce(someone: Introducing) do
+  IO.printLine("The herald says: ${someone.introduce}")
+end
+
+main do
+  announce(Hero { name: "Mirkó" })
+  announce(Dragon { name: "Grumpy" })
+end
+```
+
+```output filename="OUTPUT"
+The herald says: I am Mirkó, and I am here to help.
+The herald says: I am Grumpy. All 3 of me are hungry.
+```
+
+`introduce :> String` says: "every `Introducing` type must have an `introduce` function, called on a value of that type, returning a `String`". A declaration without a body is a requirement.
+
+`make Hero, implement: Introducing do` is an ordinary `make` block, with one extra promise: it contains everything `Introducing` requires. The compiler checks that promise.
+
+`announce` doesn't know or care about heroes and dragons. Its parameter has the type `Introducing`, so it accepts any value whose type implements the trait, and the only thing it can do with that value is what the trait offers.
+
+> [!NOTE]
+> If you have used Java, Go or TypeScript, a trait is close to an `interface`. Rust calls them traits too, and Haskell has [type classes](https://en.wikipedia.org/wiki/Type_class). There is no inheritance between types in Kex: a type gets behavior by implementing traits, not by extending another type.
+
+### A trait is a type
+
+Since a trait is a type, you can use it anywhere a type goes, for example in a list holding different kinds of values:
+
+```kex filename="crowd.kex"
+trait Introducing do
+  introduce :> String
+end
+
+record Hero do
+  name : String
+end
+
+record Dragon do
+  name : String
+  heads : Integer = 3
+end
+
+make Hero, implement: Introducing do
+  let introduce -> String = "I am ${@name}, and I am here to help."
+end
+
+make Dragon, implement: Introducing do
+  let introduce -> String = "I am ${@name}. All ${@heads} of me are hungry."
+end
+
+main do
+  let crowd : [Introducing] = [
+    Hero { name: "Bálint" },
+    Dragon { name: "Smoky", heads: 1 },
+    Hero { name: "Zsófi" }
+  ]
+
+  crowd.each do |someone|
+    IO.printLine(someone.introduce)
+  end
+end
+```
+
+```output filename="OUTPUT"
+I am Bálint, and I am here to help.
+I am Smoky. All 1 of me are hungry.
+I am Zsófi, and I am here to help.
+```
+
+Each `introduce` call runs the function of the value's own type. Smoky's grammar is not great, but dragons rarely care.
+
+### Breaking the contract
+
+Every part of the contract is checked at compile time. This example won't compile:
+
+```kex filename="contract_errors.kex"
+trait Introducing do
+  introduce :> String
+  shout :> Integer -> String
+end
+
+record Hero do
+  name : String
+end
+
+record Dragon do
+  name : String
+end
+
+record Goblin do
+  name : String
+end
+
+make Hero, implement: Introducing do   # ERROR: make Hero, implement: Introducing. Missing required function 'introduce'
+  let introduceSelf -> String = "I am ${@name}."
+  let shout(times: Integer) -> String = "Hey!"
+end
+
+make Dragon, implement: Introducing do
+  let introduce -> String = "I am ${@name}."
+  let shout(times: String) -> String = times
+  # ERROR: `shout` is required to take Integer for `times`, but takes String
+end
+
+foul announce(someone: Introducing) do
+  IO.printLine(someone.introduce)
+end
+
+main do
+  announce(Goblin { name: "Snag" })
+  # ERROR: `announce` expects argument 1 to be Introducing, but got Goblin
+end
+```
+
+The hero misspelled its function, the dragon took the wrong parameter type, and the goblin never signed the contract at all. Goblins are like that.
+
+Note that the implementations don't need their own `:>` declarations: the trait already declared the types once.
+
+## Default functions
+
+A trait can also contain functions with a body. These are defaults: every implementing type gets them for free, built on top of the required functions:
+
+```kex filename="bow.kex"
+trait Introducing do
+  introduce :> String
+
+  let bow -> String = "${this.introduce} *bows deeply*"
+  let introduceTwice -> String = "${@introduce} ${@introduce}"
+end
+
+record Hero do
+  name : String
+end
+
+record Dragon do
+  name : String
+  heads : Integer = 3
+end
+
+make Hero, implement: Introducing do
+  let introduce -> String = "I am ${@name}."
+end
+
+make Dragon, implement: Introducing do
+  let introduce -> String = "I am ${@name}."
+  let bow -> String = "${@name} does not bow to anyone."
+end
+
+main do
+  let mirko = Hero { name: "Mirkó" }
+  let grumpy = Dragon { name: "Grumpy" }
+
+  IO.printLine(mirko.bow)
+  IO.printLine(grumpy.bow)
+  IO.printLine(mirko.introduceTwice)
+end
+```
+
+```output filename="OUTPUT"
+I am Mirkó. *bows deeply*
+Grumpy does not bow to anyone.
+I am Mirkó. I am Mirkó.
+```
+
+Inside a trait, `this` is whichever value the function was called on, so `this.introduce` (or `@introduce`) calls the implementing type's own `introduce`. `Hero` only wrote `introduce` and got `bow` and `introduceTwice` with it. `Dragon` wrote its own `bow`, which replaces the default.
+
+> [!TIP]
+> **Keep the required part of a trait small.** Every required function is work for each implementing type. Ask for the one or two operations that really differ between types, and build the rest as defaults on top of them. The standard library's `Comparable` asks for a single method and gives back seven.
+
+## Several traits
+
+A type can implement several traits in one `make` block, separated by commas. It can also have several `make` blocks: each one adds to the type.
+
+```kex filename="fighting.kex"
+trait Introducing do
+  introduce :> String
+end
+
+trait Fighting do
+  attack :> Integer
+
+  let dangerous? -> Bool = @attack > 50
+end
+
+record Hero do
+  name : String
+  level : Integer = 1
+end
+
+make Hero do
+  let levelUp -> Hero = New { level: @level + 1 }
+end
+
+make Hero, implement: Introducing, Fighting do
+  let introduce -> String = "I am ${@name}."
+  let attack -> Integer = @level * 10
+end
+
+main do
+  let mirko = Hero { name: "Mirkó", level: 4 }
+
+  IO.printLine(mirko.introduce)
+  IO.printLine(mirko.attack)
+  IO.printLine(mirko.dangerous?)
+  IO.printLine(mirko.levelUp.levelUp.dangerous?)
+end
+```
+
+```output filename="OUTPUT"
+I am Mirkó.
+40
+false
+true
+```
+
+The first `make Hero` block has no `implement:` at all, it just adds `levelUp`. The second one keeps both contracts. Splitting them this way makes it easy to see which functions belong to which trait.
+
+## Traits from the standard library
+
+The standard library is built on the same mechanism. Numbers, strings, lists and maps get many of their functions by implementing traits, and your own types can join in. Some of the most useful ones:
+
+| Trait | Required | You get |
+| --- | --- | --- |
+| `Showable` | `showValue :> String` | Your own text in `IO.printLine` and `"${...}"` interpolation |
+| `Comparable` | `compare :> This -> Ordering` | `<`, `>`, `<=`, `>=`, `max`, `min`, `clamp`, and sorting |
+| `Monoid` | `identity :> This`, `combine :> This -> This` | `repeat`, and a common shape for "adding things up" |
+| `Enumerable` | `reduce`, `items` | `count`, `any?`, `find`, `map`, `filter`, `sortBy`, `sum`, ... |
+| `Blankable` | `blank? :> Bool` | `present?` |
+
+### Showable
+
+The [Records chapter](../records/) printed heroes as `Hero { name: "Mirkó", level: 1, health: 100 }`. That is handy for debugging, but a game would rather show something friendlier. Implementing `Showable` changes how a value is printed and interpolated:
+
+```kex filename="showable.kex"
+record Hero do
+  name : String
+  level : Integer = 1
+  health : Integer = 100
+end
+
+make Hero do
+  let levelUp -> Hero = New { level: @level + 1 }
+end
+
+make Hero, implement: Showable do
+  let showValue -> String = "${@name} (level ${@level}, ${@health} HP)"
+end
+
+main do
+  let mirko = Hero { name: "Mirkó", level: 4 }
+
+  IO.printLine(mirko)
+  IO.printLine("Look, it is ${mirko.levelUp.levelUp}!")
+  IO.inspect(mirko)
+end
+```
+
+```output filename="OUTPUT"
+Mirkó (level 4, 100 HP)
+Look, it is Mirkó (level 6, 100 HP)!
+Hero { name: "Mirkó", level: 4, health: 100 } : Hero
+```
+
+`IO.inspect` still shows the structure. It uses a separate trait, `Inspectable`, because debugging output should show what a value is made of, not what it would like to be called.
+
+Traits are not limited to records. A [sum type](../types/#sum-types) can implement them too, and its functions can match on the receiver: in a clause head, `@Pattern` stands for `this`. Since all three clauses below share one type, it is declared once above them:
+
+```kex filename="potions.kex"
+type Potion = Healing(Integer) | Poison | Mystery
+
+make Potion, implement: Showable do
+  showValue :> String
+  let showValue(@Healing(hp)) = "a healing potion (+${hp} HP)"
+  let showValue(@Poison) = "a bottle of poison"
+  let showValue(@Mystery) = "something that smells like pálinka"
+end
+
+main do
+  let shelf = [Healing(25), Poison, Mystery]
+
+  shelf.eachIndexed do |potion, i|
+    IO.printLine("Shelf ${i + 1}: ${potion}")
+  end
+end
+```
+
+```output filename="OUTPUT"
+Shelf 1: a healing potion (+25 HP)
+Shelf 2: a bottle of poison
+Shelf 3: something that smells like pálinka
+```
+
+### Comparable
+
+Which hero is stronger? `Comparable` is the standard way to answer such questions. Its declaration in the standard library shows the "small requirement, many defaults" idea in practice:
+
+```kex filename="stdlib"
+# In the prelude:
+type Ordering = Less | Equal | Greater
+
+trait Comparable do
+  compare :> This -> Ordering
+
+  let max(other) = this.compare(other) == Less then other else this
+  let min(other) = this.compare(other) == Greater then other else this
+  let clamp(low, high) = this.max(low).min(high)
+  let <(other) -> Bool = this.compare(other) == Less
+  let >(other) -> Bool = this.compare(other) == Greater
+  let <=(other) -> Bool = this.compare(other) != Greater
+  let >=(other) -> Bool = this.compare(other) != Less
+end
+```
+
+In a trait, `This` means "the type that implements this trait". For `Hero`, `compare :> This -> Ordering` becomes "compare a hero with another hero". Let's order heroes by level, and by name when the levels are equal:
+
+```kex filename="ranking.kex"
+record Hero do
+  name : String
+  level : Integer = 1
+end
+
+make Hero, implement: Comparable do
+  let compare(other: This) -> Ordering = @level.compare(other.level).thenBy { @name.compare(other.name) }
+end
+
+main do
+  let mirko = Hero { name: "Mirkó", level: 4 }
+  let balint = Hero { name: "Bálint", level: 30 }
+  let anna = Hero { name: "Anna", level: 4 }
+
+  IO.printLine(mirko.compare(balint))
+  IO.printLine(mirko < balint)
+  IO.printLine(anna < mirko)
+  IO.printLine(mirko.max(balint).name)
+  IO.printLine([mirko, balint, anna].sort.map(&.name))
+end
+```
+
+```output filename="OUTPUT"
+Less
+true
+true
+Bálint
+["Anna", "Mirkó", "Bálint"]
+```
+
+`compare` returns `Less`, `Equal` or `Greater` instead of a `Bool`. A single "less than" boolean could not tell equal heroes apart from greater ones, and you would need a second function for that. Numbers and strings already implement `Comparable`, so `@level.compare(other.level)` does the heavy lifting. `thenBy` only runs its block when the first comparison was `Equal`, which is how Anna ends up before Mirkó.
+
+Once `compare` exists, `<`, `max` and `sort` all work on heroes, without writing any of them.
+
+### Monoid
+
+The Records chapter defined `+` for gold coins. Adding things up is such a common pattern that it has a name in mathematics: a [monoid](https://en.wikipedia.org/wiki/Monoid) is a type with an "empty" value (`identity`) and a way to `combine` two values into one:
+
+```kex filename="monoid.kex"
+record Gold do
+  coins : Integer
+end
+
+make Gold, implement: Monoid do
+  let identity -> Gold = Gold { coins: 0 }
+  let combine(other: This) -> Gold = New { coins: @coins + other.coins }
+end
+
+main do
+  let reward = Gold { coins: 30 }
+
+  IO.printLine(reward.combine(Gold { coins: 12 }))
+  IO.printLine(Gold { coins: 7 }.repeat(3))
+  IO.printLine(Gold.identity)
+
+  IO.printLine(5.combine(10))
+  IO.printLine("pá".combine("linka"))
+  IO.printLine([1, 2].combine([3]))
+end
+```
+
+```output filename="OUTPUT"
+Gold { coins: 42 }
+Gold { coins: 21 }
+Gold { coins: 0 }
+15
+pálinka
+[1, 2, 3]
+```
+
+`repeat` is a default function of `Monoid`, so `Gold` got it for free. Integers (with `+`), strings (with concatenation) and lists (with appending) are monoids in the standard library too. The same idea, combining many values with nothing more than `identity` and `combine`, works for all of them.
+
+### Enumerable
+
+Lists, maps, ranges and sets get most of their functions from one trait, `Enumerable`. It asks for two things: `reduce`, which walks through the items while carrying an accumulator, and `items`, which hands them over as a list. Everything else is built on top of those two:
+
+```kex filename="stdlib"
+# In the prelude:
+trait Enumerable<T> do
+  reduce :> A -> (A -> T -> A) -> A
+  items :> [T]
+  # Defaults: each, eachIndexed, all?, any?, none?, find, count, map,
+  # filter, into, reject, partition, sortBy, sum, groupBy, take, zip, ...
+end
+```
+
+A hero's backpack is a collection, too. If it hands both jobs to its list of items, it can be searched and counted like any list:
+
+```kex filename="backpack.kex"
+record Backpack do
+  items : [String] = []
+end
+
+make Backpack do
+  let pack(item: String) -> Backpack = New { items: [item | @items] }
+end
+
+make Backpack, implement: Enumerable do
+  let reduce(acc, f) = @items.reduce(acc, f)
+  let items = @items
+end
+
+main do
+  let backpack = Backpack {}.pack("rope").pack("pálinka").pack("sword")
+
+  IO.printLine(backpack.count { |item| item.length > 4 })
+  IO.printLine(backpack.any? { |item| item == "pálinka" })
+  IO.printLine(backpack.find { |item| item.startsWith?("s") })
+  IO.printLine(backpack.map(&.upperCase))
+  IO.printLine(backpack.filter { |item| item != "rope" })
+
+  backpack.eachIndexed do |item, i|
+    IO.printLine("${i + 1}. ${item}")
+  end
+end
+```
+
+```output filename="OUTPUT"
+2
+true
+sword
+["SWORD", "PÁLINKA", "ROPE"]
+["sword", "pálinka"]
+1. sword
+2. pálinka
+3. rope
+```
+
+Two lines of code bought `count`, `any?`, `find`, `map`, `filter`, `eachIndexed` and the rest. Note that `map` and `filter` return lists, not backpacks: the trait's defaults don't know how to build a `Backpack`. A type that wants to keep its own shape can override them, as `Map.filter` does by returning a map.
+
+> [!NOTE]
+> Lazy [streams](../streams/) also have `map` and `filter`, but they are not `Enumerable`: folding an infinite stream would never finish. Sharing function names does not mean sharing a trait.
+
+## Traits as constraints
+
+Let's write a function that returns the larger of two values. A generic type parameter seems like the obvious choice, but this example won't compile:
+
+```kex filename="larger_error.kex"
+let larger(a: A, b: A) -> A = a > b then a else b
+# ERROR: `>` is not defined for every `A`, which stands for any type
+
+main do
+  IO.printLine(larger(3, 7))
+end
+```
+
+The compiler is right: `A` could be a map, or a hero without a `compare` function. The function has to state what it needs from its parameters, and a trait is exactly that statement. Your first idea might be to use the trait as the parameter type:
+
+```kex filename="larger_trait_error.kex"
+let larger(a: Comparable, b: Comparable) -> Comparable = a > b then a else b
+# ERROR: `>` needs both sides to be one type, but here they are Comparable and
+# Comparable, and a value typed only as Comparable can be any type that
+# implements it. Give both one type variable instead, as in
+# `let f(A is Comparable => a: A, b: A)`
+```
+
+Close, but not quite. Both `a` and `b` are comparable, but nothing says they are comparable *with each other*: `a` could be a number and `b` a string. The compiler even tells us the fix. We keep the type variable, and add a bound to it with `is`:
+
+```kex filename="larger.kex"
+let larger(A is Comparable => a: A, b: A) -> A = a > b then a else b
+
+main do
+  IO.printLine(larger(3, 7))
+  IO.printLine(larger("pear", "apple"))
+  IO.printLine(larger(2.5, 1))
+end
+```
+
+```output filename="OUTPUT"
+7
+pear
+2.5
+```
+
+Read `A is Comparable =>` as "for any type `A` that is `Comparable`". Both parameters share that one `A`, so `larger(1, "x")` is now a compile error (``expects argument 2 to be Integer, but got String``), and so is passing a map, which isn't comparable at all. The last call works because an Integer is happy to be compared with a Float.
+
+There's a bonus, too: the result is an `A`, not just "something comparable". `larger(3, 7)` is an `Integer`, so you can keep doing math with it.
+
+## Effects in traits
+
+A trait also decides whether its functions may have side effects. A pure requirement must be implemented by a pure function: an `introduce` that prints to the screen is rejected with `cannot call foul function 'IO.printLine' from pure context`, just like in any [pure function](../functions/#side-effects).
+
+When the behavior is effectful by nature, put `foul` in front of the requirement:
+
+```kex filename="heralds.kex"
+trait Herald do
+  foul announce :> String -> Void
+end
+
+record LoudHerald do
+  name : String
+end
+
+record QuietHerald do
+  name : String
+end
+
+make LoudHerald, implement: Herald do
+  foul announce(news: String) -> Void do
+    IO.printLine("${@name.upperCase} SHOUTS: ${news.upperCase}!")
+  end
+end
+
+make QuietHerald, implement: Herald do
+  foul announce(news: String) -> Void do
+    IO.printLine("${@name} whispers: ${news}")
+  end
+end
+
+foul celebrate(herald: Herald) do
+  herald.announce("the dragon is gone")
+end
+
+main do
+  let heralds : [Herald] = [LoudHerald { name: "Bence" }, QuietHerald { name: "Zsófi" }]
+  heralds.each { |herald| celebrate(herald) }
+end
+```
+
+```output filename="OUTPUT"
+BENCE SHOUTS: THE DRAGON IS GONE!
+Zsófi whispers: the dragon is gone
+```
+
+The `foul` marker is part of the contract in both directions. This example won't compile:
+
+```kex filename="herald_errors.kex"
+trait Herald do
+  foul announce :> String -> Void
+end
+
+record LoudHerald do
+  name : String
+end
+
+make LoudHerald, implement: Herald do
+  # ERROR: make LoudHerald, implement: Herald. Function 'announce' must be declared foul (trait requires it)
+  let announce(news: String) -> Void = ()
+end
+
+let celebrate(herald: Herald) -> Void = herald.announce("the dragon is gone")
+# ERROR: cannot call foul function 'announce' from pure context
+```
+
+The implementation has to be `foul` even if this particular one does nothing, and a pure function cannot call a foul requirement, whichever type ends up behind it. Callers of a trait can always tell from the trait alone whether calling it may have side effects.
+
+The standard library's file and console handles work this way: `Readable`, `Writable` and `Closeable` describe what a handle can do, so a function that only writes can accept a `Writable`, whether it is a file or the standard output. When you want to swap an effectful service, such as a clock or the filesystem, for a whole region of code, use [capabilities](../effects/) instead.
+
+## Summary
+
+| Spelling | Meaning |
+| --- | --- |
+| `trait Introducing do ... end` | Declares a trait |
+| `introduce :> String` | A required function, called on the implementing value |
+| `foul announce :> String -> Void` | A required function that may have side effects |
+| `let bow -> String = ...` (in a trait) | A default function, which implementations may replace |
+| `make Hero, implement: Introducing do` | `Hero` implements `Introducing` |
+| `implement: Introducing, Fighting` | Implements several traits at once |
+| `this` / `@introduce` (in a trait) | The receiver, whatever its type |
+| `This` (in a trait) | The implementing type |
+| `someone: Introducing` | A parameter accepting any implementing type |
+| `[Introducing]` | A list of values of any implementing types |
+
+Continue with [Optional values and errors](../errors/).

@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Packages and tooling | Guide 0.4.0-rc.5 | kex docs</title>
+    <meta name="description" content="Create a project with Tey, split it into modules, add tests, commands and Git dependencies, and publish a library.">
+    <link rel="canonical" href="https://docs.kex.run/guide/0.4.0-rc.5/packages/">
+    <meta property="og:url" content="https://docs.kex.run/guide/0.4.0-rc.5/packages/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="kex docs">
+    <meta property="og:title" content="Packages and tooling">
+    <meta name="twitter:title" content="Packages and tooling">
+    <meta property="og:description" content="Create a project with Tey, split it into modules, add tests, commands and Git dependencies, and publish a library.">
+    <meta name="twitter:description" content="Create a project with Tey, split it into modules, add tests, commands and Git dependencies, and publish a library.">
+    <meta property="og:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#fcf5e2">
+    <link rel="icon" href="/_theme/icon.png" type="image/png" sizes="403x403">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Plus+Jakarta+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>/* Krix: the Kex documentation stylesheet, from Tey docgen (tey/src/tey/docgen/css.kex, MIT).
+   Marqraft additions follow the original rules. */
+/* kex docs — design tokens ported from kex.run (see module comment) */
+
+:root {
+  --bg: #fcf5e2;
+  --bg-subtle: #f6ecd0;
+  --bg-muted: #f0e2bc;
+  --bg-sunken: #ead9a8;
+  --ink: #2a1c0a;
+  --ink-soft: #54380f;
+  --muted: #7a5a25;
+  --faint: #9c7a3c;
+  --line: #ecdcb4;
+  --line-strong: #dbc78c;
+  --accent: #b06a14;
+  --accent-strong: #8a4f0a;
+  --accent-soft: #f4e2b8;
+  --accent-ink: #5a3408;
+  --code-bg: #1b140a;
+  --code-bg-soft: #221a0e;
+  --code-border: #382a16;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Fira Code", "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+/* JetBrains Mono ships programming ligatures (-> to a single arrow, =>,
+   !=, ...) on by default. They read well in code blocks, so they stay
+   there — but in the search box the reader is TYPING, and -> must
+   appear exactly as entered. Disable ligatures there only. */
+.search-modal-panel input, .search-page-box input {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0, "dlig" 0;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(236, 178, 94, 0.28), transparent 70%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+::selection { background: var(--accent-soft); color: var(--accent-ink); }
+
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.5rem; }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(252, 245, 226, 0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.top-inner { display: flex; align-items: center; gap: 0.75rem; height: 3.5rem; }
+
+/* ── Search ─────────────────────────────────────────────────────────── */
+
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 2.1rem;
+  min-width: 14rem;
+  padding: 0 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.search-trigger:hover { border-color: var(--accent); color: var(--ink); }
+.search-trigger kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--faint);
+}
+
+/* The modal is frosted glass: a translucent warm panel over a blurred
+   backdrop, in the same voice as the sticky header. */
+/* Above everything the page draws, including Marqraft's formatting toolbar
+   while authoring (z-index 2147481000); below its top bar and dialogs. */
+.search-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 15vh;
+  background: rgba(42, 28, 10, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.search-modal[hidden] { display: none; }
+
+.search-modal-panel {
+  width: min(44rem, 92vw);
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border: 1px solid rgba(236, 220, 180, 0.9);
+  box-shadow: 0 24px 72px rgba(42, 28, 10, 0.35);
+}
+
+.search-modal-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.05rem 1.3rem;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(236, 220, 180, 0.9);
+  outline: none;
+}
+.search-modal-panel input::placeholder { color: var(--faint); }
+
+.search-modal-results { max-height: 55vh; overflow-y: auto; padding: 0.5rem; }
+
+.search-hit {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.1rem;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.search-hit:hover { background: rgba(246, 236, 208, 0.6); }
+.search-hit.selected { background: rgba(244, 226, 184, 0.9); }
+
+.search-head { display: flex; align-items: baseline; gap: 0.6rem; }
+
+.search-kind {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-strong);
+}
+/* Each kind has its own hue, so a scan down the list separates
+   functions from types from modules at a glance. */
+.search-kind-module { color: #6b5bd2; }
+.search-kind-function { color: #2f855a; }
+.search-kind-make { color: #b06a14; }
+.search-kind-trait { color: #c2498a; }
+.search-kind-record { color: #2b6cb0; }
+.search-kind-type { color: #0f8a8a; }
+.search-kind-constant { color: #9a5a13; }
+/* The site's own pages and their sections (Marqraft's search index). */
+.search-kind-page { color: var(--accent-strong); }
+.search-kind-section { color: var(--muted); }
+.search-name { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--ink); }
+.search-qual { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-align: right; }
+.search-sig {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 12.5px;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-empty { padding: 0.8rem 0.9rem; font-size: 13px; color: var(--faint); }
+
+.search-modal-footer {
+  border-top: 1px solid rgba(236, 220, 180, 0.9);
+  padding: 0.55rem 0.9rem;
+  font-size: 12.5px;
+}
+.search-modal-footer a { color: var(--accent-strong); text-decoration: none; }
+.search-modal-footer a:hover { text-decoration: underline; }
+
+/* The empty state: an explainer, example chips, and this page's items. */
+.search-hint, .search-local { padding: 0.8rem 1rem 0.6rem; }
+
+.search-hint-title { margin: 0 0 0.25rem; font-size: 13px; font-weight: 600; color: var(--ink); }
+.search-hint-body { margin: 0 0 0.6rem; font-size: 12.5px; color: var(--muted); }
+
+.search-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.search-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 0.25rem 0.6rem;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.search-chip:hover { border-color: var(--accent); color: var(--ink); }
+
+.search-local { border-top: 1px solid rgba(236, 220, 180, 0.7); }
+
+/* ── Full search page ──────────────────────────────────────────────── */
+
+.search-page { max-width: 52rem; }
+
+.search-page-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.85rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--ink);
+  background: rgba(246, 236, 208, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+}
+.search-page-box input:focus { border-color: var(--accent); }
+
+.search-page-results { margin-top: 1.25rem; }
+
+.search-page-hit {
+  display: block;
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.search-page-hit:hover { background: var(--bg-subtle); }
+
+.search-summary {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  padding-top: 0.2rem;
+}
+
+.spacer { flex: 1; }
+
+.pkg-badge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+}
+
+/* The version in the badge; with sibling versions Marqraft renders it as a
+   select that opens the same page in the chosen version. */
+.pkg-badge .marq-versions {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.back { font-size: 13.5px; color: var(--muted); }
+.back:hover { color: var(--accent-strong); }
+
+/* ── Layout ─────────────────────────────────────────────────────────── */
+
+.layout {
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  padding-block: 2.5rem;
+}
+
+/* The home page belongs to no collection, so it has no sidebar. */
+.layout.home { grid-template-columns: minmax(0, 1fr); }
+
+/* The module list is longer than the viewport, and it is stuck to it —
+   so it needs its own scrollbar, or everything past the fold is
+   unreachable. The height is what is left below the sticky header. */
+.side nav {
+  position: sticky;
+  top: 5rem;
+  max-height: calc(100vh - 6.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.35rem;
+}
+
+.side-heading {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+.side-list { list-style: none; margin: 0; padding: 0; }
+
+.side-list > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.side-list > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+
+.side-list > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.side-sub { list-style: none; margin: 0.15rem 0 0.4rem; padding: 0 0 0 1.1rem; }
+
+.side-sub a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.15rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.side-sub a:hover { color: var(--accent-strong); background: var(--bg-subtle); }
+
+/* Nested modules ("FS" → "FS.Path"): same voice as the top list, one
+   step quieter and indented under their parent. */
+.side-nest { list-style: none; margin: 0; padding: 0 0 0.25rem 0.75rem; }
+.side-nest > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.side-nest > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-nest > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+/* Cross-reference links inside code spans: the code face stays, the
+   colour signals "this goes somewhere". */
+a.xref { color: var(--accent-strong); text-decoration: none; border-bottom: 1px solid color-mix(in oklab, var(--accent) 45%, transparent); }
+a.xref:hover { border-bottom-color: var(--accent-strong); }
+
+.content { min-width: 0; max-width: 48rem; }
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+  margin-bottom: 1rem;
+}
+
+.crumbs a:hover { color: var(--accent-strong); }
+.crumbs .sep { opacity: 0.6; }
+
+/* ── Prose ──────────────────────────────────────────────────────────── */
+
+.prose { color: var(--ink-soft); font-size: 1.0125rem; line-height: 1.75; }
+
+.prose h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 1rem; line-height: 1.15; }
+
+/* The standalone index pages (site root, package versions) carry their
+   h1 directly in .content.prose — unlike the entity pages, which get
+   top breathing room from .layout's padding. Give those a little air
+   under the header. */
+.content.prose > h1 { margin-top: 2rem; }
+
+.prose h1 .ver {
+  font-family: var(--font-mono);
+  font-size: 0.45em;
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: middle;
+  letter-spacing: 0;
+}
+
+.prose h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  margin: 2.6rem 0 0.9rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.prose h3 { font-size: 1.05rem; font-weight: 600; margin: 1.6rem 0 0.5rem; }
+
+.prose h5 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.4rem 0 0.4rem;
+}
+
+.prose p { margin: 0 0 1.1rem; }
+
+.prose a { color: var(--accent-strong); text-decoration: underline; text-decoration-color: var(--accent-soft); text-underline-offset: 3px; }
+.prose a:hover { text-decoration-color: currentColor; }
+
+.prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: var(--bg-muted);
+  border: 1px solid var(--line);
+  padding: 0.12rem 0.4rem;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.prose strong { color: var(--ink); font-weight: 600; }
+
+.lede { font-size: 1.05rem; color: var(--muted); }
+
+/* ── Entities ───────────────────────────────────────────────────────── */
+
+/* Anchor navigation lands a heading below the sticky header, not under
+   it: reserve the header's height (3.5rem) plus breathing room. */
+.entity, .fn { scroll-margin-top: 4.75rem; }
+
+.entity h2 code { font-size: 0.95em; }
+
+.kind {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 0.1rem 0.45rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+/* Each declaration kind has its own hue — the same palette as the
+   search results — so a module, a trait and a make are told apart at
+   a glance rather than all reading as one amber badge. */
+.kind-module { color: #6b5bd2; border-color: #d6cdf3; background: #efeafc; }
+.kind-function { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.kind-make { color: #b06a14; border-color: #ecd6ac; background: #f7ecd6; }
+.kind-trait { color: #c2498a; border-color: #efcfe0; background: #f9ecf3; }
+.kind-record { color: #2b6cb0; border-color: #c8dcf0; background: #e9f1fa; }
+.kind-type { color: #0f8a8a; border-color: #c0e4e2; background: #e4f4f3; }
+.kind-constant { color: #9a5a13; border-color: #e6d2b4; background: #f6ecdd; }
+
+.fields, .params { margin: 0 0 1.1rem; }
+
+.field, .param {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.field dt, .param dt { flex-shrink: 0; }
+.field dd, .param dd { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+.opt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  margin-left: 0.4rem;
+}
+
+.variants { margin: 0 0 1.1rem; padding-left: 1.3rem; list-style: disc; }
+.variants li { margin: 0.3rem 0; }
+.variants .abstract { color: var(--faint); }
+
+.fn {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 0.9rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.fn h4 { margin: 0 0 0.4rem; font-size: 1rem; }
+.fn p:last-child, .fn pre:last-child { margin-bottom: 0; }
+
+.fn h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+
+/* The heading of a member links to itself, so a reader can copy a
+   deep link without hunting for a pilcrow. */
+a.self { color: inherit; text-decoration: none; }
+a.self:hover code { border-color: var(--accent); }
+
+/* A method's signature leads its box: the call shape first, prose after. */
+pre.code.sig { margin-bottom: 0.8rem; padding: 0.6rem 0.9rem; }
+pre.code a.xref { color: inherit; border-bottom: 1px dotted color-mix(in oklab, #e6a960 60%, transparent); }
+
+/* "Implements Monoid, Enumerable." / "Implemented by ...": where a
+   type's methods come from, said right under its heading. */
+.implements, .home-note {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0 0 1.1rem;
+}
+
+/* A member group inside a type: "Methods", "On [Number]". */
+.members { margin-top: 1.8rem; }
+.members > h3, .entity > h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.3rem;
+}
+
+/* Which trait a member fulfils: a small link chip beside its name. */
+.tag-trait, .tag-kind, .tag-foul {
+  margin-left: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #efcfe0;
+  border-radius: 999px;
+  background: #f9ecf3;
+  color: #c2498a;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.tag-kind { border-color: #e6d2b4; background: #f6ecdd; color: #9a5a13; }
+/* Foul: may touch the outside world. The one chip that is a warning. */
+.tag-foul { border-color: #efcdc3; background: #fbece7; color: #b4432b; font-weight: 600; }
+.index .tag-foul { font-size: 11px; padding: 0.1rem 0.45rem; }
+.tag-trait:hover { border-color: #c2498a; }
+
+/* Methods a type gets from a trait without writing them. */
+.inherited dt, .elsewhere dt { min-width: 9rem; }
+
+/* ── Reference: finding a member ────────────────────────────────────── */
+
+/* What a declaration offers, ahead of the full entries: one line per
+   member, so a long type is read as a list before it is read as a page. */
+.summary { margin: 1.4rem 0 2.4rem; }
+.summary > h3 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.5rem 0 0.3rem;
+}
+.summary > h3:first-child { margin-top: 0; }
+.summary > h3 a, .summary > h3 a.xref { color: inherit; text-decoration: none; border-bottom: 0; }
+.summary > h3 code:not(pre code) { font-size: 1em; letter-spacing: 0; text-transform: none; }
+.summary .params { margin-bottom: 0; }
+.summary .param { padding: 0.28rem 0; }
+.summary dd { font-size: 0.9rem; }
+/* One name column for the whole list, as wide as its longest name and
+   its chip, so every summary starts on the same edge. */
+.summary .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1.2rem; }
+.summary .param { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+
+/* A member's entry is a card headed by its signature: a band across the
+   top, flush with the card's edges, rather than a box inside a box. The
+   band is light, so the dark surface is left to the examples and the two
+   are told apart at a glance. What the signature does not say shares the
+   band with it, at the right: whether the member is foul, the traits it
+   fulfils, its permalink. */
+.fn {
+  --fn-band: #faf7e4;
+  overflow: hidden;
+  padding: 0.95rem 1.2rem 1rem;
+  border-radius: 12px;
+}
+.fn:has(> .fn-head) { padding-top: 0; }
+.fn-head, .fn > pre.code.sig {
+  margin: 0 -1.2rem 0.95rem;
+  padding: 0.75rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--fn-band);
+}
+.fn-head { display: flex; align-items: flex-start; gap: 0.9rem; }
+.fn pre.code.sig {
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+/* A signature keeps its line: one longer than its room scrolls there,
+   beside the chips, never under them. */
+.sig-line { display: block; }
+.fn-head > pre.code.sig { flex: 1; min-width: 0; margin: 0; padding: 0; background: none; }
+/* A further overload: its own band, part-way down the card. */
+.fn > pre.code.sig { margin-top: 1.2rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+/* The token colours are made for the dark code surface. On the band every
+   token starts from the band's own ink, and only what helps read a
+   signature is picked out: the name, the types, the default values. */
+.fn pre.code.sig span { color: inherit; }
+.fn pre.code.sig .tok-fn { color: var(--ink); font-weight: 700; }
+.fn pre.code.sig .tok-type { color: var(--accent-strong); }
+.fn pre.code.sig .tok-op, .fn pre.code.sig .tok-punct { color: var(--faint); }
+.fn pre.code.sig :is(.tok-string, .tok-number, .tok-bool, .tok-atom) { color: var(--accent); }
+.fn pre.code.sig a.xref { border-bottom-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+
+/* The heading beside a signature repeats its name, so only its chips show. */
+.fn-head > :is(h3, h4) {
+  order: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  line-height: 1;
+}
+.fn-head > :is(h3, h4) a.self { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fn :is(h3, h4) :is(.tag-trait, .tag-kind, .tag-foul) { margin-left: 0; }
+.fn > :is(h3, h4) a.self + :is(.tag-trait, .tag-kind, .tag-foul, .permalink) { margin-left: 0.5rem; }
+.fn h5 { margin: 0.9rem 0 0.35rem; }
+
+/* Parameters as two aligned columns, and what comes back labelled the
+   same way: inside a card the rules between rows are one frame too many. */
+.fn .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 1rem; margin-bottom: 0.9rem; }
+.fn .param { display: contents; }
+.fn .returns { color: var(--muted); font-size: 0.95rem; }
+.fn .returns strong {
+  margin-right: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+/* A block of example code, and the control that copies it: in the block's
+   corner, waiting for the pointer like a card's permalink. */
+.code-block { position: relative; margin: 0 0 1.1rem; }
+.code-block > pre.code { margin: 0; }
+.fn .code-block:last-child { margin-bottom: 0; }
+.copy-code {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  height: 1.6rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  background: var(--code-bg-soft);
+  box-shadow: 0 0 0 0.35rem var(--code-bg);
+  color: #c9bfa9;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.copy-code:hover { color: #fff; border-color: #e6a960; }
+.copy-code.copied { color: #8fd3a8; border-color: #3d6b4c; }
+@media (hover: hover) {
+  .copy-code { opacity: 0; }
+  .code-block:hover .copy-code, .copy-code:focus-visible, .copy-code.copied { opacity: 1; }
+}
+
+/* The address of a declaration or member: a link to its own anchor that
+   the page script also copies to the clipboard. */
+.prose a.permalink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: middle;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.prose a.permalink:hover { color: var(--accent-strong); border-color: var(--accent); }
+.prose a.permalink.copied { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.entity > h2 a.permalink { margin-left: 0.4rem; }
+/* With a pointer, a permalink waits for it: beside a declaration's heading,
+   and in the corner of a member's card, where it takes no room from the
+   signature until the card is under the pointer. Without one it is always
+   there, in the row. */
+@media (hover: hover) {
+  .entity > h2 a.permalink { opacity: 0; }
+  .entity > h2:hover a.permalink, .entity > h2 a.permalink:focus-visible, .entity > h2 a.permalink.copied { opacity: 1; }
+  .fn { position: relative; }
+  .fn-head a.permalink {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.9rem;
+    opacity: 0;
+    background: var(--bg);
+    box-shadow: 0 0 0 0.4rem var(--fn-band);
+  }
+  .fn:hover .fn-head a.permalink, .fn-head a.permalink:focus-visible, .fn-head a.permalink.copied { opacity: 1; }
+  /* The chips step aside for it rather than sit under it. */
+  .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transition: transform 0.15s; }
+  .fn:hover .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transform: translateX(-2.1rem); }
+}
+
+.prose ul { margin: 0 0 1.1rem; padding-left: 1.3rem; }
+.prose li { margin: 0.25rem 0; }
+
+/* A file's opening comment: what the page is about, before any one
+   declaration. */
+.intro { font-size: 1.02rem; margin-bottom: 1.6rem; }
+
+.caption { margin: 0 0 0.3rem; color: var(--muted); font-size: 0.95rem; }
+
+.returns { color: var(--muted); }
+.returns strong { color: var(--ink-soft); }
+
+.deprecated {
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  padding: 0.7rem 1rem;
+  margin: 1.2rem 0;
+  border-radius: 0 8px 8px 0;
+}
+
+/* ── Code surface ───────────────────────────────────────────────────── */
+
+pre.code {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: #e9e0cf;
+}
+
+pre.code code { font-family: inherit; }
+
+.tok-comment { color: #94876a; font-style: italic; }
+.tok-keyword { color: #f0c987; }
+.tok-type    { color: #e6a960; }
+.tok-string  { color: #c9e0a0; }
+.tok-interp  { color: #e9e0cf; }
+.tok-number  { color: #ffc18a; }
+.tok-fn      { color: #ffe0a0; }
+.tok-method  { color: #ffe0a0; }
+.tok-op      { color: #d8b878; }
+.tok-punct   { color: #a89a78; }
+.tok-const   { color: #e6a960; }
+.tok-field   { color: #f0e8d4; }
+.tok-bool    { color: #ffc18a; }
+
+/* ── Cards (version index) ──────────────────────────────────────────── */
+
+.cards {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  margin-top: 1.6rem;
+}
+
+/* Section headings on the index and the prelude page: what separates
+   "given to you" from "one using away". */
+.group {
+  margin: 2.6rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.group-note { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+/* "prelude": this page needs no import. It sits on the page heading,
+   beside the module name it qualifies. */
+.tag-prelude {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+h1 .tag-prelude { font-size: 11px; vertical-align: 0.45em; }
+
+.prelude-list {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+}
+
+.prelude-list li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.prelude-note {
+  color: var(--faint);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.card:hover { border-color: var(--line-strong); background: var(--bg-subtle); }
+
+.card-title { display: block; font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
+.card:hover .card-title { color: var(--accent-strong); }
+.card-meta { display: block; margin-top: 0.25rem; font-size: 12.5px; color: var(--faint); }
+
+/* ── Footer ─────────────────────────────────────────────────────────── */
+
+.foot {
+  border-top: 1px solid var(--line);
+  margin-top: 3rem;
+  padding: 1.4rem 0 2rem;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.foot a:hover { color: var(--accent-strong); }
+.foot-links, .foot-links .marq-menu, .foot-links li { display: inline; margin: 0; padding: 0; }
+.foot-links li::before { content: " · "; }
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { display: none; }
+}
+
+/* ── Marqraft additions ───────────────────────────────────────────────── */
+
+/* Settings: links follow the accent, the column follows the content width. */
+.prose a, a.xref { color: var(--marq-accent, var(--accent-strong)); }
+.content { max-width: var(--marq-contentWidth, 48rem); }
+.site-logo { height: 1.4rem; margin-right: 0.4rem; vertical-align: -0.2rem; }
+
+/* The navigation binding renders nested ul/li/a; style it as the docgen sidebar. */
+.side-tree ul { list-style: none; margin: 0; padding: 0; }
+.side-tree li > a,
+.side-tree li > .marq-nav-row > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.side-tree li > a:hover,
+.side-tree li > .marq-nav-row > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-tree a[aria-current=page] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+.side-tree ul ul { padding: 0 0 0.25rem 0.75rem; }
+.side-tree ul ul a { padding-block: 0.18rem; font-size: 12.5px; color: var(--faint); }
+.marq-draft {
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+/* Chapter list on the index page. */
+.chapters ul { list-style: none; margin: 0.8rem 0 0; padding: 0; counter-reset: chapter; }
+.chapters ul ul { padding-left: 1.4rem; margin: 0; }
+.chapters li > a, .chapters li > .marq-nav-row > a {
+  display: block;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.chapters a:hover { color: var(--accent-strong); }
+
+/* Reading order: the docgen "prevnext" footer. */
+.marq-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.marq-pager a { text-decoration: none; display: flex; flex-direction: column; }
+.marq-pager small { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--faint); }
+.marq-pager span { color: var(--accent-strong); }
+.marq-pager-previous span::before { content: "← "; }
+.marq-pager-next { margin-left: auto; text-align: right; }
+.marq-pager-next span::after { content: " →"; }
+
+/* Prose elements docgen leaves to the browser. */
+.prose ul, .prose ol { margin: 0 0 1.1rem; padding-left: 1.4rem; }
+.prose li { margin: 0.2rem 0; }
+.prose li > ul, .prose li > ol { margin: 0.2rem 0; }
+.prose blockquote {
+  margin: 0 0 1.1rem;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+}
+.prose blockquote p:last-child { margin-bottom: 0; }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+.prose img { max-width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+.table-scroll { overflow-x: auto; margin: 0 0 1.1rem; }
+/* A framed grid: an outline rounded like code blocks and callouts, lines
+   between cells, a shaded header and light banding. Borders sit on the
+   cells' right and bottom sides (separate, not collapsed, so the outline
+   can be rounded), and the last column and row drop theirs. */
+.prose table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  margin: 0 0 1.1rem;
+  font-size: 0.93rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.table-scroll > table { margin: 0; }
+.prose th, .prose td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.8rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.prose :is(th, td):last-child { border-right: 0; }
+.prose tr:last-child > :is(th, td) { border-bottom: 0; }
+.prose th { font-weight: 600; color: var(--ink); background: var(--bg-subtle); border-bottom-color: var(--line-strong); }
+.prose tbody tr:nth-child(even) > td { background: color-mix(in srgb, var(--bg-subtle) 45%, transparent); }
+.prose pre:not(.code) {
+  background: var(--code-bg); color: #e9e0cf; border: 1px solid var(--code-border);
+  border-radius: 10px; padding: 0.9rem 1.1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.85rem;
+}
+
+/* Blocks. */
+/* A Code block is a window, as on kex.run: a bar with three dots, the
+   filename (or the language) and a Copy button, over the code, with an
+   optional caption under the window. */
+.marq-code { margin: 0 0 1.1rem; }
+.marq-code > .marq-code-bar + pre.code,
+.marq-code > .marq-code-bar + pre { margin: 0; border-top: 0; border-radius: 0 0 10px 10px; }
+.marq-code-bar {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--code-bg-soft);
+  border: 1px solid var(--code-border); border-bottom-color: color-mix(in srgb, var(--code-border) 70%, transparent);
+  border-radius: 10px 10px 0 0;
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.4;
+}
+.marq-code-dots { display: flex; gap: 6px; flex-shrink: 0; }
+.marq-code-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.marq-code-dots i:nth-child(2) { background: #febc2e; }
+.marq-code-dots i:nth-child(3) { background: #28c840; }
+.marq-code-file { color: #b8ab8e; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marq-code-language { color: #7d7159; text-transform: lowercase; }
+.marq-code-copy {
+  margin-left: auto; padding: 0.15rem 0.5rem; border: 0; border-radius: 6px;
+  background: transparent; color: #94876a; font: inherit; font-size: 11px; cursor: pointer;
+}
+.marq-code-copy:hover { background: rgba(255, 255, 255, 0.06); color: #e9e0cf; }
+/* Output uses the supported literal code block with its own plain transcript style. */
+.marq-code[data-language="output"] {
+  border-left: 3px solid var(--accent);
+  border-radius: 0;
+  background: var(--code-bg);
+}
+.marq-code[data-language="output"] .marq-code-bar {
+  padding: 0.65rem 1rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code[data-language="output"] .marq-code-dots,
+.marq-code[data-language="output"] .marq-code-copy,
+.marq-code[data-language="output"] .marq-code-language,
+.marq-code[data-language="output"] figcaption { display: none; }
+.marq-code[data-language="output"] .marq-code-file {
+  color: #b8ab8e;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  overflow: visible;
+  text-overflow: clip;
+  text-transform: uppercase;
+}
+.marq-code[data-language="output"] pre.code,
+.marq-code[data-language="output"] > .marq-code-bar + pre.code {
+  margin: 0;
+  padding: 0.45rem 1rem 0.85rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code figcaption { margin-top: 0.45rem; font-size: 12.5px; color: var(--muted); text-align: center; }
+.marq-tabs { border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem 1.1rem; margin: 0 0 1.1rem; background: rgba(255, 255, 255, 0.35); }
+.marq-area + .marq-area { border-top: 1px solid var(--line); }
+.marq-area h3 { margin: 0.8rem 0 0.4rem; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.14em; color: var(--faint); }
+/* GitHub alerts: > [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]. */
+.markdown-alert { margin: 0 0 1.1rem; padding: 0.7rem 1rem; border-left: 3px solid var(--accent); background: var(--bg-subtle); border-radius: 0 8px 8px 0; }
+.markdown-alert-note { border-left-color: #2b6cb0; background: #e9f1fa; }
+.markdown-alert-tip { border-left-color: #2f855a; background: #e8f4ec; }
+.markdown-alert-important { border-left-color: #6b5bd2; background: #efeafc; }
+.markdown-alert-warning { border-left-color: var(--accent); background: #f7ecd6; }
+.markdown-alert-caution { border-left-color: #c2498a; background: #f9ecf3; }
+.markdown-alert-title { margin: 0 0 0.2rem !important; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent-ink); }
+.markdown-alert-body > :last-child { margin-bottom: 0; }
+.marq-source { border: 1px dashed var(--line-strong); padding: 0.7rem; white-space: pre-wrap; }
+
+/* Collections: the top-level pages (Guide, Tutorial, ...) as header links. */
+.top-nav { margin-left: 1rem; }
+.top-nav ul { display: flex; align-items: center; gap: 0.2rem; list-style: none; margin: 0; padding: 0; }
+.top-nav li { position: relative; }
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.top-nav a:hover { color: var(--ink); background: var(--bg-subtle); }
+.top-nav a[aria-current] { color: var(--accent-ink); background: var(--accent-soft); font-weight: 500; }
+/* Header links: ordinary links after the version badge, e.g. kex.run. */
+.top-links .marq-menu { display: flex; align-items: center; gap: 0.9rem; list-style: none; margin: 0 0 0 0.75rem; padding: 0; }
+.top-links li { position: relative; }
+.top-links a { font-size: 13.5px; color: var(--muted); }
+.top-links a:hover { color: var(--accent-strong); }
+.top-links a[href^="http"]::after { content: " ↗"; }
+@media (max-width: 640px) { .brand-sub, .pkg-badge { display: none; } .top-nav { margin-left: 0.25rem; } }
+
+/* Authoring (marq dev only): keep the sticky header and toolbar below the Marqraft bar. */
+body:has(#marq-chrome) .top { top: 48px; }
+body:has(#marq-chrome) { --marq-toolbar-top: calc(48px + 3.5rem + 0.5rem); }
+body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
+
+/* Reference pages (reference.html.ket): generated API documentation with an
+   "On this page" rail beside the content. The producer (Tey docgen's
+   fragments output) renders the rail's list; the theme places it. */
+.layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr) 12rem; }
+.toc { font-size: 12.5px; }
+.toc > * { position: sticky; top: 5rem; }
+.toc-heading {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+.toc ul { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 8rem); overflow-y: auto; }
+.toc li a { display: block; padding: 0.2rem 0.5rem; border-left: 2px solid var(--line); color: var(--muted); }
+.toc li a:hover { color: var(--ink); border-left-color: var(--accent); }
+/* Where the reader is. */
+.toc li a.current { color: var(--ink); border-left-color: var(--accent); background: var(--bg-subtle); font-weight: 600; }
+.toc li.toc-nested a { padding-left: 1.1rem; }
+/* Members, under the declaration they belong to. */
+.toc li.toc-member a { padding: 0.1rem 0.5rem 0.1rem 1.1rem; font-family: var(--font-mono); font-size: 11.5px; }
+.reference .content { max-width: none; }
+@media (max-width: 1280px) { .layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr); } .toc { display: none; } }
+@media (max-width: 1024px) { .layout.has-toc { grid-template-columns: 1fr; } }
+
+:root{--marq-accent:#8a4f0a;--marq-contentWidth:48rem;}</style>
+    <script src="/_theme/search.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-inner">
+        <a class="brand" href="/">kex</a>
+        <span class="brand-sub">docs</span>
+        <nav class="top-nav" aria-label="Collections"><ul><li><a href="/guide/0.4.0-rc.5/" aria-current="true">Guide</a></li><li><a href="/prelude/">Standard Library</a></li><li><a href="/tey/">Tey</a></li></ul></nav>
+        <span class="spacer"></span>
+        <button class="search-trigger" id="search" type="button" aria-label="Search documentation" data-index="/search.json"><span>Search</span><kbd>/</kbd></button>
+        <span class="pkg-badge">Guide <span class="marq-version">0.4.0-rc.5</span></span>
+        <nav class="top-links" aria-label="Links"><ul class="marq-menu"><li><a href="https://kex.run/docs">kex.run</a></li></ul></nav>
+      </div>
+    </header>
+    <div class="wrap layout">
+      <aside class="side">
+        <nav aria-label="Guide">
+          <p class="side-heading"><a href="/guide/0.4.0-rc.5/">Guide</a></p>
+          <div class="side-tree"><ul><li><a href="/guide/0.4.0-rc.5/overview/">Overview</a></li><li><a href="/guide/0.4.0-rc.5/getting-started/">Getting started</a></li><li><a href="/guide/0.4.0-rc.5/syntax/">Syntax and control flow</a></li><li><a href="/guide/0.4.0-rc.5/values/">Values and primitive types</a></li><li><a href="/guide/0.4.0-rc.5/overview/compound-types/">Compound values</a></li><li><a href="/guide/0.4.0-rc.5/functions/">Functions and blocks</a></li><li><a href="/guide/0.4.0-rc.5/types/">Types</a><ul><li><a href="/guide/0.4.0-rc.5/types/optional/">Optional</a></li><li><a href="/guide/0.4.0-rc.5/types/either/">Either</a></li><li><a href="/guide/0.4.0-rc.5/types/result/">Result</a></li></ul></li><li><a href="/guide/0.4.0-rc.5/patterns/">Pattern matching</a></li><li><a href="/guide/0.4.0-rc.5/records/">Records</a></li><li><a href="/guide/0.4.0-rc.5/traits/">Traits</a></li><li><a href="/guide/0.4.0-rc.5/errors/">Optional values and errors</a></li><li><a href="/guide/0.4.0-rc.5/effects/">Effects and local state</a></li><li><a href="/guide/0.4.0-rc.5/modules/">Modules</a></li><li><a href="/guide/0.4.0-rc.5/blocks/">Blocks and small DSLs</a></li><li><a href="/guide/0.4.0-rc.5/strings/">Strings and binary data</a></li><li><a href="/guide/0.4.0-rc.5/time/">Time and units</a></li><li><a href="/guide/0.4.0-rc.5/io/">Files and structured data</a></li><li><a href="/guide/0.4.0-rc.5/streams/">Streams and feeds</a></li><li><a href="/guide/0.4.0-rc.5/testing/">Testing</a></li><li><a href="/guide/0.4.0-rc.5/packages/" aria-current="page">Packages and tooling</a></li><li><a href="/guide/0.4.0-rc.5/walkthrough/">A complete command-line program</a></li><li><a href="/guide/0.4.0-rc.5/processes/">Processes and tasks</a></li><li><a href="/guide/0.4.0-rc.5/servers/">Typed servers</a></li><li><a href="/guide/0.4.0-rc.5/networking/">Networking</a></li><li><a href="/guide/0.4.0-rc.5/compiled/">Compile-time programming</a></li><li><a href="/guide/0.4.0-rc.5/troubleshooting/">Troubleshooting</a></li><li><a href="/guide/0.4.0-rc.5/comparisons/">Kex vs X</a><ul><li><a href="/guide/0.4.0-rc.5/kex-vs-haskell/">Kex vs Haskell</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-ruby/">Kex vs Ruby</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-elixir/">Kex vs Elixir</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-typescript/">Kex vs TypeScript</a></li></ul></li></ul></div>
+        </nav>
+      </aside>
+      <main class="content">
+        <nav class="crumbs"><a href="/guide/0.4.0-rc.5/">Guide</a> <span class="sep">/</span> <span>Packages and tooling</span></nav>
+        <article class="prose">
+          <h1>Packages and tooling</h1>
+          <p>A single <code>.kex</code> file was enough for every program in this guide so far. Real projects grow, though: they get more files, tests, other people's libraries and a few scripts that somebody has to remember how to run. That is what <strong>Tey</strong> is for. It is the package manager and project tool of Kex, a bit like Cargo for Rust or Mix for Elixir: it creates projects, fetches their dependencies, builds, runs and tests them, and even installs the Kex compiler itself.</p><p>Throughout this chapter we will build a small application for a pub, which keeps track of the drinks on a tab.</p><h2 id="creating-a-package">Creating a package</h2><p><code>tey new</code> creates a new directory with everything a package needs:</p><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>tey new pub <span class="tok-op">-</span><span class="tok-op">-</span>app</code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Creating an application package pub in pub
+  create  src
+  create  spec
+  create  package.kex
+  create  src/main.kex
+  create  README.md
+  create  .gitattributes
+  create  .gitignore
+  create  AGENTS.md
+  create  CLAUDE.md
+  create  .claude/skills/kex/SKILL.md</code></pre></figure><p>Here is what these files are for:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Path</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>package.kex</code></td><td>The manifest: the package's name, version and dependencies</td></tr>
+<tr><td><code>src/</code></td><td>The source code. <code>src/main.kex</code> is the entry point of an application</td></tr>
+<tr><td><code>spec/</code></td><td>The specs, named <code>*.spec.kex</code></td></tr>
+<tr><td><code>README.md</code></td><td>A starting point for the documentation</td></tr>
+<tr><td><code>.gitignore</code>, <code>.gitattributes</code></td><td>Keep the build output out of Git, and help Git merge <code>tey.lock</code></td></tr>
+<tr><td><code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>.claude/</code></td><td>Pointers for AI coding agents. Leave them out with <code>--skip-agent</code></td></tr>
+</tbody>
+</table>
+</div><p>The generated entry point is an ordinary program, which already receives the command-line arguments:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">src/main.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span><span class="tok-punct">(</span>args<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Hello from pub!</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>Run it from anywhere inside the package with <code>tey run</code>:</p><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>cd pub
+tey run</code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Hello from pub!</code></pre></figure><h3 id="applications-and-libraries">Applications and libraries</h3><p>There are two kinds of packages. An <strong>application</strong> has an entry point and can be run, while a <strong>library</strong> only has modules for other packages to use. Pass <code>--app</code> or <code>--lib</code> to say which one you want; without either, <code>tey new</code> asks. To turn a directory you already have into a package, use <code>tey init</code> (or <code>tey init --lib</code>) inside it.</p><h2 id="the-manifest">The manifest</h2><p><code>package.kex</code> describes the package. It is written in Kex, so it can have comments:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">package.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>package <span class="tok-string">&quot;</span><span class="tok-string">pub</span><span class="tok-string">&quot;</span> <span class="tok-keyword">do</span>
+  <span class="tok-fn">version</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">0.1.0</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-fn">description</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">A Kex package</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-fn">kex</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&gt;= 0.3.0</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+
+  <span class="tok-comment"># Project commands, run as &quot;tey NAME&quot; and listed by &quot;tey help&quot;:</span>
+  <span class="tok-comment"># command(&quot;bench&quot;, run: &quot;script/bench.kex&quot;, description: &quot;Run the benchmarks&quot;)</span>
+
+  <span class="tok-fn">entrypoint</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">src/main.kex</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+
+  <span class="tok-fn">target</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">pub</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> entrypoint<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">src/main.kex</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><div class="table-scroll">
+<table>
+<thead><tr><th>Declaration</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>version(&quot;0.1.0&quot;)</code></td><td>The package's own version</td></tr>
+<tr><td><code>description(&quot;...&quot;)</code></td><td>One line about what the package is for</td></tr>
+<tr><td><code>kex(&quot;&gt;= 0.3.0&quot;)</code></td><td>The Kex versions the package works with</td></tr>
+<tr><td><code>license(&quot;MIT&quot;)</code></td><td>The license it is released under</td></tr>
+<tr><td><code>entrypoint(&quot;src/main.kex&quot;)</code></td><td>What <code>tey run</code> runs. Libraries have none</td></tr>
+<tr><td><code>target(&quot;pub&quot;, entrypoint: ...)</code></td><td>A program <code>tey build</code> produces</td></tr>
+<tr><td><code>command(...)</code></td><td>A command of your own, see <a href="#project-commands">below</a></td></tr>
+<tr><td><code>tey(&quot;name&quot;, git: ...)</code></td><td>A dependency, see <a href="#dependencies">below</a></td></tr>
+</tbody>
+</table>
+</div><p>Set <code>kex(...)</code> to the oldest version you have actually tested with. Tey refuses to use the package with a compiler that doesn't satisfy it.</p><p>The manifest is checked strictly. A misspelled declaration is an error, so it cannot silently go missing. Our British friends will find this out quickly:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">package.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>package <span class="tok-string">&quot;</span><span class="tok-string">pub</span><span class="tok-string">&quot;</span> <span class="tok-keyword">do</span>
+  <span class="tok-fn">version</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">0.1.0</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-fn">licence</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">MIT</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>  <span class="tok-comment"># ERROR: /path/to/pub/package.kex: unknown declaration `licence`</span>
+<span class="tok-keyword">end</span></code></pre></figure><h2 id="modules-in-src">Modules in <code>src/</code></h2><p>The tab deserves a module of its own. Inside a package, <code>src/</code> is where modules are found: <code>module Pub.Tab</code> lives in <code>src/pub/tab.kex</code>, and any file of the package can use it with <code>using Pub.Tab</code>. The <a href="../modules/">Modules chapter</a> explains how modules work.</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">src/pub/tab.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">module</span> <span class="tok-type">Pub</span><span class="tok-op">.</span><span class="tok-type">Tab</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Order</span> <span class="tok-keyword">do</span>
+  drink <span class="tok-op">:</span> <span class="tok-type">String</span>
+  price <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">end</span>
+
+priceOf <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">priceOf</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">beer</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>    <span class="tok-op">=</span> <span class="tok-number">900</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">priceOf</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">pálinka</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-number">1200</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">priceOf</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span>         <span class="tok-op">=</span> <span class="tok-number">1000</span>
+
+order <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Order</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">order</span><span class="tok-punct">(</span>drink<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Order</span> <span class="tok-punct">{</span> drink<span class="tok-op">:</span> drink<span class="tok-punct">,</span> price<span class="tok-op">:</span> <span class="tok-fn">priceOf</span><span class="tok-punct">(</span>drink<span class="tok-punct">)</span> <span class="tok-punct">}</span>
+
+billFor <span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-type">Order</span><span class="tok-punct">]</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">billFor</span><span class="tok-punct">(</span>orders<span class="tok-punct">)</span> <span class="tok-op">=</span> orders<span class="tok-op">.</span><span class="tok-method">reduce</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>sum<span class="tok-punct">,</span> o<span class="tok-op">|</span> sum <span class="tok-op">+</span> o<span class="tok-op">.</span><span class="tok-method">price</span> <span class="tok-punct">}</span>
+
+receipt <span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-type">Order</span><span class="tok-punct">]</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">receipt</span><span class="tok-punct">(</span>orders<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>orders<span class="tok-op">.</span><span class="tok-method">count</span><span class="tok-string">}</span><span class="tok-string"> drinks, </span><span class="tok-string">${</span><span class="tok-fn">billFor</span><span class="tok-punct">(</span>orders<span class="tok-punct">)</span><span class="tok-string">}</span><span class="tok-string"> HUF</span><span class="tok-string">&quot;</span></code></pre></figure><p>The entry point turns each argument into an order, and prints the receipt:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">src/main.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Pub</span><span class="tok-op">.</span><span class="tok-type">Tab</span>
+
+<span class="tok-keyword">main</span><span class="tok-punct">(</span>args<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">receipt</span><span class="tok-punct">(</span>args<span class="tok-op">.</span><span class="tok-method">map</span><span class="tok-punct">(</span><span class="tok-op">~</span>order<span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>Everything after <code>tey run</code> is passed to the program as its arguments:</p><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>tey run beer beer pálinka</code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>3 drinks, 3000 HUF</code></pre></figure><p>Two beers and a pálinka, that's 3000 forints. Prices are made up; a real pub would never be this cheap.</p><h2 id="tests">Tests</h2><p>Specs go into <code>spec/</code>, and they reach the package's modules with <code>using</code>, just like the rest of the code:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">spec/tab.spec.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Pub</span><span class="tok-op">.</span><span class="tok-type">Tab</span>
+
+<span class="tok-fn">describe</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Pub.Tab</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-fn">it</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">adds up the prices</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-keyword">let</span> orders <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-type">Order</span> <span class="tok-punct">{</span> drink<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">beer</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> price<span class="tok-op">:</span> <span class="tok-number">900</span> <span class="tok-punct">}</span><span class="tok-punct">,</span> <span class="tok-type">Order</span> <span class="tok-punct">{</span> drink<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">pálinka</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> price<span class="tok-op">:</span> <span class="tok-number">1200</span> <span class="tok-punct">}</span><span class="tok-punct">]</span>
+    <span class="tok-type">Assert</span><span class="tok-op">.</span><span class="tok-method">equal</span><span class="tok-punct">(</span><span class="tok-fn">billFor</span><span class="tok-punct">(</span>orders<span class="tok-punct">)</span><span class="tok-punct">,</span> <span class="tok-number">2100</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+
+  <span class="tok-fn">it</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">charges nothing for an empty tab</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-type">Assert</span><span class="tok-op">.</span><span class="tok-method">equal</span><span class="tok-punct">(</span><span class="tok-fn">billFor</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">,</span> <span class="tok-number">0</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span></code></pre></figure><p><code>tey test</code> runs every <code>spec/*.spec.kex</code> file:</p><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>tey test</code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Pub.Tab
+  ✓ adds up the prices
+  ✓ charges nothing for an empty tab
+
+2 passed, 0 failed</code></pre></figure><p><code>tey test spec/tab.spec.kex</code> runs a single file, and <code>--only &quot;Pub.Tab &gt; adds up the prices&quot;</code> a single case. The <a href="../testing/">Testing chapter</a> has the details. Note that <code>tey test</code> only looks at the files directly in <code>spec/</code>, not in its subdirectories.</p><div class="markdown-alert markdown-alert-note"><p class="markdown-alert-title">Note</p><div class="markdown-alert-body">
+<p><code>tey run</code> and <code>tey test</code> run on the BEAM, just like <code>kex</code> does. Add <code>--interpret</code> to use the built-in interpreter instead, which doesn't need Erlang.</p>
+</div></div><h2 id="building">Building</h2><p><code>tey build</code> compiles the package into <code>ebin/</code>. For every <code>target</code> in the manifest, it also produces a program you can run directly:</p><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>tey build
+<span class="tok-op">.</span><span class="tok-op">/</span>ebin<span class="tok-op">/</span>pub beer</code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>1 drinks, 900 HUF</code></pre></figure><p>Yes, &quot;1 drinks&quot;. Fixing the plural is left as an exercise to the reader. (Write the spec first!)</p><p><code>ebin/</code> is build output, so the generated <code>.gitignore</code> keeps it out of Git.</p><h2 id="dependencies">Dependencies</h2><p>Sooner or later you'll want to use code somebody else wrote. A Kex library is simply a Git repository which holds a package, and it is published by tagging a commit. There is no central registry to sign up for.</p><p>Let's say a friend wrote a library called <code>cheers</code>, which knows how to say cheers in a few languages:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">src/cheers.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">module</span> <span class="tok-type">Cheers</span>
+
+toast <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">toast</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hu</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">Egészségedre!</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">toast</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">de</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">Prost!</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">toast</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span>    <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">Cheers!</span><span class="tok-string">&quot;</span></code></pre></figure><h3 id="adding-a-dependency">Adding a dependency</h3><p><code>tey add</code> records the dependency in the manifest and resolves it right away:</p><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>tey add cheers <span class="tok-op">-</span><span class="tok-op">-</span>git https<span class="tok-op">:</span><span class="tok-op">/</span><span class="tok-op">/</span>github<span class="tok-op">.</span><span class="tok-method">com</span><span class="tok-op">/</span>you<span class="tok-op">/</span>cheers <span class="tok-op">-</span><span class="tok-op">-</span>tag <span class="tok-string">&quot;~&gt; 0.1&quot;</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Updated 1 package(s)</code></pre></figure><p>This appended a line to <code>package.kex</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">package.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-fn">tey</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">cheers</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> git<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">https://github.com/you/cheers</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> tag<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">~&gt; 0.1</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre></figure><p><code>~&gt; 0.1</code> means &quot;the newest <code>0.1.x</code> release&quot;: it takes <code>v0.1.1</code> over <code>v0.1.0</code>, but won't jump to <code>v0.2.0</code>, which might have breaking changes. Other ways to select a version:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Selector</th><th>Means</th><th>Use it when</th></tr></thead>
+<tbody>
+<tr><td><code>--tag &quot;~&gt; 0.1&quot;</code></td><td>The newest tag matching the range</td><td>Depending on a released library, the usual case</td></tr>
+<tr><td><code>--tag &quot;v0.1.0&quot;</code></td><td>Exactly that tag</td><td>Pinning a version on purpose</td></tr>
+<tr><td><code>--branch &quot;main&quot;</code></td><td>The tip of that branch</td><td>The library has no releases yet</td></tr>
+<tr><td><code>--ref &quot;&lt;commit&gt;&quot;</code></td><td>One exact commit</td><td>Reproducing something specific</td></tr>
+</tbody>
+</table>
+</div><p>Now the module can be used like any of our own:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">src/main.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Pub</span><span class="tok-op">.</span><span class="tok-type">Tab</span>
+<span class="tok-keyword">using</span> <span class="tok-type">Cheers</span>
+
+<span class="tok-keyword">main</span><span class="tok-punct">(</span>args<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">receipt</span><span class="tok-punct">(</span>args<span class="tok-op">.</span><span class="tok-method">map</span><span class="tok-punct">(</span><span class="tok-op">~</span>order<span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Cheers</span><span class="tok-op">.</span><span class="tok-method">toast</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hu</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>tey run beer pálinka</code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>2 drinks, 2100 HUF
+Egészségedre!</code></pre></figure><p>Only Tey knows where the dependencies are, so plain <code>kex</code> cannot build this file on its own anymore:</p><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>kex src<span class="tok-op">/</span>main<span class="tok-op">.</span><span class="tok-method">kex</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>src/main.kex:2:1: [KEXEM-0009]: Error, module not found in source roots: Cheers
+  |
+2 | using Cheers
+  | ^^^^^^^^^^^^
+Aborted: 1 type error. Fix them before running, or skip the check with --no-check.</code></pre></figure><p>Inside a package, use <code>tey run</code>, <code>tey test</code> and <code>tey build</code>.</p><h3 id="the-lockfile">The lockfile</h3><p>Alongside the manifest change, <code>tey add</code> wrote <code>tey.lock</code>. The manifest says which versions you <em>accept</em>, while the lockfile records which one was actually <em>chosen</em>: the tag, the exact commit and a checksum of its contents. Here is the interesting part of it:</p><figure class="marq-code" data-language="json"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">tey.lock</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-field">&quot;cheers&quot;</span><span class="tok-op">:</span> <span class="tok-punct">{</span><span class="tok-field">&quot;version&quot;</span><span class="tok-op">:</span> <span class="tok-string">&quot;0.1.0&quot;</span><span class="tok-punct">,</span> <span class="tok-field">&quot;source&quot;</span><span class="tok-op">:</span> <span class="tok-string">&quot;git&quot;</span><span class="tok-punct">,</span> <span class="tok-field">&quot;git&quot;</span><span class="tok-op">:</span> <span class="tok-string">&quot;https://github.com/you/cheers&quot;</span><span class="tok-punct">,</span> <span class="tok-field">&quot;resolved&quot;</span><span class="tok-op">:</span> <span class="tok-string">&quot;refs/tags/v0.1.0&quot;</span><span class="tok-punct">,</span> <span class="tok-field">&quot;commit&quot;</span><span class="tok-op">:</span> <span class="tok-string">&quot;bfce141050d81fa627f7f31b9982ac0ede6497ad&quot;</span><span class="tok-punct">,</span> <span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-punct">}</span></code></pre></figure><p>As long as the lockfile stays the same, every checkout builds exactly the same code, even if a newer <code>0.1.x</code> gets released in the meantime.</p><div class="markdown-alert markdown-alert-important"><p class="markdown-alert-title">Important</p><div class="markdown-alert-body">
+<p><strong>Commit <code>tey.lock</code> to version control.</strong> Without it, a colleague or a CI server might resolve different versions than you did. When you update dependencies on purpose, review the lockfile's diff like any other change.</p>
+</div></div><p>The commands for working with dependencies:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>tey install</code></td><td>Fetches the dependencies recorded in <code>tey.lock</code> (or resolves them, if there is no lockfile yet)</td></tr>
+<tr><td><code>tey update</code></td><td>Resolves the dependencies again, picking up new releases that match the manifest</td></tr>
+<tr><td><code>tey update cheers</code></td><td>The same, for one dependency</td></tr>
+<tr><td><code>tey list</code></td><td>Shows the locked dependencies</td></tr>
+</tbody>
+</table>
+</div><div class="markdown-alert markdown-alert-note"><p class="markdown-alert-title">Note</p><div class="markdown-alert-body">
+<p>In an application package, <code>tey install</code> also builds the package's targets and installs them as programs into Tey's own <code>bin</code> directory, so <code>pub</code> becomes a command you can run from anywhere. <code>tey uninstall pub</code> removes it again.</p>
+</div></div><h2 id="project-commands">Project commands</h2><p>Most projects have a few tasks besides building and testing: seeding a database, generating some code, printing a report. Instead of a Makefile or a note in the README, declare them in the manifest with <code>command</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">package.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-fn">command</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">menu</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> run<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">scripts/menu.kex</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> description<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Print the drinks menu</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-fn">command</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">where</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> run<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">pwd</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> description<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Print the package root</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre></figure><p>When the first word of <code>run:</code> ends with <code>.kex</code>, it is a Kex program, which can use the package's modules:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">scripts/menu.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Pub</span><span class="tok-op">.</span><span class="tok-type">Tab</span>
+
+<span class="tok-keyword">main</span><span class="tok-punct">(</span>args<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">beer</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">pálinka</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">lemonade</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-keyword">do</span> <span class="tok-op">|</span>drink<span class="tok-op">|</span>
+    <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">${</span>drink<span class="tok-string">}</span><span class="tok-string">: </span><span class="tok-string">${</span><span class="tok-fn">priceOf</span><span class="tok-punct">(</span>drink<span class="tok-punct">)</span><span class="tok-string">}</span><span class="tok-string"> HUF</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>tey menu</code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>beer: 900 HUF
+pálinka: 1200 HUF
+lemonade: 1000 HUF</code></pre></figure><p>Anything else, like <code>pwd</code> above, is a shell command line, run from the package root. Extra arguments after the command name, as in <code>tey menu a b</code>, are passed on. <code>tey help</code> lists the package's commands at the end of its output:</p><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Package commands:
+  menu [args...]   Print the drinks menu
+  where [args...]  Print the package root</code></pre></figure><p>The built-in names cannot be taken. Declaring <code>command(&quot;test&quot;, ...)</code> is an error: <code>`test` is a built-in command and cannot be redeclared</code>. That way <code>tey test</code> means the same in every package, and anyone who clones yours knows how to run its tests.</p><h2 id="publishing-a-library">Publishing a library</h2><p>Publishing a library means making a commit reachable under a release tag. A checklist:</p><ol>
+<li>Create the library with <code>tey new cheers --lib</code>, or <code>tey init --lib</code> in an existing directory.</li>
+<li>Fill in the manifest: the <code>version</code>, a real <code>description</code>, the <code>license</code> and the oldest <code>kex</code> version you have tested.</li>
+<li>Run <code>tey build</code> and <code>tey test</code>. <code>tey test</code> exits with a non-zero status when a spec fails, so it is ready for CI as it is.</li>
+<li>Write the README. There is no registry with a description page, so the repository <em>is</em> the library's home page. The generated README already explains how to add the library as a dependency.</li>
+<li>Commit, then tag the release with the same version as the manifest, and push the tag:</li>
+</ol><figure class="marq-code" data-language="sh"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-language">sh</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>git tag v0<span class="tok-op">.</span><span class="tok-number">1.0</span>
+git push origin v0<span class="tok-op">.</span><span class="tok-number">1.0</span></code></pre></figure><p>Use the <code>vMAJOR.MINOR.PATCH</code> form for every tag of a repository. Following <a href="https://en.wikipedia.org/wiki/Software_versioning#Semantic_versioning">semantic versioning</a> makes the <code>~&gt;</code> ranges of the people depending on you work as they expect.</p><div class="markdown-alert markdown-alert-caution"><p class="markdown-alert-title">Caution</p><div class="markdown-alert-body">
+<p>Everything pushed to a public repository is public, including its history. Keep secrets, local configuration and build output (<code>ebin/</code>) out of it.</p>
+</div></div><h2 id="the-toolchain">The toolchain</h2><p>Tey also manages the Kex compiler. Several versions can be installed side by side, and one of them is selected:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>tey kex</code></td><td>Lists the Kex versions, newest first, and marks the selected one</td></tr>
+<tr><td><code>tey kex install latest</code></td><td>Installs the newest Kex</td></tr>
+<tr><td><code>tey kex use &lt;version&gt;</code></td><td>Selects an installed version</td></tr>
+<tr><td><code>tey kex which</code></td><td>Prints the path of the compiler that <code>kex</code> runs</td></tr>
+<tr><td><code>tey upgrade</code></td><td>Upgrades Tey itself</td></tr>
+</tbody>
+</table>
+</div><p>Run <code>tey help</code> to see every command your version supports.</p><h3 id="backends">Backends</h3><p>Kex has two ways to run a program. The default compiles it for the BEAM, the <a href="https://en.wikipedia.org/wiki/BEAM_(Erlang_virtual_machine">Erlang virtual machine</a>). This is what <code>tey build</code> produces, and it is the one with real networking and distribution. The built-in interpreter (<code>kex -R</code>, or <code>--interpret</code> for Tey) needs no Erlang, which makes it handy for exploring and checking portable behavior. It is not a substitute for testing a BEAM service on the BEAM, though. The browser playground runs the interpreter compiled to WebAssembly, which doesn't mean that Kex programs can use browser APIs.</p><p>Continue with <a href="../walkthrough/">A complete command-line program</a>.</p>
+          <nav class="marq-pager" aria-label="Reading order"><a class="marq-pager-previous" rel="prev" href="/guide/0.4.0-rc.5/testing/"><small>Previous</small><span>Testing</span></a><a class="marq-pager-next" rel="next" href="/guide/0.4.0-rc.5/walkthrough/"><small>Next</small><span>A complete command-line program</span></a></nav>
+        </article>
+      </main>
+    </div>
+    <footer class="foot">
+      <div class="wrap">Built with Marqraft · <a href="https://www.kex.run">kex.run</a><nav class="foot-links" aria-label="More"><ul class="marq-menu"><li><a href="https://oops.kex.run">Errors &amp; warnings</a></li><li><a href="https://github.com/kexhq/kex/issues/new">Report a bug</a></li></ul></nav></div>
+    </footer>
+  </body>
+</html>

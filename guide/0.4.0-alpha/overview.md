@@ -26,6 +26,7 @@ IO.printLine("hello, ${name}")
 | Feature | Status |
 | --- | --- |
 | Type checker | on by default |
+|  |  |
 | BEAM codegen | default backend |
 
 See the [reference](/prelude/) for the standard library.

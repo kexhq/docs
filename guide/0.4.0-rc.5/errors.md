@@ -1,0 +1,641 @@
+# Optional values and errors
+
+Things go wrong. Files go missing, users type "six" where you asked for a number, and dice roll off the table. Many languages handle this with [exceptions](https://en.wikipedia.org/wiki/Exception_handling): an invisible second exit from every function, which nothing in its signature warns you about. Kex has no exceptions. A failure you can expect is an ordinary value, and the function's type tells you about it.
+
+The [Optional](../types/optional/) and [Result](../types/result/) pages already showed what these values look like and how to take them apart with patterns and `if let`. This chapter is about moving failures through a program: passing them on with `.try`, recovering with `rescue` and `trying`, and designing error types that are pleasant to work with.
+
+## Two kinds of failure
+
+Kex separates failures into two groups:
+
+- **Expected failures** are part of a function's contract. Parsing user input, looking up a key or opening a file can fail on any perfectly correct program. These are returned as `Optional` or `Result` values, so the caller has to decide what to do about them.
+- **Faults** are bugs: a broken invariant, a case that "can never happen". These stop the program, because there is no meaningful way to carry on.
+
+You can cause a fault yourself with `die`:
+
+```kex filename="die.kex"
+let sidesOf(dieName: String) -> Integer do
+  match dieName do
+    "d6"  => 6
+    "d20" => 20
+    _     => die("unknown die: ${dieName}")
+  end
+end
+
+main do
+  IO.printLine(sidesOf("d6"))
+  IO.printLine(sidesOf("d7"))
+  IO.printLine("never printed")
+end
+```
+
+```output filename="OUTPUT"
+6
+fatal: unknown die: d7
+```
+
+The program stopped at the first unknown die, and the last line never ran. A failed pattern binding, like `let Just(x) = None`, is a fault too.
+
+`die` is fine for a real "this cannot happen" situation, but here it is the wrong tool: a seven-sided die is something a user can easily type in. The rest of this chapter shows how to turn that kind of failure into a value instead.
+
+These are the spellings you will meet:
+
+| Spelling | Meaning |
+| --- | --- |
+| `T?` | `Optional<T>`: either `Just(value)` or `None` |
+| `T or! E` | `Result<T, E>`: either `Ok(value)` or `Error(reason)` |
+| `x.try` | Unwraps a `Just` or `Ok`, otherwise passes the failure on |
+| `rescue` | Handles the failures of a whole function body |
+| `trying do ... rescue ... end` | An expression that handles the failures of its block |
+| `die("message")` | Stops the program (a fault, not an error value) |
+
+## Returning errors
+
+Our running example will be a parser for [dice notation](https://en.wikipedia.org/wiki/Dice_notation), used by every tabletop game: `2d6` means "roll two six-sided dice", `1d20` means one twenty-sided die.
+
+Parsing can go wrong in two ways: there is no `d` in the text, or one side of it is not a number. Each of these gets its own constructor in an error type:
+
+```kex filename="dice.kex"
+type DiceError = MissingD | BadNumber(String)
+
+record Dice do
+  count : Integer
+  sides : Integer
+end
+
+parseDice : String -> Dice or! DiceError
+let parseDice(text) do
+  let parts = text.split("d")
+  return Error(MissingD) if parts.count != 2
+
+  let countText = parts[0].or("")
+  let sidesText = parts[1].or("")
+
+  match Integer.parse(countText) do
+    Error(_)  => Error(BadNumber(countText))
+    Ok(count) => match Integer.parse(sidesText) do
+      Error(_)  => Error(BadNumber(sidesText))
+      Ok(sides) => Ok(Dice { count: count, sides: sides })
+    end
+  end
+end
+
+main do
+  IO.printLine(parseDice("2d6"))
+  IO.printLine(parseDice("six"))
+  IO.printLine(parseDice("2dx"))
+end
+```
+
+```output filename="OUTPUT"
+Dice { count: 2, sides: 6 }
+Error(MissingD)
+Error(BadNumber("x"))
+```
+
+`Dice or! DiceError` is the short spelling of `Result<Dice, DiceError>`, read as "a `Dice`, or else a `DiceError`". `IO.printLine` doesn't show the `Ok` around a success, but it does show the `Error` around a failure.
+
+The function works, but look at that `match` inside a `match`. Two numbers need two levels of nesting, a third number would need a third. Every step has to say the same thing: "if this failed, give up and return the error". Kex has a shortcut for exactly that.
+
+## Passing failures on with `.try`
+
+First, let's move the number parsing into a helper. `mapError` changes the error inside a `Result` and leaves a success alone, so `Integer.parse`'s own error becomes our `BadNumber`:
+
+```kex filename="dice.kex"
+parseNumber : String -> Integer or! DiceError
+let parseNumber(text) = Integer.parse(text).mapError { |_| BadNumber(text) }
+```
+
+Now `parseDice` can use `.try`:
+
+```kex filename="dice.kex"
+type DiceError = MissingD | BadNumber(String)
+
+record Dice do
+  count : Integer
+  sides : Integer
+end
+
+parseNumber : String -> Integer or! DiceError
+let parseNumber(text) = Integer.parse(text).mapError { |_| BadNumber(text) }
+
+parseDice : String -> Dice or! DiceError
+let parseDice(text) do
+  let parts = text.split("d")
+  return Error(MissingD) if parts.count != 2
+
+  let count = parseNumber(parts[0].or("")).try
+  let sides = parseNumber(parts[1].or("")).try
+
+  Ok(Dice { count: count, sides: sides })
+end
+
+main do
+  IO.printLine(parseDice("2d6"))
+  IO.printLine(parseDice("six"))
+  IO.printLine(parseDice("2dx"))
+end
+```
+
+```output filename="OUTPUT"
+Dice { count: 2, sides: 6 }
+Error(MissingD)
+Error(BadNumber("x"))
+```
+
+Same output, no nesting. `.try` looks at the `Result` in front of it:
+
+- On `Ok(value)` it unwraps the value, so `count` and `sides` are plain `Integer`s.
+- On `Error(reason)` it stops the function right there, and `Error(reason)` becomes the function's result.
+
+If you know [Rust](https://en.wikipedia.org/wiki/Rust_(programming_language)), this is its `?` operator. Unlike an exception, the failure can't fly past anyone unnoticed: it can only leave a function whose return type says it can fail.
+
+### Where `.try` is allowed
+
+That last rule is enforced. This example won't compile:
+
+```kex filename="no_room.kex"
+let parseDice(text: String) -> Dice do
+  let parts = text.split("d")
+  let count = Integer.parse(parts[0].or("")).try  # ERROR: `.try` can fail, and `parseDice` returns Dice, which cannot hold the failure: return a Result or an Optional, or handle it with `trying` or a `rescue`
+  let sides = Integer.parse(parts[1].or("")).try  # ERROR: (the same message again)
+  Dice { count: count, sides: sides }
+end
+```
+
+`parseDice` promises a `Dice`, every single time. If `.try` failed there would be nothing to return, so the compiler refuses. The message also lists your options: declare a return type which can hold the failure (like we did above), or handle the failure in place with `rescue` or `trying`, which are explained below.
+
+### Inferred results
+
+When a function declares no return type at all, a `.try` in it shapes the inferred type. A `.try` on an `Optional` makes the result `T?`, a `.try` on a `Result` makes it `T or! E`, and the successful value comes back wrapped:
+
+```kex filename="inferred.kex"
+let initial(names: [String]) = names.first.try.upperCase
+let doubled(text: String) = Integer.parse(text).try * 2
+
+main do
+  IO.inspect(initial(["ada", "grace"]))
+  IO.inspect(initial([]))
+  IO.inspect(doubled("21"))
+end
+```
+
+```output filename="OUTPUT"
+Just("ADA") : Optional<String>
+None : Optional
+Ok(42) : Result<Integer, ?>
+```
+
+`initial` never mentions `Optional`, still it returns `Just("ADA")`. For an empty list `names.first` is `None`, so `.try` stops the function and `None` is the answer.
+
+The compiler won't guess in two cases. It refuses to infer when one function mixes the `.try` of an `Optional` with the `.try` of a `Result`, because it couldn't tell which of the two the result should be:
+
+```kex filename="mixed.kex"
+let firstNumber(texts: [String]) do
+  let text = texts.first.try   # ERROR: `.try` can fail, and `firstNumber` declares no result and mixes an Optional's `.try` with a Result's: declare it, as `Integer?` or `Integer or! E`, or handle the failure with `trying` or a `rescue`
+  Integer.parse(text).try
+end
+```
+
+And it also refuses when the function leaves early with `return`:
+
+```kex filename="early_return.kex"
+let firstNumber(texts: [String]) do
+  return 0 if texts.empty?
+  Integer.parse(texts[0].or("")).try   # ERROR: `.try` can fail, and `firstNumber` declares no result and `return`s: declare it, as `Integer?` or `Integer or! E`, or handle the failure with `trying` or a `rescue`
+end
+```
+
+In both cases, declare the result type and the problem goes away.
+
+> [!TIP]
+> **Declare the result type of every function which uses `.try`.** Inference is handy for one-liners, but a declared `Dice or! DiceError` is part of the function's contract: readers see what can go wrong without reading the body.
+
+### `.try` on an `Optional`
+
+A missing value is often an error from the caller's point of view. Let's say we keep our favorite dice in a bag, a map from nicknames to the number of sides. `bag.get(name)` returns an `Integer?`, but we want to tell the caller *which* die was missing. `.try` unwraps the `Optional`, and a `rescue` at the end of the function turns the `None` into a proper error:
+
+```kex filename="bag.kex"
+type BagError = EmptyBag | UnknownDie(String)
+
+let favoriteSides(bag: Map<String, Integer>, name: String) -> Integer or! BagError do
+  return Error(EmptyBag) if bag.empty?
+
+  let sides = bag.get(name).try
+  Ok(sides)
+rescue return Error(UnknownDie(name))
+end
+
+main do
+  let bag = { "classic": 6, "icosahedron": 20 }
+  IO.printLine(favoriteSides(bag, "icosahedron"))
+  IO.printLine(favoriteSides(bag, "d100"))
+  IO.printLine(favoriteSides({}, "classic"))
+end
+```
+
+```output filename="OUTPUT"
+20
+Error(UnknownDie("d100"))
+Error(EmptyBag)
+```
+
+The next section explains `rescue` in detail. Without it, a `None` has no error to turn into, so always pair an `Optional`'s `.try` in a `Result` function with a `rescue`.
+
+### `.try` in `main`
+
+`main` returns nothing, so there is nobody to pass a failure to. A failing `.try` there stops the program:
+
+```kex filename="crash.kex"
+main do
+  let count = Integer.parse("two").try
+  IO.printLine("Rolling ${count} dice")
+end
+```
+
+```output filename="OUTPUT"
+Error: .try failed with no rescue handler: NoDigits(0)
+```
+
+This is fine for a quick script, but not for anything a user will run. A real program handles its failures before they reach `main`.
+
+## Recovering with `rescue`
+
+Passing failures on is only half of the story; at some point somebody has to deal with them. A function can end with a `rescue` section, which runs when a `.try` in the body fails. The section shares the function's `end`.
+
+Let's add one more rule to the parser (nobody owns more than a hundred dice) and write a function that describes a roll in plain English:
+
+```kex filename="describe.kex"
+type DiceError = MissingD | BadNumber(String) | TooManyDice(Integer)
+
+record Dice do
+  count : Integer
+  sides : Integer
+end
+
+parseNumber : String -> Integer or! DiceError
+let parseNumber(text) = Integer.parse(text).mapError { |_| BadNumber(text) }
+
+parseDice : String -> Dice or! DiceError
+let parseDice(text) do
+  let parts = text.split("d")
+  return Error(MissingD) if parts.count != 2
+
+  let count = parseNumber(parts[0].or("")).try
+  let sides = parseNumber(parts[1].or("")).try
+  return Error(TooManyDice(count)) if count > 100
+
+  Ok(Dice { count: count, sides: sides })
+end
+
+describeRoll : String -> String
+let describeRoll(text) do
+  let dice = parseDice(text).try
+  "rolling ${dice.count} dice with ${dice.sides} sides"
+rescue
+  MissingD                     => "where is the 'd'?"
+  BadNumber(t)                 => "'${t}' is not a number"
+  TooManyDice(n) when n > 1000 => "${n} dice? Seriously?"
+  TooManyDice(n)               => "${n} dice won't fit on the table"
+end
+
+main do
+  ["2d6", "six", "xd6", "999d6", "5000d6"].each do |t|
+    IO.printLine(describeRoll(t))
+  end
+end
+```
+
+```output filename="OUTPUT"
+rolling 2 dice with 6 sides
+where is the 'd'?
+'x' is not a number
+999 dice won't fit on the table
+5000 dice? Seriously?
+```
+
+`describeRoll` returns a plain `String`. That is allowed now, because the `rescue` gives an answer for every failure the `.try` can produce. The arms work exactly like `match` arms: they match the error's constructors, they can take the data out of them (`t`, `n`), and they can have `when` guards. The first arm that matches wins, so the more specific `TooManyDice` arm comes first.
+
+> [!CAUTION]
+> The compiler does not check yet that the arms cover every error. An error which none of the arms match stops the program at runtime. List every constructor, or end the arms with a `_ => ...` catch-all.
+
+### Catch-all rescue and fallback values
+
+When you don't care about the exact reason, there are two shorter forms. `rescue |e|` catches everything, and can be followed by any number of lines; its last value is the function's answer. `rescue return value` fits on one line, and is perfect when every failure gets the same answer, like the `UnknownDie` in the dice bag example:
+
+```kex filename="catch_all.kex"
+type DiceError = MissingD | BadNumber(String)
+
+record Dice do
+  count : Integer
+  sides : Integer
+end
+
+parseNumber : String -> Integer or! DiceError
+let parseNumber(text) = Integer.parse(text).mapError { |_| BadNumber(text) }
+
+parseDice : String -> Dice or! DiceError
+let parseDice(text) do
+  let parts = text.split("d")
+  return Error(MissingD) if parts.count != 2
+
+  let count = parseNumber(parts[0].or("")).try
+  let sides = parseNumber(parts[1].or("")).try
+
+  Ok(Dice { count: count, sides: sides })
+end
+
+let shortName(text: String) -> String do
+  let dice = parseDice(text).try
+  "${dice.count}d${dice.sides}"
+rescue |e|
+  let reason = "${e}"
+  "invalid dice (${reason})"
+end
+
+let sidesOr6(text: String) -> Integer do
+  parseDice(text).try.sides
+rescue return 6
+end
+
+main do
+  IO.printLine(shortName("1d20"))
+  IO.printLine(shortName("1x20"))
+  IO.printLine(sidesOr6("1d20"))
+  IO.printLine(sidesOr6("nope"))
+end
+```
+
+```output filename="OUTPUT"
+1d20
+invalid dice (MissingD)
+20
+6
+```
+
+`sidesOr6` falls back to a standard six-sided die when the text is broken. Notice that `.try` can sit in the middle of a chain: `parseDice(text).try.sides` unwraps the `Dice` and immediately reads its `sides`.
+
+## Trying blocks
+
+A function-level `rescue` covers the whole body. Sometimes you only want to protect a few lines, or you are in `main` and have no function to put a `rescue` on. `trying do ... rescue ... end` is an expression: its value is either the block's last value or the answer of the matching `rescue` arm:
+
+```kex filename="trying.kex"
+type DiceError = MissingD | BadNumber(String)
+
+record Dice do
+  count : Integer
+  sides : Integer
+end
+
+parseNumber : String -> Integer or! DiceError
+let parseNumber(text) = Integer.parse(text).mapError { |_| BadNumber(text) }
+
+parseDice : String -> Dice or! DiceError
+let parseDice(text) do
+  let parts = text.split("d")
+  return Error(MissingD) if parts.count != 2
+
+  let count = parseNumber(parts[0].or("")).try
+  let sides = parseNumber(parts[1].or("")).try
+
+  Ok(Dice { count: count, sides: sides })
+end
+
+main do
+  ["2d6", "1d20", "d6", "3d8"].each do |t|
+    let line = trying do
+      let dice = parseDice(t).try
+      "${t}: up to ${dice.count * dice.sides} points"
+    rescue
+      BadNumber(n) => "${t}: '${n}' is not a number"
+      _            => "${t}: not dice at all"
+    end
+    IO.printLine(line)
+  end
+
+  let total = trying do
+    let a = parseDice("2d6").try
+    let b = parseDice("1d20").try
+    a.count * a.sides + b.count * b.sides
+  rescue
+    _ => 0
+  end
+  IO.printLine("maximum of both: ${total}")
+end
+```
+
+```output filename="OUTPUT"
+2d6: up to 12 points
+1d20: up to 20 points
+d6: '' is not a number
+3d8: up to 24 points
+maximum of both: 32
+```
+
+`d6` failed because there is nothing in front of its `d`, so the empty string `''` is not a number. Every other throw went through, and the failure of one didn't stop the loop.
+
+The second `trying` shows the other big advantage: several `.try`s share one handler. If either throw failed, `total` would simply be `0`.
+
+`trying` blocks can also be nested, the innermost one which has a matching arm handles the failure.
+
+> [!NOTE]
+> Prefer arms such as `_ => 0` inside `trying`. A `return` always leaves the enclosing *function*, not just the block, so `rescue return 0` inside a `trying` would return `0` from the whole function, not from the `trying` expression.
+
+### What `trying` doesn't catch
+
+`trying` and `rescue` handle failures of `.try`, nothing else. A fault is still a fault: if `sidesOf("d7")` from the beginning of this chapter is called inside a `trying` block, the program still stops with `fatal: unknown die: d7`.
+
+This is by design. A fault means the program is in a state its author didn't plan for, and catching it would only hide the bug. In [Erlang](https://en.wikipedia.org/wiki/Erlang_(programming_language)) tradition, such failures are left to crash the process, and a [supervisor](../processes/) can restart it in a clean state.
+
+## Transforming without unwrapping
+
+`.try` and `rescue` are great for sequences of steps. For a single value it is often shorter to transform the `Result` or `Optional` directly and unwrap it once at the end:
+
+| Function | On success | On failure |
+| --- | --- | --- |
+| `r.map { \|x\| ... }` | Transforms the value, keeps it wrapped | Passes the failure on |
+| `r.into { \|x\| ... }` | Runs another step that can fail itself | Passes the failure on |
+| `r.mapError { \|e\| ... }` | Keeps the value | Transforms the error |
+| `r.or(default)` | Unwraps the value | Returns `default` |
+| `r.to(Optional)` | `Just(value)` | `None`, the error is dropped |
+| `r.error` | `None` | `Just(error)` |
+| `r.ok?`, `r.error?` | Checks which case you have | |
+
+Most of these work on optionals too: `map`, `into` and `or`, with `set?` and `none?` as the checks.
+
+```kex filename="transform.kex"
+main do
+  IO.printLine(Integer.parse("4").map { |n| n * 2 })
+  IO.printLine(Integer.parse("-4").into { |n| n > 0 then Ok(n) else Error("must be positive") })
+  IO.printLine(Integer.parse("x").mapError(~message))
+  IO.printLine(Integer.parse("x").or(0))
+  IO.inspect(Integer.parse("x").to(Optional))
+end
+```
+
+```output filename="OUTPUT"
+8
+Error("must be positive")
+Error("expected a digit at 0")
+0
+None : Optional
+```
+
+`map` only runs its block on a success. `into` is for a block which can fail itself: with `map` we would get a `Result` wrapped inside another `Result`. `~message` passes the `message` function of the parse error as the block (see [partial application](../functions/#currying-and-partial-application)).
+
+> [!IMPORTANT]
+> **The argument of `.or` is always evaluated**, even when the value is present, because it is an ordinary argument. `.or(0)` costs nothing, but avoid putting expensive or effectful calls there. Use `match` or `if let` for those.
+
+### `.try` inside blocks
+
+A block is a function too, so a `.try` inside a block makes *the block's* result a `Result`, not the surrounding function's:
+
+```kex filename="block_try.kex"
+main do
+  let parsed = ["1", "x", "3"].map { |t| Integer.parse(t).mapError(~message).try * 10 }
+  IO.printLine(parsed)
+end
+```
+
+```output filename="OUTPUT"
+[Ok(10), Error("expected a digit at 0"), Ok(30)]
+```
+
+Each element got its own outcome: the `"x"` failed, while its neighbours were still parsed. Keep this in mind when you use `.try` in `map` or `each`: the failure stays inside the block's result and never reaches the function around it. To give each element a fallback instead, handle the error inside the block, for example with `.or`.
+
+## Designing error types
+
+So far `DiceError` grew one constructor at a time. It is worth spending a little time on error types, because the caller has to live with them.
+
+### Prefer variants to strings
+
+The easiest error type is a `String`:
+
+```kex filename="stringly.kex"
+parseNumber : String -> Integer or! String
+let parseNumber(text) = Integer.parse(text).mapError { |_| "'${text}' is not a number" }
+
+# parseNumber("six") => Error("'six' is not a number")
+```
+
+It reads nicely, but a caller who wants to react differently to different problems now has to compare text, and the first rephrasing of a message silently breaks that code. A [sum type](../types/#sum-types) like `DiceError` can be matched by `rescue` and `match` arms, the compiler checks the constructor names, and each constructor carries exactly the data needed to explain the problem.
+
+> [!TIP]
+> **Make error types variant types, not `String`s.** Name each constructor after what went wrong (`MissingD`, `TooManyDice(Integer)`), and keep the human-readable text for the edge of the program.
+
+### Wrapping lower-level errors
+
+When one parser uses another, its error type can wrap the other's errors instead of flattening them. Let's extend dice notation with a bonus: `2d6+3` means "roll two six-sided dice and add three". Bad dice and a bad bonus are different problems:
+
+```kex filename="throw.kex"
+type DiceError = MissingD | BadNumber(String)
+
+record Dice do
+  count : Integer
+  sides : Integer
+end
+
+parseNumber : String -> Integer or! DiceError
+let parseNumber(text) = Integer.parse(text).mapError { |_| BadNumber(text) }
+
+parseDice : String -> Dice or! DiceError
+let parseDice(text) do
+  let parts = text.split("d")
+  return Error(MissingD) if parts.count != 2
+
+  let count = parseNumber(parts[0].or("")).try
+  let sides = parseNumber(parts[1].or("")).try
+
+  Ok(Dice { count: count, sides: sides })
+end
+
+type ThrowError = BadDice(DiceError) | BadBonus(String)
+
+record Throw do
+  dice  : Dice
+  bonus : Integer
+end
+
+parseThrow : String -> Throw or! ThrowError
+let parseThrow(text) do
+  let parts = text.split("+")
+  let diceText = parts[0].or("")
+  let bonusText = parts[1].or("0")
+
+  let dice  = parseDice(diceText).mapError { |e| BadDice(e) }.try
+  let bonus = Integer.parse(bonusText).mapError { |_| BadBonus(bonusText) }.try
+
+  Ok(Throw { dice: dice, bonus: bonus })
+end
+
+main do
+  IO.printLine(parseThrow("2d6+3"))
+  IO.printLine(parseThrow("1d20"))
+  IO.printLine(parseThrow("2x6+3"))
+  IO.printLine(parseThrow("2d6+lots"))
+end
+```
+
+```output filename="OUTPUT"
+Throw { dice: Dice { count: 2, sides: 6 }, bonus: 3 }
+Throw { dice: Dice { count: 1, sides: 20 }, bonus: 0 }
+Error(BadDice(MissingD))
+Error(BadBonus("lots"))
+```
+
+`mapError` lifts each lower-level error into a `ThrowError` right before `.try`, so the `.try` always passes on the function's own error type. A caller can handle `BadBonus` by itself, or look inside `BadDice(MissingD)` when the details matter.
+
+### Errors with messages
+
+Sooner or later an error has to be shown to a person. The standard library's `Errorable` trait describes error values which can explain themselves:
+
+```kex filename="stdlib"
+# In the module Errorable:
+trait Errorable do
+  message :> String
+end
+```
+
+Implementing it for `DiceError` puts all the wording in one place, and lets a generic handler report any `Errorable` value (traits are explained in the [Traits chapter](../traits/)). The trait isn't in the prelude, so the file starts by bringing it in:
+
+```kex filename="messages.kex"
+using Errorable
+
+type DiceError = MissingD | BadNumber(String) | TooManyDice(Integer)
+
+make DiceError, implement: Errorable do
+  let message(@MissingD)       -> String = "expected something like 2d6"
+  let message(@BadNumber(t))   -> String = "'${t}' is not a number"
+  let message(@TooManyDice(n)) -> String = "${n} dice are too many"
+end
+
+foul report(e: Errorable) -> Void = IO.printLine("error: ${e.message}")
+
+main do
+  report(MissingD)
+  report(BadNumber("six"))
+  report(TooManyDice(500))
+end
+```
+
+```output filename="OUTPUT"
+error: expected something like 2d6
+error: 'six' is not a number
+error: 500 dice are too many
+```
+
+Every error type in the standard library implements `Errorable` too, so the same `report` works for a `FS.FileError` or the error of `Integer.parse`. You only need the `using` to *name* the trait. Calling `e.message` on a known error type works without it.
+
+Code that decides what to *do* should still match on the constructors; the message is only for reading.
+
+### Choosing the right tool
+
+| Situation | Use |
+| --- | --- |
+| A value may be missing, and the reason is obvious | `T?` |
+| An operation can fail in more than one way, or the caller needs to know why | `T or! E` with a variant error type |
+| Several steps can fail, and any failure should stop the rest | `.try` in a function returning `T or! E` |
+| A failure has a sensible local answer | `rescue` or `trying` |
+| A bug: something that can't happen in a correct program | `die` |
+
+Continue with [Effects and local state](../effects/).

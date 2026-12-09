@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Optional values and errors | Guide 0.4.0-rc.5 | kex docs</title>
+    <meta name="description" content="Return failures as values, pass them on with .try, recover with rescue and trying, and design your own error types.">
+    <link rel="canonical" href="https://docs.kex.run/guide/0.4.0-rc.5/errors/">
+    <meta property="og:url" content="https://docs.kex.run/guide/0.4.0-rc.5/errors/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="kex docs">
+    <meta property="og:title" content="Optional values and errors">
+    <meta name="twitter:title" content="Optional values and errors">
+    <meta property="og:description" content="Return failures as values, pass them on with .try, recover with rescue and trying, and design your own error types.">
+    <meta name="twitter:description" content="Return failures as values, pass them on with .try, recover with rescue and trying, and design your own error types.">
+    <meta property="og:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:image" content="https://docs.kex.run/social.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#fcf5e2">
+    <link rel="icon" href="/_theme/icon.png" type="image/png" sizes="403x403">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Plus+Jakarta+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>/* Krix: the Kex documentation stylesheet, from Tey docgen (tey/src/tey/docgen/css.kex, MIT).
+   Marqraft additions follow the original rules. */
+/* kex docs — design tokens ported from kex.run (see module comment) */
+
+:root {
+  --bg: #fcf5e2;
+  --bg-subtle: #f6ecd0;
+  --bg-muted: #f0e2bc;
+  --bg-sunken: #ead9a8;
+  --ink: #2a1c0a;
+  --ink-soft: #54380f;
+  --muted: #7a5a25;
+  --faint: #9c7a3c;
+  --line: #ecdcb4;
+  --line-strong: #dbc78c;
+  --accent: #b06a14;
+  --accent-strong: #8a4f0a;
+  --accent-soft: #f4e2b8;
+  --accent-ink: #5a3408;
+  --code-bg: #1b140a;
+  --code-bg-soft: #221a0e;
+  --code-border: #382a16;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Fira Code", "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+/* JetBrains Mono ships programming ligatures (-> to a single arrow, =>,
+   !=, ...) on by default. They read well in code blocks, so they stay
+   there — but in the search box the reader is TYPING, and -> must
+   appear exactly as entered. Disable ligatures there only. */
+.search-modal-panel input, .search-page-box input {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0, "dlig" 0;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(236, 178, 94, 0.28), transparent 70%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+::selection { background: var(--accent-soft); color: var(--accent-ink); }
+
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.5rem; }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(252, 245, 226, 0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.top-inner { display: flex; align-items: center; gap: 0.75rem; height: 3.5rem; }
+
+/* ── Search ─────────────────────────────────────────────────────────── */
+
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 2.1rem;
+  min-width: 14rem;
+  padding: 0 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.search-trigger:hover { border-color: var(--accent); color: var(--ink); }
+.search-trigger kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--faint);
+}
+
+/* The modal is frosted glass: a translucent warm panel over a blurred
+   backdrop, in the same voice as the sticky header. */
+/* Above everything the page draws, including Marqraft's formatting toolbar
+   while authoring (z-index 2147481000); below its top bar and dialogs. */
+.search-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 15vh;
+  background: rgba(42, 28, 10, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.search-modal[hidden] { display: none; }
+
+.search-modal-panel {
+  width: min(44rem, 92vw);
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border: 1px solid rgba(236, 220, 180, 0.9);
+  box-shadow: 0 24px 72px rgba(42, 28, 10, 0.35);
+}
+
+.search-modal-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.05rem 1.3rem;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(236, 220, 180, 0.9);
+  outline: none;
+}
+.search-modal-panel input::placeholder { color: var(--faint); }
+
+.search-modal-results { max-height: 55vh; overflow-y: auto; padding: 0.5rem; }
+
+.search-hit {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.1rem;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.search-hit:hover { background: rgba(246, 236, 208, 0.6); }
+.search-hit.selected { background: rgba(244, 226, 184, 0.9); }
+
+.search-head { display: flex; align-items: baseline; gap: 0.6rem; }
+
+.search-kind {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-strong);
+}
+/* Each kind has its own hue, so a scan down the list separates
+   functions from types from modules at a glance. */
+.search-kind-module { color: #6b5bd2; }
+.search-kind-function { color: #2f855a; }
+.search-kind-make { color: #b06a14; }
+.search-kind-trait { color: #c2498a; }
+.search-kind-record { color: #2b6cb0; }
+.search-kind-type { color: #0f8a8a; }
+.search-kind-constant { color: #9a5a13; }
+/* The site's own pages and their sections (Marqraft's search index). */
+.search-kind-page { color: var(--accent-strong); }
+.search-kind-section { color: var(--muted); }
+.search-name { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--ink); }
+.search-qual { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-align: right; }
+.search-sig {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 12.5px;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-empty { padding: 0.8rem 0.9rem; font-size: 13px; color: var(--faint); }
+
+.search-modal-footer {
+  border-top: 1px solid rgba(236, 220, 180, 0.9);
+  padding: 0.55rem 0.9rem;
+  font-size: 12.5px;
+}
+.search-modal-footer a { color: var(--accent-strong); text-decoration: none; }
+.search-modal-footer a:hover { text-decoration: underline; }
+
+/* The empty state: an explainer, example chips, and this page's items. */
+.search-hint, .search-local { padding: 0.8rem 1rem 0.6rem; }
+
+.search-hint-title { margin: 0 0 0.25rem; font-size: 13px; font-weight: 600; color: var(--ink); }
+.search-hint-body { margin: 0 0 0.6rem; font-size: 12.5px; color: var(--muted); }
+
+.search-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.search-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 0.25rem 0.6rem;
+  color: var(--ink-soft);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.search-chip:hover { border-color: var(--accent); color: var(--ink); }
+
+.search-local { border-top: 1px solid rgba(236, 220, 180, 0.7); }
+
+/* ── Full search page ──────────────────────────────────────────────── */
+
+.search-page { max-width: 52rem; }
+
+.search-page-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.85rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--ink);
+  background: rgba(246, 236, 208, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+}
+.search-page-box input:focus { border-color: var(--accent); }
+
+.search-page-results { margin-top: 1.25rem; }
+
+.search-page-hit {
+  display: block;
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.search-page-hit:hover { background: var(--bg-subtle); }
+
+.search-summary {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  padding-top: 0.2rem;
+}
+
+.spacer { flex: 1; }
+
+.pkg-badge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+}
+
+/* The version in the badge; with sibling versions Marqraft renders it as a
+   select that opens the same page in the chosen version. */
+.pkg-badge .marq-versions {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.back { font-size: 13.5px; color: var(--muted); }
+.back:hover { color: var(--accent-strong); }
+
+/* ── Layout ─────────────────────────────────────────────────────────── */
+
+.layout {
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  padding-block: 2.5rem;
+}
+
+/* The home page belongs to no collection, so it has no sidebar. */
+.layout.home { grid-template-columns: minmax(0, 1fr); }
+
+/* The module list is longer than the viewport, and it is stuck to it —
+   so it needs its own scrollbar, or everything past the fold is
+   unreachable. The height is what is left below the sticky header. */
+.side nav {
+  position: sticky;
+  top: 5rem;
+  max-height: calc(100vh - 6.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.35rem;
+}
+
+.side-heading {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+.side-list { list-style: none; margin: 0; padding: 0; }
+
+.side-list > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.side-list > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+
+.side-list > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.side-sub { list-style: none; margin: 0.15rem 0 0.4rem; padding: 0 0 0 1.1rem; }
+
+.side-sub a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.15rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.side-sub a:hover { color: var(--accent-strong); background: var(--bg-subtle); }
+
+/* Nested modules ("FS" → "FS.Path"): same voice as the top list, one
+   step quieter and indented under their parent. */
+.side-nest { list-style: none; margin: 0; padding: 0 0 0.25rem 0.75rem; }
+.side-nest > li > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.side-nest > li > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-nest > li > a.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+/* Cross-reference links inside code spans: the code face stays, the
+   colour signals "this goes somewhere". */
+a.xref { color: var(--accent-strong); text-decoration: none; border-bottom: 1px solid color-mix(in oklab, var(--accent) 45%, transparent); }
+a.xref:hover { border-bottom-color: var(--accent-strong); }
+
+.content { min-width: 0; max-width: 48rem; }
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+  margin-bottom: 1rem;
+}
+
+.crumbs a:hover { color: var(--accent-strong); }
+.crumbs .sep { opacity: 0.6; }
+
+/* ── Prose ──────────────────────────────────────────────────────────── */
+
+.prose { color: var(--ink-soft); font-size: 1.0125rem; line-height: 1.75; }
+
+.prose h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 1rem; line-height: 1.15; }
+
+/* The standalone index pages (site root, package versions) carry their
+   h1 directly in .content.prose — unlike the entity pages, which get
+   top breathing room from .layout's padding. Give those a little air
+   under the header. */
+.content.prose > h1 { margin-top: 2rem; }
+
+.prose h1 .ver {
+  font-family: var(--font-mono);
+  font-size: 0.45em;
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: middle;
+  letter-spacing: 0;
+}
+
+.prose h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  margin: 2.6rem 0 0.9rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.prose h3 { font-size: 1.05rem; font-weight: 600; margin: 1.6rem 0 0.5rem; }
+
+.prose h5 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.4rem 0 0.4rem;
+}
+
+.prose p { margin: 0 0 1.1rem; }
+
+.prose a { color: var(--accent-strong); text-decoration: underline; text-decoration-color: var(--accent-soft); text-underline-offset: 3px; }
+.prose a:hover { text-decoration-color: currentColor; }
+
+.prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: var(--bg-muted);
+  border: 1px solid var(--line);
+  padding: 0.12rem 0.4rem;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.prose strong { color: var(--ink); font-weight: 600; }
+
+.lede { font-size: 1.05rem; color: var(--muted); }
+
+/* ── Entities ───────────────────────────────────────────────────────── */
+
+/* Anchor navigation lands a heading below the sticky header, not under
+   it: reserve the header's height (3.5rem) plus breathing room. */
+.entity, .fn { scroll-margin-top: 4.75rem; }
+
+.entity h2 code { font-size: 0.95em; }
+
+.kind {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 0.1rem 0.45rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+/* Each declaration kind has its own hue — the same palette as the
+   search results — so a module, a trait and a make are told apart at
+   a glance rather than all reading as one amber badge. */
+.kind-module { color: #6b5bd2; border-color: #d6cdf3; background: #efeafc; }
+.kind-function { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.kind-make { color: #b06a14; border-color: #ecd6ac; background: #f7ecd6; }
+.kind-trait { color: #c2498a; border-color: #efcfe0; background: #f9ecf3; }
+.kind-record { color: #2b6cb0; border-color: #c8dcf0; background: #e9f1fa; }
+.kind-type { color: #0f8a8a; border-color: #c0e4e2; background: #e4f4f3; }
+.kind-constant { color: #9a5a13; border-color: #e6d2b4; background: #f6ecdd; }
+
+.fields, .params { margin: 0 0 1.1rem; }
+
+.field, .param {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.field dt, .param dt { flex-shrink: 0; }
+.field dd, .param dd { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+.opt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  margin-left: 0.4rem;
+}
+
+.variants { margin: 0 0 1.1rem; padding-left: 1.3rem; list-style: disc; }
+.variants li { margin: 0.3rem 0; }
+.variants .abstract { color: var(--faint); }
+
+.fn {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 0.9rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.fn h4 { margin: 0 0 0.4rem; font-size: 1rem; }
+.fn p:last-child, .fn pre:last-child { margin-bottom: 0; }
+
+.fn h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+
+/* The heading of a member links to itself, so a reader can copy a
+   deep link without hunting for a pilcrow. */
+a.self { color: inherit; text-decoration: none; }
+a.self:hover code { border-color: var(--accent); }
+
+/* A method's signature leads its box: the call shape first, prose after. */
+pre.code.sig { margin-bottom: 0.8rem; padding: 0.6rem 0.9rem; }
+pre.code a.xref { color: inherit; border-bottom: 1px dotted color-mix(in oklab, #e6a960 60%, transparent); }
+
+/* "Implements Monoid, Enumerable." / "Implemented by ...": where a
+   type's methods come from, said right under its heading. */
+.implements, .home-note {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0 0 1.1rem;
+}
+
+/* A member group inside a type: "Methods", "On [Number]". */
+.members { margin-top: 1.8rem; }
+.members > h3, .entity > h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.3rem;
+}
+
+/* Which trait a member fulfils: a small link chip beside its name. */
+.tag-trait, .tag-kind, .tag-foul {
+  margin-left: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #efcfe0;
+  border-radius: 999px;
+  background: #f9ecf3;
+  color: #c2498a;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.tag-kind { border-color: #e6d2b4; background: #f6ecdd; color: #9a5a13; }
+/* Foul: may touch the outside world. The one chip that is a warning. */
+.tag-foul { border-color: #efcdc3; background: #fbece7; color: #b4432b; font-weight: 600; }
+.index .tag-foul { font-size: 11px; padding: 0.1rem 0.45rem; }
+.tag-trait:hover { border-color: #c2498a; }
+
+/* Methods a type gets from a trait without writing them. */
+.inherited dt, .elsewhere dt { min-width: 9rem; }
+
+/* ── Reference: finding a member ────────────────────────────────────── */
+
+/* What a declaration offers, ahead of the full entries: one line per
+   member, so a long type is read as a list before it is read as a page. */
+.summary { margin: 1.4rem 0 2.4rem; }
+.summary > h3 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  margin: 1.5rem 0 0.3rem;
+}
+.summary > h3:first-child { margin-top: 0; }
+.summary > h3 a, .summary > h3 a.xref { color: inherit; text-decoration: none; border-bottom: 0; }
+.summary > h3 code:not(pre code) { font-size: 1em; letter-spacing: 0; text-transform: none; }
+.summary .params { margin-bottom: 0; }
+.summary .param { padding: 0.28rem 0; }
+.summary dd { font-size: 0.9rem; }
+/* One name column for the whole list, as wide as its longest name and
+   its chip, so every summary starts on the same edge. */
+.summary .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1.2rem; }
+.summary .param { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+
+/* A member's entry is a card headed by its signature: a band across the
+   top, flush with the card's edges, rather than a box inside a box. The
+   band is light, so the dark surface is left to the examples and the two
+   are told apart at a glance. What the signature does not say shares the
+   band with it, at the right: whether the member is foul, the traits it
+   fulfils, its permalink. */
+.fn {
+  --fn-band: #faf7e4;
+  overflow: hidden;
+  padding: 0.95rem 1.2rem 1rem;
+  border-radius: 12px;
+}
+.fn:has(> .fn-head) { padding-top: 0; }
+.fn-head, .fn > pre.code.sig {
+  margin: 0 -1.2rem 0.95rem;
+  padding: 0.75rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--fn-band);
+}
+.fn-head { display: flex; align-items: flex-start; gap: 0.9rem; }
+.fn pre.code.sig {
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+/* A signature keeps its line: one longer than its room scrolls there,
+   beside the chips, never under them. */
+.sig-line { display: block; }
+.fn-head > pre.code.sig { flex: 1; min-width: 0; margin: 0; padding: 0; background: none; }
+/* A further overload: its own band, part-way down the card. */
+.fn > pre.code.sig { margin-top: 1.2rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+/* The token colours are made for the dark code surface. On the band every
+   token starts from the band's own ink, and only what helps read a
+   signature is picked out: the name, the types, the default values. */
+.fn pre.code.sig span { color: inherit; }
+.fn pre.code.sig .tok-fn { color: var(--ink); font-weight: 700; }
+.fn pre.code.sig .tok-type { color: var(--accent-strong); }
+.fn pre.code.sig .tok-op, .fn pre.code.sig .tok-punct { color: var(--faint); }
+.fn pre.code.sig :is(.tok-string, .tok-number, .tok-bool, .tok-atom) { color: var(--accent); }
+.fn pre.code.sig a.xref { border-bottom-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+
+/* The heading beside a signature repeats its name, so only its chips show. */
+.fn-head > :is(h3, h4) {
+  order: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  line-height: 1;
+}
+.fn-head > :is(h3, h4) a.self { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fn :is(h3, h4) :is(.tag-trait, .tag-kind, .tag-foul) { margin-left: 0; }
+.fn > :is(h3, h4) a.self + :is(.tag-trait, .tag-kind, .tag-foul, .permalink) { margin-left: 0.5rem; }
+.fn h5 { margin: 0.9rem 0 0.35rem; }
+
+/* Parameters as two aligned columns, and what comes back labelled the
+   same way: inside a card the rules between rows are one frame too many. */
+.fn .params { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 1rem; margin-bottom: 0.9rem; }
+.fn .param { display: contents; }
+.fn .returns { color: var(--muted); font-size: 0.95rem; }
+.fn .returns strong {
+  margin-right: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+
+/* A block of example code, and the control that copies it: in the block's
+   corner, waiting for the pointer like a card's permalink. */
+.code-block { position: relative; margin: 0 0 1.1rem; }
+.code-block > pre.code { margin: 0; }
+.fn .code-block:last-child { margin-bottom: 0; }
+.copy-code {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  height: 1.6rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  background: var(--code-bg-soft);
+  box-shadow: 0 0 0 0.35rem var(--code-bg);
+  color: #c9bfa9;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.copy-code:hover { color: #fff; border-color: #e6a960; }
+.copy-code.copied { color: #8fd3a8; border-color: #3d6b4c; }
+@media (hover: hover) {
+  .copy-code { opacity: 0; }
+  .code-block:hover .copy-code, .copy-code:focus-visible, .copy-code.copied { opacity: 1; }
+}
+
+/* The address of a declaration or member: a link to its own anchor that
+   the page script also copies to the clipboard. */
+.prose a.permalink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: middle;
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.prose a.permalink:hover { color: var(--accent-strong); border-color: var(--accent); }
+.prose a.permalink.copied { color: #2f855a; border-color: #c6e6d4; background: #e8f4ec; }
+.entity > h2 a.permalink { margin-left: 0.4rem; }
+/* With a pointer, a permalink waits for it: beside a declaration's heading,
+   and in the corner of a member's card, where it takes no room from the
+   signature until the card is under the pointer. Without one it is always
+   there, in the row. */
+@media (hover: hover) {
+  .entity > h2 a.permalink { opacity: 0; }
+  .entity > h2:hover a.permalink, .entity > h2 a.permalink:focus-visible, .entity > h2 a.permalink.copied { opacity: 1; }
+  .fn { position: relative; }
+  .fn-head a.permalink {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.9rem;
+    opacity: 0;
+    background: var(--bg);
+    box-shadow: 0 0 0 0.4rem var(--fn-band);
+  }
+  .fn:hover .fn-head a.permalink, .fn-head a.permalink:focus-visible, .fn-head a.permalink.copied { opacity: 1; }
+  /* The chips step aside for it rather than sit under it. */
+  .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transition: transform 0.15s; }
+  .fn:hover .fn-head :is(.tag-trait, .tag-kind, .tag-foul) { transform: translateX(-2.1rem); }
+}
+
+.prose ul { margin: 0 0 1.1rem; padding-left: 1.3rem; }
+.prose li { margin: 0.25rem 0; }
+
+/* A file's opening comment: what the page is about, before any one
+   declaration. */
+.intro { font-size: 1.02rem; margin-bottom: 1.6rem; }
+
+.caption { margin: 0 0 0.3rem; color: var(--muted); font-size: 0.95rem; }
+
+.returns { color: var(--muted); }
+.returns strong { color: var(--ink-soft); }
+
+.deprecated {
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  padding: 0.7rem 1rem;
+  margin: 1.2rem 0;
+  border-radius: 0 8px 8px 0;
+}
+
+/* ── Code surface ───────────────────────────────────────────────────── */
+
+pre.code {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: #e9e0cf;
+}
+
+pre.code code { font-family: inherit; }
+
+.tok-comment { color: #94876a; font-style: italic; }
+.tok-keyword { color: #f0c987; }
+.tok-type    { color: #e6a960; }
+.tok-string  { color: #c9e0a0; }
+.tok-interp  { color: #e9e0cf; }
+.tok-number  { color: #ffc18a; }
+.tok-fn      { color: #ffe0a0; }
+.tok-method  { color: #ffe0a0; }
+.tok-op      { color: #d8b878; }
+.tok-punct   { color: #a89a78; }
+.tok-const   { color: #e6a960; }
+.tok-field   { color: #f0e8d4; }
+.tok-bool    { color: #ffc18a; }
+
+/* ── Cards (version index) ──────────────────────────────────────────── */
+
+.cards {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  margin-top: 1.6rem;
+}
+
+/* Section headings on the index and the prelude page: what separates
+   "given to you" from "one using away". */
+.group {
+  margin: 2.6rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.group-note { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+/* "prelude": this page needs no import. It sits on the page heading,
+   beside the module name it qualifies. */
+.tag-prelude {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+h1 .tag-prelude { font-size: 11px; vertical-align: 0.45em; }
+
+.prelude-list {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+}
+
+.prelude-list li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.prelude-note {
+  color: var(--faint);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.card:hover { border-color: var(--line-strong); background: var(--bg-subtle); }
+
+.card-title { display: block; font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
+.card:hover .card-title { color: var(--accent-strong); }
+.card-meta { display: block; margin-top: 0.25rem; font-size: 12.5px; color: var(--faint); }
+
+/* ── Footer ─────────────────────────────────────────────────────────── */
+
+.foot {
+  border-top: 1px solid var(--line);
+  margin-top: 3rem;
+  padding: 1.4rem 0 2rem;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.foot a:hover { color: var(--accent-strong); }
+.foot-links, .foot-links .marq-menu, .foot-links li { display: inline; margin: 0; padding: 0; }
+.foot-links li::before { content: " · "; }
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { display: none; }
+}
+
+/* ── Marqraft additions ───────────────────────────────────────────────── */
+
+/* Settings: links follow the accent, the column follows the content width. */
+.prose a, a.xref { color: var(--marq-accent, var(--accent-strong)); }
+.content { max-width: var(--marq-contentWidth, 48rem); }
+.site-logo { height: 1.4rem; margin-right: 0.4rem; vertical-align: -0.2rem; }
+
+/* The navigation binding renders nested ul/li/a; style it as the docgen sidebar. */
+.side-tree ul { list-style: none; margin: 0; padding: 0; }
+.side-tree li > a,
+.side-tree li > .marq-nav-row > a {
+  display: block;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.side-tree li > a:hover,
+.side-tree li > .marq-nav-row > a:hover { background: var(--bg-subtle); color: var(--ink); }
+.side-tree a[aria-current=page] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+.side-tree ul ul { padding: 0 0 0.25rem 0.75rem; }
+.side-tree ul ul a { padding-block: 0.18rem; font-size: 12.5px; color: var(--faint); }
+.marq-draft {
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+/* Chapter list on the index page. */
+.chapters ul { list-style: none; margin: 0.8rem 0 0; padding: 0; counter-reset: chapter; }
+.chapters ul ul { padding-left: 1.4rem; margin: 0; }
+.chapters li > a, .chapters li > .marq-nav-row > a {
+  display: block;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.chapters a:hover { color: var(--accent-strong); }
+
+/* Reading order: the docgen "prevnext" footer. */
+.marq-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.marq-pager a { text-decoration: none; display: flex; flex-direction: column; }
+.marq-pager small { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--faint); }
+.marq-pager span { color: var(--accent-strong); }
+.marq-pager-previous span::before { content: "← "; }
+.marq-pager-next { margin-left: auto; text-align: right; }
+.marq-pager-next span::after { content: " →"; }
+
+/* Prose elements docgen leaves to the browser. */
+.prose ul, .prose ol { margin: 0 0 1.1rem; padding-left: 1.4rem; }
+.prose li { margin: 0.2rem 0; }
+.prose li > ul, .prose li > ol { margin: 0.2rem 0; }
+.prose blockquote {
+  margin: 0 0 1.1rem;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+}
+.prose blockquote p:last-child { margin-bottom: 0; }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+.prose img { max-width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+.table-scroll { overflow-x: auto; margin: 0 0 1.1rem; }
+/* A framed grid: an outline rounded like code blocks and callouts, lines
+   between cells, a shaded header and light banding. Borders sit on the
+   cells' right and bottom sides (separate, not collapsed, so the outline
+   can be rounded), and the last column and row drop theirs. */
+.prose table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  margin: 0 0 1.1rem;
+  font-size: 0.93rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.table-scroll > table { margin: 0; }
+.prose th, .prose td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.8rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.prose :is(th, td):last-child { border-right: 0; }
+.prose tr:last-child > :is(th, td) { border-bottom: 0; }
+.prose th { font-weight: 600; color: var(--ink); background: var(--bg-subtle); border-bottom-color: var(--line-strong); }
+.prose tbody tr:nth-child(even) > td { background: color-mix(in srgb, var(--bg-subtle) 45%, transparent); }
+.prose pre:not(.code) {
+  background: var(--code-bg); color: #e9e0cf; border: 1px solid var(--code-border);
+  border-radius: 10px; padding: 0.9rem 1.1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.85rem;
+}
+
+/* Blocks. */
+/* A Code block is a window, as on kex.run: a bar with three dots, the
+   filename (or the language) and a Copy button, over the code, with an
+   optional caption under the window. */
+.marq-code { margin: 0 0 1.1rem; }
+.marq-code > .marq-code-bar + pre.code,
+.marq-code > .marq-code-bar + pre { margin: 0; border-top: 0; border-radius: 0 0 10px 10px; }
+.marq-code-bar {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--code-bg-soft);
+  border: 1px solid var(--code-border); border-bottom-color: color-mix(in srgb, var(--code-border) 70%, transparent);
+  border-radius: 10px 10px 0 0;
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.4;
+}
+.marq-code-dots { display: flex; gap: 6px; flex-shrink: 0; }
+.marq-code-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.marq-code-dots i:nth-child(2) { background: #febc2e; }
+.marq-code-dots i:nth-child(3) { background: #28c840; }
+.marq-code-file { color: #b8ab8e; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marq-code-language { color: #7d7159; text-transform: lowercase; }
+.marq-code-copy {
+  margin-left: auto; padding: 0.15rem 0.5rem; border: 0; border-radius: 6px;
+  background: transparent; color: #94876a; font: inherit; font-size: 11px; cursor: pointer;
+}
+.marq-code-copy:hover { background: rgba(255, 255, 255, 0.06); color: #e9e0cf; }
+/* Output uses the supported literal code block with its own plain transcript style. */
+.marq-code[data-language="output"] {
+  border-left: 3px solid var(--accent);
+  border-radius: 0;
+  background: var(--code-bg);
+}
+.marq-code[data-language="output"] .marq-code-bar {
+  padding: 0.65rem 1rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code[data-language="output"] .marq-code-dots,
+.marq-code[data-language="output"] .marq-code-copy,
+.marq-code[data-language="output"] .marq-code-language,
+.marq-code[data-language="output"] figcaption { display: none; }
+.marq-code[data-language="output"] .marq-code-file {
+  color: #b8ab8e;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  overflow: visible;
+  text-overflow: clip;
+  text-transform: uppercase;
+}
+.marq-code[data-language="output"] pre.code,
+.marq-code[data-language="output"] > .marq-code-bar + pre.code {
+  margin: 0;
+  padding: 0.45rem 1rem 0.85rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marq-code figcaption { margin-top: 0.45rem; font-size: 12.5px; color: var(--muted); text-align: center; }
+.marq-tabs { border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem 1.1rem; margin: 0 0 1.1rem; background: rgba(255, 255, 255, 0.35); }
+.marq-area + .marq-area { border-top: 1px solid var(--line); }
+.marq-area h3 { margin: 0.8rem 0 0.4rem; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.14em; color: var(--faint); }
+/* GitHub alerts: > [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]. */
+.markdown-alert { margin: 0 0 1.1rem; padding: 0.7rem 1rem; border-left: 3px solid var(--accent); background: var(--bg-subtle); border-radius: 0 8px 8px 0; }
+.markdown-alert-note { border-left-color: #2b6cb0; background: #e9f1fa; }
+.markdown-alert-tip { border-left-color: #2f855a; background: #e8f4ec; }
+.markdown-alert-important { border-left-color: #6b5bd2; background: #efeafc; }
+.markdown-alert-warning { border-left-color: var(--accent); background: #f7ecd6; }
+.markdown-alert-caution { border-left-color: #c2498a; background: #f9ecf3; }
+.markdown-alert-title { margin: 0 0 0.2rem !important; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent-ink); }
+.markdown-alert-body > :last-child { margin-bottom: 0; }
+.marq-source { border: 1px dashed var(--line-strong); padding: 0.7rem; white-space: pre-wrap; }
+
+/* Collections: the top-level pages (Guide, Tutorial, ...) as header links. */
+.top-nav { margin-left: 1rem; }
+.top-nav ul { display: flex; align-items: center; gap: 0.2rem; list-style: none; margin: 0; padding: 0; }
+.top-nav li { position: relative; }
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.top-nav a:hover { color: var(--ink); background: var(--bg-subtle); }
+.top-nav a[aria-current] { color: var(--accent-ink); background: var(--accent-soft); font-weight: 500; }
+/* Header links: ordinary links after the version badge, e.g. kex.run. */
+.top-links .marq-menu { display: flex; align-items: center; gap: 0.9rem; list-style: none; margin: 0 0 0 0.75rem; padding: 0; }
+.top-links li { position: relative; }
+.top-links a { font-size: 13.5px; color: var(--muted); }
+.top-links a:hover { color: var(--accent-strong); }
+.top-links a[href^="http"]::after { content: " ↗"; }
+@media (max-width: 640px) { .brand-sub, .pkg-badge { display: none; } .top-nav { margin-left: 0.25rem; } }
+
+/* Authoring (marq dev only): keep the sticky header and toolbar below the Marqraft bar. */
+body:has(#marq-chrome) .top { top: 48px; }
+body:has(#marq-chrome) { --marq-toolbar-top: calc(48px + 3.5rem + 0.5rem); }
+body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
+
+/* Reference pages (reference.html.ket): generated API documentation with an
+   "On this page" rail beside the content. The producer (Tey docgen's
+   fragments output) renders the rail's list; the theme places it. */
+.layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr) 12rem; }
+.toc { font-size: 12.5px; }
+.toc > * { position: sticky; top: 5rem; }
+.toc-heading {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+.toc ul { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 8rem); overflow-y: auto; }
+.toc li a { display: block; padding: 0.2rem 0.5rem; border-left: 2px solid var(--line); color: var(--muted); }
+.toc li a:hover { color: var(--ink); border-left-color: var(--accent); }
+/* Where the reader is. */
+.toc li a.current { color: var(--ink); border-left-color: var(--accent); background: var(--bg-subtle); font-weight: 600; }
+.toc li.toc-nested a { padding-left: 1.1rem; }
+/* Members, under the declaration they belong to. */
+.toc li.toc-member a { padding: 0.1rem 0.5rem 0.1rem 1.1rem; font-family: var(--font-mono); font-size: 11.5px; }
+.reference .content { max-width: none; }
+@media (max-width: 1280px) { .layout.has-toc { grid-template-columns: 15rem minmax(0, 1fr); } .toc { display: none; } }
+@media (max-width: 1024px) { .layout.has-toc { grid-template-columns: 1fr; } }
+
+:root{--marq-accent:#8a4f0a;--marq-contentWidth:48rem;}</style>
+    <script src="/_theme/search.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-inner">
+        <a class="brand" href="/">kex</a>
+        <span class="brand-sub">docs</span>
+        <nav class="top-nav" aria-label="Collections"><ul><li><a href="/guide/0.4.0-rc.5/" aria-current="true">Guide</a></li><li><a href="/prelude/">Standard Library</a></li><li><a href="/tey/">Tey</a></li></ul></nav>
+        <span class="spacer"></span>
+        <button class="search-trigger" id="search" type="button" aria-label="Search documentation" data-index="/search.json"><span>Search</span><kbd>/</kbd></button>
+        <span class="pkg-badge">Guide <span class="marq-version">0.4.0-rc.5</span></span>
+        <nav class="top-links" aria-label="Links"><ul class="marq-menu"><li><a href="https://kex.run/docs">kex.run</a></li></ul></nav>
+      </div>
+    </header>
+    <div class="wrap layout">
+      <aside class="side">
+        <nav aria-label="Guide">
+          <p class="side-heading"><a href="/guide/0.4.0-rc.5/">Guide</a></p>
+          <div class="side-tree"><ul><li><a href="/guide/0.4.0-rc.5/overview/">Overview</a></li><li><a href="/guide/0.4.0-rc.5/getting-started/">Getting started</a></li><li><a href="/guide/0.4.0-rc.5/syntax/">Syntax and control flow</a></li><li><a href="/guide/0.4.0-rc.5/values/">Values and primitive types</a></li><li><a href="/guide/0.4.0-rc.5/overview/compound-types/">Compound values</a></li><li><a href="/guide/0.4.0-rc.5/functions/">Functions and blocks</a></li><li><a href="/guide/0.4.0-rc.5/types/">Types</a><ul><li><a href="/guide/0.4.0-rc.5/types/optional/">Optional</a></li><li><a href="/guide/0.4.0-rc.5/types/either/">Either</a></li><li><a href="/guide/0.4.0-rc.5/types/result/">Result</a></li></ul></li><li><a href="/guide/0.4.0-rc.5/patterns/">Pattern matching</a></li><li><a href="/guide/0.4.0-rc.5/records/">Records</a></li><li><a href="/guide/0.4.0-rc.5/traits/">Traits</a></li><li><a href="/guide/0.4.0-rc.5/errors/" aria-current="page">Optional values and errors</a></li><li><a href="/guide/0.4.0-rc.5/effects/">Effects and local state</a></li><li><a href="/guide/0.4.0-rc.5/modules/">Modules</a></li><li><a href="/guide/0.4.0-rc.5/blocks/">Blocks and small DSLs</a></li><li><a href="/guide/0.4.0-rc.5/strings/">Strings and binary data</a></li><li><a href="/guide/0.4.0-rc.5/time/">Time and units</a></li><li><a href="/guide/0.4.0-rc.5/io/">Files and structured data</a></li><li><a href="/guide/0.4.0-rc.5/streams/">Streams and feeds</a></li><li><a href="/guide/0.4.0-rc.5/testing/">Testing</a></li><li><a href="/guide/0.4.0-rc.5/packages/">Packages and tooling</a></li><li><a href="/guide/0.4.0-rc.5/walkthrough/">A complete command-line program</a></li><li><a href="/guide/0.4.0-rc.5/processes/">Processes and tasks</a></li><li><a href="/guide/0.4.0-rc.5/servers/">Typed servers</a></li><li><a href="/guide/0.4.0-rc.5/networking/">Networking</a></li><li><a href="/guide/0.4.0-rc.5/compiled/">Compile-time programming</a></li><li><a href="/guide/0.4.0-rc.5/troubleshooting/">Troubleshooting</a></li><li><a href="/guide/0.4.0-rc.5/comparisons/">Kex vs X</a><ul><li><a href="/guide/0.4.0-rc.5/kex-vs-haskell/">Kex vs Haskell</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-ruby/">Kex vs Ruby</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-elixir/">Kex vs Elixir</a></li><li><a href="/guide/0.4.0-rc.5/kex-vs-typescript/">Kex vs TypeScript</a></li></ul></li></ul></div>
+        </nav>
+      </aside>
+      <main class="content">
+        <nav class="crumbs"><a href="/guide/0.4.0-rc.5/">Guide</a> <span class="sep">/</span> <span>Optional values and errors</span></nav>
+        <article class="prose">
+          <h1>Optional values and errors</h1>
+          <p>Things go wrong. Files go missing, users type &quot;six&quot; where you asked for a number, and dice roll off the table. Many languages handle this with <a href="https://en.wikipedia.org/wiki/Exception_handling">exceptions</a>: an invisible second exit from every function, which nothing in its signature warns you about. Kex has no exceptions. A failure you can expect is an ordinary value, and the function's type tells you about it.</p><p>The <a href="../types/optional/">Optional</a> and <a href="../types/result/">Result</a> pages already showed what these values look like and how to take them apart with patterns and <code>if let</code>. This chapter is about moving failures through a program: passing them on with <code>.try</code>, recovering with <code>rescue</code> and <code>trying</code>, and designing error types that are pleasant to work with.</p><h2 id="two-kinds-of-failure">Two kinds of failure</h2><p>Kex separates failures into two groups:</p><ul>
+<li><strong>Expected failures</strong> are part of a function's contract. Parsing user input, looking up a key or opening a file can fail on any perfectly correct program. These are returned as <code>Optional</code> or <code>Result</code> values, so the caller has to decide what to do about them.</li>
+<li><strong>Faults</strong> are bugs: a broken invariant, a case that &quot;can never happen&quot;. These stop the program, because there is no meaningful way to carry on.</li>
+</ul><p>You can cause a fault yourself with <code>die</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">die.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">sidesOf</span><span class="tok-punct">(</span>dieName<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> dieName <span class="tok-keyword">do</span>
+    <span class="tok-string">&quot;</span><span class="tok-string">d6</span><span class="tok-string">&quot;</span>  <span class="tok-op">=&gt;</span> <span class="tok-number">6</span>
+    <span class="tok-string">&quot;</span><span class="tok-string">d20</span><span class="tok-string">&quot;</span> <span class="tok-op">=&gt;</span> <span class="tok-number">20</span>
+    _     <span class="tok-op">=&gt;</span> <span class="tok-fn">die</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">unknown die: </span><span class="tok-string">${</span>dieName<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">sidesOf</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">d6</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">sidesOf</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">d7</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">never printed</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>6
+fatal: unknown die: d7</code></pre></figure><p>The program stopped at the first unknown die, and the last line never ran. A failed pattern binding, like <code>let Just(x) = None</code>, is a fault too.</p><p><code>die</code> is fine for a real &quot;this cannot happen&quot; situation, but here it is the wrong tool: a seven-sided die is something a user can easily type in. The rest of this chapter shows how to turn that kind of failure into a value instead.</p><p>These are the spellings you will meet:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Spelling</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>T?</code></td><td><code>Optional&lt;T&gt;</code>: either <code>Just(value)</code> or <code>None</code></td></tr>
+<tr><td><code>T or! E</code></td><td><code>Result&lt;T, E&gt;</code>: either <code>Ok(value)</code> or <code>Error(reason)</code></td></tr>
+<tr><td><code>x.try</code></td><td>Unwraps a <code>Just</code> or <code>Ok</code>, otherwise passes the failure on</td></tr>
+<tr><td><code>rescue</code></td><td>Handles the failures of a whole function body</td></tr>
+<tr><td><code>trying do ... rescue ... end</code></td><td>An expression that handles the failures of its block</td></tr>
+<tr><td><code>die(&quot;message&quot;)</code></td><td>Stops the program (a fault, not an error value)</td></tr>
+</tbody>
+</table>
+</div><h2 id="returning-errors">Returning errors</h2><p>Our running example will be a parser for <a href="https://en.wikipedia.org/wiki/Dice_notation">dice notation</a>, used by every tabletop game: <code>2d6</code> means &quot;roll two six-sided dice&quot;, <code>1d20</code> means one twenty-sided die.</p><p>Parsing can go wrong in two ways: there is no <code>d</code> in the text, or one side of it is not a number. Each of these gets its own constructor in an error type:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">dice.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">DiceError</span> <span class="tok-op">=</span> <span class="tok-type">MissingD</span> <span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Dice</span> <span class="tok-keyword">do</span>
+  count <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+  sides <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">end</span>
+
+parseDice <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Dice</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> parts <span class="tok-op">=</span> text<span class="tok-op">.</span><span class="tok-method">split</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">d</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">return</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MissingD</span><span class="tok-punct">)</span> <span class="tok-keyword">if</span> parts<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">!=</span> <span class="tok-number">2</span>
+
+  <span class="tok-keyword">let</span> countText <span class="tok-op">=</span> parts<span class="tok-punct">[</span><span class="tok-number">0</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">let</span> sidesText <span class="tok-op">=</span> parts<span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+
+  <span class="tok-keyword">match</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>countText<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+    <span class="tok-bool">Error</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span>  <span class="tok-op">=&gt;</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">BadNumber</span><span class="tok-punct">(</span>countText<span class="tok-punct">)</span><span class="tok-punct">)</span>
+    <span class="tok-bool">Ok</span><span class="tok-punct">(</span>count<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-keyword">match</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>sidesText<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+      <span class="tok-bool">Error</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span>  <span class="tok-op">=&gt;</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">BadNumber</span><span class="tok-punct">(</span>sidesText<span class="tok-punct">)</span><span class="tok-punct">)</span>
+      <span class="tok-bool">Ok</span><span class="tok-punct">(</span>sides<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-type">Dice</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> count<span class="tok-punct">,</span> sides<span class="tok-op">:</span> sides <span class="tok-punct">}</span><span class="tok-punct">)</span>
+    <span class="tok-keyword">end</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseDice</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2d6</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseDice</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">six</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseDice</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2dx</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Dice { count: 2, sides: 6 }
+Error(MissingD)
+Error(BadNumber(&quot;x&quot;))</code></pre></figure><p><code>Dice or! DiceError</code> is the short spelling of <code>Result&lt;Dice, DiceError&gt;</code>, read as &quot;a <code>Dice</code>, or else a <code>DiceError</code>&quot;. <code>IO.printLine</code> doesn't show the <code>Ok</code> around a success, but it does show the <code>Error</code> around a failure.</p><p>The function works, but look at that <code>match</code> inside a <code>match</code>. Two numbers need two levels of nesting, a third number would need a third. Every step has to say the same thing: &quot;if this failed, give up and return the error&quot;. Kex has a shortcut for exactly that.</p><h2 id="passing-failures-on-with-try">Passing failures on with <code>.try</code></h2><p>First, let's move the number parsing into a helper. <code>mapError</code> changes the error inside a <code>Result</code> and leaves a success alone, so <code>Integer.parse</code>'s own error becomes our <code>BadNumber</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">dice.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>parseNumber <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>_<span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-punct">}</span></code></pre></figure><p>Now <code>parseDice</code> can use <code>.try</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">dice.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">DiceError</span> <span class="tok-op">=</span> <span class="tok-type">MissingD</span> <span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Dice</span> <span class="tok-keyword">do</span>
+  count <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+  sides <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">end</span>
+
+parseNumber <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>_<span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-punct">}</span>
+
+parseDice <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Dice</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> parts <span class="tok-op">=</span> text<span class="tok-op">.</span><span class="tok-method">split</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">d</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">return</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MissingD</span><span class="tok-punct">)</span> <span class="tok-keyword">if</span> parts<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">!=</span> <span class="tok-number">2</span>
+
+  <span class="tok-keyword">let</span> count <span class="tok-op">=</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">0</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> sides <span class="tok-op">=</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-type">Dice</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> count<span class="tok-punct">,</span> sides<span class="tok-op">:</span> sides <span class="tok-punct">}</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseDice</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2d6</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseDice</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">six</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseDice</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2dx</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Dice { count: 2, sides: 6 }
+Error(MissingD)
+Error(BadNumber(&quot;x&quot;))</code></pre></figure><p>Same output, no nesting. <code>.try</code> looks at the <code>Result</code> in front of it:</p><ul>
+<li>On <code>Ok(value)</code> it unwraps the value, so <code>count</code> and <code>sides</code> are plain <code>Integer</code>s.</li>
+<li>On <code>Error(reason)</code> it stops the function right there, and <code>Error(reason)</code> becomes the function's result.</li>
+</ul><p>If you know <a href="https://en.wikipedia.org/wiki/Rust_(programming_language">Rust</a>), this is its <code>?</code> operator. Unlike an exception, the failure can't fly past anyone unnoticed: it can only leave a function whose return type says it can fail.</p><h3 id="where-try-is-allowed">Where <code>.try</code> is allowed</h3><p>That last rule is enforced. This example won't compile:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">no_room.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>text<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Dice</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> parts <span class="tok-op">=</span> text<span class="tok-op">.</span><span class="tok-method">split</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">d</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">let</span> count <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">0</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>  <span class="tok-comment"># ERROR: `.try` can fail, and `parseDice` returns Dice, which cannot hold the failure: return a Result or an Optional, or handle it with `trying` or a `rescue`</span>
+  <span class="tok-keyword">let</span> sides <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>  <span class="tok-comment"># ERROR: (the same message again)</span>
+  <span class="tok-type">Dice</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> count<span class="tok-punct">,</span> sides<span class="tok-op">:</span> sides <span class="tok-punct">}</span>
+<span class="tok-keyword">end</span></code></pre></figure><p><code>parseDice</code> promises a <code>Dice</code>, every single time. If <code>.try</code> failed there would be nothing to return, so the compiler refuses. The message also lists your options: declare a return type which can hold the failure (like we did above), or handle the failure in place with <code>rescue</code> or <code>trying</code>, which are explained below.</p><h3 id="inferred-results">Inferred results</h3><p>When a function declares no return type at all, a <code>.try</code> in it shapes the inferred type. A <code>.try</code> on an <code>Optional</code> makes the result <code>T?</code>, a <code>.try</code> on a <code>Result</code> makes it <code>T or! E</code>, and the successful value comes back wrapped:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">inferred.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">initial</span><span class="tok-punct">(</span>names<span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-type">String</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">=</span> names<span class="tok-op">.</span><span class="tok-method">first</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">upperCase</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">doubled</span><span class="tok-punct">(</span>text<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span> <span class="tok-op">*</span> <span class="tok-number">2</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-fn">initial</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">ada</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">grace</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-fn">initial</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-fn">doubled</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">21</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Just(&quot;ADA&quot;) : Optional&lt;String&gt;
+None : Optional
+Ok(42) : Result&lt;Integer, ?&gt;</code></pre></figure><p><code>initial</code> never mentions <code>Optional</code>, still it returns <code>Just(&quot;ADA&quot;)</code>. For an empty list <code>names.first</code> is <code>None</code>, so <code>.try</code> stops the function and <code>None</code> is the answer.</p><p>The compiler won't guess in two cases. It refuses to infer when one function mixes the <code>.try</code> of an <code>Optional</code> with the <code>.try</code> of a <code>Result</code>, because it couldn't tell which of the two the result should be:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">mixed.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">firstNumber</span><span class="tok-punct">(</span>texts<span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-type">String</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> text <span class="tok-op">=</span> texts<span class="tok-op">.</span><span class="tok-method">first</span><span class="tok-op">.</span><span class="tok-keyword">try</span>   <span class="tok-comment"># ERROR: `.try` can fail, and `firstNumber` declares no result and mixes an Optional's `.try` with a Result's: declare it, as `Integer?` or `Integer or! E`, or handle the failure with `trying` or a `rescue`</span>
+  <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>And it also refuses when the function leaves early with <code>return</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">early_return.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">let</span> <span class="tok-fn">firstNumber</span><span class="tok-punct">(</span>texts<span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-type">String</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">return</span> <span class="tok-number">0</span> <span class="tok-keyword">if</span> texts<span class="tok-op">.</span><span class="tok-method">empty?</span>
+  <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>texts<span class="tok-punct">[</span><span class="tok-number">0</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>   <span class="tok-comment"># ERROR: `.try` can fail, and `firstNumber` declares no result and `return`s: declare it, as `Integer?` or `Integer or! E`, or handle the failure with `trying` or a `rescue`</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>In both cases, declare the result type and the problem goes away.</p><div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p><div class="markdown-alert-body">
+<p><strong>Declare the result type of every function which uses <code>.try</code>.</strong> Inference is handy for one-liners, but a declared <code>Dice or! DiceError</code> is part of the function's contract: readers see what can go wrong without reading the body.</p>
+</div></div><h3 id="try-on-an-optional"><code>.try</code> on an <code>Optional</code></h3><p>A missing value is often an error from the caller's point of view. Let's say we keep our favorite dice in a bag, a map from nicknames to the number of sides. <code>bag.get(name)</code> returns an <code>Integer?</code>, but we want to tell the caller <em>which</em> die was missing. <code>.try</code> unwraps the <code>Optional</code>, and a <code>rescue</code> at the end of the function turns the <code>None</code> into a proper error:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">bag.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">BagError</span> <span class="tok-op">=</span> <span class="tok-type">EmptyBag</span> <span class="tok-op">|</span> <span class="tok-type">UnknownDie</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">favoriteSides</span><span class="tok-punct">(</span>bag<span class="tok-op">:</span> <span class="tok-type">Map</span><span class="tok-op">&lt;</span><span class="tok-type">String</span><span class="tok-punct">,</span> <span class="tok-type">Integer</span><span class="tok-op">&gt;</span><span class="tok-punct">,</span> name<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> or! <span class="tok-type">BagError</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">return</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">EmptyBag</span><span class="tok-punct">)</span> <span class="tok-keyword">if</span> bag<span class="tok-op">.</span><span class="tok-method">empty?</span>
+
+  <span class="tok-keyword">let</span> sides <span class="tok-op">=</span> bag<span class="tok-op">.</span><span class="tok-method">get</span><span class="tok-punct">(</span>name<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span>sides<span class="tok-punct">)</span>
+<span class="tok-keyword">rescue</span> <span class="tok-keyword">return</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">UnknownDie</span><span class="tok-punct">(</span>name<span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> bag <span class="tok-op">=</span> <span class="tok-punct">{</span> <span class="tok-string">&quot;</span><span class="tok-string">classic</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-number">6</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">icosahedron</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-number">20</span> <span class="tok-punct">}</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">favoriteSides</span><span class="tok-punct">(</span>bag<span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">icosahedron</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">favoriteSides</span><span class="tok-punct">(</span>bag<span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">d100</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">favoriteSides</span><span class="tok-punct">(</span><span class="tok-punct">{</span><span class="tok-punct">}</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">classic</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>20
+Error(UnknownDie(&quot;d100&quot;))
+Error(EmptyBag)</code></pre></figure><p>The next section explains <code>rescue</code> in detail. Without it, a <code>None</code> has no error to turn into, so always pair an <code>Optional</code>'s <code>.try</code> in a <code>Result</code> function with a <code>rescue</code>.</p><h3 id="try-in-main"><code>.try</code> in <code>main</code></h3><p><code>main</code> returns nothing, so there is nobody to pass a failure to. A failing <code>.try</code> there stops the program:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">crash.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> count <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">two</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Rolling </span><span class="tok-string">${</span>count<span class="tok-string">}</span><span class="tok-string"> dice</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Error: .try failed with no rescue handler: NoDigits(0)</code></pre></figure><p>This is fine for a quick script, but not for anything a user will run. A real program handles its failures before they reach <code>main</code>.</p><h2 id="recovering-with-rescue">Recovering with <code>rescue</code></h2><p>Passing failures on is only half of the story; at some point somebody has to deal with them. A function can end with a <code>rescue</code> section, which runs when a <code>.try</code> in the body fails. The section shares the function's <code>end</code>.</p><p>Let's add one more rule to the parser (nobody owns more than a hundred dice) and write a function that describes a roll in plain English:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">describe.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">DiceError</span> <span class="tok-op">=</span> <span class="tok-type">MissingD</span> <span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">|</span> <span class="tok-type">TooManyDice</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Dice</span> <span class="tok-keyword">do</span>
+  count <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+  sides <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">end</span>
+
+parseNumber <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>_<span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-punct">}</span>
+
+parseDice <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Dice</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> parts <span class="tok-op">=</span> text<span class="tok-op">.</span><span class="tok-method">split</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">d</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">return</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MissingD</span><span class="tok-punct">)</span> <span class="tok-keyword">if</span> parts<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">!=</span> <span class="tok-number">2</span>
+
+  <span class="tok-keyword">let</span> count <span class="tok-op">=</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">0</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> sides <span class="tok-op">=</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">return</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">TooManyDice</span><span class="tok-punct">(</span>count<span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-keyword">if</span> count <span class="tok-op">&gt;</span> <span class="tok-number">100</span>
+
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-type">Dice</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> count<span class="tok-punct">,</span> sides<span class="tok-op">:</span> sides <span class="tok-punct">}</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span>
+
+describeRoll <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">describeRoll</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> dice <span class="tok-op">=</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-string">&quot;</span><span class="tok-string">rolling </span><span class="tok-string">${</span>dice<span class="tok-op">.</span><span class="tok-method">count</span><span class="tok-string">}</span><span class="tok-string"> dice with </span><span class="tok-string">${</span>dice<span class="tok-op">.</span><span class="tok-method">sides</span><span class="tok-string">}</span><span class="tok-string"> sides</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">rescue</span>
+  <span class="tok-type">MissingD</span>                     <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">where is the 'd'?</span><span class="tok-string">&quot;</span>
+  <span class="tok-type">BadNumber</span><span class="tok-punct">(</span>t<span class="tok-punct">)</span>                 <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">'</span><span class="tok-string">${</span>t<span class="tok-string">}</span><span class="tok-string">' is not a number</span><span class="tok-string">&quot;</span>
+  <span class="tok-type">TooManyDice</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span> <span class="tok-keyword">when</span> n <span class="tok-op">&gt;</span> <span class="tok-number">1000</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>n<span class="tok-string">}</span><span class="tok-string"> dice? Seriously?</span><span class="tok-string">&quot;</span>
+  <span class="tok-type">TooManyDice</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span>               <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>n<span class="tok-string">}</span><span class="tok-string"> dice won't fit on the table</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">2d6</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">six</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">xd6</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">999d6</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">5000d6</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-keyword">do</span> <span class="tok-op">|</span>t<span class="tok-op">|</span>
+    <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">describeRoll</span><span class="tok-punct">(</span>t<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>rolling 2 dice with 6 sides
+where is the 'd'?
+'x' is not a number
+999 dice won't fit on the table
+5000 dice? Seriously?</code></pre></figure><p><code>describeRoll</code> returns a plain <code>String</code>. That is allowed now, because the <code>rescue</code> gives an answer for every failure the <code>.try</code> can produce. The arms work exactly like <code>match</code> arms: they match the error's constructors, they can take the data out of them (<code>t</code>, <code>n</code>), and they can have <code>when</code> guards. The first arm that matches wins, so the more specific <code>TooManyDice</code> arm comes first.</p><div class="markdown-alert markdown-alert-caution"><p class="markdown-alert-title">Caution</p><div class="markdown-alert-body">
+<p>The compiler does not check yet that the arms cover every error. An error which none of the arms match stops the program at runtime. List every constructor, or end the arms with a <code>_ =&gt; ...</code> catch-all.</p>
+</div></div><h3 id="catch-all-rescue-and-fallback-values">Catch-all rescue and fallback values</h3><p>When you don't care about the exact reason, there are two shorter forms. <code>rescue |e|</code> catches everything, and can be followed by any number of lines; its last value is the function's answer. <code>rescue return value</code> fits on one line, and is perfect when every failure gets the same answer, like the <code>UnknownDie</code> in the dice bag example:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">catch_all.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">DiceError</span> <span class="tok-op">=</span> <span class="tok-type">MissingD</span> <span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Dice</span> <span class="tok-keyword">do</span>
+  count <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+  sides <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">end</span>
+
+parseNumber <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>_<span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-punct">}</span>
+
+parseDice <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Dice</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> parts <span class="tok-op">=</span> text<span class="tok-op">.</span><span class="tok-method">split</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">d</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">return</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MissingD</span><span class="tok-punct">)</span> <span class="tok-keyword">if</span> parts<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">!=</span> <span class="tok-number">2</span>
+
+  <span class="tok-keyword">let</span> count <span class="tok-op">=</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">0</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> sides <span class="tok-op">=</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-type">Dice</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> count<span class="tok-punct">,</span> sides<span class="tok-op">:</span> sides <span class="tok-punct">}</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">shortName</span><span class="tok-punct">(</span>text<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> dice <span class="tok-op">=</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-string">&quot;</span><span class="tok-string">${</span>dice<span class="tok-op">.</span><span class="tok-method">count</span><span class="tok-string">}</span><span class="tok-string">d</span><span class="tok-string">${</span>dice<span class="tok-op">.</span><span class="tok-method">sides</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">rescue</span> <span class="tok-op">|</span>e<span class="tok-op">|</span>
+  <span class="tok-keyword">let</span> reason <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>e<span class="tok-string">}</span><span class="tok-string">&quot;</span>
+  <span class="tok-string">&quot;</span><span class="tok-string">invalid dice (</span><span class="tok-string">${</span>reason<span class="tok-string">}</span><span class="tok-string">)</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">let</span> <span class="tok-fn">sidesOr6</span><span class="tok-punct">(</span>text<span class="tok-op">:</span> <span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> <span class="tok-keyword">do</span>
+  <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">sides</span>
+<span class="tok-keyword">rescue</span> <span class="tok-keyword">return</span> <span class="tok-number">6</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">shortName</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">1d20</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">shortName</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">1x20</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">sidesOr6</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">1d20</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">sidesOr6</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">nope</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>1d20
+invalid dice (MissingD)
+20
+6</code></pre></figure><p><code>sidesOr6</code> falls back to a standard six-sided die when the text is broken. Notice that <code>.try</code> can sit in the middle of a chain: <code>parseDice(text).try.sides</code> unwraps the <code>Dice</code> and immediately reads its <code>sides</code>.</p><h2 id="trying-blocks">Trying blocks</h2><p>A function-level <code>rescue</code> covers the whole body. Sometimes you only want to protect a few lines, or you are in <code>main</code> and have no function to put a <code>rescue</code> on. <code>trying do ... rescue ... end</code> is an expression: its value is either the block's last value or the answer of the matching <code>rescue</code> arm:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">trying.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">DiceError</span> <span class="tok-op">=</span> <span class="tok-type">MissingD</span> <span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Dice</span> <span class="tok-keyword">do</span>
+  count <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+  sides <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">end</span>
+
+parseNumber <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>_<span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-punct">}</span>
+
+parseDice <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Dice</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> parts <span class="tok-op">=</span> text<span class="tok-op">.</span><span class="tok-method">split</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">d</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">return</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MissingD</span><span class="tok-punct">)</span> <span class="tok-keyword">if</span> parts<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">!=</span> <span class="tok-number">2</span>
+
+  <span class="tok-keyword">let</span> count <span class="tok-op">=</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">0</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> sides <span class="tok-op">=</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-type">Dice</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> count<span class="tok-punct">,</span> sides<span class="tok-op">:</span> sides <span class="tok-punct">}</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">2d6</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">1d20</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">d6</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">3d8</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-keyword">do</span> <span class="tok-op">|</span>t<span class="tok-op">|</span>
+    <span class="tok-keyword">let</span> line <span class="tok-op">=</span> <span class="tok-keyword">trying</span> <span class="tok-keyword">do</span>
+      <span class="tok-keyword">let</span> dice <span class="tok-op">=</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>t<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+      <span class="tok-string">&quot;</span><span class="tok-string">${</span>t<span class="tok-string">}</span><span class="tok-string">: up to </span><span class="tok-string">${</span>dice<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">*</span> dice<span class="tok-op">.</span><span class="tok-method">sides</span><span class="tok-string">}</span><span class="tok-string"> points</span><span class="tok-string">&quot;</span>
+    <span class="tok-keyword">rescue</span>
+      <span class="tok-type">BadNumber</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>t<span class="tok-string">}</span><span class="tok-string">: '</span><span class="tok-string">${</span>n<span class="tok-string">}</span><span class="tok-string">' is not a number</span><span class="tok-string">&quot;</span>
+      _            <span class="tok-op">=&gt;</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>t<span class="tok-string">}</span><span class="tok-string">: not dice at all</span><span class="tok-string">&quot;</span>
+    <span class="tok-keyword">end</span>
+    <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>line<span class="tok-punct">)</span>
+  <span class="tok-keyword">end</span>
+
+  <span class="tok-keyword">let</span> total <span class="tok-op">=</span> <span class="tok-keyword">trying</span> <span class="tok-keyword">do</span>
+    <span class="tok-keyword">let</span> a <span class="tok-op">=</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2d6</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+    <span class="tok-keyword">let</span> b <span class="tok-op">=</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">1d20</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+    a<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">*</span> a<span class="tok-op">.</span><span class="tok-method">sides</span> <span class="tok-op">+</span> b<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">*</span> b<span class="tok-op">.</span><span class="tok-method">sides</span>
+  <span class="tok-keyword">rescue</span>
+    _ <span class="tok-op">=&gt;</span> <span class="tok-number">0</span>
+  <span class="tok-keyword">end</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">maximum of both: </span><span class="tok-string">${</span>total<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>2d6: up to 12 points
+1d20: up to 20 points
+d6: '' is not a number
+3d8: up to 24 points
+maximum of both: 32</code></pre></figure><p><code>d6</code> failed because there is nothing in front of its <code>d</code>, so the empty string <code>''</code> is not a number. Every other throw went through, and the failure of one didn't stop the loop.</p><p>The second <code>trying</code> shows the other big advantage: several <code>.try</code>s share one handler. If either throw failed, <code>total</code> would simply be <code>0</code>.</p><p><code>trying</code> blocks can also be nested, the innermost one which has a matching arm handles the failure.</p><div class="markdown-alert markdown-alert-note"><p class="markdown-alert-title">Note</p><div class="markdown-alert-body">
+<p>Prefer arms such as <code>_ =&gt; 0</code> inside <code>trying</code>. A <code>return</code> always leaves the enclosing <em>function</em>, not just the block, so <code>rescue return 0</code> inside a <code>trying</code> would return <code>0</code> from the whole function, not from the <code>trying</code> expression.</p>
+</div></div><h3 id="what-trying-doesn-t-catch">What <code>trying</code> doesn't catch</h3><p><code>trying</code> and <code>rescue</code> handle failures of <code>.try</code>, nothing else. A fault is still a fault: if <code>sidesOf(&quot;d7&quot;)</code> from the beginning of this chapter is called inside a <code>trying</code> block, the program still stops with <code>fatal: unknown die: d7</code>.</p><p>This is by design. A fault means the program is in a state its author didn't plan for, and catching it would only hide the bug. In <a href="https://en.wikipedia.org/wiki/Erlang_(programming_language">Erlang</a>) tradition, such failures are left to crash the process, and a <a href="../processes/">supervisor</a> can restart it in a clean state.</p><h2 id="transforming-without-unwrapping">Transforming without unwrapping</h2><p><code>.try</code> and <code>rescue</code> are great for sequences of steps. For a single value it is often shorter to transform the <code>Result</code> or <code>Optional</code> directly and unwrap it once at the end:</p><div class="table-scroll">
+<table>
+<thead><tr><th>Function</th><th>On success</th><th>On failure</th></tr></thead>
+<tbody>
+<tr><td>`r.map { \</td><td>x\</td><td>... }`</td><td>Transforms the value, keeps it wrapped</td><td>Passes the failure on</td></tr>
+<tr><td>`r.into { \</td><td>x\</td><td>... }`</td><td>Runs another step that can fail itself</td><td>Passes the failure on</td></tr>
+<tr><td>`r.mapError { \</td><td>e\</td><td>... }`</td><td>Keeps the value</td><td>Transforms the error</td></tr>
+<tr><td><code>r.or(default)</code></td><td>Unwraps the value</td><td>Returns <code>default</code></td></tr>
+<tr><td><code>r.to(Optional)</code></td><td><code>Just(value)</code></td><td><code>None</code>, the error is dropped</td></tr>
+<tr><td><code>r.error</code></td><td><code>None</code></td><td><code>Just(error)</code></td></tr>
+<tr><td><code>r.ok?</code>, <code>r.error?</code></td><td>Checks which case you have</td><td></td></tr>
+</tbody>
+</table>
+</div><p>Most of these work on optionals too: <code>map</code>, <code>into</code> and <code>or</code>, with <code>set?</code> and <code>none?</code> as the checks.</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">transform.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">4</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>n<span class="tok-op">|</span> n <span class="tok-op">*</span> <span class="tok-number">2</span> <span class="tok-punct">}</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">-4</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">into</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>n<span class="tok-op">|</span> n <span class="tok-op">&gt;</span> <span class="tok-number">0</span> <span class="tok-keyword">then</span> <span class="tok-bool">Ok</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span> <span class="tok-keyword">else</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">must be positive</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-punct">}</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">x</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span><span class="tok-punct">(</span><span class="tok-op">~</span>message<span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">x</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">inspect</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">x</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">Optional</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>8
+Error(&quot;must be positive&quot;)
+Error(&quot;expected a digit at 0&quot;)
+0
+None : Optional</code></pre></figure><p><code>map</code> only runs its block on a success. <code>into</code> is for a block which can fail itself: with <code>map</code> we would get a <code>Result</code> wrapped inside another <code>Result</code>. <code>~message</code> passes the <code>message</code> function of the parse error as the block (see <a href="../functions/#currying-and-partial-application">partial application</a>).</p><div class="markdown-alert markdown-alert-important"><p class="markdown-alert-title">Important</p><div class="markdown-alert-body">
+<p><strong>The argument of <code>.or</code> is always evaluated</strong>, even when the value is present, because it is an ordinary argument. <code>.or(0)</code> costs nothing, but avoid putting expensive or effectful calls there. Use <code>match</code> or <code>if let</code> for those.</p>
+</div></div><h3 id="try-inside-blocks"><code>.try</code> inside blocks</h3><p>A block is a function too, so a <code>.try</code> inside a block makes <em>the block's</em> result a <code>Result</code>, not the surrounding function's:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">block_try.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> parsed <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">1</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">x</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">3</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>t<span class="tok-op">|</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>t<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span><span class="tok-punct">(</span><span class="tok-op">~</span>message<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span> <span class="tok-op">*</span> <span class="tok-number">10</span> <span class="tok-punct">}</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>parsed<span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>[Ok(10), Error(&quot;expected a digit at 0&quot;), Ok(30)]</code></pre></figure><p>Each element got its own outcome: the <code>&quot;x&quot;</code> failed, while its neighbours were still parsed. Keep this in mind when you use <code>.try</code> in <code>map</code> or <code>each</code>: the failure stays inside the block's result and never reaches the function around it. To give each element a fallback instead, handle the error inside the block, for example with <code>.or</code>.</p><h2 id="designing-error-types">Designing error types</h2><p>So far <code>DiceError</code> grew one constructor at a time. It is worth spending a little time on error types, because the caller has to live with them.</p><h3 id="prefer-variants-to-strings">Prefer variants to strings</h3><p>The easiest error type is a <code>String</code>:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">stringly.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>parseNumber <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> or! <span class="tok-type">String</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>_<span class="tok-op">|</span> <span class="tok-string">&quot;</span><span class="tok-string">'</span><span class="tok-string">${</span>text<span class="tok-string">}</span><span class="tok-string">' is not a number</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>
+
+<span class="tok-comment"># parseNumber(&quot;six&quot;) =&gt; Error(&quot;'six' is not a number&quot;)</span></code></pre></figure><p>It reads nicely, but a caller who wants to react differently to different problems now has to compare text, and the first rephrasing of a message silently breaks that code. A <a href="../types/#sum-types">sum type</a> like <code>DiceError</code> can be matched by <code>rescue</code> and <code>match</code> arms, the compiler checks the constructor names, and each constructor carries exactly the data needed to explain the problem.</p><div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p><div class="markdown-alert-body">
+<p><strong>Make error types variant types, not <code>String</code>s.</strong> Name each constructor after what went wrong (<code>MissingD</code>, <code>TooManyDice(Integer)</code>), and keep the human-readable text for the edge of the program.</p>
+</div></div><h3 id="wrapping-lower-level-errors">Wrapping lower-level errors</h3><p>When one parser uses another, its error type can wrap the other's errors instead of flattening them. Let's extend dice notation with a bonus: <code>2d6+3</code> means &quot;roll two six-sided dice and add three&quot;. Bad dice and a bad bonus are different problems:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">throw.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">type</span> <span class="tok-type">DiceError</span> <span class="tok-op">=</span> <span class="tok-type">MissingD</span> <span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Dice</span> <span class="tok-keyword">do</span>
+  count <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+  sides <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">end</span>
+
+parseNumber <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>_<span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-punct">}</span>
+
+parseDice <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Dice</span> or! <span class="tok-type">DiceError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> parts <span class="tok-op">=</span> text<span class="tok-op">.</span><span class="tok-method">split</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">d</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">return</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MissingD</span><span class="tok-punct">)</span> <span class="tok-keyword">if</span> parts<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-op">!=</span> <span class="tok-number">2</span>
+
+  <span class="tok-keyword">let</span> count <span class="tok-op">=</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">0</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> sides <span class="tok-op">=</span> <span class="tok-fn">parseNumber</span><span class="tok-punct">(</span>parts<span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-type">Dice</span> <span class="tok-punct">{</span> count<span class="tok-op">:</span> count<span class="tok-punct">,</span> sides<span class="tok-op">:</span> sides <span class="tok-punct">}</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">type</span> <span class="tok-type">ThrowError</span> <span class="tok-op">=</span> <span class="tok-type">BadDice</span><span class="tok-punct">(</span><span class="tok-type">DiceError</span><span class="tok-punct">)</span> <span class="tok-op">|</span> <span class="tok-type">BadBonus</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">record</span> <span class="tok-type">Throw</span> <span class="tok-keyword">do</span>
+  dice  <span class="tok-op">:</span> <span class="tok-type">Dice</span>
+  bonus <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">end</span>
+
+parseThrow <span class="tok-op">:</span> <span class="tok-type">String</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Throw</span> or! <span class="tok-type">ThrowError</span>
+<span class="tok-keyword">let</span> <span class="tok-fn">parseThrow</span><span class="tok-punct">(</span>text<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> parts <span class="tok-op">=</span> text<span class="tok-op">.</span><span class="tok-method">split</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">+</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">let</span> diceText <span class="tok-op">=</span> parts<span class="tok-punct">[</span><span class="tok-number">0</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-keyword">let</span> bonusText <span class="tok-op">=</span> parts<span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">0</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+
+  <span class="tok-keyword">let</span> dice  <span class="tok-op">=</span> <span class="tok-fn">parseDice</span><span class="tok-punct">(</span>diceText<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>e<span class="tok-op">|</span> <span class="tok-type">BadDice</span><span class="tok-punct">(</span>e<span class="tok-punct">)</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+  <span class="tok-keyword">let</span> bonus <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>bonusText<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>_<span class="tok-op">|</span> <span class="tok-type">BadBonus</span><span class="tok-punct">(</span>bonusText<span class="tok-punct">)</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-type">Throw</span> <span class="tok-punct">{</span> dice<span class="tok-op">:</span> dice<span class="tok-punct">,</span> bonus<span class="tok-op">:</span> bonus <span class="tok-punct">}</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseThrow</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2d6+3</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseThrow</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">1d20</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseThrow</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2x6+3</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-fn">parseThrow</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">2d6+lots</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>Throw { dice: Dice { count: 2, sides: 6 }, bonus: 3 }
+Throw { dice: Dice { count: 1, sides: 20 }, bonus: 0 }
+Error(BadDice(MissingD))
+Error(BadBonus(&quot;lots&quot;))</code></pre></figure><p><code>mapError</code> lifts each lower-level error into a <code>ThrowError</code> right before <code>.try</code>, so the <code>.try</code> always passes on the function's own error type. A caller can handle <code>BadBonus</code> by itself, or look inside <code>BadDice(MissingD)</code> when the details matter.</p><h3 id="errors-with-messages">Errors with messages</h3><p>Sooner or later an error has to be shown to a person. The standard library's <code>Errorable</code> trait describes error values which can explain themselves:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">stdlib</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-comment"># In the module Errorable:</span>
+<span class="tok-keyword">trait</span> <span class="tok-type">Errorable</span> <span class="tok-keyword">do</span>
+  message <span class="tok-op">:</span><span class="tok-op">&gt;</span> <span class="tok-type">String</span>
+<span class="tok-keyword">end</span></code></pre></figure><p>Implementing it for <code>DiceError</code> puts all the wording in one place, and lets a generic handler report any <code>Errorable</code> value (traits are explained in the <a href="../traits/">Traits chapter</a>). The trait isn't in the prelude, so the file starts by bringing it in:</p><figure class="marq-code" data-language="kex"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">messages.kex</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Errorable</span>
+
+<span class="tok-keyword">type</span> <span class="tok-type">DiceError</span> <span class="tok-op">=</span> <span class="tok-type">MissingD</span> <span class="tok-op">|</span> <span class="tok-type">BadNumber</span><span class="tok-punct">(</span><span class="tok-type">String</span><span class="tok-punct">)</span> <span class="tok-op">|</span> <span class="tok-type">TooManyDice</span><span class="tok-punct">(</span><span class="tok-type">Integer</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">make</span> <span class="tok-type">DiceError</span><span class="tok-punct">,</span> <span class="tok-keyword">implement</span><span class="tok-op">:</span> <span class="tok-type">Errorable</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">let</span> <span class="tok-fn">message</span><span class="tok-punct">(</span><span class="tok-op">@</span><span class="tok-field">MissingD</span><span class="tok-punct">)</span>       <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">expected something like 2d6</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">let</span> <span class="tok-fn">message</span><span class="tok-punct">(</span><span class="tok-op">@</span><span class="tok-field">BadNumber</span><span class="tok-punct">(</span>t<span class="tok-punct">)</span><span class="tok-punct">)</span>   <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">'</span><span class="tok-string">${</span>t<span class="tok-string">}</span><span class="tok-string">' is not a number</span><span class="tok-string">&quot;</span>
+  <span class="tok-keyword">let</span> <span class="tok-fn">message</span><span class="tok-punct">(</span><span class="tok-op">@</span><span class="tok-field">TooManyDice</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">String</span> <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">${</span>n<span class="tok-string">}</span><span class="tok-string"> dice are too many</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">foul</span> <span class="tok-fn">report</span><span class="tok-punct">(</span>e<span class="tok-op">:</span> <span class="tok-type">Errorable</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span> <span class="tok-op">=</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">error: </span><span class="tok-string">${</span>e<span class="tok-op">.</span><span class="tok-method">message</span><span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+
+<span class="tok-keyword">main</span> <span class="tok-keyword">do</span>
+  <span class="tok-fn">report</span><span class="tok-punct">(</span><span class="tok-type">MissingD</span><span class="tok-punct">)</span>
+  <span class="tok-fn">report</span><span class="tok-punct">(</span><span class="tok-type">BadNumber</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">six</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+  <span class="tok-fn">report</span><span class="tok-punct">(</span><span class="tok-type">TooManyDice</span><span class="tok-punct">(</span><span class="tok-number">500</span><span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre></figure><figure class="marq-code" data-language="output"><div class="marq-code-bar"><span class="marq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="marq-code-file">OUTPUT</span><button type="button" class="marq-code-copy" aria-label="Copy code" onclick="navigator.clipboard.writeText(this.closest(&#39;figure&#39;).querySelector(&#39;pre&#39;).innerText).then(() =&gt; { this.textContent = &#39;Copied&#39;; setTimeout(() =&gt; { this.textContent = &#39;Copy&#39; }, 1500) })">Copy</button></div><pre class="code"><code>error: expected something like 2d6
+error: 'six' is not a number
+error: 500 dice are too many</code></pre></figure><p>Every error type in the standard library implements <code>Errorable</code> too, so the same <code>report</code> works for a <code>FS.FileError</code> or the error of <code>Integer.parse</code>. You only need the <code>using</code> to <em>name</em> the trait. Calling <code>e.message</code> on a known error type works without it.</p><p>Code that decides what to <em>do</em> should still match on the constructors; the message is only for reading.</p><h3 id="choosing-the-right-tool">Choosing the right tool</h3><div class="table-scroll">
+<table>
+<thead><tr><th>Situation</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>A value may be missing, and the reason is obvious</td><td><code>T?</code></td></tr>
+<tr><td>An operation can fail in more than one way, or the caller needs to know why</td><td><code>T or! E</code> with a variant error type</td></tr>
+<tr><td>Several steps can fail, and any failure should stop the rest</td><td><code>.try</code> in a function returning <code>T or! E</code></td></tr>
+<tr><td>A failure has a sensible local answer</td><td><code>rescue</code> or <code>trying</code></td></tr>
+<tr><td>A bug: something that can't happen in a correct program</td><td><code>die</code></td></tr>
+</tbody>
+</table>
+</div><p>Continue with <a href="../effects/">Effects and local state</a>.</p>
+          <nav class="marq-pager" aria-label="Reading order"><a class="marq-pager-previous" rel="prev" href="/guide/0.4.0-rc.5/traits/"><small>Previous</small><span>Traits</span></a><a class="marq-pager-next" rel="next" href="/guide/0.4.0-rc.5/effects/"><small>Next</small><span>Effects and local state</span></a></nav>
+        </article>
+      </main>
+    </div>
+    <footer class="foot">
+      <div class="wrap">Built with Marqraft · <a href="https://www.kex.run">kex.run</a><nav class="foot-links" aria-label="More"><ul class="marq-menu"><li><a href="https://oops.kex.run">Errors &amp; warnings</a></li><li><a href="https://github.com/kexhq/kex/issues/new">Report a bug</a></li></ul></nav></div>
+    </footer>
+  </body>
+</html>
