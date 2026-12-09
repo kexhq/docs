@@ -61,6 +61,10 @@ jobs:
       - name: Install Kex and Tey
         env:
           KEX_VERSION: 0.4.0-rc.4
+          # install.sh reads the release through the GitHub API; unauthenticated,
+          # that shares a 60-an-hour limit with every job on the runner's IP and
+          # fails as "no Kex release".
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           curl -fsSL "https://raw.githubusercontent.com/kexhq/kex/v$KEX_VERSION/install.sh" | sh -s -- --kex "$KEX_VERSION"
           echo "$HOME/.local/share/tey/dist/bin" >> "$GITHUB_PATH"
