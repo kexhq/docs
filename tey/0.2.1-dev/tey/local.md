@@ -57,9 +57,9 @@ A local override: the package name, the checkout it points at, the `package.loca
 
 **Fields**
 
-  - `overrideName` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `overridePath` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `overrideFile` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `overrideName` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `overridePath` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `overrideFile` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
   - `overrideManifest` : [ManifestPackage](../tey/manifest.md#record-tey-manifest-manifestpackage)
 
 

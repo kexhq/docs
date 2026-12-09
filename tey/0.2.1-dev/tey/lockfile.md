@@ -75,19 +75,19 @@ One locked package: where it came from, the exact commit or path, and its conten
 
 **Fields**
 
-  - `name` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `version` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `source` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `git` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `resolved` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `commit` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `subdir` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `path` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `sha256` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `groups` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
-  - `dependencies` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
-  - `pluginFingerprints` : {[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string): [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)} (optional)
-  - `workspace?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
+  - `name` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `version` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `source` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `git` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `resolved` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `commit` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `subdir` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `path` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `sha256` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `groups` : [[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
+  - `dependencies` : [[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
+  - `pluginFingerprints` : {[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string): [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)} (optional)
+  - `workspace?` : [Bool](../../../prelude/0.4.0-rc.6-dev/bool.md#make-bool) (optional)
 
 
 
@@ -97,13 +97,13 @@ Everything `tey.lock` records: the toolchain, the workspace and every locked pac
 
 **Fields**
 
-  - `kexRequirement` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `kexVersion` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `otpRequirement` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `otpRelease` : [Integer](../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer) (optional)
-  - `workspaceMembers` : {[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string): [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)} (optional)
-  - `manifestFingerprint` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
+  - `kexRequirement` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `kexVersion` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `otpRequirement` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `otpRelease` : [Integer](../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer) (optional)
+  - `workspaceMembers` : {[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string): [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)} (optional)
+  - `manifestFingerprint` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
   - `lockedDependencies` : [Dependency]
-  - `pluginApprovals` : {[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string): [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)} (optional)
+  - `pluginApprovals` : {[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string): [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)} (optional)
 
 

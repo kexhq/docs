@@ -455,9 +455,9 @@ The frontmatter keys this reader uses. Other keys are ignored, so a page may car
 
 **Fields**
 
-  - `title` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `description` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `order` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer) (optional)
+  - `title` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `description` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `order` : [Integer](../../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer) (optional)
 
 
 
@@ -467,7 +467,7 @@ One item of a list: its own inline text, plus any blocks nested under it.
 
 **Fields**
 
-  - `text` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `text` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
   - `children` : [[MdBlock](#type-tey-docgen-md-mdblock)]
 
 

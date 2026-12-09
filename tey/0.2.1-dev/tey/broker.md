@@ -64,9 +64,9 @@ The capabilities a plugin was approved for: whether it may write in the workspac
 
 **Fields**
 
-  - `workspaceRoot` : [String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `writes?` : [Bool](../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
-  - `commands` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
-  - `hosts` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
+  - `workspaceRoot` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `writes?` : [Bool](../../../prelude/0.4.0-rc.6-dev/bool.md#make-bool) (optional)
+  - `commands` : [[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
+  - `hosts` : [[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
 
 

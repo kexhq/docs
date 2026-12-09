@@ -455,7 +455,7 @@ The package is named after the directory unless `name` is given, for a checkout 
 
 **Fields**
 
-  - `runStatus` : [Integer](../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer) (optional)
-  - `failedMembers` : [[String](../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
+  - `runStatus` : [Integer](../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer) (optional)
+  - `failedMembers` : [[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
 
 

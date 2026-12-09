@@ -175,9 +175,9 @@ normalize(base: [String], rel: [String]) -> [String]
 
 **Fields**
 
-  - `title` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `anchor` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `kind` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `nested?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
+  - `title` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `anchor` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `kind` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `nested?` : [Bool](../../../../prelude/0.4.0-rc.6-dev/bool.md#make-bool)
 
 

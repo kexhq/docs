@@ -137,9 +137,9 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `typeName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `description` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `typeName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `description` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
 
 
 
@@ -147,8 +147,8 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `typeName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `description` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `typeName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `description` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
 
 
 
@@ -156,8 +156,8 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `caption` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `code` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `caption` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `code` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
 
 
 
@@ -165,11 +165,11 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `summary` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `summary` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
   - `params` : [[Param](#record-tey-docgen-model-param)]
   - `returns` : [Return](#record-tey-docgen-model-return)?
   - `examples` : [[Example](#record-tey-docgen-model-example)]
-  - `deprecated` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)?
+  - `deprecated` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)?
 
 
 
@@ -177,8 +177,8 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `fields` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `fields` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)]
 
 
 
@@ -186,9 +186,9 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `typeName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `default?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `typeName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `default?` : [Bool](../../../../prelude/0.4.0-rc.6-dev/bool.md#make-bool)
 
 
 
@@ -196,13 +196,13 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `typeParams` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
-  - `parents` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `typeParams` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)]
+  - `parents` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)]
   - `variants` : [[VariantEntry](#record-tey-docgen-model-variantentry)]?
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer)
 
 
 
@@ -210,12 +210,12 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `typeParams` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `typeParams` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)]
   - `fields` : [[FieldEntry](#record-tey-docgen-model-fieldentry)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer)
 
 
 
@@ -223,12 +223,12 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `typeParams` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `typeParams` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)]
   - `functions` : [[FunctionEntry](#record-tey-docgen-model-functionentry)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer)
 
 
 
@@ -236,12 +236,12 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `target` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `final?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool)
-  - `implements` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
+  - `target` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `final?` : [Bool](../../../../prelude/0.4.0-rc.6-dev/bool.md#make-bool)
+  - `implements` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)]
   - `functions` : [[FunctionEntry](#record-tey-docgen-model-functionentry)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer)
 
 
 
@@ -249,11 +249,11 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
   - `children` : [[Entity](#type-tey-docgen-model-entity)]
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer)
 
 
 
@@ -261,15 +261,15 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `signatures` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
-  - `clauseCount` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `signatures` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)]
+  - `clauseCount` : [Integer](../../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer)
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
-  - `types` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
-  - `returnType` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.5-dev/bool.md#make-bool) (optional)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer)
+  - `types` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
+  - `returnType` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `foul?` : [Bool](../../../../prelude/0.4.0-rc.6-dev/bool.md#make-bool) (optional)
 
 
 
@@ -277,11 +277,11 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `typeName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `typeName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
   - `doc` : [Doc](#record-tey-docgen-model-doc)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer)
 
 
 
@@ -303,11 +303,11 @@ Returns the type a make block extends, without its type arguments: "[X]" gives "
 
 **Fields**
 
-  - `source` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `urlPath` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `title` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `source` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `urlPath` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `title` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
   - `entities` : [[Entity](#type-tey-docgen-model-entity)]
-  - `intro` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
+  - `intro` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
 
 
 
@@ -319,12 +319,12 @@ A type's functions can be spread over many files (there is a `make Integer` in n
 
 **Fields**
 
-  - `target` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `urlPath` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `pageTitle` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `anchor` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `implements` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
-  - `names` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
+  - `target` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `urlPath` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `pageTitle` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `anchor` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `implements` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)]
+  - `names` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)]
 
 
 
@@ -336,11 +336,11 @@ Everything the package says about one type, across files.
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `homePath` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `homeAnchor` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `homePath` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `homeAnchor` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
   - `extensions` : [[Extension](#record-tey-docgen-model-extension)]
-  - `traits` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
+  - `traits` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)]
 
 
 
@@ -350,10 +350,10 @@ A trait seen from the outside: where it is documented and which make blocks impl
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `urlPath` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `anchor` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `urlPath` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `anchor` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
   - `implementors` : [[Extension](#record-tey-docgen-model-extension)]
 
 
@@ -366,9 +366,9 @@ The sidebar and the module index of model.json are built from these. Readers nav
 
 **Fields**
 
-  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `summary` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `urlPath` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `summary` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `urlPath` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
   - `members` : [[MemberEntry](#record-tey-docgen-model-memberentry)]
 
 
@@ -379,8 +379,8 @@ One documented member of a module and the anchor of its section, for the sidebar
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `anchor` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `anchor` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
 
 
 
@@ -390,10 +390,10 @@ One row of the cross-link index: a name that a type reference may mention, such 
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `urlPath` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `anchor` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `kind` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `urlPath` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `anchor` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `kind` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
 
 
 
@@ -403,17 +403,17 @@ Everything extracted from one package: its pages, modules, links and cross-file 
 
 **Fields**
 
-  - `package` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `version` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `label` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `baseUrl` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `generatedAt` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `package` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `version` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `label` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `baseUrl` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `generatedAt` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
   - `pages` : [[SourcePage](#record-tey-docgen-model-sourcepage)]
   - `modules` : [[ModuleIndexEntry](#record-tey-docgen-model-moduleindexentry)] (optional)
   - `links` : [[LinkEntry](#record-tey-docgen-model-linkentry)] (optional)
-  - `preludeModules` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
-  - `preludeSource` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `preludeDoc` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
+  - `preludeModules` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
+  - `preludeSource` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `preludeDoc` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
   - `types` : [[TypeFacts](#record-tey-docgen-model-typefacts)] (optional)
   - `traits` : [[TraitFacts](#record-tey-docgen-model-traitfacts)] (optional)
 
@@ -427,15 +427,15 @@ One row of the search index, for an entity or for a function inside a trait, mak
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `kind` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `signatures` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)]
-  - `types` : [[String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)] (optional)
-  - `summary` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `urlPath` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `anchor` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string) (optional)
-  - `line` : [Integer](../../../../prelude/0.4.0-rc.5-dev/integer.md#make-integer)
+  - `name` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `qualifiedName` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `kind` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `signatures` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)]
+  - `types` : [[String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
+  - `summary` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `urlPath` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `anchor` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `line` : [Integer](../../../../prelude/0.4.0-rc.6-dev/integer.md#make-integer)
 
 
 
@@ -445,9 +445,9 @@ One row of versions.json. Each build adds or replaces its own `(package, id)` ro
 
 **Fields**
 
-  - `id` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `label` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `generatedAt` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
-  - `package` : [String](../../../../prelude/0.4.0-rc.5-dev/string.md#make-string)
+  - `id` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `label` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `generatedAt` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `package` : [String](../../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
 
 
