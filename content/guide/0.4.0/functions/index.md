@@ -6,7 +6,7 @@ path: "/guide/0.4.0/functions/"
 draft: false
 template: "page"
 ---
-Functions are one of the most important building block of the language. It allows computations to be organized into reusable units. Functions can also receive parameters, which can change the computation.
+Functions are one of the most important building blocks of the language. They allow computations to be organized into reusable units. Functions can also receive parameters, which can change the computation.
 
 ## Syntax
 
@@ -26,7 +26,7 @@ end
 
 Short pure functions are defined very similarly to normal bindings via `let`. The same rules apply for the name as for other value bindings, other than that **uppercase names are invalid.**
 
-Here the return type was not declared, but since the compiler knew both `x`'s and `2`'s type (both being `Integer`), it was able to infer that  a multiplication between them would also yield an `Integer`.
+Here the return type was not declared, but since the compiler knew both `x`'s and `2`'s type (both being `Integer`), it was able to infer that a multiplication between them would also yield an `Integer`.
 
 Most functions include multiple computations and might not fit into a single line. In those cases `do ... end` can be used, see the previous `solveQuadratic` [example](https://www.wolframalpha.com/input?i=2x%5E2+-+5x+%2B+3+%3D+0):
 
@@ -51,7 +51,7 @@ end
 1.5
 ```
 
-The return type comes after the arrow `->` , `(Number, Number)` tuple. The `return` keyword stops the evaulation of the function and immidiately returns with `(neg, pos)`.
+The return type comes after the arrow `->`, here the `(Number, Number)` tuple. The `return` keyword stops the evaluation of the function and immediately returns with `(neg, pos)`.
 
 If `return` is omitted, the function will return with its last evaluated value, so this definition is the same as above:
 
@@ -66,7 +66,7 @@ end
 
 ### Separate declarations
 
-Typing declarations could be moved outside of the function's definition:
+Type declarations can be moved outside of the function's definition:
 
 ```kex
 beerBottles : Integer -> String
@@ -129,7 +129,7 @@ end
 
 ## Multiple clauses
 
-The separate type declaration comes very useful when we specialize functions:
+The separate type declaration comes in very useful when we specialize functions:
 
 ```kex
 beerBottles : Integer -> String
@@ -147,9 +147,9 @@ end
 nothing left on the wall
 ```
 
-This mechanism works similarly to the previously introduced `match` keyword, and in most cases can completely replace it.
+This mechanism works similarly to the previously introduced `match` keyword, and in most cases it can completely replace it.
 
-In this example `commandNoMatch`  and `commandWithMatch` do exactly the same things:
+In this example `commandNoMatch` and `commandWithMatch` do exactly the same things:
 
 ```kex
 commandNoMatch : String -> Integer -> Integer
@@ -190,11 +190,11 @@ true
 true
 ```
 
-Choosing between them is a matter of style. For short functions the `match`-less solution is usually simpler and easier to read. Both examples use `_` when we don't care about the values. 
+Choosing between them is a matter of style. For short functions the `match`-less solution is usually simpler and easier to read. Both examples use `_` when we don't care about the values.
 
 ### Recursive calls
 
-The previous example showed that functions can call other functions, which is extremely powerfull. Moreover, a function can call itself, which we call [recursion](https://en.wikipedia.org/wiki/Recursion_(computer_science)):
+The previous example showed that functions can call other functions, which is extremely powerful. Moreover, a function can call itself, which we call [recursion](https://en.wikipedia.org/wiki/Recursion_(computer_science)):
 
 ```kex filename="fact.kex"
 factorial : Integer -> Integer
@@ -233,7 +233,7 @@ end
 ```
 
 > [!CAUTION]
-> Recursions are really powerful, but great care should be taken when you use it. If stop conditions are not properly defined the function might never return and could cause a hang or crash. Also negative cases are not properly handled by the cases above.
+> Recursion is really powerful, but great care should be taken when you use it. If stop conditions are not properly defined, the function might never return and could cause a hang or crash. Also, negative numbers are not properly handled by the examples above.
 >
 > Sometimes there are even simpler solutions, which might be even faster or shorter:
 >
@@ -249,22 +249,22 @@ end
 
 ## Side-effects
 
-The examples so far had no side-effects. In this context we call any observable effect a side-effects, which is other then the primary effect of returning a value. All the above examples showed pure functions, which just transforms one value into an other.
+The examples so far had no side-effects. In this context we call any observable effect a side-effect, if it is other than the primary effect of returning a value. All the above examples showed pure functions, which just transform one value into another.
 
 **Kex will refuse the usage of effectful functions in pure ones.** This example won't compile:
 
 ```kex
 let fact(n: Integer) -> Integer do
   let f = (2..n).product
-  IO.printLine("${n}! = ${f}")  # ERROR: Cannot call foul function 'IO.printLine'
+  IO.printLine("${n}! = ${f}")  # ERROR: cannot call foul function 'IO.printLine'
                                 # from pure context
   return f
 end
 ```
 
-`IO.printLine` looks harmless (and it kinda is), but it technically it causes the side-effect of printing to the screen, which is very different from taking a number and returning a number (which it also does).
+`IO.printLine` looks harmless (and it kinda is), but technically it causes the side-effect of printing to the screen, which is very different from taking a number and returning a number (which it also does).
 
-Kex wants to clearly separate pure functions from impure ones, so when users see pure functions they can be sure that the functions they are working with does no "spooky action at a distance". Examples of impure side-effects include:
+Kex wants to clearly separate pure functions from impure ones, so when users see pure functions they can be sure that the functions they are working with do no "spooky action at a distance". Examples of impure side-effects include:
 
 - Writing to the screen
 - Accessing devices, operating system functions, like reading from the keyboard in any way
@@ -274,7 +274,7 @@ Kex wants to clearly separate pure functions from impure ones, so when users see
 
 ### Effect boundary
 
-The entry point `main` is the usual effect boundary for small programs. This means that `main` can do any side-effect pure functions can't. So, the fixed example, might look familiar:
+The entry point `main` is the usual effect boundary for small programs. This means that `main` can do any side-effect pure functions can't. So the fixed example might look familiar:
 
 ```kex
 let fact(n: Integer) -> Integer do
@@ -289,11 +289,11 @@ end
 
 ## Functions with side-effects
 
-The impure `main` is very useful, however not being able to put code doing side-effects outside of `main` would be very hard.
+The impure `main` is very useful, however not being able to put code doing side-effects outside of `main` would make programming very hard.
 
-Most useful programs do print to the console, work over the network, do file management. There are some programming languages which managed to build complex solutions to manage this from pure contexts (like [Haskell](https://en.wikipedia.org/wiki/Haskell)), but Kex chose another route.
+Most useful programs print to the console, work over the network, or do file management. There are some programming languages which managed to build complex solutions to manage this from pure contexts (like [Haskell](https://en.wikipedia.org/wiki/Haskell)), but Kex chose another route.
 
-Impure functions, which are allowed to do operations yielding side-effects are defined via the `foul` keyword. It shows to the user that this function might not just transform values or calculate computations:
+Impure functions, which are allowed to do operations yielding side-effects, are defined via the `foul` keyword. It shows to the user that this function might not just transform values or calculate computations:
 
 ```kex
 foul fact(n: Integer) -> Integer do
@@ -342,11 +342,11 @@ end
 ```
 
 > [!TIP]
-> **Always prefer pure functions if possible.** Pure functions always produce the same result, it is guaranteed that no spooky action would be done by it. It is easier to test, reuse and run concurrently.
+> **Always prefer pure functions if possible.** Pure functions always produce the same result, it is guaranteed that no spooky action would be done by them. They are easier to test, reuse and run concurrently.
 
 ## Blocks and lambdas
 
-Just like functions, blocks are defined between either `do` ... `end`, or `{` `}` (for one liners). And just like function these can also receive parameters.
+Just like functions, blocks are defined between either `do` ... `end`, or `{` `}` (for one liners). And just like functions, these can also receive parameters.
 
 ```kex
 main do
@@ -368,7 +368,7 @@ Both `x` and `y` are parameters of the block. `filter` goes through the range on
 
 ### Blocks as lambdas
 
-Blocks also allow the creation of lambda functions. These are functions which has no name, which is very useful, since these can be easily passed to other functions (like `map` here):
+Blocks also allow the creation of lambda functions. These are functions which have no name, which is very useful, since these can be easily passed to other functions (like `map` here):
 
 ```kex
 main do
@@ -383,7 +383,7 @@ end
 
 ### Higher-order functions
 
-Functions like `map`, `filter`, `reject` and `each` are usually called as [higher-order functions](https://en.wikipedia.org/wiki/Higher-order_function), since these operate over other functions. This instance shows a functions which calls any function it got passed twice:
+Functions like `map`, `filter`, `reject` and `each` are usually called [higher-order functions](https://en.wikipedia.org/wiki/Higher-order_function), since these operate over other functions. This instance shows a function which calls any function it got passed twice:
 
 ```kex
 let runTwiceFor(n: Number, fn: (Number -> Number)) do
@@ -402,7 +402,7 @@ end
 5
 ```
 
-When passing a block parantheses are optional and the usual syntax can be applied:
+When passing a block, parentheses are optional and the usual syntax can be applied:
 
 ```kex
 let runTwiceFor(n: Number, fn: (Number -> Number)) do
@@ -441,7 +441,7 @@ end
 
 ## Uniform Function Call Syntax and chaining
 
-One of the most useful features of functions in Kex that the first parameter could be moved out from the parameter list before the function when calling. This is usually referred to as [UFCS (Uniform Function Call Syntax)](https://en.wikipedia.org/wiki/Uniform_function_call_syntax):
+One of the most useful features of functions in Kex is that the first argument could be moved out from the argument list before the function when calling. This is usually referred to as [UFCS (Uniform Function Call Syntax)](https://en.wikipedia.org/wiki/Uniform_function_call_syntax):
 
 ```kex
 let fact(n: Integer) = (2..n).product
@@ -456,7 +456,7 @@ end
 [1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800]
 ```
 
-Some of the code in `main` looks the same as it would look in [Ruby](https://en.wikipedia.org/wiki/Ruby_(programming_language)), although semantically it is completely different. Neither the range `(1..10)`  or `n` are objects and neither `map` or `fact` is a method defined for them. All of them work because of UFCS.
+Some of the code in `main` looks the same as it would look in [Ruby](https://en.wikipedia.org/wiki/Ruby_(programming_language)), although semantically it is completely different. Neither the range `(1..10)` nor `n` are objects, and neither `map` nor `fact` is a method defined for them. All of them work because of UFCS.
 
 This allows natural function chaining without classes or objects, shown before:
 
@@ -473,7 +473,7 @@ end
 
 ### Block shorthand syntax
 
-When a block just calls another function via UFCS in a block, it's call can be greatly simplified via:
+When a block just calls another function on its parameter via UFCS, the call can be greatly simplified:
 
 ```kex
 main do
@@ -508,7 +508,7 @@ end
 7
 ```
 
-This is declaration tells us that we could create an `Integer -> Integer` function from an `Integer -> Integer -> Integer` function if we fix its first parameter:
+This declaration tells us that we could create an `Integer -> Integer` function from an `Integer -> Integer -> Integer` function if we fix its first parameter:
 
 ```kex
 addAndDouble : Integer -> Integer -> Integer
@@ -528,7 +528,7 @@ end
 
 We got back our original `double` function and it will be typed as `Integer -> Integer`.
 
-This is called partial application or currying and is done by the `~` unary operator. As described above it allows as to create function from functions, just by fixing one or none of their argument:
+This is called partial application or currying and is done by the `~` unary operator. As described above, it allows us to create functions from functions, just by fixing one or more of their arguments:
 
 ```kex
 add : Integer -> Integer -> Integer
@@ -566,7 +566,7 @@ end
 
 `~(*)(2)` is the same as our `double` function a few examples back.
 
-`~` even allows us to pass binary operators, passed as a function:
+`~` even allows us to pass binary operators as functions:
 
 ```kex
 main do

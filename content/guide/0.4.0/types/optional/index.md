@@ -5,7 +5,7 @@ path: "/guide/0.4.0/types/optional/"
 draft: false
 template: "page"
 ---
-Some computations might not be able to return with any valid value. Therefore most language has created a notion of a `NULL`, `nil`, `null` or even `nullptr` value. This is then could be used as a stand-in for missing values. [This is now considered harmful and should be avoided.](https://en.wikipedia.org/wiki/Null_pointer#History)
+Some computations might not be able to return with any valid value. Therefore most languages have created a notion of a `NULL`, `nil`, `null` or even `nullptr` value. This could then be used as a stand-in for missing values. [This is now considered harmful and should be avoided.](https://en.wikipedia.org/wiki/Null_pointer#History)
 
 ## Optional values
 
@@ -17,14 +17,14 @@ It is defined by the standard library in this way:
 type Optional<T> = Just(T) | None
 ```
 
-For example a list might not have a first elment, therefore we have to show that:
+For example, a list might not have a first element, therefore we have to show that:
 
 ```kex
 # In List:
 
 first : [X] -> X?
-first([])       = None
-first([x | xs]) = Just(x)
+let first([])       = None
+let first([x | xs]) = Just(x)
 ```
 
 So, our program won't crash when we try to get the first element of an empty list:
@@ -44,7 +44,7 @@ end
 
 ```
 
-`printLine` won't show `None` values, but `inspect` will. This is because, we usually don't want to show values which doesn't exist. However, `inspect` will help us by printing the exact internal shape, including its type and that the value is wrapped:
+`printLine` won't show `None` values, but `inspect` will. This is because we usually don't want to show values which don't exist. However, `inspect` will help us by printing the exact internal shape, including its type and that the value is wrapped:
 
 ```kex
 main do
@@ -61,7 +61,7 @@ Just(1) : Optional<Integer>
 None : Optional
 ```
 
-Unfortunately, this also means that the compiler will not allow the same oprations on an `Integer?` as an `Integer`, since it won't be able to tell if it will have a valid value at runtime. But, this feature makes them safe to use in our programs.
+Unfortunately, this also means that the compiler will not allow the same operations on an `Integer?` as an `Integer`, since it won't be able to tell if it will have a valid value at runtime. But, this feature makes them safe to use in our programs.
 
 ```kex
 main do
@@ -118,7 +118,7 @@ end
 11
 ```
 
-`else` works the same was as you would expect, but it doesn't make this example simpler, we are already early-returning:
+`else` works the same way as you would expect, but it doesn't make this example simpler, we are already early-returning:
 
 ```kex
 let firstOf(list: [Integer]) -> Integer do
@@ -147,7 +147,7 @@ end
 11
 ```
 
-As you can see this is the easiest so far. And this is kinda the most dangerous af the three. With the list being defined it won't cause any problems. Although, this will:
+As you can see this is the easiest so far. And this is kinda the most dangerous of the three. With both lists having elements it won't cause any problems. Although, this will:
 
 ```kex
 main do
@@ -159,14 +159,14 @@ end
 ```
 
 ```output filename="OUTPUT"
-<Runtime error>
+Error: .try failed with no rescue handler: None
 ```
 
 But, this is only true for `main`, putting it into a function looks like this:
 
 ```kex
 let addFirstOf(f: [Integer], s: [Integer]) do
-  return f.first.try + s.first.try  # Error: `.try` can fail, and `addFirstOf` declares             no result and `return`s: declare it, as `Integer?` or `Integer or! E`, or handle the failure with `trying` or a `rescue`
+  return f.first.try + s.first.try  # Error: `.try` can fail, and `addFirstOf` declares no result and `return`s: declare it, as `Integer?` or `Integer or! E`, or handle the failure with `trying` or a `rescue`
 end
 
 main do
@@ -181,7 +181,7 @@ This compiler error tells us a lot of things. Of course the most important one i
 
 ## Protecting against failures
 
-The easiest protection would be adding  a `rescue`:
+The easiest protection would be adding a `rescue`:
 
 ```kex
 let addFirstOf(f: [Integer], s: [Integer]) do
@@ -201,7 +201,7 @@ end
 
 The `rescue` caught the issue at runtime and returned from the function with a `0` instead.
 
-For this example this could be further simplified to as we don't really care about the exact issue:
+For this example this could be further simplified, as we don't really care about the exact issue:
 
 ```kex
 let addFirstOf(f: [Integer], s: [Integer]) do

@@ -1,63 +1,421 @@
 ---
 id: "guide-0-4-0-beta-4-streams"
 title: "Streams and feeds"
-description: "Choose between eager collections, reusable laziness, and one-pass input."
+description: "Compute values only when you need them, work with infinite sequences, and read big files one line at a time."
 path: "/guide/0.4.0/streams/"
 draft: false
 template: "page"
 ---
-A list stores its elements now. A stream computes elements when you ask for them, while a feed reads them from a source once. This difference matters when you repeat an operation such as `take(1)`.
+A list holds all of its elements at once. That's usually what you want, but not always: sometimes there are too many elements to fit into memory, sometimes there are infinitely many, and sometimes producing them is expensive and you will only need the first few anyway.
 
-## Reusable streams
+For these cases Kex has two more kinds of sequences. A `Stream` computes its elements only when you ask for them, while a `Feed` reads them from a source, like a file, exactly once. To make things concrete, we will count sheep until we fall asleep.
 
-This stream starts at zero and keeps adding one. Filtering it leaves multiples of three:
+## Lists are eager
 
-```kex
-let naturals = Stream.Sequence(from: 0) { |n| n + 1 }
-let multiples = naturals.filter { |n| n % 3 == 0 }
-assert(multiples.take(4) == [0, 3, 6, 9])
-assert(multiples.take(4) == [0, 3, 6, 9])
-assert(naturals.drop(5).take(3) == [5, 6, 7])
-IO.printLine(multiples.take(4))
+First, let's see what happens with a plain list. The block of `map` prints each sheep it counts, so we can see when the work happens:
+
+```kex filename="eager.kex"
+main do
+  let sheep = [1, 2, 3, 4, 5].map do |n|
+    IO.printLine("counting sheep ${n}")
+    n
+  end
+
+  IO.printLine(sheep.take(2))
+end
 ```
 
 ```output filename="OUTPUT"
-[0, 3, 6, 9]
+counting sheep 1
+counting sheep 2
+counting sheep 3
+counting sheep 4
+counting sheep 5
+[1, 2]
 ```
 
-Both calls to `multiples.take(4)` return `[0, 3, 6, 9]`: the stream can be read again. `map`, `filter`, and `drop` preserve lazy traversal, while `take(n)` makes a finite list. A stream retains produced elements for replay, so repeated traversal does not recompute its prefix.
+`map` on a list is [eager](https://en.wikipedia.org/wiki/Eager_evaluation): it counts all five sheep immediately, even though we only needed the first two. With five sheep this doesn't matter. With five billion it does, and with infinitely many sheep the program would never get to `take` at all.
 
-Bound consumption of an infinite stream. Even `take(1)` cannot finish if a preceding filter never accepts an element. Laziness postpones work; it does not make an impossible search terminate.
+## Creating a stream
 
-## One-shot feeds
+`Stream.from` describes a sequence with a first element and a function that makes the next element from the current one:
 
-A file feed reads input as you request it. This example supplies three lines through a fixture, so you can see how successive reads move forward:
+```kex filename="sheep.kex"
+main do
+  let sheep = Stream.from(1) { |n| n + 1 }
 
-```kex
-foul runStreams1() do
-  with FS.File = Mock.Files { files: { "events.txt": "one\ntwo\nthree\n" } } do
-    let feed = FS.File.feed("events.txt").try
-    assert(feed.take(1) == ["one"])
-    assert(feed.take(1) == ["two"])
-    assert(feed.collect == ["three"])
+  IO.printLine(sheep.take(5))
+  IO.printLine(sheep.take(3))
+end
+```
+
+```output filename="OUTPUT"
+[1, 2, 3, 4, 5]
+[1, 2, 3]
+```
+
+`sheep` is infinite: 1, 2, 3, and so on forever. That's not a problem, since creating the stream computes nothing. `take(n)` is what does the work: it computes the first `n` elements and answers them as an ordinary list.
+
+A stream can also be read as many times as you like, and it always starts from the beginning. Taking three sheep after taking five gives the first three again.
+
+The step function can do anything, as long as it makes a value of the same type:
+
+```kex filename="from.kex"
+main do
+  IO.printLine(Stream.from(1) { |n| n * 2 }.take(8))
+  IO.printLine(Stream.from(1.0) { |x| x / 2.0 }.take(4))
+  IO.printLine(Stream.from("z") { |s| s + "z" }.take(4))
+  IO.printLine(Stream.from(1.second) { |d| d * 2 }.take(4).map(&.wholeSeconds))
+end
+```
+
+```output filename="OUTPUT"
+[1, 2, 4, 8, 16, 32, 64, 128]
+[1.0, 0.5, 0.25, 0.125]
+["z", "zz", "zzz", "zzzz"]
+[1, 2, 4, 8]
+```
+
+The last one doubles a [`Duration`](../time/#spans-of-time) at every step, which is how [exponential backoff](https://en.wikipedia.org/wiki/Exponential_backoff) delays between retries are usually computed. `Stream.empty` is the stream without any elements, for when you need a stream but have nothing to put in it.
+
+## Lazy pipelines
+
+`map`, `filter` and `drop` work on streams too, but instead of a list they answer another stream. Nothing runs until something is taken. Let's count sheep the noisy way again:
+
+```kex filename="lazy.kex"
+main do
+  let sheep = Stream.from(1) { |n| n + 1 }.map do |n|
+    IO.printLine("counting sheep ${n}")
+    n
+  end
+
+  IO.printLine("nothing counted yet")
+  IO.printLine(sheep.take(2))
+end
+```
+
+```output filename="OUTPUT"
+nothing counted yet
+counting sheep 1
+counting sheep 2
+[1, 2]
+```
+
+The stream is [lazy](https://en.wikipedia.org/wiki/Lazy_evaluation): creating it printed nothing, and `take(2)` only counted the two sheep it needed.
+
+In a pipeline of several steps, each element travels through the whole pipeline before the next one starts:
+
+```kex filename="pipeline.kex"
+main do
+  let odd = Stream.from(1) { |n| n + 1 }
+    .map do |n|
+      IO.printLine("square ${n}")
+      n * n
+    end
+    .filter do |n|
+      IO.printLine("check ${n}")
+      n.odd?
+    end
+
+  IO.printLine(odd.take(2))
+end
+```
+
+```output filename="OUTPUT"
+square 1
+check 1
+square 2
+check 4
+square 3
+check 9
+[1, 9]
+```
+
+With a list, `map` would square every element first and `filter` would check them afterwards. Here, `1` is squared and checked, then `2`, then `3`, and the stream stops as soon as it has two odd squares.
+
+> [!TIP]
+> **Keep the blocks of a stream pure.** The examples above print from inside `map` only to show *when* elements are computed. In real code, you shouldn't have to care when or how many times a stream calls your function, and with pure functions you don't.
+
+`drop` skips elements and still answers a stream, so `drop` and `take` together cut a window out of the middle. This is handy for paging:
+
+```kex filename="pages.kex"
+let sheep = Stream.from(1) { |n| n + 1 }
+
+pageOf : Integer -> [String]
+let pageOf(n) = sheep.drop(n * 3).take(3).map { |s| "sheep #${s}" }
+
+main do
+  IO.printLine(pageOf(0))
+  IO.printLine(pageOf(1))
+  IO.printLine(pageOf(100))
+end
+```
+
+```output filename="OUTPUT"
+["sheep #1", "sheep #2", "sheep #3"]
+["sheep #4", "sheep #5", "sheep #6"]
+["sheep #301", "sheep #302", "sheep #303"]
+```
+
+## Infinite sequences
+
+Many sequences from mathematics are easiest to describe as "start here and keep going". The step function of `Stream.from` takes only one value, so when the next element depends on more than one previous element, put them in a [tuple](../overview/compound-types/#tuples). The [Fibonacci sequence](https://en.wikipedia.org/wiki/Fibonacci_sequence) needs the last two numbers:
+
+```kex filename="fibonacci.kex"
+nextPair : (Integer, Integer) -> (Integer, Integer)
+let nextPair((a, b)) = (b, a + b)
+
+firstOf : (Integer, Integer) -> Integer
+let firstOf((a, _)) = a
+
+main do
+  let fibs = Stream.from((0, 1), nextPair).map(firstOf)
+
+  IO.printLine(fibs.take(12))
+  IO.printLine(fibs.filter(&.even?).take(5))
+  IO.printLine(fibs.drop(90).take(1))
+end
+```
+
+```output filename="OUTPUT"
+[0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89]
+[0, 2, 8, 34, 144]
+[2880067194370816120]
+```
+
+The stream walks the pairs `(0, 1)`, `(1, 1)`, `(1, 2)`, `(2, 3)` and so on, and `map(firstOf)` keeps the first number of each pair. Since we pass named functions, no block is needed at all. Thanks to [arbitrary-precision](../values/#numbers) integers, the 91st Fibonacci number is no problem either.
+
+Filtering an infinite stream is also fine. Here are the [prime numbers](https://en.wikipedia.org/wiki/Prime_number), all of them:
+
+```kex filename="primes.kex"
+prime? : Integer -> Bool
+let prime?(n) = n > 1 && (2..n).filter { |d| d * d <= n }.none? { |d| n % d == 0 }
+
+main do
+  let primes = Stream.from(2) { |n| n + 1 }.filter(prime?)
+
+  IO.printLine(primes.take(10))
+  IO.printLine(primes.drop(999).take(1))  # the 1000th prime
+end
+```
+
+```output filename="OUTPUT"
+[2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+[7919]
+```
+
+> [!CAUTION]
+> **Laziness postpones work, it doesn't make work disappear.** `take(1)` on a filtered stream has to keep looking until it finds a match. If no element ever matches, it looks forever:
+>
+> ```kex
+> let negative = Stream.from(1) { |n| n + 1 }.filter { |n| n < 0 }
+> negative.take(1)  # never finishes
+> ```
+>
+> The same goes for `each` on an infinite stream. Always make sure something limits how far a stream is read.
+
+### What streams can't do
+
+A stream doesn't know how long it is, and finding out might take forever. So the functions which need to see every element, like `count`, `sum`, `sort` or indexing, are not defined for streams. This example won't compile:
+
+```kex filename="stream_count.kex"
+main do
+  let sheep = Stream.from(1) { |n| n + 1 }
+  IO.printLine(sheep.count) # ERROR: `count` expects argument 1 to be Binary, but got Stream.Stream<Integer>
+end
+```
+
+The compiler lists all the types that have a `count`, and `Stream` is not one of them. (It calls the type `Stream.Stream`, the type `Stream` from the module `Stream`. Streams live in their own module.) `take` a finite list first, then use any list function on it:
+
+```kex filename="stream_count.kex"
+main do
+  let sheep = Stream.from(1) { |n| n + 1 }
+  IO.printLine(sheep.take(100).count)
+  IO.printLine(sheep.take(100).sum)
+end
+```
+
+```output filename="OUTPUT"
+100
+5050
+```
+
+## Feeds
+
+A stream can be read over and over. A file, a network connection or a keyboard can't: once a line was read, it's gone, and the next read gets the next line. A `Feed` models exactly this. `Feed.Elements` makes one from a list, which is handy for trying feeds out:
+
+```kex filename="queue.kex"
+main do
+  let queue = Feed.Elements(["Ada", "Béla", "Cecil", "Dóra", "Elek"])
+
+  IO.printLine(queue.take(2))
+  IO.printLine(queue.take(2))
+  IO.inspect(queue.pull)
+  IO.inspect(queue.pull)
+  IO.printLine(queue.spent?)
+end
+```
+
+```output filename="OUTPUT"
+["Ada", "Béla"]
+["Cecil", "Dóra"]
+Just("Elek") : Optional<String>
+None : Optional
+true
+```
+
+The same `take(2)` answered different names each time. Reading a feed consumes it. `pull` reads a single element, as an optional, since the feed might have run out. `spent?` tells whether it has.
+
+`map`, `filter` and `drop` work on feeds as well, but they don't make a copy. The new feed reads from the same source:
+
+```kex filename="shared_feed.kex"
+main do
+  let numbers = Feed.Elements([1, 2, 3, 4, 5, 6, 7, 8])
+  let evens = numbers.filter(&.even?)
+
+  IO.printLine(evens.take(2))
+  IO.printLine(numbers.take(2))
+  IO.printLine(evens.items)
+end
+```
+
+```output filename="OUTPUT"
+[2, 4]
+[5, 6]
+[8]
+```
+
+To find two even numbers, `evens` had to read `1`, `2`, `3` and `4` from `numbers`. So the next read from `numbers` starts at `5`. `items` reads everything that is left into a list. By then only `7` and `8` remained, and only `8` is even.
+
+> [!IMPORTANT]
+> **A feed can be read only once.** Two pipelines built from the same feed are not independent copies, they compete for the same elements. If you need the elements twice, read them into a list with `items` first.
+
+## Files as feeds
+
+Feeds are mostly used for reading files line by line. Let's write the distillery's log file and then look for errors in it:
+
+```kex filename="shop_log.kex"
+main do
+  let log = [
+    "08:00 INFO  shop opened",
+    "08:15 INFO  sold 2 bottles of barack",
+    "09:02 ERROR card reader offline",
+    "09:30 INFO  sold 1 bottle of szilva",
+    "10:45 ERROR out of körte",
+    "11:00 INFO  lunch break"
+  ]
+  FS.File.write("shop.log", log.join("\n") + "\n").try
+
+  let lines = FS.File.feed("shop.log").try
+  lines.filter { |line| line.contains?("ERROR") }.each { |line| IO.printLine(line) }
+  IO.printLine(lines.spent?)
+end
+```
+
+```output filename="OUTPUT"
+09:02 ERROR card reader offline
+10:45 ERROR out of körte
+true
+```
+
+`FS.File.feed` opens the file and answers a `Feed<String>` of its lines, without the newline characters. Lines are read only when the pipeline asks for them, so the file could be many gigabytes large and the program would still only hold one line at a time. `each` reads until the end of the file, so the feed is spent afterwards.
+
+`FS.File.readLines` would read the whole file into a `[String]` list in one go. It's simpler, but only fine when the file is small.
+
+### Skipping the header
+
+A CSV file usually starts with a header line. `pull` reads it, and the rest of the feed then holds only data. A `var` can sum the numbers while the feed is drained, so the file never has to fit into memory:
+
+```kex filename="sales.kex"
+main do
+  FS.File.write("sales.csv", "product,bottles\nbarack,2\nszilva,1\nkörte,3\n").try
+
+  let sales = FS.File.feed("sales.csv").try
+  IO.printLine(sales.pull)
+
+  var bottles = 0
+  sales.each do |line|
+    bottles += line.split(",").at(1).or("0").to(Integer).or(0)
+  end
+  IO.printLine(bottles)
+end
+```
+
+```output filename="OUTPUT"
+product,bottles
+6
+```
+
+`sales.drop(1)` would skip the header without reading it. The [Strings chapter](../strings/#splitting-and-joining) has more on taking lines like these apart.
+
+### When the file is missing
+
+Opening a file can fail, so `FS.File.feed` answers a [`Result`](../types/result/). In `main`, `.try` stops the program on a failure. A function can handle the error instead:
+
+```kex filename="first_errors.kex"
+foul firstErrors(path: String, n: Integer) -> [String] do
+  match FS.File.feed(path) do
+    Ok(lines) => lines.filter { |l| l.contains?("ERROR") }.take(n)
+    Error(e)  => ["cannot read ${path}: ${e}"]
   end
 end
-runStreams1()
+
+main do
+  IO.printLine(firstErrors("missing.log", 1))
+end
 ```
 
-The first `take(1)` gets `"one"`; the second gets `"two"`; `collect` gets only `"three"`. Each operation advances the same source. A mapped or filtered feed also shares that consumption, so two pipelines derived from one feed are not independent copies.
+```output filename="OUTPUT"
+["cannot read missing.log: ReadFailed(\"missing.log\", NotFound)"]
+```
 
-`collect` reads the rest of a feed into memory. Use `toStream` when you need to replay values, knowing it will retain what it reads. Use `Stream.toFeed` when you want one forward pass without keeping the beginning for replay.
+You could also write `FS.File.feed(path).or(Feed.empty)` to treat a missing file as an empty one. Be careful with that, though: a typo in the file name then looks exactly like a file without any errors in it.
 
-Feed operations are exposed as `let` methods; acquiring an external feed is the effectful operation. That API choice does not make consuming a feed repeatable.
+> [!NOTE]
+> `firstErrors` is `foul`, because it touches the file system. Tests can replace the file system with an in-memory fixture, so they don't need real files. The [Testing chapter](../testing/) shows how.
 
-## Choosing a representation
+## From streams to feeds and back
 
-| Need | Choose |
+A stream gives the same elements every time you read it, so it has to be able to produce them again. A feed walks forward once and forgets what it has passed. `toFeed` and `toStream` convert between the two:
+
+```kex filename="convert.kex"
+using Stream
+
+main do
+  let sheep = Stream.from(1) { |n| n + 1 }
+  let once = sheep.toFeed
+
+  IO.printLine(once.take(3))
+  IO.printLine(once.take(3))
+  IO.printLine(Stream.from(1) { |n| n + 1 }.toFeed.take(1000000).sum)
+
+  let replay = Feed.Elements(["a", "b", "c"]).toStream
+  IO.printLine(replay.take(2))
+  IO.printLine(replay.take(3))
+end
+```
+
+```output filename="OUTPUT"
+[1, 2, 3]
+[4, 5, 6]
+500000500000
+["a", "b"]
+["a", "b", "c"]
+```
+
+Note the `using Stream` on top. `Stream.from` knows where its stream functions are, but the stream that `toStream` hands back comes from the `Feed` module, and without the `using` the compiler doesn't look for `take` in `Stream`. When a stream function goes missing on you, that line is the fix.
+
+`toFeed` turns a stream into a one-pass cursor, the way to walk a very long stream without holding on to its beginning. `toStream` goes the other way and lets you read a feed's elements again, but to do that it has to keep everything it has read. Only use it on small feeds.
+
+## Choosing a sequence
+
+| Need | Use |
 | --- | --- |
-| Small, reusable data with ordinary transformations | List |
-| A bounded numeric interval | Range |
-| A computed, reusable lazy sequence | Stream |
-| Progressive input consumed once | Feed |
+| A small amount of data you already have | List |
+| Every number between two endpoints | [Range](../overview/compound-types/#ranges) |
+| A computed, possibly infinite sequence you may read again | `Stream` |
+| Input that arrives once, like a file, a socket or a big generated sequence | `Feed` |
 
-For a file that may be large, avoid reading it all and then turning it into a feed. Obtain the feed at the source, keep the pipeline bounded, and handle acquisition failures rather than silently replacing every failed open with an empty input.
+When in doubt, start with a list. Reach for a stream when you notice you are computing more than you need, and for a feed when the data doesn't fit into memory or can only be read once.
+
+Continue with [Testing](../testing/).

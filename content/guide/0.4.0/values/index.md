@@ -1,18 +1,18 @@
 ---
 id: "guide-0-4-0-beta-4-values"
 title: "Values and primitive types"
-description: "Numbers, lists, tuples, maps, and collection transformations."
+description: "Numbers, booleans, characters, strings, and atoms."
 path: "/guide/0.4.0/values/"
 draft: false
 template: "page"
 ---
-The point of the biding introduces before was to work with values. Kex uses static-typing, but for most literals it can infer the types from the literal values. For example the number `4` will be automatically types as `Integer`, however `4.1` will be `Float`, while a text value like `"four"`  receive the type of `String`. The next chapter will go into more details about types.
+The point of the bindings introduced before was to work with values. Kex uses static typing, but for most literals it can infer the types from the literal values. For example the number `4` will be automatically typed as `Integer`, however `4.1` will be `Float`, while a text value like `"four"` receives the type `String`. The next chapter will go into more details about types.
 
 ## Numbers
 
-Plain integer literals use arbitrary-precision `Integer`. This means an `Integer` number could be as long as the memory allows, so users won't have to worry about [over or underfllows](https://en.wikipedia.org/wiki/Integer_overflow).
+Plain integer literals use arbitrary-precision `Integer`. This means an `Integer` number could be as long as the memory allows, so users won't have to worry about [over- or underflows](https://en.wikipedia.org/wiki/Integer_overflow).
 
-`Int` is a fixed-width 64 bit-long alias for `Int64`, so use it when you specifically want that representation. 
+`Int` is a fixed-width, 64-bit alias for `Int64`, so use it when you specifically want that representation.
 
 | Name (`T`) | Bit Size | Signedness | Minimum value (`T.MIN`) | Maximum value (`T.MAX`) |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Plain integer literals use arbitrary-precision `Integer`. This means an `Integer
 | `UInt32` | 32 | Unsigned | 0 | 4 294 967 295 |
 | `UInt64` | 64 | Unsigned | 0 | 18 446 744 073 709 551 615 |
 
-Sized integer types include  , `Int16`,`Int32` and `Int64`. These are always signed, while `Uint8`,`UInt16`,`UInt32` and `UInt64` are unsigned (these cannot represent negative values. Integers can contain `_` as a number seprator at any point other then as the first character.
+Sized integer types include `Int8`, `Int16`, `Int32` and `Int64`. These are always signed, while `UInt8`, `UInt16`, `UInt32` and `UInt64` are unsigned (these cannot represent negative values). Integers can contain `_` as a number separator at any point other than as the first character.
 
 `Byte` represents an unsigned byte, with the exact same properties as `UInt8`. Plain floating literals use `Float`.
 
@@ -44,20 +44,20 @@ Integers also support different number systems:
 ```kex
 let dec   = 42   # Integer in decimal
 let hex   = 0x2A # 42, but in hexadecimal
-let high8 = 0xFF # 255 (largets 8bit integer in hex)
+let high8 = 0xFF # 255 (largest 8-bit unsigned integer in hex)
 
 let perm = 0o7   # Octal (base 8), 7 in decimal and hexadecimal, too
 let oct  = 0o777 # 511 in decimal
 
 let bits = 0b111       # 7 in decimal
 let ten  = 0b1010      # 10
-let all  = 0b1111_1111 # 255 in decimal (all bits in the byte is 1)
+let all  = 0b1111_1111 # 255 in decimal (all bits in the byte are 1)
 ```
 
-Hexadecimal numbers are prefixed via `0x`, while octal values are prefixed with `0o`, bits use `0b`. 
+Hexadecimal numbers are prefixed via `0x`, while octal values are prefixed with `0o`, and binary values use `0b`.
 
 > [!NOTE]
-> The octal prefix is differs from other C-style prefixes, because it might confuse some people. [JavaScript for example has deprecated ](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/Deprecated_octal_literal)0-prefixed octal numbers and also use the `0o` style.
+> The octal prefix differs from the C-style `0` prefix, because that might confuse some people. [JavaScript, for example, has deprecated](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/Deprecated_octal_literal) 0-prefixed octal numbers and also uses the `0o` style.
 
 By default all numbers are printed out in their decimal form, no matter how they were defined:
 
@@ -77,13 +77,13 @@ end
 10
 ```
 
-The function `to` can first convert the number to the required format as a `String` :
+The function `to` can convert the number to the required format as a `String`:
 
 ```kex
 main do
   IO.printLine(10)
   IO.printLine(0b1010.to(String)) # decimal by default
-  IO.printLine(192.to(String, radix: 2)) # 2-base system (binary)
+  IO.printLine(192.to(String, radix: 2)) # base-2 system (binary)
   IO.printLine(555.to(String, radix: 8)) # Octal
 end
 ```
@@ -106,14 +106,14 @@ Floating-point values are used to represent a subset of real numbers:
 
 ```kex
 let prec  = 0.45       # Typed as Float by default
-let num   = 42.454846  
+let num   = 42.454846
 let large = 4.23e10    # 42300000000.0 in scientific format
 let small = 1.1E-7     # 110 billionths also in scientific format
 ```
 
-The last two examples are formatted  in the [scientific notation or E notation](https://en.wikipedia.org/wiki/Scientific_notation). For instance `4.23e10`  is  4.23 × 10¹⁰ or just `42 300 000 000`.
+The last two examples are formatted in the [scientific notation or E notation](https://en.wikipedia.org/wiki/Scientific_notation). For instance `4.23e10` is 4.23 × 10¹⁰ or just `42 300 000 000`.
 
-Doing mixed mathematical operations on both integers and floating point values result in the whole expression being converted into a floating-point value:
+Doing mixed mathematical operations on both integers and floating-point values results in the whole expression being converted into a floating-point value:
 
 ```kex
 main do
@@ -126,7 +126,7 @@ end
 55.480000000000004
 ```
 
-Converting a floating-point value to integer is possible, however it will drop everything after the `.`.
+Converting a floating-point value to an integer is possible, however it will drop everything after the `.`.
 
 ```kex
 main do
@@ -136,10 +136,10 @@ main do
 end
 ```
 
-`to` is a runtime conversion function and might fail, so after it ran we also have to unwrap its value via `try`. Next chapters will talk more about `Optional` and `Result` types.
+`to` is a runtime conversion function and might fail, so after it runs we also have to unwrap its value via `try`. Next chapters will talk more about `Optional` and `Result` types.
 
 > [!CAUTION]
-> Due to [representational](https://en.wikipedia.org/wiki/IEEE_754) limitations, avoid comparing floating-point numbers via `==`. For example, this comparision fails:
+> Due to [representational](https://en.wikipedia.org/wiki/IEEE_754) limitations, avoid comparing floating-point numbers via `==`. For example, this comparison fails:
 >
 > ```kex
 > main do
@@ -159,7 +159,7 @@ end
 
 ### Number type
 
-Most algorithms doesn't care if the underlying type is an `Integer` or `Float`. They just work with "numbers". So, Kex ships with a type hierarchy where both `Integer` and `Float` descends from the type `Number`:
+Most algorithms don't care if the underlying type is an `Integer` or `Float`. They just work with "numbers". So, Kex ships with a type hierarchy where both `Integer` and `Float` descend from the type `Number`:
 
 ```kex
 # Quadratic equation solver
@@ -177,7 +177,7 @@ main do
   let ci = 3
   # 2x^2 - 5x + 3 = 0:
   let qi = solveQuadratic(ai, bi, ci)
-  IO.printLine(qi)  
+  IO.printLine(qi)
 
   # Floating-point numbers as inputs
   let af = 1.22
@@ -193,9 +193,9 @@ end
 (-1.438885276600965, -1.298819641431822)
 ```
 
-In the example above `solveQuadratic`  is a function with number parameters `a`, `b` and `c`, while returning the resulting `Number` tuple.
+In the example above `solveQuadratic` is a function with number parameters `a`, `b` and `c`, while returning the resulting `Number` tuple.
 
-The beauty of the above solution that the function doesn't have to know about its inputs types, other than that they are numbers. Therefore number operations would work on them. Documenation later will explain functions and tuples in more detail.
+The beauty of the above solution is that the function doesn't have to know about its inputs' types, other than that they are numbers. Therefore number operations will work on them. Documentation later will explain functions and tuples in more detail.
 
 ## Booleans
 
@@ -214,15 +214,15 @@ let or  = no || larger || equal  # true
 let not = !no                    # true
 ```
 
-The previous page contained a list of relation and logical operators.
+The previous page contained a list of relational and logical operators.
 
 ## Characters and strings
 
-Most programs don't just operate over numbers and logic. For handling text Kex provides the types `Char` and `String`
+Most programs don't just operate over numbers and logic. For handling text Kex provides the types `Char` and `String`.
 
 ### Strings
 
-Strings is basically a representation of text:
+A string is basically a representation of text:
 
 ```kex
 main do
@@ -235,7 +235,7 @@ end
 Hello, world
 ```
 
-One of the most useful `String` feature is [interpolation](https://en.wikipedia.org/wiki/String_interpolation), which is the substitution of other values into a string:
+One of the most useful `String` features is [interpolation](https://en.wikipedia.org/wiki/String_interpolation), which is the substitution of other values into a string:
 
 ```kex
 main do
@@ -249,7 +249,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-Hello Adam!
+Hello, Adam!
 You are 23 years old.
 ```
 
@@ -280,9 +280,9 @@ int main(int argc, char *argv[]) {
 }
 ```
 
-There are multiple differences between `""` and multiline strings. The first, is that as their name suggests, multiline strings can spread accross multiple lines in the source prgoram, without termination or escaping.
+There are multiple differences between `""` and multiline strings. The first is that, as their name suggests, multiline strings can spread across multiple lines in the source program, without termination or escaping.
 
-The other big difference, is by-default multiline strings doesn't support interpolation. The `$` prefix has to be used before the backticks to enable interpolation:
+The other big difference is that by default multiline strings don't support interpolation. The `$` prefix has to be used before the backticks to enable interpolation:
 
 ```kex
 main do
@@ -311,7 +311,7 @@ int main(int argc, char *argv[]) {
 }
 ```
 
-Since interpolation is optional non-interpolated multiline strings can contain `$`, `{` and `}` without an issue.
+Since interpolation is optional, non-interpolated multiline strings can contain `$`, `{` and `}` without an issue.
 
 The last big difference is that you can use `""` and `''` without escaping in multiline strings, this makes them very useful for single line strings as well:
 
@@ -327,7 +327,7 @@ This is a problem: "Must be escaped"
 While here: "No escape is needed" or '\'
 ```
 
-This is can be very useful when generating other programs as shown above.
+This can be very useful when generating other programs as shown above.
 
 Several functions and even operators are available for handling texts:
 
@@ -343,7 +343,7 @@ main do
   let msgs = 2
   IO.printLine("You have ${msgs} messages.")
 
-  # Reversion
+  # Reversal
   IO.printLine("hello".reverse)
 
   let ch = "hello"[1]  # Just('e') : Char?
@@ -360,20 +360,20 @@ olleh
 á
 ```
 
-The standard library contains many string manipulation functions, some of them will be demonstrated in detail later. 
+The standard library contains many string manipulation functions, some of them will be demonstrated in detail later.
 
 `+` allows [concatenation](https://en.wikipedia.org/wiki/Concatenation) (adding strings together), while `${}` allows [string interpolation](https://en.wikipedia.org/wiki/String_interpolation) (substituting values into text).
 
-In the above example `ch` and `ah` are characters, `ch` is the 2nd (indexing starts from 0, instead of 1), while `ah` is the 3rd. Both are wrapped in the constructor `Just`, which will be explained later.
+In the above example `ch` and `ah` are characters, `ch` is the 2nd (indexing starts from 0, instead of 1), while `ah` is the 4th. Both are wrapped in the constructor `Just`, which will be explained later.
 
 > [!NOTE]
-> Internally comparisions between integers are done by comparing each of their characters to each other one by one. This means that comparing shorter strings will be faster then longer ones.
+> Internally comparisons between strings are done by comparing each of their characters to each other one by one. This means that comparing shorter strings will be faster than longer ones.
 >
 > This means that for internal, technical text it is much better to use atoms, which are described at the end of this page.
 
 ### Chars
 
-Every string is made up of individual characters.  As the example showed, indexing via `[]` or the `get` function can be used to access these elements. Everything in **Kex**, including these starts counting from 0.
+Every string is made up of individual characters. As the example showed, indexing via `[]` or the `get` function can be used to access these elements. Everything in **Kex**, including these, starts counting from 0.
 
 For literals `''` are used for defining a character:
 
@@ -381,7 +381,7 @@ For literals `''` are used for defining a character:
 let ch = 'h'     # Char
 ```
 
-The function `chars` can be used over the strings to get back its characters:
+The function `chars` can be used over a string to get back its characters:
 
 ```kex
 main do
@@ -392,7 +392,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-[h, e, l, l, o]
+['h', 'e', 'l', 'l', 'o']
 ```
 
 The opposite angle also works. Strings could be created from characters:
@@ -409,7 +409,7 @@ end
 hello
 ```
 
-As shown above characters contain Unicode chacters, instead of just individual bytes. This makes them suitable to work with languages requiring more letters then [ASCII](https://en.wikipedia.org/wiki/Ascii) could provide.
+As shown above, characters are Unicode characters, instead of just individual bytes. This makes them suitable to work with languages requiring more letters than [ASCII](https://en.wikipedia.org/wiki/Ascii) could provide.
 
 ```kex
 main do
@@ -422,13 +422,13 @@ end
 
 ```output filename="OUTPUT"
 12
-[з, д, р, а, в, с, т, в, у, й, т, е]
+['з', 'д', 'р', 'а', 'в', 'с', 'т', 'в', 'у', 'й', 'т', 'е']
 й
 ```
 
 ## Atoms
 
-Atoms are similar to strings, they are more useful as internal technical identifiers. Kex inherited them from Erlang, where they were used for all kinds of things.
+Atoms are similar to strings, but they are more useful as internal technical identifiers. Kex inherited them from Erlang, where they were used for all kinds of things.
 
 To define one, use the prefix `:`:
 
@@ -438,4 +438,4 @@ let long  = :this_is_an_atom   # Atom
 let any   = :"this has spaces" # Atom
 ```
 
-What makes atoms great is that comparision between them is very quick. Internally they are represented via numbers, so the virtual machine doesn't have to compare them character by character.
+What makes atoms great is that comparison between them is very quick. Internally they are represented via numbers, so the virtual machine doesn't have to compare them character by character.

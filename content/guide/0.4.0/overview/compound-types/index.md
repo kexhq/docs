@@ -5,7 +5,7 @@ path: "/guide/0.4.0/overview/compound-types/"
 draft: false
 template: "page"
 ---
-The [Values chapter](../../values/) introduced individual numbers, strings, and booleans. Lists, tuples, maps, and ranges let you group or generate values. Start with a list of values of one type:
+The [Values chapter](../../values/) introduced individual numbers, strings, and booleans. Lists, tuples, maps, and ranges let you group or generate values. Start with a list of values of one type.
 
 ## Lists
 
@@ -135,12 +135,12 @@ main do
     bob: 72,
     carol: 88
   }
-  
+
   let carolScore = scores[:carol]
   let evensScores = scores.filter { |n, s| s.even? }
   let justScores = scores.map { |_, s| s }
 
-  IO.printLine(carolScore)  
+  IO.printLine(carolScore)
   IO.printLine(evensScores)
   IO.printLine(justScores)
   IO.printLine(justScores.sum / justScores.count)
@@ -182,7 +182,7 @@ end
 
 ```output filename="OUTPUT"
 [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-[a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z]
+['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z']
 ```
 
 You can also iterate through a range without creating a new list:
@@ -208,4 +208,4 @@ end
 10. Item
 ```
 
-See the [standard library](/prelude/) for the full List, Map, Range, Foldable, and Enumerable APIs.
+See the [standard library](/prelude/) for the full List, Map, Range and Enumerable APIs.

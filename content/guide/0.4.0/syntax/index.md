@@ -6,7 +6,7 @@ path: "/guide/0.4.0/syntax/"
 draft: false
 template: "page"
 ---
-As a convention most source files' extension is `.kex`, while templates are `.ket` (Kex template), while test file names end with `.spec.kex`.
+As a convention, most source files' extension is `.kex`, templates are `.ket` (Kex template), while test file names end with `.spec.kex`.
 
 Every Kex program contains a special block called `main` which signifies the entry point of the program:
 
@@ -28,7 +28,7 @@ In the example above the `let` keyword binds the value `10` to the binding calle
 
 ### Binding names
 
-Binding names must start with a letter or `_`*,* altough starting with `_` is reserved for internal identifiers.
+Binding names must start with a letter or `_`, although starting with `_` is reserved for internal identifiers.
 
 | Binding name | Problem | Valid |
 | --- | --- | --- |
@@ -36,8 +36,8 @@ Binding names must start with a letter or `_`*,* altough starting with `_` is re
 | `y` | - | ✅ |
 | `hello_world2` | - | ✅ |
 | `A` | Single capital letters are reserved for types (see later) | ❌ |
-| `Something` | Identifiers starting with captial letters are used for types, not bindings | ❌ |
-| `1more` | Cannot start with number | ❌ |
+| `Something` | Identifiers starting with capital letters are used for types, not bindings | ❌ |
+| `1more` | Cannot start with a number | ❌ |
 | `.aaa` | Cannot start with a dot | ❌ |
 | `__nice` | Valid, but discouraged | ✅ |
 | `LANG` | Valid, usually used for "magic" bindings, for "constants" like `PI` | ✅ |
@@ -50,16 +50,16 @@ Binding names must start with a letter or `_`*,* altough starting with `_` is re
 ```kex filename="error_immutable.kex"
 main do
   let x = 10
-  x = 20       # ERROR: Cannot assign to immutable binding: x
-  let x = 11   # ERROR: Cannot redeclare immutable binding: x
+  x = 20       # ERROR: cannot assign to immutable binding: x
+  let x = 11   # ERROR: cannot redeclare immutable binding: x
 end
 ```
 
-Immutability allows the compiler to optimize code generation and helps the programmer avoid accidental changes. Some algorithms are easier to express with mutable bindings.
+Immutability allows the compiler to optimize code generation and helps the programmer avoid accidental changes. Still, some algorithms are easier to express with mutable bindings.
 
 ### Mutable bindings
 
-To create mutable bindings, actual variables use the `var` keyword:
+To create mutable bindings, actual variables, use the `var` keyword:
 
 ```kex filename="mutable.kex"
 main do
@@ -76,14 +76,14 @@ end
 <marqraft-code filename="Output" language="output">20
 30</marqraft-code>
 
-Redeclarations are not  allowed, even via `var`, also bindings must be declared either mutable or immutable, but never both:
+Redeclarations are not allowed, even via `var`. Also, bindings must be declared either mutable or immutable, but never both:
 
 ```kex filename="error_decl.kex"
 main do
   var y = 10
   var y = 20      # ERROR: redeclaration
   var y = "hello" # ERROR: redeclaration with a different type
-  
+
   let y = 0       # ERROR: redeclared, was var
 
   a = 2           # ERROR: Undefined variable: `a`
@@ -91,32 +91,32 @@ end
 ```
 
 > [!TIP]
-> **Prefer immutable datastructures over mutable ones.** Immutability helps eliminate bugs in the code, since the source of data is more predictable (changes cannot be made from unknown places, only the source).
+> **Prefer immutable data structures over mutable ones.** Immutability helps eliminate bugs in the code, since the source of data is more predictable (changes cannot be made from unknown places, only the source).
 
-### Comparisions
+### Comparisons
 
-`<`, `>`, `==` and such operators allow comparisions to be made between values. Each of them evaulates to either `true` or `false`. These [booleans](https://en.wikipedia.org/wiki/Boolean_data_type) then could then be used for making decision in control structures.
+`<`, `>`, `==` and such operators allow comparisons to be made between values. Each of them evaluates to either `true` or `false`. These [booleans](https://en.wikipedia.org/wiki/Boolean_data_type) could then be used for making decisions in control structures.
 
 | Spelling | Meaning |
 | --- | --- |
 | `x < y` | Evaluates to `true` if `x` is **smaller** than `y` |
 | `x > y` | Evaluates to `true` if `x` is **greater** than `y` |
-| `x <= y` | Evaluates to `true` if `x` is **smaller or equal to **`y` |
+| `x <= y` | Evaluates to `true` if `x` is **smaller or equal to** `y` |
 | `x >= y` | Evaluates to `true` if `x` is **greater or equal to** `y` |
 | `x == y` | Evaluates to `true` if `x` is the **same** as `y` |
-| `x != y` | Evaluates to `true` if `x` is **different** to `y` |
+| `x != y` | Evaluates to `true` if `x` is **different** from `y` |
 
 Boolean values also come with their own operators:
 
 | Spelling | Meaning |
 | --- | --- |
-| `x && y` | Evaluates to `true` if **both** `x` **and** `y` is `true` |
+| `x && y` | Evaluates to `true` if **both** `x` **and** `y` are `true` |
 | OR | Evaluates to `true` if **either** `x` **or** `y` is `true` |
 | `!x` | Evaluates to `true` if `x` is `false`, or `false` if `x` is `true`. (Always the **opposite**) |
 
 The OR operator is written `x || y`.
 
-This operators allows the creation of complex expression, which can be embedded into each other, if needed. `()` are used to define evaluation order.
+These operators allow the creation of complex expressions, which can be embedded into each other, if needed. `()` are used to define evaluation order.
 
 > [!NOTE]
 > "Evaluation order" is called precedence and later chapters will expand on it more.
@@ -126,7 +126,7 @@ main do
   let a = 1
   let b = 2
   let c = false
- 
+
   let r = (a < b) && (a != b) || (c || true)
   IO.printLine(r)
 end
@@ -156,7 +156,7 @@ end
 
 ### If ... else
 
-Branches are defined via the keyword `if`
+Branches are defined via the keyword `if`:
 
 ```kex filename="if.kex"
 main do
@@ -170,7 +170,7 @@ end
 
 <marqraft-code filename="Output" language="output">is 5</marqraft-code>
 
-While the optional `else` branch runs if the condition doesn't hold:
+The optional `else` branch runs if the condition doesn't hold:
 
 ```kex filename="if.kex"
 main do
@@ -208,7 +208,7 @@ end
 
 <marqraft-code filename="Output" language="output">positive</marqraft-code>
 
-This is possible, because `if` always returns the last expression's value of the successfully evaulated branch, `positive` in the above example.
+This is possible, because `if` always returns the value of the last expression of the branch that was evaluated, `"positive"` in the above example.
 
 ### Shortened condition
 
@@ -217,7 +217,7 @@ There is a shortened version of the conditional statement:
 ```kex
 main do
   let n = -2
-  
+
   let r = n >= 0 then "positive" else "negative"
   IO.printLine(r) # "negative"
 end
@@ -226,7 +226,7 @@ end
 <marqraft-code filename="Output" language="output">negative</marqraft-code>
 
 > [!NOTE]
-> In other languages this is done by the [ternary conditional operator](https://en.wikipedia.org/wiki/Ternary_conditional_operator) `?:`, which is absent in `Kex`. `then`/`else` seemed much more readable, especially when using predicate function, since those end with `?`:
+> In other languages this is done by the [ternary conditional operator](https://en.wikipedia.org/wiki/Ternary_conditional_operator) `?:`, which is absent in Kex. `then`/`else` seemed much more readable, especially when using predicate functions, since those end with `?`:
 >
 > ```kex
 > let remainingQuotaFor(file: WebUpload, user: User) do
@@ -236,7 +236,7 @@ end
 
 ### Trailing if
 
-If can be placed after the condition: 
+`if` can also be placed after the expression it guards:
 
 ```kex
 let canUpload?(file: WebUpload, user: User) do
@@ -248,7 +248,7 @@ end
 
 ## Matching
 
-`match` is comparable to  `switch`/`case` in other languages. It makes the selection between multiple values easier:
+`match` is comparable to `switch`/`case` in other languages. It makes the selection between multiple values easier:
 
 ```kex
 main do
@@ -260,7 +260,7 @@ main do
     1  => "one"
     _  => "something else"
   end
- IO.printLine(result)
+  IO.printLine(result)
 end
 ```
 
@@ -268,7 +268,7 @@ end
 
 Just like in `if`...`else` the match arms return their values as the result of `match` itself.
 
-`match` arm can contain multiple values, split via `,`:
+A `match` arm can contain multiple values, split via `,`:
 
 ```kex
 main do
@@ -279,19 +279,19 @@ main do
     0     => "zero"
     _     => "something else"
   end
- IO.printLine(result)
+  IO.printLine(result)
 end
 ```
 
 <marqraft-code filename="Output" language="output">±1</marqraft-code>
 
-This keyword plays well with other language features, later chapter will introduce more useful usages, espcially pattern matching.
+This keyword plays well with other language features, later chapters will introduce more useful usages, especially pattern matching.
 
 ## Loops
 
 ### While
 
-Use collection methods when transforming a collection. For an explicitly stateful algorithm, `while` and `loop` support `break` and `next`:
+Use collection functions when transforming a collection. For an explicitly stateful algorithm, `while` and `loop` support `break` and `next`:
 
 ```kex
 main do
@@ -308,9 +308,9 @@ main do
 end
 ```
 
-<marqraft-code language="output" filename="Output">&gt; 120</marqraft-code>
+<marqraft-code language="output" filename="Output">120</marqraft-code>
 
-Keyword `break` can be used to escape from the loop:
+The keyword `break` can be used to escape from the loop:
 
 ```kex
 main do
@@ -330,7 +330,7 @@ end
 <marqraft-code filename="Output" language="output">5</marqraft-code>
 
 > [!NOTE]
-> The `modulo` function or the `%` operator returns with the remainder of a division of one number by another. In this case `i.modulo(5) == 0` returns with `true` if `i` is divisible by `5` (the remainder of `i / 5` is `0`).
+> The `modulo` function or the `%` operator returns the remainder of a division of one number by another. In this case `i.modulo(5) == 0` returns `true` if `i` is divisible by `5` (the remainder of `i / 5` is `0`).
 >
 > Functions will be discussed in later chapters.
 
@@ -352,7 +352,7 @@ end
 
 ### Looping without conditions
 
-Sometimes, especially when handling events, it makes sense to create loops without conditions. You could either use `while true do ... end` or the much more expressive `loop`. Keywords `break` and `next` works exactly the same within `loop`s:
+Sometimes, especially when handling events, it makes sense to create loops without conditions. You could either use `while true do ... end` or the much more expressive `loop`. The keywords `break` and `next` work exactly the same within `loop`s:
 
 ```kex filename="loop_fact.kex"
 main do

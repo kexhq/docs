@@ -74,7 +74,7 @@ python3 scripts/check-guide-examples.py --kex /path/to/kex
 python3 scripts/check-guide-examples.py --page records
 ```
 
-Use the beta.4 toolchain. The default runs semantic analysis and execution on
+Use the 0.4.0-rc.5 toolchain (the pre-release the guide follows). The default runs semantic analysis and execution on
 both backends; pages marked `guide-backend: beam` run only on BEAM. The HTTP
 example opens a temporary loopback listener. The walkthrough also checks real
 input, invalid input, missing input, and usage output. The file-handle helper

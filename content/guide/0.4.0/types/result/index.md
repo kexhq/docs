@@ -5,7 +5,7 @@ path: "/guide/0.4.0/types/result/"
 draft: false
 template: "page"
 ---
-`Result` is a sibling of `Optional`. It is defined and works very similarly, but instead of being defined to only wrap one value it can also wrap an error.
+`Result` is a sibling of `Optional`. It is defined and works very similarly, but instead of only wrapping one value, it can also wrap an error.
 
 ## Shape
 
@@ -20,25 +20,25 @@ Instead of `Just`, the `Result`'s value is wrapped via the `Ok` constructor. It 
 
 ## Usage
 
-Let's say we want to convert a string to a number. This operation can fail in many ways (empty input, non-number input, etc), so its errors must be handled appropriately:
+Let's say we want to convert a string to a number. This operation can fail in many ways (empty input, non-number input, etc.), so its errors must be handled appropriately:
 
 ```kex
 main do
   let r1 = Integer.parse("1337") # => Ok(1337)
   IO.printLine(r1)
 
-  let r2 = Integer.parse("5 EUR") # => Error(ParseError { input: "5 EUR", message: "trailing characters after integer", position: 1, rest: " EUR", value: 5 }) : Result<Integer, ParseError>
+  let r2 = Integer.parse("5 EUR") # => Error(Trailing(5, " EUR")) : Result<Integer, NumberParseError>
 end
 ```
 
-When the conversion is successful, the returned value will be wrapped in the `Ok(T)` constructor. This fact can be then checked in many ways, similarly to `Optional<T>`.
+When the conversion is successful, the returned value will be wrapped in the `Ok(T)` constructor. This fact can then be checked in many ways, similarly to `Optional<T>`.
 
 ### Using pattern-matching
 
 Normal pattern matching works with both of `Result`'s constructors:
 
 ```kex
-printParsed : Result<Integer, ParseError> -> Void
+printParsed : Result<Integer, NumberParseError> -> Void
 foul printParsed(Ok(n))    = IO.printLine("The parsed number is: ${n}")
 foul printParsed(Error(_)) = IO.printError("Not a number :(")
 
@@ -59,11 +59,11 @@ main do
 end
 ```
 
-```text filename="OUTPUT"
+```output filename="OUTPUT"
 The parsed number is: 1337
 ```
 
-If the pattern match fails the `else` branch will be executed. This branch is optional, so omitting will work, too:
+If the pattern match fails, the `else` branch will be executed. This branch is optional, so omitting it will work, too:
 
 ```kex
 main do
@@ -73,7 +73,7 @@ main do
 end
 ```
 
-```text filename="OUTPUT"
+```output filename="OUTPUT"
 The parsed number is: 1337
 ```
 
@@ -92,7 +92,11 @@ main do
 end
 ```
 
-Since, `ok?` is only true
+Since `ok?` is only true for an `Ok`, the `r.try` inside the `if` can never fail. Its opposite is `error?`, which is only true for an `Error`.
+
+## Returning results
+
+Our own functions can return a `Result`, too. Wrap the value in `Ok` when the computation succeeds and the reason in `Error` when it doesn't:
 
 ```kex
 let parseDigit(ch: Char) -> Result<Integer, String> do
@@ -101,4 +105,16 @@ let parseDigit(ch: Char) -> Result<Integer, String> do
   return Error("'${ch}' is not a digit") if !isDigit
   return Ok(ch.codepoint - '0'.codepoint)
 end
+
+main do
+  IO.printLine(parseDigit('7'))
+  IO.printLine(parseDigit('x'))
+end
 ```
+
+```output filename="OUTPUT"
+7
+Error("'x' is not a digit")
+```
+
+Just like it does with `Just`, `printLine` shows only the value of an `Ok`, but keeps the `Error` visible. The return type could also be written as `Integer or! String`, the [syntactic sugar](../#typing-syntax-summary) for `Result<Integer, String>`.

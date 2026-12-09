@@ -2,8 +2,11 @@
 """Run the 0.4.0 guide's examples on both backends.
 
 Only fenced `kex` blocks are executable. Blocks on a page form one program,
-unless `guide-example: filename` markers name separate files. `guide-backend:
-beam` limits a page to BEAM. Shell and manifest excerpts are deliberately not
+unless the page's frontmatter lists separate files in `guide-example-files:
+"a.kex b.kex"`; each file is then the last fence with that `filename=`.
+`guide-backend: "beam"` in the frontmatter limits a page to BEAM. (The markers
+live in the frontmatter because Marqraft renders everything after an HTML
+comment as raw source.) Shell and manifest excerpts are deliberately not
 executed. Temporary files and compiler output stay outside the checkout.
 """
 import argparse
@@ -49,38 +52,54 @@ def main():
                 continue
             text = page.read_text()
             blocks = re.findall(r"```kex\n(.*?)\n```", text, re.S)
-            if not blocks:
-                continue
-            folder = work / page.parent.name
-            folder.mkdir()
-            named = re.findall(r"<!-- guide-example: ([\w.-]+) -->\s*```kex\n(.*?)\n```", text, re.S)
-            if named:
-                if len(named) != len(blocks):
-                    raise RuntimeError(f"Unnamed block in multi-file example: {page}")
-                files = {name: body for name, body in named}
+            frontmatter = text.split("\n---\n", 1)[0]
+            listed = re.search(r'^guide-example-files:\s*"([^"]*)"', frontmatter, re.M)
+            if listed:
+                files = {}
+                for name in listed.group(1).split():
+                    fences = re.findall(r'^```kex filename="' + re.escape(name) + r'"\n(.*?)\n```$', text, re.S | re.M)
+                    if not fences:
+                        raise RuntimeError(f"No fence with filename={name!r}: {page}")
+                    files[name] = fences[-1]
             else:
                 suffix = ".spec.kex" if page.parent.name == "testing" else ".kex"
                 files = {"guide_" + page.parent.name + suffix: "\n\n".join(blocks)}
+            if not any(files.values()):
+                continue
+            folder = work / page.parent.name
+            folder.mkdir()
             if page.parent.name == "io":
                 # Exercise the documented resource helper with actual handles,
                 # including the empty-input and failed-open branches.
                 (folder / "first-line.txt").write_text("first\nsecond\n")
                 (folder / "empty.txt").write_text("")
+                # A file with a `main` can't have top-level statements, so the
+                # checks go in a spec, which loads the page's declarations.
                 name = next(iter(files))
-                files[name] += '\nassert(firstLine("first-line.txt").try == Just("first"))'
-                files[name] += '\nassert(firstLine("empty.txt").try == None)'
-                files[name] += '\nassert(firstLine("missing.txt").error?)'
+                files[name.replace(".kex", ".spec.kex")] = "\n".join([
+                    'describe("firstLine") do',
+                    '  it("reads the first line") do',
+                    '    assert(firstLine("first-line.txt").try == Just("first"))',
+                    '  end',
+                    '  it("gives None for an empty file") do',
+                    '    assert(firstLine("empty.txt").try == None)',
+                    '  end',
+                    '  it("fails for a missing file") do',
+                    '    assert(firstLine("missing.txt").error?)',
+                    '  end',
+                    'end',
+                ])
             for name, body in files.items():
                 (folder / name).write_text(body + "\n")
             backends = ["beam", "interpreter"] if args.backend == "both" else [args.backend]
-            if "<!-- guide-backend: beam -->" in text:
+            if re.search(r'^guide-backend:\s*"?beam"?\s*$', frontmatter, re.M):
                 backends = [b for b in backends if b == "beam"]
             for backend in backends:
                 flags = ["-R"] if backend == "interpreter" else []
                 try:
                     for name in files:
-                        run([args.kex, "-C", name, "--no-colors"], folder)
-                        run([args.kex, *flags, name, "--no-colors"], folder)
+                        run([args.kex, "-C", "--no-colors", name], folder)
+                        run([args.kex, *flags, "--no-colors", name], folder)
                     if page.parent.name == "walkthrough":
                         (folder / "numbers.txt").write_text("10\n20\n\n-5\n")
                         (folder / "invalid.txt").write_text("10\ntwenty\n")
@@ -89,8 +108,8 @@ def main():
                             ("invalid.txt", "line 2: invalid integer 'twenty'"),
                             ("missing.txt", "cannot read input:"),
                         ]:
-                            run([args.kex, *flags, "totals.kex", "--no-colors", filename], folder, expected)
-                        run([args.kex, *flags, "totals.kex", "--no-colors"], folder, "usage:")
+                            run([args.kex, *flags, "--no-colors", "totals.kex", filename], folder, expected)
+                        run([args.kex, *flags, "--no-colors", "totals.kex"], folder, "usage:")
                     passed += 1
                     print(f"PASS {page.parent.name} ({backend})", flush=True)
                 except RuntimeError as error:

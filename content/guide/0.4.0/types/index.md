@@ -6,27 +6,29 @@ path: "/guide/0.4.0/types/"
 draft: false
 template: "page"
 ---
-Kex is a statically typed language. This means that before running a program its typing is checked and if it is wrong, building or interpreting the code itself will be refused. The good news is, that it can infer many types from the values you write, so you do not have to annotate every binding.
+Kex is a statically typed language. This means that before running a program its typing is checked and if it is wrong, building or interpreting the code itself will be refused. The good news is that it can infer many types from the values you write, so you do not have to annotate every binding.
 
-Annotation is still highly advised, especially for functions and constructs which is exposed publicly. We call these the contract of a program or library. The [Values chapter](../values/) already introduced the primitive types; here you will combine and create types.
+Annotation is still highly advised, especially for functions and constructs which are exposed publicly. We call these the contract of a program or library. The [Values chapter](../values/) already introduced the primitive types; here you will combine and create types.
 
 ## Typing syntax summary
 
 You have already seen names such as `Integer` and `String`. Square brackets, parentheses, and arrows describe how those types are modified:
 
-| Type | Meaning |  |  |
-| --- | --- | --- | --- |
-| `String`, `Integer`, `Char`, etc | The type itself holding one ordinary value |  |  |
-| `[String]` | List of strings |  |  |
-| `(String, Integer)` | Two-element tuple, holding a `String` and an `Integer` |  |  |
-| `String?` | Either holding a `String` or not, [syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) for `Optional<String>` |  |  |
-| `Integer or String` | Result of a computation, either an `Integer` or a `String` . [Syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) of `Either<Integer, String>` |  |  |
-| `Integer or! String` | Result of a computation, either an `Integer` when successful or string error holding the error. [Syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) of `Result<Integer, String>` |  |  |
-| `Integer -> String` | Function which transforms an `Integer` to a `String` |  |  |
-| \`MarkedAt(Integer) \\ | Unmarked \\ | Unknown\` | A choise between `MarkedAt(Integer)` or `Unmarked` or `Unknown` |
-| `Process<Message>` | Process handle accepting `Message` values |  |  |
+| Type | Meaning |
+| --- | --- |
+| `String`, `Integer`, `Char`, etc | The type itself holding one ordinary value |
+| `[String]` | List of strings |
+| `(String, Integer)` | Two-element tuple, holding a `String` and an `Integer` |
+| `String?` | Either holding a `String` or not, [syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) for `Optional<String>` |
+| `Integer or String` | Result of a computation, either an `Integer` or a `String`. [Syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) of `Either<Integer, String>` |
+| `Integer or! String` | Result of a computation, either an `Integer` when successful or a `String` holding the error. [Syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) of `Result<Integer, String>` |
+| `Integer -> String` | Function which transforms an `Integer` to a `String` |
+| Sum type | A choice between several variants, for example `MarkedAt(Integer)`, `Unmarked` or `Unknown` |
+| `Process<Message>` | Process handle accepting `Message` values |
 
-This chapter will show you how each of these work and how you can even build your own ones.
+A sum type is written with `|` between the variants: `MarkedAt(Integer) | Unmarked | Unknown`.
+
+This chapter will show you how each of these works and how you can even build your own ones.
 
 ## Creating types
 
@@ -44,9 +46,9 @@ main do
 end
 ```
 
-In `myint.kex` the type `MyInt` could be used anywhere where `Integer` could be used. This is more useful where we want to show that a function's contract don't intend to work with every possible value just a subset of values, without raising type checking errors.
+In `myint.kex` the type `MyInt` could be used anywhere where `Integer` could be used. This is more useful where we want to show that a function's contract doesn't intend to work with every possible value, just a subset of values, without raising type checking errors.
 
-The type `FilePath` is a good example for this, it is basically just a `String`:
+The type `FilePath` is a good example for this; it is basically just a `String`:
 
 ```kex filename="stdlib"
 # Under the FS module in the standard library:
@@ -57,16 +59,16 @@ type FilePath = String
 Then every function where a file's path is required uses this type to show that it won't work with arbitrary text:
 
 ```kex filename="stdlib"
-# Under FS.File modules:
+# Under the FS.File module:
 # Rename a file
 rename : FilePath -> FilePath -> Result<Void, FileError>
 ```
 
-Anyone reading this type declaration would notice, that `FilePath` is probably a bit more special than a simple string, so care must be taken how it is used:
+Anyone reading this type declaration would notice that `FilePath` is probably a bit more special than a simple string, so care must be taken how it is used:
 
 ```kex
 # Runtime error, no such file "just some stuff here":
-FS.File.rename("just some stuff here", "") 
+FS.File.rename("just some stuff here", "")
 
 # Correct if we have draft.txt:
 FS.File.rename("draft.txt", "final.txt")
@@ -75,40 +77,42 @@ FS.File.rename("draft.txt", "final.txt")
 FS.File.rename("src/hello.kex", "src/hey.kex")
 ```
 
-As you can see we did nothing special on the calling side, we are still passing "normal" strings. The compiler would have no way to check if these files exist in any way before actually running the program, so aliasing is more of a decorative helper than an enforcable rule.
+As you can see, we did nothing special on the calling side; we are still passing "normal" strings. The compiler would have no way to check if these files exist in any way before actually running the program, so aliasing is more of a decorative helper than an enforceable rule.
 
-Declarations help to sell the intent, while still getting the benefits or normal strings:
+Declarations help to sell the intent, while still getting the benefits of normal strings:
 
 ```kex filename="works_but_discouraged.kex"
+using FS
+
 main do
   let path : FilePath = "src/"  # optional declaration
   FS.File.rename(path + "hello.kex", path + "hey.kex") # discouraged, but works
 end
 ```
 
-The above version works, since `+` works with `String` so we don't have to reimplement it for `FilePath`. Although, something  there exists to handle operating system-level differences (`/` vs `\` mostly):
+The above version works, since `+` works with `String` so we don't have to reimplement it for `FilePath`. However, `FS.Path` exists to handle operating system-level differences (`/` vs `\` mostly):
 
-```kex filename="works_but_discouraged.kex"
+```kex filename="rename.kex"
 main do
   let sourcePath = "src"
   let helloPath = FS.Path.join(sourcePath, "hello.kex") # "src/hello.kex" on Unix-like
-  let heyPath = FS.Path.join(sourcePath, "hello.kex")   # and also returns `FilePath` 
-  
+  let heyPath = FS.Path.join(sourcePath, "hey.kex")     # and also returns `FilePath`
+
   FS.File.rename(helloPath, heyPath)
 end
 ```
 
 ## Sum types
 
-Aliasing has a limited use. It still only allows us, to use built-in types with another name. Sometimes we want to describe a choise between values and types with our type. A [sum type](https://en.wikipedia.org/wiki/Sum_type) describes this:
+Aliasing has a limited use. It still only allows us to use built-in types with another name. Sometimes we want to describe a choice between values and types with our type. A [sum type](https://en.wikipedia.org/wiki/Sum_type) describes this:
 
 ```kex filename="unsure.kex"
 type UnsureBool = True | False | Maybe
 ```
 
-The definition creates the `UnsureBool` type which values can either be `True`, `False` or `Maybe`.
+The definition creates the `UnsureBool` type whose values can either be `True`, `False` or `Maybe`.
 
-The `True`, `False` and `Maybe` values are often called as constructors as they construct a type when you use them:
+The `True`, `False` and `Maybe` values are often called constructors, as they construct a type when you use them:
 
 ```kex filename="unsure.kex"
 and : UnsureBool -> UnsureBool -> UnsureBool
@@ -134,17 +138,19 @@ False
 Maybe
 ```
 
-As you can see, we kinda reimplemented `Bool` with a twist, the language can naturally use `True` and `False`, like `true` and `false` in `Bool`.
+As you can see, we kinda reimplemented `Bool` with a twist: the language can naturally use `True` and `False`, like `true` and `false` in `Bool`.
 
-This can be useful, when we want to make a choice typed. One example is the `Weekday` type from prelude:
+This can be useful when we want to make a choice typed. One example is the `Weekday` type from the `Date` module. `using Date` lets us call it `Weekday` instead of `Date.Weekday`, but its days still go by their full names, like `Weekday.Monday`. That way your own `Monday` can't get mixed up with the standard library's:
 
 ```kex filename="unsure.kex"
+using Date
+
 type UnsureBool = True | False | Maybe
 
 let doIHaveToGetUp(day: Weekday) -> UnsureBool do
-  return False if day == Monday        # hating on Mondays
+  return False if day == Weekday.Monday   # hating on Mondays
 
-  if day == Saturday || day == Sunday  # maybe?
+  if day == Weekday.Saturday || day == Weekday.Sunday  # maybe?
     return Maybe
   end
 
@@ -156,7 +162,7 @@ main do
 end
 ```
 
-The above example makes it easier to the reader that they work with abstract values, not simple integers or strings. And the descision and how it's made is simpler to understand. This is why sum types are also categorized under [Abstract Data Types](https://en.wikipedia.org/wiki/Abstract_data_type).
+The above example makes it clearer to the reader that they work with abstract values, not simple integers or strings. And the decision and how it's made is simpler to understand. This is why sum types are also categorized under [Abstract Data Types](https://en.wikipedia.org/wiki/Abstract_data_type).
 
 `Date.today` gets the current `Date` while the `weekday` function returns with the day of the week in an easy-to-read sum type:
 
@@ -176,7 +182,7 @@ Unfortunately, this would be illegal:
 type Bool = true | false  # Error: Expected type expression (Bool also already exists)
 ```
 
-Contructors have to start with a capital letter, but you can still think about `true` and `false` as constructors or `Bool`.
+Constructors have to start with a capital letter, but you can still think about `true` and `false` as constructors of `Bool`.
 
 You can also create types which only have one constructor:
 
@@ -186,7 +192,7 @@ type HowMany = | One
 let simpleOne() = One
 ```
 
-This is useful if the definition is not done curently, but we already have to start filling in the types. For the next constructor the `|` gets into place:
+This is useful if the definition is not done currently, but we already have to start filling in the types. For the next constructor the `|` gets into place:
 
 ```kex
 type HowMany = One | Two
@@ -195,10 +201,12 @@ type HowMany = One | Two
 > [!NOTE]
 > The `|` moves to the start of the constructor to help the compiler distinguish it from type aliasing.
 
-Types can be also used via `|`:
+Types can also be combined via `|`:
 
 ```kex
 type SystemId = String | Integer
+
+let id = 1337
 
 let oldId -> SystemId do
   # stored as a String:
@@ -212,7 +220,7 @@ end
 
 ## Parametric types
 
-Sum types are great, but their use is still limiting if you can't put other data next to it. Type parameters allow constructors to carry data:
+Sum types are great, but their use is still limited if you can't put other data next to them. Type parameters allow constructors to carry data:
 
 ```kex filename="marking.kex"
 type Marking = MarkedAt(Integer) | MarkedUntil(Integer) | Unmarked
@@ -227,7 +235,7 @@ let markedAtFor(i, '>') = MarkedUntil(i)
 let markedAtFor(_, _)   = Unmarked
 ```
 
-The constructors then could be used in pattern matching to read back data from them:
+The constructors can then be used in pattern matching to read back data from them:
 
 ```kex filename="marking.kex"
 nearestOf : Marking -> Marking -> Marking
@@ -241,7 +249,7 @@ let markAt(MarkedUntil(x)) = x
 let markAt(Unmarked)       = -1
 ```
 
-This makes the `Marking` agnostic of what it marks. It only symbolizes a start, end or unmarked 
+This makes the `Marking` agnostic of what it marks. It only symbolizes a start, an end or an unmarked position.
 
 Then we can apply the functions, so at the end we can get the symbolic results:
 
@@ -275,24 +283,24 @@ end
 
 ## Generic types
 
-We now know how to parameterize other types. The only problem is that we still have to know the concrete types of the parameters. This is usually a bigger problem than it seems. The `marking.kex` example above was easy, since the indecies would only really make sense as integers.
+We now know how to parameterize other types. The only problem is that we still have to know the concrete types of the parameters. This is usually a bigger problem than it seems. The `marking.kex` example above was easy, since the indices would only really make sense as integers.
 
 There are a number of types which work with other types in a way where the parameter's types are irrelevant.
 
-The way to write these is to use Kex's generic type parameters. These are always one capital letter, like `A`,`B` or more usually `T`, `K`, `V`. The parameter is then written between `<` and `>` next to the target type. Then the constructors can receive them:
+The way to write these is to use Kex's generic type parameters. These are always one capital letter, like `A`, `B` or more usually `T`, `K`, `V`. The parameter is then written between `<` and `>` next to the target type. Then the constructors can receive them:
 
 ```kex
 type Unsure<T> = True | False | Maybe(T)
 ```
 
-Compound types like list, is already generic:
+Compound types like lists are already generic:
 
 ```kex filename="stdlib"
 # In List:
 count : [X] -> Integer
 ```
 
-So, when lists are being used, its function definitions doesn't have to care about the exact type it stores:
+So, when lists are being used, its function definitions don't have to care about the exact type it stores:
 
 ```kex
 main do
@@ -318,13 +326,13 @@ Even more new types could be created from these generic types, by specializing t
 type UnsureText = Unsure<String>
 
 let doIHaveToGetUp(day: Weekday) -> UnsureText do
-  return False if day == Monday
+  return False if day == Weekday.Monday
 
-  if day == Saturday
+  if day == Weekday.Saturday
     return Maybe("But, I would rather sleep")
   end
 
-  if day == Sunday
+  if day == Weekday.Sunday
     return Maybe("But, I have to prepare")
   end
 
@@ -350,7 +358,7 @@ let random?(4) = True  # totally random (via dice roll)
 let random?(n) = Maybe(n)
 ```
 
-End of course the same works for containers:
+And of course the same works for containers:
 
 ```kex
 type StringList = [String]
@@ -376,17 +384,19 @@ We have already seen that types can be aliased to add a second name to them:
 type FilePath = String
 ```
 
-The biggest advantage is also the biggest disadvantage of this solution. Namely, that the new type does and works exactly the same as the type it alised:
+The biggest advantage is also the biggest disadvantage of this solution. Namely, that the new type does and works exactly the same as the type it aliased:
 
-```kex filename="stdlib"
+```kex
+using FS
+
 main do
   let src : FilePath = "src/"
-  let fname : FilePath = "\\\yolo"
+  let fname : FilePath = "\\yolo"
   IO.printLine(src + fname) # no issue
 end
 ```
 
-The `+` operator will just add them together without validating that these are paths and should have been concatinated as such. For paths the easy-of-use is more important than the typing rigor, especially since that is how it is done in most other languages.
+The `+` operator will just add them together without validating that these are paths and should have been concatenated as such. For paths the ease of use is more important than the typing rigor, especially since that is how it is done in most other languages.
 
 However, this might not be acceptable for other problems. Let's think about this:
 
@@ -430,7 +440,7 @@ foul closeBookingOf(uid: UserId, accountId: AccountId, bId: BookingId) do
 end
 ```
 
-If `handleBookings` not get refactored as well to pass the `bid` and `currentAccountId` the other way around, we will have a silent failure. We are now passing booking identifiers as accounts and vica-versa without any warning.
+If `handleBookings` doesn't get refactored as well to pass the `bid` and `currentAccountId` the other way around, we will have a silent failure. We are now passing booking identifiers as accounts and vice versa without any warning.
 
 Kex intends to avoid any silent failures and for this reason introduced distinct types:
 
@@ -461,7 +471,7 @@ foul handleBookings do
 end
 ```
 
-Fixing `closeBookingOf` now works, makes this work:
+Fixing the call in `handleBookings` makes this work:
 
 ```kex
 foul closeBookingOf(uid: UserId, accountId: AccountId, bId: BookingId) do
@@ -492,9 +502,9 @@ Closing booking (10007), for user [uid_a12b] in 1000)
 # ...
 ```
 
-The `distinct` keyword before the type made the alias a totally distinct type which is now incompatible with both the type it is aliasing and all other type that type was alias as. This way both `AccountId` and `BookingId` is unmixible with each other and even with `Integer`.
+The `distinct` keyword before the type made the alias a totally distinct type which is now incompatible with both the type it is aliasing and all other types aliased to that type. This way `AccountId` and `BookingId` are unmixable with each other and even with `Integer`.
 
-This unfortunately means that we now can't just pass an integer to them. Integer literals are now completely different to these, so we have to use `as` to convert them in compile time:
+This unfortunately means that we now can't just pass an integer to them. Integer literals are now completely different to these, so we have to use `as` to convert them at compile time:
 
 ```kex
 let currentUserId    -> UserId    = "uid_a12b".as(UserId)
@@ -502,15 +512,15 @@ let currentAccountId -> AccountId = 1000.as(AccountId)
 let bookings        : [BookingId] = (10_000..10_050).items.map(&.as(BookingId))
 ```
 
-We still have to be careful when and how we use it, but it is much more explicit then letting them coerce automatically.
+We still have to be careful when and how we use it, but it is much more explicit than letting them coerce automatically.
 
 For `as` to work the compiler has to be able to check if the types are compatible. Attempting a conversion between completely disjoint types is a compile error:
 
 ```kex
 main do
-  let id = "bid_1234".as(BookingId) # Error: Cannot convert String to BookingId with `.as`
+  let id = "bid_1234".as(BookingId) # Error: cannot convert String to BookingId with `.as`
 end
 ```
 
 > [!TIP]
-> Prefer distinct types over type alises if their alised types is too similar and mixing them could cause silent failures.
+> Prefer distinct types over type aliases if their aliased types are too similar and mixing them could cause silent failures.
