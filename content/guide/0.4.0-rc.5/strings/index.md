@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-strings"
+id: "guide-0-4-0-rc-5-strings"
 title: "Strings and binary data"
 description: "Inspect, cut, clean, split, format and match text, and keep bytes apart from it."
 path: "/guide/0.4.0-rc.5/strings/"
@@ -273,7 +273,7 @@ end
 
 The second line ended with `\r\n` ([Windows-style](https://en.wikipedia.org/wiki/Newline#Representation)), but `lines` removes the `\r` for you, so files from any operating system split the same way.
 
-`split` keeps empty pieces, since an empty field in a CSV file is still a field: `"a,,b".split(",")` is `["a", "", "b"]`. Without a separator, `split` cuts the string into one-character strings.
+`split` keeps empty pieces, since an empty field in a CSV file is still a field: `"a,,b".split(",")` is `["a", "", "b"]`. Without a separator, `split` cuts at runs of whitespace and drops the empty pieces, so `"  a  b ".split` is `["a", "b"]`. `split("")` cuts the string into one-character strings.
 
 `join` is the opposite of `split`. It glues a list together, optionally with a separator between the pieces:
 
@@ -489,7 +489,7 @@ Total:                  27000 HUF
 
 ## Regular expressions
 
-Literal `split` and `replace` only get you so far. When you need to describe the *shape* of text, like "some digits followed by a word", you need [regular expressions](https://en.wikipedia.org/wiki/Regular_expression). They are not part of the prelude, so a program has to ask for them with `using Regex`.
+Literal `split` and `replace` only get you so far. When you need to describe the *shape* of text, like "some digits followed by a word", you need [regular expressions](https://en.wikipedia.org/wiki/Regular_expression). They are not part of the prelude. You can always call a `Regex` function by its full name, like `Regex.splitLimit`, but the `regex` tag and functions like `matches?` on a string only work after `using Regex`.
 
 Forgetting it is an easy mistake to make. This example won't compile:
 
@@ -587,7 +587,7 @@ N bags of kávé, 12 bags of tea
 ["a", "b,c"]
 ```
 
-Somebody ordered twice as much after the third line. `splitLimit` caps how many pieces you get, the rest stays in the last one.
+The third line doubles every amount. `splitLimit` caps how many pieces you get; the rest stays in the last one.
 
 > [!NOTE]
 > A string replacement is inserted as it is. Unlike in Ruby or JavaScript, `$1` or `\1` have no special meaning in it. Use the block form to reuse captured groups.
@@ -661,7 +661,7 @@ Without escaping, `1+1` would mean "one or more `1`s followed by a `1`" and woul
 
 `` regex`...` `` and `` Number.format`...` `` are both tagged literals. There is nothing magical about them: a lowercase name written directly before a backtick string calls the function with that name. You can write your own.
 
-The tag function receives the literal's text pieces and the interpolated values as two lists:
+The tag function receives the literal's text pieces and the interpolated values as two lists. The second one stays empty unless the literal starts with `$`, which we'll get to below:
 
 ```kex filename="shout.kex"
 shout : [String] -> [Any] -> String
@@ -777,11 +777,9 @@ A tag standing alone on its line, like `<% end %>`, takes its whole line with it
 > [!NOTE]
 > Use a `map` block to repeat part of a template, not `each`: the template collects the text each block call produces, and `each` doesn't produce anything.
 
-When the template itself only arrives while the program runs, `Template.render` (after `using Template`) fills it from a map of strings. It escapes for HTML and only supports holes, no control code, and it answers a `Result`:
+When the template itself only arrives while the program runs, `Template.render` fills it from a map of strings. It escapes for HTML and only supports holes, no control code, and it answers a `Result`:
 
 ```kex filename="render.kex"
-using Template
-
 main do
   let page = "Hello, <%= name %>! Your <%= item %> has shipped."
   IO.printLine(Template.render(page, { "name": "Ada", "item": "<kávé>" }))

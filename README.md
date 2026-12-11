@@ -73,14 +73,16 @@ kex scripts/check-guide.kex -- --kex /path/to/kex
 kex scripts/check-guide.kex -- --kex /path/to/kex servers types/result
 ```
 
-Use the 0.4.0-rc.5 toolchain, the pre-release the guide follows. Every
+Use the 0.4.0-rc.5 toolchain, the pre-release the guide follows, both to run
+the script and as `--kex`: an older `kex` can't compile the script. Every
 ```` ```kex ```` fence is a program of its own: it must compile, a fence with
 `# ERROR: message` comments must fail with those messages, and a program
 followed by an ```` ```output filename="OUTPUT" ```` fence must print exactly
-that on the BEAM. `--interpreter` checks `kex -R` too.
+that on the BEAM. The output fence may also come after a one-line
+```` ```sh ```` fence that runs the program, `kex file.kex ARGS`. `--interpreter` checks `kex -R` too.
 
 A fence that only makes sense after the ones above it is checked with them in
-front of it. Fences named like files (`filename="tavern.kex"`,
+front of it. Fences named like files (`filename="shop.kex"`,
 `filename="groceries.txt"`) are written next to the later examples that use
 them. Mark output that changes between runs as `filename="EXAMPLE OUTPUT"`, and
 a sketch that isn't meant to compile with ```` ```kex check="skip" ````. The

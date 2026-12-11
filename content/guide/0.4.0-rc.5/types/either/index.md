@@ -68,3 +68,5 @@ doOperation : Integer or String -> Void
 
 > [!TIP]
 > Technically `Either` could be used as a result type and some languages do use it. However, Kex comes with `Result` which is much better suited for this purpose.
+
+Continue with [Pattern matching](../../patterns/).

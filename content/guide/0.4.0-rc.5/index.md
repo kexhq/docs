@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4"
+id: "guide-0-4-0-rc-5"
 title: "Guide"
 description: "This guide introduces Kex 0.4.0, from a first program to data, IO, packages, and concurrent services."
 path: "/guide/0.4.0-rc.5/"
@@ -12,7 +12,7 @@ Welcome! This guide teaches you Kex, from your first `main` block to processes t
 > [!IMPORTANT]
 > Kex, including its syntax, semantics, and standard library, is still under active development. Expect changes between versions.
 >
-> **Compatibility between versions is not guaranteed before Kex 1.0, the first stable version. The language and the compiler is still in their early phase of development and are not recommended for production use.**
+> **Compatibility between versions is not guaranteed before Kex 1.0, the first stable version. The language and the compiler are still in an early phase of development and are not recommended for production use.**
 >
 > **But, you can always try! Good luck! (^\_~)**
 
@@ -26,6 +26,27 @@ This edition of the guide follows the **0.4.0-rc.5** pre-release. Every example 
 4. [Values and primitive types](values/): numbers, booleans, strings, characters, and atoms.
 5. [Compound values](overview/compound-types/): lists, tuples, maps, and ranges.
 6. [Functions and blocks](functions/): pure and `foul` functions, UFCS chains, and closures.
+7. [Types](types/): inference, annotations, generics, and sum types, with [Optional](types/optional/), [Result](types/result/), and [Either](types/either/).
+
+## Modeling data and programs
+
+8. [Pattern matching](patterns/): take values apart and handle every case.
+9. [Records](records/): named fields, defaults, and updated copies.
+10. [Traits](traits/): contracts and their implementations.
+11. [Optional values and errors](errors/): failures as values, `.try`, and `rescue`.
+12. [Effects and local state](effects/): `foul` code, local mutation, and capabilities.
+13. [Modules](modules/): group declarations and split a program into files.
+14. [Blocks and small DSLs](blocks/): your own block-taking functions and builders.
+
+## Working with the outside world
+
+15. [Strings and binary data](strings/), [Time and units](time/), [Files and structured data](io/), and [Streams and feeds](streams/).
+16. [Testing](testing/) and [Packages and tooling](packages/).
+17. [A complete command-line program](walkthrough/): everything so far in one small tool.
+18. [Processes and tasks](processes/), [Typed servers](servers/), and [Networking](networking/).
+19. [Compile-time programming](compiled/): values and declarations computed while the program is built.
+
+When something goes wrong, [Troubleshooting](troubleshooting/) lists common compiler errors and how to fix them.
 
 ## Coming from another language?
 

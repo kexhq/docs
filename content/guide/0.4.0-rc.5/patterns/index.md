@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-patterns"
+id: "guide-0-4-0-rc-5-patterns"
 title: "Pattern matching"
 description: "Match literals, constructors, tuples, lists, strings and records, add guards, and let the compiler check that every case is handled."
 path: "/guide/0.4.0-rc.5/patterns/"
@@ -499,7 +499,7 @@ anything from 2 to 12
 ```
 
 > [!IMPORTANT]
-> **A range pattern matches a range, not the numbers inside it.** To check whether a number falls between two values, use a guard as `health` did above: `n when n.in?(1..30)`.
+> **A range pattern matches a range, not the numbers inside it.** The compiler doesn't catch the mistake yet: `1..6 =>` in a `match` on an `Integer` compiles, then stops the program when it runs. To check whether a number falls between two values, use a guard as `health` did above: `n when n.in?(1..30)`.
 
 ### Types
 
@@ -607,7 +607,7 @@ Use a `match` with guards in the function's body instead, as `health` did earlie
 > [!CAUTION]
 > The compiler checks that clauses on constructors cover every case, just like a `match`: forget `Square` and you get ``non-exhaustive clauses of `area`: missing case(s) Square of Shape``. Clauses on literals such as numbers or strings are not checked yet, and a call that none of them matches stops the program at runtime. Finish those with a catch-all clause like `itemIn(_)`.
 
-Inside a `make` block, `@` matches the value the function was called on, so `let second(@[_, x | _]) = Just(x)` works on any list with at least two elements. [Records](../records/) explains `make` and `@`.
+Inside a `make` block, `@` matches the value the function was called on, so `let secondItem(@[_, x | _]) = Just(x)` works on any list with at least two elements. [Records](../records/) explains `make` and `@`.
 
 ## Patterns in `let`
 

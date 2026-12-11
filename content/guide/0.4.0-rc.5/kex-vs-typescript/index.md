@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-kex-vs-typescript"
+id: "guide-0-4-0-rc-5-kex-vs-typescript"
 title: "Kex vs TypeScript"
 description: "Port a small delivery tracker from TypeScript to Kex, and see where records, optionals, unions, mutation, errors, and effects differ."
 path: "/guide/0.4.0-rc.5/kex-vs-typescript/"
@@ -184,7 +184,7 @@ end
 1
 ```
 
-`earlier` still holds the old list. In other words, Kex's `let` is what you might have hoped `const` was: not just "this name won't be reassigned", but "this value won't change, ever". TypeScript can get part of the way with `readonly` and `as const`, but those are opt-in, shallow and erased at runtime. The [effects chapter](../effects/) explains how local `var` bindings and process-owned state cover the cases where you really need change.
+`earlier` still holds the old list. In other words, Kex's `let` is what you might have hoped `const` was: not just "this name won't be reassigned", but "this value won't change, ever". TypeScript can get part of the way with `readonly` and `as const`, but those are opt-in and compile-time only, and `readonly` is shallow. The [effects chapter](../effects/) explains how local `var` bindings and process-owned state cover the cases where you really need change.
 
 ## 5. Errors without exceptions
 
@@ -353,7 +353,7 @@ end
 [8, 11, 35]
 ```
 
-There is no `async` keyword and no function coloring: `shippingCost` is an ordinary function, and any function can be run in a task. The tasks really run in parallel on all CPU cores, not just interleaved on one thread. `await` returns a `Result`, since a task may fail or time out, which is why `.or(0)` is there. [Processes and tasks](../processes/) explains the model, and [Typed servers](../servers/) shows how to keep state in a process.
+There are no `async` functions and no function coloring: `shippingCost` is an ordinary function, and any function can be run in a task. The tasks really run in parallel on all CPU cores, not just interleaved on one thread. `await` returns a `Result`, since a task may fail or time out, which is why `.or(0)` is there. [Processes and tasks](../processes/) explains the model, and [Typed servers](../servers/) shows how to keep state in a process.
 
 ## Where TypeScript is stronger
 

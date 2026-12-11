@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-records"
+id: "guide-0-4-0-rc-5-records"
 title: "Records"
 description: "Declare records with named fields and defaults, attach functions to them with make, and build updated copies with spreads, New, new and This."
 path: "/guide/0.4.0-rc.5/records/"
@@ -382,7 +382,7 @@ London -> Budapest: 1449 km
 Here `this` is the whole tuple, so the functions take it apart with a [tuple pattern](../overview/compound-types/#tuples). `This` (with a capital `T`) is the type the block is for, `CityCoordinate` in this case, so `distanceTo` only accepts another coordinate. The result is a length measure in SI units; the [Time and units chapter](../time/) explains those.
 
 > [!CAUTION]
-> `CityCoordinate` is a plain alias, so these functions work on **every** `(String, Float, Float)` tuple. `("Not a city", 1.0, 2.0).cityName` happily returns `"Not a city"`. If that is a problem, declare it as a [distinct type](../types/#distinct-types) instead. Then a plain tuple is rejected with ```cityName` expects argument 1 to be CityCoordinate, but got (String, Float, Float)``, and you convert it via `.as(CityCoordinate)`.
+> `CityCoordinate` is a plain alias, so these functions work on **every** `(String, Float, Float)` tuple. `("Not a city", 1.0, 2.0).cityName` happily returns `"Not a city"`. If that is a problem, declare it as a [distinct type](../types/#distinct-types) instead. Then a plain tuple is rejected with `` `cityName` expects argument 1 to be CityCoordinate, but got (String, Float, Float) ``, and you convert it via `.as(CityCoordinate)`.
 
 ### Operators
 
@@ -414,7 +414,7 @@ Gold { coins: 36 }
 Gold { coins: 54 }
 ```
 
-Without the `make` block, `Gold { coins: 1 } + Gold { coins: 2 }` fails with ```+` is not defined for Gold and Gold; declare it in a `make Gold` block``. `New` is explained in the next section.
+Without the `make` block, `Gold { coins: 1 } + Gold { coins: 2 }` fails with `` `+` is not defined for Gold and Gold; declare it in a `make Gold` block ``. `New` is explained in the next section.
 
 > [!TIP]
 > **Only define an operator when its meaning is obvious.** Adding two piles of gold is clear. Adding two heroes is not, so give that a named function instead.

@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-packages"
+id: "guide-0-4-0-rc-5-packages"
 title: "Packages and tooling"
 description: "Create a project with Tey, split it into modules, add tests, commands and Git dependencies, and publish a library."
 path: "/guide/0.4.0-rc.5/packages/"
@@ -96,7 +96,7 @@ end
 | `command(...)` | A command of your own, see [below](#project-commands) |
 | `tey("name", git: ...)` | A dependency, see [below](#dependencies) |
 
-Set `kex(...)` to the oldest version you have actually tested with. Tey refuses to use the package with a compiler that doesn't satisfy it.
+Set `kex(...)` to the oldest version you have actually tested with. Tey refuses to resolve dependencies (`tey add`, `tey update`, or `tey install` without a lockfile) with a compiler that doesn't satisfy it.
 
 The manifest is checked strictly. A misspelled declaration is an error, so it cannot silently go missing. Our British friends will find this out quickly:
 
@@ -310,7 +310,7 @@ The commands for working with dependencies:
 | `tey install` | Fetches the dependencies recorded in `tey.lock` (or resolves them, if there is no lockfile yet) |
 | `tey update` | Resolves the dependencies again, picking up new releases that match the manifest |
 | `tey update thanks` | The same, for one dependency |
-| `tey list` | Shows the locked dependencies |
+| `tey list` | Shows the locked dependencies and the installed programs |
 
 > [!NOTE]
 > In an application package, `tey install` also builds the package's targets and installs them as programs into Tey's own `bin` directory, so `shop` becomes a command you can run from anywhere. `tey uninstall shop` removes it again.

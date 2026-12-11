@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-getting-started"
+id: "guide-0-4-0-rc-5-getting-started"
 title: "Getting started"
 description: "Install Kex with Tey, then run, check and compile your first program and explore it in the REPL."
 path: "/guide/0.4.0-rc.5/getting-started/"
@@ -10,7 +10,7 @@ Before you can write Kex, you need the compiler. This chapter installs it, runs 
 
 ## Installing Kex
 
-Kex ships with **Tey**, its toolchain and package manager. Tey installs compiler versions, switches between them, and later manages your projects and their dependencies. Installing Tey also gives you a working `kex` command.
+Kex ships with **Tey**, its toolchain and package manager. Tey installs compiler versions, switches between them, and later manages your projects and their dependencies. Installing Tey also gives you a working `kex` command. Homebrew puts it on your `PATH` for you; the install script prints the line to add to your shell's startup file if it isn't there yet.
 
 > [!TIP]
 > **Just want to try it?** You can run Kex in your browser at [kex.run](https://kex.run) without installing anything.
@@ -79,7 +79,7 @@ Create a file called `hello.kex`:
 
 ```kex filename="hello.kex"
 main do
-  IO.printLine("Hello world!")
+  IO.printLine("Hello, world!")
 end
 ```
 
@@ -166,7 +166,7 @@ Running on the BEAM is the default, but the `kex` command can do more:
 | `kex -R hello.kex` | Check and run with the built-in tree-walk interpreter |
 | `kex -C hello.kex` | Only check the program, without running it. Prints `No errors found.` when everything is fine |
 | `kex -c hello.kex` | Compile to `.beam` files without running |
-| `kex -c -o build hello.kex` | Compile into the `build` directory, which must already exist |
+| `kex -c -o build hello.kex` | Compile into the `build` directory, creating it if needed |
 | `kex build/kex_hello.beam` | Run a program compiled earlier |
 | `kex` | Start the BEAM REPL |
 | `kex -i` | Start the interpreter REPL |
@@ -174,10 +174,10 @@ Running on the BEAM is the default, but the `kex` command can do more:
 
 `-C` is what you'll use most while editing: it finds type errors without waiting for the program to run. It doesn't execute your program, but code that the compiler itself evaluates while building, such as the [compile-time programming](../compiled/) features, still runs during the check.
 
-`-c` writes the program's own `kex_hello.beam` plus the runtime and standard library it needs, about a hundred and fifty files in total. That's why it's worth giving it a directory with `-o`.
+`-c` writes the program's own `kex_hello.beam` plus the runtime and standard library it needs, a couple of hundred files in total. That's why it's worth giving it a directory with `-o`.
 
 > [!NOTE]
-> The interpreter and the BEAM run the same language and every example in this guide behaves the same on both. Processes, distribution and Erlang interoperability are where the BEAM shines, so most real programs run there.
+> The interpreter and the BEAM run the same language, and almost every example in this guide behaves the same on both. The exceptions, such as networking, say so. Processes, distribution and Erlang interoperability are where the BEAM shines, so most real programs run there.
 
 ## The REPL
 
@@ -224,11 +224,11 @@ Commands start with `/`:
 | `/clear` | Clear the screen |
 | `/exit` | Leave the REPL (`exit`, `/quit` and Ctrl+C work too) |
 
-`/load` is handy for trying out functions from a file you're working on:
+`/load` is handy for trying out functions from a file you're working on. Here is `typo.kex` from earlier, once the `42` is a string again:
 
 ```text filename="REPL"
-kex(beam)> /load hello.kex
-  loaded hello.kex
+kex(beam)> /load typo.kex
+  loaded typo.kex
 kex(beam)> greeting("REPL")
 => "Hello, REPL!" : String
 ```
@@ -247,9 +247,9 @@ List.first  (make [X])
 
 Returns the first element wrapped in `Just`, or `None` if the list is empty.
 
-@return [X?]
+Returns: X?
 
-@example
+Example:
   [1, 2, 3].first   # => Just(1)
   [].first          # => None
 ```

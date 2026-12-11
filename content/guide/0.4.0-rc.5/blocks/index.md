@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-blocks"
+id: "guide-0-4-0-rc-5-blocks"
 title: "Blocks and small DSLs"
 description: "Write your own block-taking functions, closures, builders, and resource blocks."
 path: "/guide/0.4.0-rc.5/blocks/"
@@ -128,7 +128,7 @@ The gulyás needs ten more minutes
 ```
 
 > [!CAUTION]
-> Some short words are keywords and cannot name a parameter. `then`, `next`, `with` and `match` all look like nice block names, but `then: Block<Void>` gives you `Expected parameter`. Pick `yes`, `onReady` or a similar name instead.
+> Some short words are keywords and cannot name a parameter. `then`, `next`, `with` and `match` all look like nice block names, but `then: Block<Void>` gives you `expected parameter`. Pick `yes`, `onReady` or a similar name instead.
 
 ## Block types
 
@@ -508,10 +508,10 @@ If you come from Ruby, your fingers will type some spellings that Kex rejects. T
 
 | You wrote | Compiler says | Write instead |
 | --- | --- | --- |
-| `map(&double)` | `` `&double` is no longer valid: write `~double` to capture a named function `` | `map(~double)` |
+| `map(&double)` | `` `&double` is no longer valid: write `~double` to capture a named function ('&' is receiver shorthand only, as in `&.size`) `` | `map(~double)` |
 | `reduce(0, &.+)` | `` `&.+` is not valid: write `~(+)` to capture an operator `` | `reduce(0, ~(+))` |
 | `map(&:to_s)` | `` expected '.' after '&': '&' is receiver shorthand, as in `&.size` `` | `map(&.to(String).or(""))` |
-| `map(~Just)` | `Expected function name or operator after '~'` | a full block (see below) |
+| `map(~Just)` | `expected function name or operator after '~'` | a full block (see below) |
 
 `~` captures functions and operators, but not constructors such as `Just`. For those, write the block out in full: `map { |n| Just(n) }`.
 
@@ -792,6 +792,6 @@ The second call shows why this works well in Kex: there are no exceptions, so a 
 
 One more block is worth knowing for DSLs: `using Module do ... end` brings a module's names into scope for that block only. Inside it you can write `invite("Ada")` instead of `Dinner.invite("Ada")`; after its `end`, the bare name fails with ``undefined function: `invite`. `Dinner.invite` is not imported here``. The [Modules chapter](../modules/) explains `using` in full.
 
-Blocks get you a long way towards a small DSL with nothing but ordinary functions. When parts of such a DSL are known before the program runs, Kex can even compute them while compiling.
+Blocks get you a long way towards a small DSL with nothing but ordinary functions. When parts of such a DSL are known before the program runs, Kex can even compute them while compiling; [Compile-time programming](../compiled/) shows how.
 
 Continue with [Strings and binary data](../strings/).

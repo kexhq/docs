@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-streams"
+id: "guide-0-4-0-rc-5-streams"
 title: "Streams and feeds"
 description: "Compute values only when you need them, work with infinite sequences, and read big files one line at a time."
 path: "/guide/0.4.0-rc.5/streams/"
@@ -173,17 +173,17 @@ main do
 
   IO.printLine(fibs.take(12))
   IO.printLine(fibs.filter(&.even?).take(5))
-  IO.printLine(fibs.drop(90).take(1))
+  IO.printLine(fibs.drop(100).take(1))
 end
 ```
 
 ```output filename="OUTPUT"
 [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89]
 [0, 2, 8, 34, 144]
-[2880067194370816120]
+[354224848179261915075]
 ```
 
-The stream walks the pairs `(0, 1)`, `(1, 1)`, `(1, 2)`, `(2, 3)` and so on, and `map(firstOf)` keeps the first number of each pair. Since we pass named functions, no block is needed at all. Thanks to [arbitrary-precision](../values/#numbers) integers, the 91st Fibonacci number is no problem either.
+The stream walks the pairs `(0, 1)`, `(1, 1)`, `(1, 2)`, `(2, 3)` and so on, and `map(firstOf)` keeps the first number of each pair. Since we pass named functions, no block is needed at all. Thanks to [arbitrary-precision](../values/#numbers) integers, the 101st Fibonacci number is no problem either, even though it's far too big for a 64-bit integer.
 
 Filtering an infinite stream is also fine. Here are the [prime numbers](https://en.wikipedia.org/wiki/Prime_number), all of them:
 
@@ -346,7 +346,7 @@ product,quantity
 6
 ```
 
-`sales.drop(1)` would skip the header without reading it. The [Strings chapter](../strings/#splitting-and-joining) has more on taking lines like these apart.
+`sales.drop(1)` would skip the header without handing it to you. The [Strings chapter](../strings/#splitting-and-joining) has more on taking lines like these apart.
 
 ### When the file is missing
 

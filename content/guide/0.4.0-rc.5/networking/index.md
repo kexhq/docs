@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-networking"
+id: "guide-0-4-0-rc-5-networking"
 title: "Networking"
 description: "Parse URLs and IP addresses, make HTTP requests, and talk over TCP, UDP and WebSockets on the BEAM backend."
 path: "/guide/0.4.0-rc.5/networking/"
@@ -9,7 +9,7 @@ guide-backend: "beam"
 ---
 The [previous chapter](../servers/) built an HTTP server. This one looks at the other side of the wire: making requests, opening sockets, and the values that describe where to connect, such as URLs, IP addresses and ports.
 
-Networking is not part of the prelude. Each protocol has its own module, and a program asks only for the ones it needs with `using`:
+Networking is not part of the prelude. Each protocol has its own module. You can always call one by its full name, like `Net.HTTP.get`, and `using` brings its names in, so you can write just `HTTP.get`:
 
 | Module | Purpose |
 | --- | --- |
@@ -209,7 +209,7 @@ Ok(Net.Port { value: 48213 }) : Result<Net.Port, ?>
 Error(Net.NetError { kind: Parse, operation: IP, message: "port must be between 0 and 65535", phase: None, progress: None }) : Result<?, Net.NetError>
 ```
 
-The `Error` holds a `NetError`, the error type that every network module returns. Its `kind` is the part to `match` on, since it is the same on every backend. `message` is meant for people, and its wording might change.
+The `Error` holds a `NetError`, the error type that every network module returns. Its `kind` is the part to `match` on, since it is the same on every backend. In a pattern, write the kinds as `Net.Timeout`, or add `using Net` to write them bare. `message` is meant for people, and its wording might change.
 
 ```kex filename="stdlib"
 # Under Net:
