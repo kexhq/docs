@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-syntax"
+id: "guide-0-4-0-rc-5-syntax"
 title: "Syntax and control flow"
 description: "Bindings, expressions, branches, loops, and punctuation."
 path: "/guide/0.4.0-rc.5/syntax/"
@@ -73,20 +73,22 @@ main do
 end
 ```
 
-<marqraft-code filename="Output" language="output">20
-30</marqraft-code>
+```output filename="OUTPUT"
+20
+30
+```
 
 Redeclarations are not allowed, even via `var`. Also, bindings must be declared either mutable or immutable, but never both:
 
 ```kex filename="error_decl.kex"
 main do
   var y = 10
-  var y = 20      # ERROR: redeclaration
-  var y = "hello" # ERROR: redeclaration with a different type
+  var y = 20      # ERROR: cannot redeclare 'y': already declared with 'var'
+  var y = "hello" # ERROR: cannot redeclare 'y': already declared with 'var'
 
-  let y = 0       # ERROR: redeclared, was var
+  let y = 0       # ERROR: cannot redeclare 'y': was declared with 'var'
 
-  a = 2           # ERROR: Undefined variable: `a`
+  a = 2           # ERROR: undefined variable: `a`, did you mean `y`?
 end
 ```
 
@@ -111,10 +113,8 @@ Boolean values also come with their own operators:
 | Spelling | Meaning |
 | --- | --- |
 | `x && y` | Evaluates to `true` if **both** `x` **and** `y` are `true` |
-| OR | Evaluates to `true` if **either** `x` **or** `y` is `true` |
+| `x \|\| y` | Evaluates to `true` if **either** `x` **or** `y` is `true` |
 | `!x` | Evaluates to `true` if `x` is `false`, or `false` if `x` is `true`. (Always the **opposite**) |
-
-The OR operator is written `x || y`.
 
 These operators allow the creation of complex expressions, which can be embedded into each other, if needed. `()` are used to define evaluation order.
 
@@ -132,14 +132,16 @@ main do
 end
 ```
 
-<marqraft-code filename="Output" language="output">true</marqraft-code>
+```output filename="OUTPUT"
+true
+```
 
 > [!IMPORTANT]
 > **Operators don't have to evaluate their operands in every case.**
 >
 > If the left side of `||` evaluates to `true`, there is no need to also check its right side, because it only needs either of them to be `true`.
 >
-> This is called [short-circuit evaluation](https://en.wikipedia.org/wiki/Short-circuit_evaluation) and allows the compiler to remove unnecessary computation in cases where that computation could not affect the end result logically:
+> This is called [short-circuit evaluation](https://en.wikipedia.org/wiki/Short-circuit_evaluation) : when the program runs, the right side is skipped whenever it could not change the result:
 >
 > ```kex filename="wont_print.kex"
 > foul print do
@@ -168,7 +170,9 @@ main do
 end
 ```
 
-<marqraft-code filename="Output" language="output">is 5</marqraft-code>
+```output filename="OUTPUT"
+is 5
+```
 
 The optional `else` branch runs if the condition doesn't hold:
 
@@ -184,7 +188,9 @@ main do
 end
 ```
 
-<marqraft-code filename="Output" language="output">non-zero</marqraft-code>
+```output filename="OUTPUT"
+non-zero
+```
 
 ### Elif
 
@@ -206,7 +212,9 @@ main do
 end
 ```
 
-<marqraft-code filename="Output" language="output">positive</marqraft-code>
+```output filename="OUTPUT"
+positive
+```
 
 This is possible, because `if` always returns the value of the last expression of the branch that was evaluated, `"positive"` in the above example.
 
@@ -223,7 +231,9 @@ main do
 end
 ```
 
-<marqraft-code filename="Output" language="output">negative</marqraft-code>
+```output filename="OUTPUT"
+negative
+```
 
 > [!NOTE]
 > In other languages this is done by the [ternary conditional operator](https://en.wikipedia.org/wiki/Ternary_conditional_operator) `?:`, which is absent in Kex. `then`/`else` seemed much more readable, especially when using predicate functions, since those end with `?`:
@@ -264,7 +274,9 @@ main do
 end
 ```
 
-<marqraft-code filename="Output" language="output">one</marqraft-code>
+```output filename="OUTPUT"
+one
+```
 
 Just like in `if`...`else` the match arms return their values as the result of `match` itself.
 
@@ -283,7 +295,9 @@ main do
 end
 ```
 
-<marqraft-code filename="Output" language="output">±1</marqraft-code>
+```output filename="OUTPUT"
+±1
+```
 
 This keyword plays well with other language features, later chapters will introduce more useful usages, especially pattern matching.
 
@@ -308,7 +322,9 @@ main do
 end
 ```
 
-<marqraft-code language="output" filename="Output">120</marqraft-code>
+```output filename="OUTPUT"
+120
+```
 
 The keyword `break` can be used to escape from the loop:
 
@@ -327,10 +343,12 @@ main do
 end
 ```
 
-<marqraft-code filename="Output" language="output">5</marqraft-code>
+```output filename="OUTPUT"
+5
+```
 
 > [!NOTE]
-> The `modulo` function or the `%` operator returns the remainder of a division of one number by another. In this case `i.modulo(5) == 0` returns `true` if `i` is divisible by `5` (the remainder of `i / 5` is `0`).
+> The `modulo` function returns what is left over when one number is divided by another. In this case `i.modulo(5) == 0` returns `true` if `i` is divisible by `5` (nothing is left over from `i / 5`). The `%` operator gives the same answer for positive numbers, but it keeps the sign of the left side, so `-7 % 3` is `-1`, while `(-7).modulo(3)` is `2`.
 >
 > Functions will be discussed in later chapters.
 
@@ -348,6 +366,10 @@ main do
 
   IO.printLine(sum)
 end
+```
+
+```output filename="OUTPUT"
+25
 ```
 
 ### Looping without conditions
@@ -371,6 +393,8 @@ main do
 end
 ```
 
-<marqraft-code filename="Output" language="output">120</marqraft-code>
+```output filename="OUTPUT"
+120
+```
 
-Continue with [Values and primitive types.](../values/)
+Continue with [Values and primitive types](../values/).

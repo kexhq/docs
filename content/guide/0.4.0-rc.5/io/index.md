@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-io"
+id: "guide-0-4-0-rc-5-io"
 title: "Files and structured data"
 description: "Read and write files, open handles safely, read the environment, and turn JSON into typed values."
 path: "/guide/0.4.0-rc.5/io/"
@@ -20,7 +20,7 @@ cheese
 túró
 ```
 
-The filesystem lives in the `FS` module, and reading a whole file is a single call to `FS.File.read`:
+The filesystem lives in the `FS` module, and reading a whole file is a single call to `FS.File.read`. Calls like `FS.File.read` work anywhere; the `using FS` at the top lets you write the module's types, like `FileError`, without the `FS.` prefix:
 
 ```kex filename="read.kex"
 using FS

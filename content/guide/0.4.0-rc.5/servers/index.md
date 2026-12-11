@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-servers"
+id: "guide-0-4-0-rc-5-servers"
 title: "Typed servers"
 description: "Keep state in a long-running process behind typed calls and casts, and serve it over HTTP with a router."
 path: "/guide/0.4.0-rc.5/servers/"
@@ -79,8 +79,12 @@ The names come from Erlang: a **call** is like a phone call, you wait on the lin
 
 ```kex filename="stdlib"
 # In the prelude:
-type MessageError = Timeout | NoProcess | ServerCrashed
+module MessageError do
+  type MessageError = Timeout | NoProcess | ServerCrashed
+end
 ```
+
+The constructors live in the module `MessageError`, so you always write them with it: `MessageError.Timeout`, never a bare `Timeout`. They print bare, though, as you'll see in the outputs below.
 
 A call always declares what it answers. If there is nothing to say, but the sender still wants to know that the request was handled, declare it `-> Void`.
 
@@ -624,7 +628,7 @@ end
 100
 ```
 
-`self.after` returns a `Timer`, which you can `cancel` if the message isn't needed anymore. Setting up a timer is a side-effect, which is why `sell` became `foul`. Only casts can be sent this way: a server can never wait for an answer from itself.
+A cast sent through `self.after` returns a `Timer`, which you can `cancel` if the message isn't needed anymore. Setting up a timer is a side-effect, which is why `sell` became `foul`. Only casts can be sent this way: a server can never wait for an answer from itself.
 
 ## Private slots
 
@@ -729,14 +733,29 @@ Error(NoProcess) : Result<?, MessageError>
 
 ## Hot code reload
 
-BEAM can replace the code of a running program without stopping it, and servers take part in that. After a reload, the next request runs the new version of the slot, and new slots can be called on servers that were started before they existed. If the state record gained a field, the live state is rebuilt field by field, and the new field gets its default value. A field without a default can't be filled in, so give new fields a default, or declare an `upgrade` function in the `serving` block to convert the old state.
+BEAM can replace the code of a running program without stopping it, and servers take part in that. After a reload, the next request runs the new version of the slot, and new slots can be called on servers that were started before they existed. If the state record gained a field, the live state is rebuilt field by field, and the new field gets its default value. A field without a default can't be filled in, so give new fields a default.
+
+When a default isn't the right value, declare an `upgrade` function in the `serving` block. It runs once on the live state, after that rebuild, and returns the state the server goes on with. Say the office starts counting the tickets it has sold. The new field can't just start at `0` on a server that has been selling all day:
+
+```kex filename="upgrade.kex"
+record BoxOffice do
+  tickets : Integer = 100
+  sold : Integer = 0
+end
+
+serving BoxOffice do
+  slot remaining -> Integer = @tickets
+
+  let upgrade -> BoxOffice = BoxOffice { tickets: @tickets, sold: 100 - @tickets }
+end
+```
 
 > [!TIP]
 > **Test a state upgrade before you rely on it.** Code that compiles against the new record is not automatically compatible with the state of a server that is already running.
 
 ## Serving HTTP
 
-A typed server keeps state for other processes. One of the most common places where many processes want the same state at once is a web server, so let's build one. The HTTP server lives in `Net.HTTP`, and the address it listens on in `Net.Socket`. Neither is part of the prelude, so a program has to ask for them with `using` (see [Modules](../modules/)):
+A typed server keeps state for other processes. One of the most common places where many processes want the same state at once is a web server, so let's build one. The HTTP server lives in `Net.HTTP`, and the address it listens on in `Net.Socket`. Neither is part of the prelude. You could write every name in full, like `Net.HTTP.Router`, but `using` brings their names in, so you can write just `Router` (see [Modules](../modules/)):
 
 ```kex filename="hello_web.kex"
 using Net.HTTP

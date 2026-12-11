@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-kex-vs-ruby"
+id: "guide-0-4-0-rc-5-kex-vs-ruby"
 title: "Kex vs Ruby"
 description: "Kex borrowed Ruby's look; this page shows where the meaning changes: bindings, blocks, mutation, nil, exceptions, classes, and effects."
 path: "/guide/0.4.0-rc.5/kex-vs-ruby/"
@@ -69,7 +69,7 @@ ADA!
 true
 ```
 
-The second line is the interesting one. `name.shout` looks like calling a method on a string, but `String` has no `shout` method. The value before the dot just becomes the first argument, so `name.shout` and `shout(name)` are the same call. This is [UFCS](../functions/), and it is why Kex can have Ruby-style chains without any classes. You can't monkey-patch `String`, but you never need to: any function whose first parameter is a `String` can be called with a dot.
+The second line is the interesting one. `name.shout` looks like calling a method on a string, but in Kex strings have no methods at all: the value before the dot just becomes the first argument, so `name.shout` and `shout(name)` are the same call. This is [UFCS](../functions/), and it is why Kex can have Ruby-style chains without any classes. You can't monkey-patch `String`, but you never need to: any function whose first parameter is a `String` can be called with a dot.
 
 Kex also needs an entry point, the `main` block, and that is where the program starts. The predicate convention is the same as in Ruby: a function returning `Bool` should end with `?`.
 
@@ -350,7 +350,7 @@ Grade { level: 2 }
 [Grade { level: 1 }, Grade { level: 3 }]
 ```
 
-Instead of `-1`, `0` and `1`, `compare` returns an `Ordering`: `Less`, `Equal` or `Greater`. The main difference to a mixin is that the compiler checks the contract. If `Grade` forgot to define `compare`, or defined it with the wrong types, the program wouldn't compile, whereas Ruby would only find out when `<` is first called.
+Instead of `-1`, `0` and `1`, `compare` returns an `Ordering`: `Less`, `Equal` or `Greater`. The main difference from a mixin is that the compiler checks the contract. If `Grade` forgot to define `compare`, or defined it with the wrong types, the program wouldn't compile, whereas Ruby would only find out when `<` is first called.
 
 ## Side effects
 

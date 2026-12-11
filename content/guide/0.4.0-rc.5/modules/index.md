@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-modules"
+id: "guide-0-4-0-rc-5-modules"
 title: "Modules"
 description: "Group declarations into modules, hide helpers with private, import names with using, and split a program into files."
 path: "/guide/0.4.0-rc.5/modules/"
@@ -440,11 +440,13 @@ A file without a `module` line, like `main.kex`, can't be imported by other file
 
 ### Source roots
 
-The compiler looks for modules in source roots: by default the directory of the file you run. `--source-root` adds another directory, and it can be repeated:
+The compiler looks for modules in source roots. By default these are the `lib/` and `src/` directories next to the file you run, if they exist. Only when neither exists does it search the file's own directory, which is how `shop.kex` was found above. `--source-root` adds a directory in front of those, and it can be repeated:
 
 ```bash
-kex --source-root lib main.kex
+kex --source-root ../shared main.kex
 ```
+
+As soon as there is any other root, the file's own directory is no longer searched. If you create a `lib/` folder next to `main.kex`, `shop.kex` and `shop/` have to move into it.
 
 A file can also declare a module with `module Name do ... end` and still have declarations outside it. Those belong to the file, not to the module, so importing the module doesn't bring them along:
 

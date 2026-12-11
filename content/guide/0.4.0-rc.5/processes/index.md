@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-processes"
+id: "guide-0-4-0-rc-5-processes"
 title: "Processes and tasks"
 description: "Spawn lightweight processes, send them typed messages, run tasks, and restart crashed workers with supervisors."
 path: "/guide/0.4.0-rc.5/processes/"
@@ -200,7 +200,7 @@ Here you go, jó szórakozást!
 
 ### Waiting with a timeout
 
-A `receive` without any message to match waits forever. That's rarely what you want: if the other process crashed or forgot to answer, your program would hang. `after timeout:` sets a limit in milliseconds:
+When no message matches, a `receive` waits forever. That's rarely what you want: if the other process crashed or forgot to answer, your program would hang. `after timeout:` sets a limit, in milliseconds or as a `Duration` such as `500.millisecond`:
 
 ```kex filename="timeout.kex"
 main do
@@ -366,7 +366,7 @@ Here is your standing ticket
 None : Optional
 ```
 
-Names become really useful with supervisors (see below), which may replace a crashed process with a new one. The name moves to the new process, while an old handle would point to a dead one.
+Names become really useful with supervisors (see below), which may replace a crashed process with a new one. When the new process registers the name again, the name points to it, while an old handle would still point to the dead one.
 
 ## When a process fails
 
@@ -723,7 +723,7 @@ A named BEAM instance is called a **node**, and nodes that share a secret cookie
 kex --sname shop --cookie secret shop.kex
 ```
 
-The opt-in `Node` module (`using Node`) tells you about the current node. Without a name, `Node.alive?` is `false` and `Node.self` is `:nonode@nohost`. Started with `--sname kexguide`, the same program reports `true` and a name such as `:kexguide@yourhost`.
+The `Node` module tells you about the current node. It is outside the prelude, so write `Node.alive?` in full, or add `using Node`. Without a name, `Node.alive?` is `false` and `Node.self` is `:nonode@nohost`. Started with `--sname kexguide`, the same program reports `true` and a name such as `:kexguide@yourhost`.
 
 Once two nodes are connected with `Node.connect`, a `Process` handle from one node works on the other: `send`, `link` and `monitor` cross the network unchanged. `Node.send(node, :name, message)` sends to a registered process on another node, and `Node.spawn(node) do ... end` runs a block there.
 

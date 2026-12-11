@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-walkthrough"
+id: "guide-0-4-0-rc-5-walkthrough"
 title: "A complete command-line program"
 description: "Build a small command-line tool step by step: parse its input purely, report problems precisely, read a file, and test the core."
 path: "/guide/0.4.0-rc.5/walkthrough/"
@@ -114,7 +114,7 @@ type TotalsProblem = | InvalidNumber(Integer, String)
 ```
 
 > [!NOTE]
-> The leading `|` marks a sum type with a single variant. The compiler accepts it without the bar, too, but with it the definition reads as a choice which just happens to have one option so far.
+> The leading `|` marks a sum type with a single variant. The compiler accepts it without the bar here too, because the variant carries data; a bare `type HowMany = One` would be read as an alias for a type called `One`. With the bar, the definition reads as a choice which just happens to have one option so far.
 
 The line number is the tricky part. Once the blank lines are dropped, we no longer know where the remaining ones were. So the lines have to be numbered first, with `mapIndexed`, and only then filtered.
 
@@ -279,7 +279,7 @@ kex totals.kex missing.txt
 ```
 
 ```output filename="OUTPUT"
-cannot read input: ReadFailed(missing.txt)
+cannot read input: ReadFailed("missing.txt", NotFound)
 ```
 
 And finally, forgetting the argument:

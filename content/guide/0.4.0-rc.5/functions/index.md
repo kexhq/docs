@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-functions"
+id: "guide-0-4-0-rc-5-functions"
 title: "Functions and blocks"
 description: "Declarations, UFCS, higher-order functions, and closures."
 path: "/guide/0.4.0-rc.5/functions/"
@@ -14,8 +14,8 @@ Functions are one of the most important building blocks of the language. They al
 let double(x: Integer) = x * 2
 
 main do
-  IO.printLine(double(2))  # x is substituted to 2 => 2 * 2 => 4
-  IO.printLine(double(3))  # x is substituted to 3 => 3 * 2 => 6
+  IO.printLine(double(2))  # x is substituted with 2 => 2 * 2 => 4
+  IO.printLine(double(3))  # x is substituted with 3 => 3 * 2 => 6
 end
 ```
 
@@ -24,11 +24,11 @@ end
 6
 ```
 
-Short pure functions are defined very similarly to normal bindings via `let`. The same rules apply for the name as for other value bindings, other than that **uppercase names are invalid.**
+Short pure functions are defined very similarly to normal bindings via `let`. The same rules apply for the name as for other value bindings, other than that **uppercase names are invalid.** A binding like `LANG` is fine, but a function called `TWICE` is a syntax error.
 
 Here the return type was not declared, but since the compiler knew both `x`'s and `2`'s type (both being `Integer`), it was able to infer that a multiplication between them would also yield an `Integer`.
 
-Most functions include multiple computations and might not fit into a single line. In those cases `do ... end` can be used, see the previous `solveQuadratic` [example](https://www.wolframalpha.com/input?i=2x%5E2+-+5x+%2B+3+%3D+0):
+Most functions include multiple computations and might not fit into a single line. In those cases `do ... end` can be used, see the `solveQuadratic` example from the [Values chapter](../values/), which solves [2x² - 5x + 3 = 0](https://www.wolframalpha.com/input?i=2x%5E2+-+5x+%2B+3+%3D+0):
 
 ```kex
 let solveQuadratic(a: Number, b: Number, c: Number) -> (Number, Number) do
@@ -528,7 +528,7 @@ end
 
 We got back our original `double` function and it will be typed as `Integer -> Integer`.
 
-This is called partial application or currying and is done by the `~` unary operator. As described above, it allows us to create functions from functions, just by fixing one or more of their arguments:
+This is called partial application and is done by the `~` unary operator. As described above, it allows us to create functions from functions, just by fixing one or more of their arguments:
 
 ```kex
 add : Integer -> Integer -> Integer
@@ -591,3 +591,5 @@ end
 ```output filename="OUTPUT"
 [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5]
 ```
+
+Continue with [Types](../types/).

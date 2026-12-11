@@ -1,12 +1,12 @@
 ---
-id: "guide-0-4-0-beta-4-kex-vs-elixir"
+id: "guide-0-4-0-rc-5-kex-vs-elixir"
 title: "Kex vs Elixir"
 description: "Two languages on the same VM: what carries over from Elixir, and how Kex differs in bindings, pipelines, types, effects, and servers."
 path: "/guide/0.4.0-rc.5/kex-vs-elixir/"
 draft: false
 template: "page"
 ---
-[Elixir](https://en.wikipedia.org/wiki/Elixir_(programming_language) and Kex are close relatives. Both run on the BEAM, both have immutable data, pattern matching, atoms and lightweight processes, and both took a good look at Ruby's syntax before deciding how code should read. If you know Elixir, you already know the hard part of Kex: thinking in processes and messages.
+[Elixir](https://en.wikipedia.org/wiki/Elixir_(programming_language)) and Kex are close relatives. Both run on the BEAM, both have immutable data, pattern matching, atoms and lightweight processes, and both took a good look at Ruby's syntax before deciding how code should read. If you know Elixir, you already know the hard part of Kex: thinking in processes and messages.
 
 Where the two differ is mostly in what the compiler knows. Kex is statically typed, so a message, a result or a struct field has a declared shape that is checked before the program runs. Kex also separates pure functions from effectful ones, and a GenServer's protocol is declared instead of being a convention between `handle_call` clauses and wrapper functions. This page goes topic by topic: the Elixir version first, then the Kex version, then what changed and why.
 
@@ -57,7 +57,7 @@ end
 2
 ```
 
-The value `1` didn't change in either language; only the name points somewhere else. Kex just wants you to decide upfront which names may do that, so a reader knows that a `let` binding means the same thing in every line below it. As a bonus, there is no need for Elixir's pin operator `^`: a `let` name can never be accidentally rebound by a pattern.
+The value `1` didn't change in either language; only the name points somewhere else. Kex just wants you to decide upfront which names may do that, so a reader knows that a `let` binding means the same thing in every line below it. There is no pin operator `^` either. A `let` pattern can't rebind an existing name, and a bare name in a `match` pattern always binds a new name that matches anything. To compare with a value you already have, use a guard: `x when x == expected =>`.
 
 ## Functions and clauses
 
@@ -236,7 +236,7 @@ The difference is in the type `String or! SignupError`. In Elixir, nothing stops
 
 ## nil and Optional
 
-Elixir has `nil` and truthiness, so `Map.get(map, key) || "default"` is a common idiom. Kex has neither. A missing value is `None`, wrapped in an [Optional](../types/optional/) type, and `if` only accepts a `Bool`. The idiom becomes `map.get(key).or("default")`, and `names.get("bob")` has the type `String?`, which you can't use as a `String` until you say what happens when it is missing. That is the whole point: the `nil` that sneaks through three function calls before something crashes can't exist.
+Elixir has `nil` and truthiness, so `Map.get(map, key) || "default"` is a common idiom. Kex has neither. A missing value is `None`, wrapped in an [Optional](../types/optional/) type, and `if` only accepts a `Bool`. The idiom becomes `map.get(key).or("default")`, and `map.get(key)` on a `Map<String, String>` has the type `String?`, which you can't use as a `String` until you say what happens when it is missing. That is the whole point: the `nil` that sneaks through three function calls before something crashes can't exist.
 
 ## Structs and records
 

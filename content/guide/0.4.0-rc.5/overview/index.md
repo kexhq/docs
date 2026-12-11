@@ -1,5 +1,5 @@
 ---
-id: "guide-0-4-0-beta-4-overview"
+id: "guide-0-4-0-rc-5-overview"
 title: "Overview"
 description: "A quick tour of Kex: immutable values, pure and foul functions, UFCS chains, sum types, records and tasks."
 path: "/guide/0.4.0-rc.5/overview/"
@@ -324,7 +324,7 @@ Both lángos are fried at the same time. `await` waits for a task and returns a 
 
 ## Where your program runs
 
-Every example in this guide runs the same way on both of Kex's backends:
+Most examples in this guide run the same way on both of Kex's backends; the few that need the BEAM, such as networking, say so:
 
 | Backend | Command | Good for |
 | --- | --- | --- |
