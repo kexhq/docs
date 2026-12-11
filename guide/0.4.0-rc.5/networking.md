@@ -213,11 +213,10 @@ type NetErrorKind = Parse | Resolve | Connect | Protocol | Timeout | Cancelled |
 
 ## HTTP requests
 
-`HTTP.get` sends a single request and reads the whole response. To keep the examples of this chapter self-contained, each one starts a tiny local server first, with `Server.start` from the [previous chapter](../servers/#starting-and-stopping-from-code). Port `0` lets the system pick a free port, so the examples never clash with anything else on your machine:
+`HTTP.get` sends a single request and reads the whole response. To keep the examples of this chapter self-contained, each one starts a tiny local server first, with `HTTP.start` from the [previous chapter](../servers/#starting-and-stopping-from-code). Port `0` lets the system pick a free port, so the examples never clash with anything else on your machine, and `server.url` says where the server ended up:
 
 ```kex filename="get.kex"
 using Net.HTTP
-using Net.Socket
 
 foul hello(request: Request<Binary>, context: Context) -> Response<Binary> do
   Response.text(200, "Jó napot!")
@@ -225,8 +224,8 @@ end
 
 main do
   let router = Router.build.get("/hello", ~hello)
-  let server = Server.start(TCP.Endpoint.loopback(Net.Port.from(0).try), router).try
-  let base = "http://127.0.0.1:${server.localAddress.port.string}"
+  let server = HTTP.start("http://127.0.0.1:0", router).try
+  let base = server.url
 
   match HTTP.get("${base}/hello") do
     Ok(response) => do
@@ -305,7 +304,6 @@ Let's revisit the ticket office from the [servers chapter](../servers/#a-ticket-
 
 ```kex filename="office_client.kex"
 using Net.HTTP
-using Net.Socket
 
 record BoxOffice do
   tickets : Integer = 100
@@ -332,12 +330,12 @@ foul startOfficeServer(office: Server<BoxOffice>) -> Server.Running or! Net.NetE
       Response.text(200, "${office.sell(howMany(request.body)).or(0)}")
     end)
 
-  Server.start(TCP.Endpoint.loopback(Net.Port.from(0).try), router)
+  HTTP.start("http://127.0.0.1:0", router)
 end
 
 main do
   let server = startOfficeServer(Process.spawn(BoxOffice {})).try
-  let base = "http://127.0.0.1:${server.localAddress.port.string}"
+  let base = server.url
 
   let client = Client.open.try
 
@@ -371,7 +369,6 @@ A request body is `Binary` too, so `"3".to(Binary)` converts the text first. On 
 
 ```kex filename="headers_timeout.kex"
 using Net.HTTP
-using Net.Socket
 
 foul slowCheckout(request: Request<Binary>, context: Context) -> Response<Binary> do
   Task.sleep(1.second)
@@ -381,8 +378,8 @@ end
 
 main do
   let router = Router.build.get("/slow", ~slowCheckout)
-  let server = Server.start(TCP.Endpoint.loopback(Net.Port.from(0).try), router).try
-  let url = "http://127.0.0.1:${server.localAddress.port.string}/slow"
+  let server = HTTP.start("http://127.0.0.1:0", router).try
+  let url = "${server.url}/slow"
 
   let client = Client.open.try
   let headers = Headers.empty.add("X-Customer", "Ada").try
@@ -435,7 +432,7 @@ using Net.Socket
 
 main do
   let listener = TCP.bind("127.0.0.1:0").try
-  let port = listener.localAddress.try.port.string
+  let address = listener.localAddress.try
 
   let clerk = Task.start do
     let customer = listener.accept(2.second).try
@@ -445,7 +442,7 @@ main do
     customer.close
   end
 
-  let answer = TCP.connectTo("127.0.0.1:${port}") do |conn|
+  let answer = TCP.connectTo("${address}") do |conn|
     conn.printLine("Dóra")
     conn.readLine
   end
@@ -506,7 +503,7 @@ using Net.Socket
 
 main do
   let listener = TCP.bind("127.0.0.1:0").try
-  let port = listener.localAddress.try.port.string
+  let address = listener.localAddress.try
 
   let sender = Task.start do
     let peer = listener.accept(2.second).try
@@ -515,7 +512,7 @@ main do
     peer.close
   end
 
-  let conn = TCP.connectTo("127.0.0.1:${port}").try
+  let conn = TCP.connectTo("${address}").try
   IO.inspect(conn.receiveLine(64, 1.second).map { |b| b.to(String) })
   IO.inspect(conn.receiveLine(10, 1.second).map { |b| b.to(String) })
   IO.inspect(conn.receiveExactly(4, 1.second).map { |b| b.to(String) })
@@ -609,7 +606,6 @@ A [WebSocket](https://en.wikipedia.org/wiki/WebSocket) starts as an HTTP request
 ```kex filename="websocket.kex"
 using Net.HTTP.WebSocket
 using Net.HTTP, except: [ClientOptions]
-using Net.Socket
 
 foul echoBack(socket: Connection) -> Void do
   match socket.receiveMessage do
@@ -636,8 +632,8 @@ end
 
 main do
   let router = Router.build.get("/socket", ~socketRoute)
-  let server = Server.start(TCP.Endpoint.loopback(Net.Port.from(0).try), router).try
-  let url = "ws://127.0.0.1:${server.localAddress.port.string}/socket"
+  let server = HTTP.start("http://127.0.0.1:0", router).try
+  let url = "ws://${server.localAddress}/socket"
 
   let socket = WebSocket.connect(url).try
   socket.send(Text("Szia!")).try

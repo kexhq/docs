@@ -748,11 +748,10 @@ end
 
 ## Serving HTTP
 
-A typed server keeps state for other processes. One of the most common places where many processes want the same state at once is a web server, so let's build one. The HTTP server lives in `Net.HTTP`, and the address it listens on in `Net.Socket`. Neither is part of the prelude. You could write every name in full, like `Net.HTTP.Router`, but `using` brings their names in, so you can write just `Router` (see [Modules](../modules/)):
+A typed server keeps state for other processes. One of the most common places where many processes want the same state at once is a web server, so let's build one. The HTTP server lives in `Net.HTTP`, which is not part of the prelude. You could write every name in full, like `Net.HTTP.Router`, but `using Net.HTTP` brings its names in, so you can write just `Router` (see [Modules](../modules/)):
 
 ```kex filename="hello_web.kex"
 using Net.HTTP
-using Net.Socket
 
 foul hello(request: Request<Binary>, context: Context) -> Response<Binary> do
   Response.text(200, "Hello from Kex!")
@@ -760,17 +759,17 @@ end
 
 main do
   let router = Router.build.get("/", ~hello)
-  let endpoint = TCP.Endpoint.loopback(Net.Port.from(48213).try)
+  let url = "http://127.0.0.1:48213"
 
-  IO.printLine("Listening on http://127.0.0.1:48213/")
-  Server.serve(endpoint, router)
+  IO.printLine("Listening on ${url}")
+  HTTP.serve(url, router)
 end
 ```
 
 Run it, and the program keeps running until you stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd>:
 
 ```output filename="EXAMPLE OUTPUT"
-Listening on http://127.0.0.1:48213/
+Listening on http://127.0.0.1:48213
 ```
 
 From another terminal you can talk to it with `curl` (or just open the address in a browser):
@@ -792,8 +791,7 @@ Step by step:
 
 - A **handler** is a `foul` function that takes a `Request<Binary>` and a `Context`, and returns a `Response<Binary>`. It is `foul`, so it may read files, query a database, or call a server.
 - `Router.build` starts an empty router, and `.get("/", ~hello)` adds a route. The `~` passes `hello` itself as a value instead of calling it.
-- `TCP.Endpoint.loopback(port)` is the address `127.0.0.1`, so only programs on the same machine can connect. `Net.Port.from` checks that the number is a valid port, which is why it returns a `Result`.
-- `Server.serve` starts the server and blocks until it stops.
+- `HTTP.serve` listens on the URL you give it and blocks until the server stops. `127.0.0.1` is this machine, so only programs on the same machine can connect. The URL is checked before anything listens: a typo, `https`, or a path like `/api` gives back an `Error` instead of a server.
 
 > [!NOTE]
 > HTTP servers need the BEAM backend. On the interpreter (`kex -R`), networking returns an `UnsupportedBackend` error instead.
@@ -819,7 +817,6 @@ A route can capture parts of the path. `:name` captures one segment, and `*name`
 
 ```kex filename="routes.kex"
 using Net.HTTP
-using Net.Socket
 
 foul greet(request: Request<Binary>, context: Context) -> Response<Binary> do
   let name = context.route.parameter("name").or("stranger")
@@ -841,7 +838,7 @@ main do
     .get("/files/*path", ~file)
     .post("/echo", ~echo)
 
-  Server.serve(TCP.Endpoint.loopback(Net.Port.from(48213).try), router)
+  HTTP.serve("http://127.0.0.1:48213", router)
 end
 ```
 
@@ -875,7 +872,6 @@ The router tries routes in the order you declared them, and the first match wins
 
 ```kex filename="json_try.kex"
 using Net.HTTP
-using Net.Socket
 
 foul status(request: Request<Binary>, context: Context) -> Response<Binary> do
   let body = JSON.stringify({ show: "Tavaszi koncert", tickets: 97 })
@@ -887,7 +883,7 @@ foul status(request: Request<Binary>, context: Context) -> Response<Binary> do
 end
 
 main do
-  Server.serve(TCP.Endpoint.loopback(Net.Port.from(48213).try), Router.build.get("/status", ~status))
+  HTTP.serve("http://127.0.0.1:48213", Router.build.get("/status", ~status))
 end
 ```
 
@@ -895,7 +891,6 @@ end
 
 ```kex filename="json.kex"
 using Net.HTTP
-using Net.Socket
 
 foul status(request: Request<Binary>, context: Context) -> Response<Binary> do
   let body = JSON.stringify({ show: "Tavaszi koncert", tickets: 97 })
@@ -904,7 +899,7 @@ foul status(request: Request<Binary>, context: Context) -> Response<Binary> do
 end
 
 main do
-  Server.serve(TCP.Endpoint.loopback(Net.Port.from(48213).try), Router.build.get("/status", ~status))
+  HTTP.serve("http://127.0.0.1:48213", Router.build.get("/status", ~status))
 end
 ```
 
@@ -921,15 +916,12 @@ Connection: keep-alive
 {"show":"Tavaszi koncert","tickets":97}
 ```
 
-`main` can use `.try` freely, so `Net.Port.from(48213).try` is fine there. If the port were invalid, the program would stop with an error before it starts serving.
-
 ## A ticket office on the web
 
 Time to put the two halves of this chapter together. The server handles every request in a process of its own, so many visitors can be served at the same time. That also means that handlers can't share a `var`. This compiles, but every request fails:
 
 ```kex filename="shared_var.kex"
 using Net.HTTP
-using Net.Socket
 
 main do
   var visits = 0
@@ -939,7 +931,7 @@ main do
     Response.text(200, "Visit number ${visits}")
   end)
 
-  Server.serve(TCP.Endpoint.loopback(Net.Port.from(48213).try), router)
+  HTTP.serve("http://127.0.0.1:48213", router)
 end
 ```
 
@@ -957,7 +949,6 @@ State that several requests share belongs in a typed server. A handler doesn't h
 
 ```kex filename="office_web.kex"
 using Net.HTTP
-using Net.Socket
 
 record BoxOffice do
   tickets : Integer = 100
@@ -985,7 +976,7 @@ main do
     end)
 
   IO.printLine("Listening on http://127.0.0.1:48213/")
-  Server.serve(TCP.Endpoint.loopback(Net.Port.from(48213).try), router)
+  HTTP.serve("http://127.0.0.1:48213", router)
 end
 ```
 
@@ -1007,21 +998,20 @@ Every request runs in its own process, but they all talk to the same `BoxOffice`
 
 ### Starting and stopping from code
 
-`Server.serve` is the right choice when serving HTTP is all your program does. `Server.start` starts the server in the background and returns a handle instead, which is useful in tests or when the program has other work to do. Port `0` asks the operating system for any free port:
+`HTTP.serve` is the right choice when serving HTTP is all your program does. `HTTP.start` starts the server in the background and returns a handle instead, which is useful in tests or when the program has other work to do. Port `0` asks the operating system for any free port, and `url` tells you which one it picked:
 
 ```kex filename="start_stop.kex"
 using Net.HTTP
-using Net.Socket
 
 main do
   let router = Router.build.get("/", do |request, context|
     Response.text(200, "Hello!")
   end)
 
-  let server = Server.start(TCP.Endpoint.loopback(Net.Port.from(0).try), router).try
+  let server = HTTP.start("http://127.0.0.1:0", router).try
 
+  IO.printLine("Listening on ${server.url}")
   IO.printLine(server.running?)
-  IO.printLine(server.localAddress.port.value > 0)
 
   let report = server.stop.try
   IO.printLine("Completed ${report.completed}, forced ${report.forced}")
@@ -1029,15 +1019,15 @@ main do
 end
 ```
 
-```output filename="OUTPUT"
-true
+```output filename="EXAMPLE OUTPUT"
+Listening on http://127.0.0.1:58761
 true
 Completed 0, forced 0
 false
 ```
 
-`localAddress` tells you which port the system picked. `stop` shuts down gracefully: it stops accepting new connections and gives running handlers a grace period (ten seconds by default) to finish. The report says how many requests completed and how many had to be cut off.
+The port changes from run to run. `stop` shuts down gracefully: it stops accepting new connections and gives running handlers a grace period (ten seconds by default) to finish. The report says how many requests completed and how many had to be cut off.
 
-The server is bounded by default: it reads at most 10 MiB of request body and runs at most 1024 handlers at once. `Server.start` and `Server.serve` accept a `ServerOptions` record as a third argument to change these limits. The [Networking chapter](../networking/) shows how to call this server from Kex with an HTTP client.
+The server is bounded by default: it reads at most 10 MiB of request body and runs at most 1024 handlers at once. `HTTP.start` and `HTTP.serve` accept a `ServerOptions` record as a third argument to change these limits. The [Networking chapter](../networking/) shows how to call this server from Kex with an HTTP client.
 
 Continue with [Networking](../networking/).
