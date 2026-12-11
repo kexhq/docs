@@ -125,6 +125,48 @@ let firstOf(list: [Integer]) -> Integer do
 end
 ```
 
+### Unwrapping via `or`
+
+Very often we simply have a sensible default for the missing value. `or` gives back the wrapped value, or the default when there is none:
+
+```kex
+main do
+  let nums = [1, 2, 3, 4, 5]
+  let ns = []
+
+  IO.printLine(nums.first.or(0) + ns.first.or(0))
+end
+```
+
+```output filename="OUTPUT"
+1
+```
+
+The result is a plain `Integer`, so the `+` works without any more unwrapping.
+
+Sometimes the default is expensive to compute, or computing it does something visible. Then give `or` a block instead. The block only runs when the value is `None`:
+
+```kex
+foul fallback(name: String) -> Integer do
+  IO.printLine("${name} is empty, using 0")
+  0
+end
+
+main do
+  let nums = [1, 2, 3, 4, 5]
+  let ns = []
+
+  IO.printLine(nums.first.or { fallback("nums") } + ns.first.or { fallback("ns") })
+end
+```
+
+```output filename="OUTPUT"
+ns is empty, using 0
+1
+```
+
+`nums` has a first element, so its block never ran.
+
 ### Unwrapping via `try`
 
 The last way to unwrap an `Optional` is to use `try`. This is not a function, even though it looks like it. It is a language construct:
@@ -142,7 +184,7 @@ end
 11
 ```
 
-As you can see this is the easiest so far. And this is kinda the most dangerous of the three. With both lists having elements it won't cause any problems. Although, this will:
+As you can see this is the easiest so far. And this is also the most dangerous of them. With both lists having elements it won't cause any problems. Although, this will:
 
 ```kex
 main do
@@ -188,7 +230,7 @@ let addFirstOf(f: [Integer], s: [Integer]) -> Integer do
 end
 ```
 
-This compiler error tells us a lot of things. Of course the most important one is that this operation can fail and we defined no protection against it.
+The compiler reports this once for each `.try` on the line. The error tells us a lot of things. Of course the most important one is that this operation can fail and we defined no protection against it.
 
 ## Protecting against failures
 
@@ -218,7 +260,7 @@ For this example this could be further simplified, as we don't really care about
 let addFirstOf(f: [Integer], s: [Integer]) do
   return f.first.try + s.first.try
 
-  rescue return 0
+rescue return 0
 end
 
 main do
@@ -228,3 +270,5 @@ main do
   IO.printLine(addFirstOf(nums, ns))
 end
 ```
+
+Continue with [Result](../result/).

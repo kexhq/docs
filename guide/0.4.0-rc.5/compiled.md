@@ -193,7 +193,7 @@ Program (4 items)
   Function: warningLine
 ```
 
-There are two ways to splice a name:
+Splicing works for functions, types and records:
 
 | Spelling | Meaning |
 | --- | --- |
@@ -396,7 +396,6 @@ not set at runtime
 The difference shows when you build and run separately. `kex -c` compiles to BEAM files without running them, `-o` picks the directory they go to, and `kex` can run the result later:
 
 ```sh
-mkdir -p build
 APP_EDITION=enterprise kex -c -q -o build edition.kex
 kex build/kex_edition.beam
 ```
@@ -407,9 +406,6 @@ not set at runtime
 ```
 
 The variable was set while compiling, so the banner says "enterprise". It was not set while running, so the runtime `ENV.get` falls back to its default.
-
-> [!NOTE]
-> The `-o` directory has to exist. If it doesn't, the current compiler fails with the misleading `prebuilt standard library is missing; rebuild or reinstall the Kex toolchain`.
 
 > [!CAUTION]
 > A value read at compile time is part of the built program, so anyone with the program can read it. Never bake passwords, tokens or connection strings in this way, and remember that a different build environment gives a different program. Read real configuration at runtime.
@@ -488,7 +484,6 @@ end
 ```
 
 ```sh
-mkdir -p build
 kex -c -q -o build noisy.kex
 kex build/kex_noisy.beam
 ```

@@ -1,6 +1,6 @@
 # Effects and local state
 
-The [Functions chapter](../functions/#side-effects) introduced `foul`: the keyword which marks a function that does more than turning its inputs into a result. This chapter goes deeper. It shows where the line between pure and foul code runs, why local mutation doesn't cross it, and how capabilities let you swap an effect for a fake one without passing anything around.
+The [Functions chapter](../functions/#side-effects) introduced `foul`: the keyword which marks a function that does more than turn its inputs into a result. This chapter goes deeper. It shows where the line between pure and foul code runs, why local mutation doesn't cross it, and how capabilities let you swap an effect for a fake one without passing anything around.
 
 ## Pure by default
 
@@ -9,8 +9,6 @@ Every function defined with `let` is pure. The compiler checks this, so a `let` 
 Our running example is a dice game: roll some dice, and you win if the total is at least ten. Rolling is an effect, because the answer is different every time. Deciding who won is not:
 
 ```kex filename="game.kex"
-using Random
-
 verdict : [Integer] -> String
 let verdict(rolls) do
   let total = rolls.sum
@@ -35,7 +33,7 @@ end
 [4, 6] = 10, you win!
 ```
 
-The last line depends on your luck. `Random` is not part of the prelude, so it needs a `using` line (see the [Modules chapter](../modules/)).
+The last line depends on your luck. `Random` is not part of the prelude, but you can always call its functions by their full name, like `Random.integer`, without any `using` line. A `using Random` would let you write the bare `integer` instead (see the [Modules chapter](../modules/)).
 
 `verdict` is pure, so it gives the same answer for the same rolls, forever. That makes it trivial to test, and safe to call from anywhere. `rollDice` is `foul` because `Random.integer` is.
 
@@ -75,8 +73,6 @@ Purity is decided per function, not per module. A module can mix pure helpers wi
 `match` guards must be pure too, because a guard that rolls a die would make the choice of the arm unpredictable:
 
 ```kex filename="guard.kex"
-using Random
-
 main do
   let r = match 3 do
     x when Random.boolean => "lucky ${x}"  # ERROR: cannot call foul function 'Random.boolean' in a guard
@@ -105,7 +101,7 @@ end
 [3, 4] = 7
 ```
 
-`IO.inspect` writes to the standard error, and release builds remove it together with its argument. It is a debugging aid, never a way to produce output, so don't put anything into it which has to run.
+`IO.inspect` writes to the standard error. It is a debugging aid, never a way to produce output, so don't put anything into it which has to run.
 
 ## Blocks inherit purity
 
@@ -126,8 +122,6 @@ A good Kex program keeps a large pure core and a thin foul shell around it. The 
 Sometimes even the "random" part can be made pure. `Random.seeded` creates a generator from a seed. Each draw returns the value *and* the next generator, so nothing changes behind your back:
 
 ```kex filename="seeded.kex"
-using Random
-
 let twoRolls(seed: Integer) -> (Integer, Integer) do
   let generator = Random.seeded(seed)
   let (first, afterFirst) = generator.integer(1..6)
@@ -175,7 +169,7 @@ end
 3
 ```
 
-`sixes` lives and dies within one call of `countSixes`. The caller only sees the result, and it is always `3` for those rolls.
+`sixes` lives and dies within one call of `countSixes`. The block passed directly to `each` may update it, as the [Blocks chapter](../blocks/#updating-variables-from-a-block) explains. The caller only sees the result, and it is always `3` for those rolls.
 
 ### Bang functions rebind, they don't share
 
@@ -210,7 +204,7 @@ end
 
 ### Blocks capture values
 
-A block remembers the *value* of a binding at the moment the block was created, not the binding itself:
+A block stored in a binding remembers the *value* of each variable at the moment the block was created, not the variable itself:
 
 ```kex filename="capture.kex"
 main do
@@ -226,7 +220,7 @@ end
 7
 ```
 
-There is no way to share a mutable variable through a block, and there are no global variables either: `var` only exists inside functions and blocks. When several parts of a program really need to share changing state, that state gets its own process, see [Processes and tasks](../processes/).
+Only a block passed directly to a call can update the variables around it, and only while that call runs. A stored block can't share a mutable variable with the rest of the program, and there are no global variables either: `var` only exists inside functions and blocks. When several parts of a program really need to share changing state, that state gets its own process, see [Processes and tasks](../processes/).
 
 ## Capabilities
 
@@ -235,14 +229,12 @@ Back to the game. `rollDice` is honest, but testing it is a pain: how do you che
 Kex solves this with capabilities. A capability is a module whose implementation can be replaced for a region of code. You declare it like a module, with `capability` instead of `module`. Its members are `foul`, and their bodies are the real implementation:
 
 ```kex filename="luck.kex"
-using Random
-
 capability Luck do
   foul roll(sides: Integer) -> Integer = Random.integer(1..sides)
 end
 ```
 
-A replacement is an ordinary record, which implements the capability in a `make` block (more on `make` in [Records](../records/)). Here is a loaded die which always lands on the same face:
+A replacement is an ordinary record, which implements the capability in a `make` block (more on `make` in [Records](../records/), and on `implement:` in [Traits](../traits/)). Here is a loaded die which always lands on the same face:
 
 ```kex filename="luck.kex"
 record LoadedDie do
@@ -257,8 +249,6 @@ end
 `with` swaps the implementation for the duration of a block:
 
 ```kex filename="luck.kex"
-using Random
-
 capability Luck do
   foul roll(sides: Integer) -> Integer = Random.integer(1..sides)
 end
@@ -322,8 +312,6 @@ This is [dependency injection](https://en.wikipedia.org/wiki/Dependency_injectio
 The compiler keeps replacements honest. A stand-in must implement **every** member of the capability, because the members are its interface. A fake that forgot one would quietly let that call through to the real thing. And only a capability can be replaced, so a typo is an error instead of a silent no-op:
 
 ```kex filename="rules.kex"
-using Random
-
 capability Luck do
   foul roll(sides: Integer) -> Integer = Random.integer(1..sides)
   foul flip -> Bool = Random.boolean

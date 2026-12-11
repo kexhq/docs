@@ -11,7 +11,7 @@ The comparison targets Kex 0.4.0 and plain [Haskell 2010](https://www.haskell.or
 | Haskell | Kex | Notes |
 | --- | --- | --- |
 | `x = 10` | `let x = 10` | Both immutable |
-| `f :: Int -> Int` | `f : Integer -> Integer` | One colon, and the declaration is optional when the function has one body |
+| `f :: Int -> Int` | `f : Integer -> Integer` | One colon; the declaration is optional, and single-body functions usually put the types inline instead |
 | `f x = x * 2` | `let f(x: Integer) = x * 2` | Parameters are written in parentheses |
 | `f 2 3` | `f(2, 3)` or `2.f(3)` | The second form is [UFCS](../functions/) |
 | `add 10` | `~add(10)` | Partial application is explicit |
@@ -57,7 +57,7 @@ In Haskell you would write `sum [1..limit]` (and in Kex `(1..limit).sum`), so th
 
 ## Functions and type signatures
 
-Haskell definitions are equations, often with a separate signature, and Kex has the very same shape: one colon instead of two, and parentheses around the parameters. `factorial n = n * factorial (n - 1)` becomes `let factorial(n) = n * factorial(n - 1)`, and clauses are tried from top to bottom in both languages. A function with a single body usually puts the types into its definition instead, as in `let double(x: Integer) -> Integer = x * 2`. Both forms are explained in [Functions and blocks](../functions/). Kex's `Integer` is arbitrary-precision, just like Haskell's `Integer`, while `Int` is a fixed 64-bit integer.
+Haskell definitions are equations, often with a separate signature, and Kex has the very same shape: one colon instead of two, and parentheses around the parameters. `factorial n = n * factorial (n - 1)` becomes `let factorial(n) = n * factorial(n - 1)`, and clauses are tried from top to bottom in both languages. A function with a single body usually puts the types into its definition instead, as in `let double(x: Integer) -> Integer = x * 2`. Both forms are explained in [Functions and blocks](../functions/). Kex's `Integer` is arbitrary-precision, just like Haskell's `Integer`, and `Int` is only a shorter name for it. Kex has fixed-width types like `Int64` too, but unlike Haskell's `Int` they never wrap around: a value must fit when you store it, and arithmetic on them gives an `Integer`.
 
 Guards are where the two languages part ways. Haskell puts them on the equation:
 
@@ -152,7 +152,7 @@ main :: IO ()
 main = print . sum . map (^ 2) . filter odd $ [1 .. 10]
 ```
 
-Kex has no composition operator, no `$` and no custom operators at all. Instead, the value before a dot becomes the first argument of the function after it, so a pipeline reads left to right, in the order it runs:
+Kex has no composition operator, no `$`, and no way to invent new operator symbols (you can only give existing ones like `+` a meaning for your own types). Instead, the value before a dot becomes the first argument of the function after it, so a pipeline reads left to right, in the order it runs:
 
 ```kex
 main do
@@ -205,7 +205,7 @@ There is no `deriving` line, because sum types and records can already be printe
 
 ## Maybe and Optional
 
-Kex's `Optional` is Haskell's `Maybe` with a different name for `Nothing`. The prelude defines it as `type Optional<T> = Just(T) | None`, and `T?` is the short spelling you will see most of the time.
+Kex's `Optional` is Haskell's `Maybe` with a different name for `Nothing`. The standard library defines it as `type Optional<X> = Just(X) | None`, and `T?` is the short spelling you will see most of the time.
 
 The interesting part is how you chain them. Haskell uses `do` notation to stop at the first `Nothing`:
 
@@ -335,7 +335,7 @@ end
 Why eager by default? Kex runs on the BEAM, where processes, messages and IO are everywhere, and it is much easier to reason about when work happens (and how much memory it holds on to) when it happens right where you wrote it. You also never have to sprinkle `seq` or bang patterns around to avoid a space leak. The price is that you can't write `let xs = [1..]` and figure out later how much of it you need.
 
 > [!CAUTION]
-> **`.or(default)` evaluates its argument even when the value is present.** It is an ordinary function call, so the fallback is computed before the call, unlike Haskell's `fromMaybe`. If the fallback is expensive, use `match` or `if let` instead.
+> **`.or(default)` evaluates its argument even when the value is present.** It is an ordinary function call, so the fallback is computed before the call, unlike Haskell's `fromMaybe`. If the fallback is expensive, pass it as a block instead, as in `.or { expensive() }`: the block runs only on `None`.
 
 ## Effects without IO
 
@@ -497,13 +497,13 @@ end
 2001000
 ```
 
-`await` returns a `Result`, because the other process may fail or time out. There is no STM and no shared mutable memory at all. State that has to outlive a call lives in a process, usually a [typed server](../servers/). The [Processes chapter](../processes/) explains messages, mailboxes and timeouts.
+`await` returns a `Result`, because the other process may fail or time out. There is no STM, and no shared mutable memory apart from `Process.Shared`, a named slot that every process on the node can read with `get` and replace with `put`. Writing to it is expensive, so it is meant for data that is read constantly and changed rarely, such as configuration. State that has to outlive a call lives in a process, usually a [typed server](../servers/). The [Processes chapter](../processes/) explains messages, mailboxes and timeouts.
 
 ## Where Haskell is stronger
 
 To be fair about it:
 
-- **The type system.** Higher-kinded types, type families, GADTs, rank-N types and a mature inference engine. Kex's type system is much smaller on purpose and still growing.
+- **The type system.** Full higher-kinded polymorphism, type families, GADTs, rank-N types and a mature inference engine. Kex's type system is much smaller on purpose and still growing.
 - **Effects as values.** Being able to pass, combine and interpret `IO` actions (or your own effect types) is powerful, and `foul` deliberately doesn't try to do that.
 - **Laziness when you want it.** Knot-tying, infinite structures and `where`-clauses that are computed only when needed are natural in Haskell; in Kex you have to reach for streams explicitly.
 - **Maturity.** Hackage, decades of research and tooling. Kex is pre-1.0 and changes between releases.

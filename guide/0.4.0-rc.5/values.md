@@ -1,12 +1,12 @@
 # Values and primitive types
 
-The point of the bindings introduced before was to work with values. Kex uses static typing, but for most literals it can infer the types from the literal values. For example the number `4` will be automatically typed as `Integer`, however `4.1` will be `Float`, while a text value like `"four"` receives the type `String`. The next chapter will go into more details about types.
+The point of the bindings introduced before was to work with values. Kex uses static typing, but for most literals it can infer the types from the literal values. For example the number `4` will be automatically typed as `Integer`, however `4.1` will be `Float`, while a text value like `"four"` receives the type `String`. The [Types chapter](../types/) will go into more details about types.
 
 ## Numbers
 
 Plain integer literals use arbitrary-precision `Integer`. This means an `Integer` number could be as long as the memory allows, so users won't have to worry about [over- or underflows](https://en.wikipedia.org/wiki/Integer_overflow).
 
-`Int` is a fixed-width, 64-bit alias for `Int64`, so use it when you specifically want that representation.
+`Int` is a short name for `Integer`, not a fixed-width type. When you do want a fixed width, use one of the sized types below. A value must fit when it goes into one: `let b: Int8 = 200` is a type error, and `200.to(Int8)` is `None`. Arithmetic on sized values gives back an `Integer`, so it never wraps around: `Int8.MAX + 1` is `128`.
 
 | Name (`T`) | Bit Size | Signedness | Minimum value (`T.MIN`) | Maximum value (`T.MAX`) |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,6 @@ Plain integer literals use arbitrary-precision `Integer`. This means an `Integer
 | `Int16` | 16 | Signed | -32 768 | 32 767 |
 | `Int32` | 32 | Signed | -2 147 483 648 | 2 147 483 647 |
 | `Int64` | 64 | Signed | -9 223 372 036 854 775 808 | 9 223 372 036 854 775 807 |
-| `Int` | 64 | Signed | -9 223 372 036 854 775 808 | 9 223 372 036 854 775 807 |
 | `Integer` | arbitrary | Signed | Arbitrary (depends on available memory) | Arbitrary (depends on available memory) |
 | `Byte` | 8 | Unsigned | 0 | 255 |
 | `UInt8` | 8 | Unsigned | 0 | 255 |
@@ -363,7 +362,7 @@ In the above example `ch` and `ah` are characters, `ch` is the 2nd (indexing sta
 > [!NOTE]
 > Internally comparisons between strings are done by comparing each of their characters to each other one by one. This means that comparing shorter strings will be faster than longer ones.
 >
-> This means that for internal, technical text it is much better to use atoms, which are described at the end of this page.
+> So for internal, technical text it is much better to use atoms, which are described at the end of this page.
 
 ### Chars
 
@@ -389,7 +388,7 @@ end
 ['h', 'e', 'l', 'l', 'o']
 ```
 
-The opposite angle also works. Strings could be created from characters:
+The reverse also works. Strings could be created from characters:
 
 ```kex
 main do
@@ -433,3 +432,5 @@ let any   = :"this has spaces" # Atom
 ```
 
 What makes atoms great is that comparison between them is very quick. Internally they are represented via numbers, so the virtual machine doesn't have to compare them character by character.
+
+Continue with [Compound values](../overview/compound-types/).

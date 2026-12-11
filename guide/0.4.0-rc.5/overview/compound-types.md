@@ -50,7 +50,7 @@ Use `|` to put one element at the start of a list. The spread operator `...` ins
 ```kex
 let original = [2, 3]
 let prepended = [1 | original]      # [1, 2, 3]
-let expanded = [0, ...original, 4]  # [0, 1, 2, 3, 4]
+let expanded = [0, ...original, 4]  # [0, 2, 3, 4]
 ```
 
 You can take a list apart with a pattern:
@@ -132,7 +132,7 @@ main do
   }
 
   let carolScore = scores[:carol]
-  let evensScores = scores.filter { |n, s| s.even? }
+  let evensScores = scores.filter { |_, s| s.even? }
   let justScores = scores.map { |_, s| s }
 
   IO.printLine(carolScore)
@@ -184,7 +184,7 @@ You can also iterate through a range without creating a new list:
 
 ```kex
 main do
-  (1..10).map do |i|
+  (1..10).each do |i|
     IO.printLine("${i}. Item")
   end
 end
@@ -204,3 +204,5 @@ end
 ```
 
 See the [standard library](/prelude/) for the full List, Map, Range and Enumerable APIs.
+
+Continue with [Functions and blocks](../../functions/).

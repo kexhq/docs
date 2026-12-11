@@ -186,7 +186,7 @@ None : Optional
 Ok(42) : Result<Integer, ?>
 ```
 
-`initial` never mentions `Optional`, still it returns `Just("ADA")`. For an empty list `names.first` is `None`, so `.try` stops the function and `None` is the answer.
+`initial` never mentions `Optional`, yet it returns `Just("ADA")`. For an empty list `names.first` is `None`, so `.try` stops the function and `None` is the answer.
 
 The compiler won't guess in two cases. It refuses to infer when one function mixes the `.try` of an `Optional` with the `.try` of a `Result`, because it couldn't tell which of the two the result should be:
 
@@ -240,7 +240,7 @@ Error(UnknownDie("d100"))
 Error(EmptyBag)
 ```
 
-The next section explains `rescue` in detail. Without it, a `None` has no error to turn into, so always pair an `Optional`'s `.try` in a `Result` function with a `rescue`.
+The next section explains `rescue` in detail. Without it, a `None` has no error to turn into, and the compiler rejects the function: its `Result<Integer, BagError>` has no place for a `None`, so you have to convert it first, or handle it with `trying` or a `rescue`.
 
 ### `.try` in `main`
 
@@ -257,7 +257,7 @@ end
 Error: .try failed with no rescue handler: NoDigits(0)
 ```
 
-This is fine for a quick script, but not for anything a user will run. A real program handles its failures before they reach `main`.
+This is fine for a quick script, but not for anything a user will run. A real program handles its failures before they reach `main`, or ends `main` with a `rescue` section, which works there just like in the functions of the next section.
 
 ## Recovering with `rescue`
 
@@ -377,7 +377,7 @@ invalid dice (MissingD)
 
 ## Trying blocks
 
-A function-level `rescue` covers the whole body. Sometimes you only want to protect a few lines, or you are in `main` and have no function to put a `rescue` on. `trying do ... rescue ... end` is an expression: its value is either the block's last value or the answer of the matching `rescue` arm:
+A function-level `rescue` covers the whole body. Sometimes you only want to protect a few lines. `trying do ... rescue ... end` is an expression: its value is either the block's last value or the answer of the matching `rescue` arm:
 
 ```kex filename="trying.kex"
 type DiceError = MissingD | BadNumber(String)
@@ -432,11 +432,11 @@ d6: '' is not a number
 maximum of both: 32
 ```
 
-`d6` failed because there is nothing in front of its `d`, so the empty string `''` is not a number. Every other throw went through, and the failure of one didn't stop the loop.
+`d6` failed because there is nothing in front of its `d`, so the empty string `''` is not a number. Every other dice text was parsed, and the failure of one didn't stop the loop.
 
-The second `trying` shows the other big advantage: several `.try`s share one handler. If either throw failed, `total` would simply be `0`.
+The second `trying` shows the other big advantage: several `.try`s share one handler. If either roll failed to parse, `total` would simply be `0`.
 
-`trying` blocks can also be nested, the innermost one which has a matching arm handles the failure.
+`trying` blocks can also be nested; the innermost one which has a matching arm handles the failure.
 
 > [!NOTE]
 > Prefer arms such as `_ => 0` inside `trying`. A `return` always leaves the enclosing *function*, not just the block, so `rescue return 0` inside a `trying` would return `0` from the whole function, not from the `trying` expression.
@@ -501,7 +501,7 @@ end
 [Ok(10), Error("expected a digit at 0"), Ok(30)]
 ```
 
-Each element got its own outcome: the `"x"` failed, while its neighbours were still parsed. Keep this in mind when you use `.try` in `map` or `each`: the failure stays inside the block's result and never reaches the function around it. To give each element a fallback instead, handle the error inside the block, for example with `.or`.
+Each element got its own outcome: the `"x"` failed, while its neighbors were still parsed. Keep this in mind when you use `.try` in `map` or `each`: the failure stays inside the block's result and never reaches the function around it. To give each element a fallback instead, handle the error inside the block, for example with `.or`.
 
 ## Designing error types
 

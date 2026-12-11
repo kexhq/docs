@@ -428,7 +428,7 @@ This works because `FS.File` and `ENV` are **capabilities**: modules whose imple
 A stand-in is just a record value: there is no global state to reset, and it cannot leak into the next case. The flip side is that it cannot change either, so writing to a `Mock.Files` fails with a `WriteFailed` error instead of storing anything.
 
 > [!NOTE]
-> Checking that `greet` printed the right text would need capturing its output. Here the output simply shows up in the test run. If you need to assert on text, it is usually easier to split the function in two: a pure one which builds the text, and a tiny `foul` one which prints it, like `report` in the [walkthrough](../walkthrough/).
+> Checking that `greet` printed the right text would need capturing its output. Here the output simply shows up in the test run. If you need to assert on text, it is usually easier to split the function in two: a pure one which builds the text, and a tiny `foul` one which prints it, as you'll see with `report` in the [walkthrough](../walkthrough/).
 
 ### Files that change
 

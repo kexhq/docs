@@ -515,7 +515,7 @@ true
 
 ## Other units
 
-Time is not the only thing with units. The `Units.SI` module adds the [SI units](https://en.wikipedia.org/wiki/International_System_of_Units) and `Units.Data` adds data sizes. They are not part of the prelude, so ask for them with `using`. Every value is a `Measure`, so everything you saw with durations works the same way:
+Time is not the only thing with units. The `Units.SI` module adds the [SI units](https://en.wikipedia.org/wiki/International_System_of_Units) and `Units.Data` adds data sizes. They are not part of the prelude, and unit functions like `100.meter` only work after a `using`. Every value is a `Measure`, so everything you saw with durations works the same way:
 
 ```kex filename="speed.kex"
 using Units.SI

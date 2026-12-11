@@ -26,7 +26,7 @@ kex args.kex -C
 ```
 
 ```output filename="OUTPUT"
-arguments: [-C]
+arguments: ["-C"]
 ```
 
 The program ran and received `-C` as an argument. `kex -C args.kex` is what you meant.
@@ -54,7 +54,7 @@ main do
 end
 ```
 
-```kex filename="optional_method.kex"
+```kex filename="optional_call.kex"
 main do
   let guests = ["Ada", "Béla"]
   IO.printLine(guests.first.upperCase)
@@ -122,8 +122,8 @@ Kex borrowed its looks from Ruby, but a lot of Ruby (and other languages) does n
 | `def double(n) ... end` | ``unexpected token at top level: end`` | `let double(n: Integer) = n * 2` |
 | `elsif n > 1` | ``undefined name: `elsif` `` | `elif n > 1` |
 | `let guests = nil` | ``undefined name: `nil` `` | an `Optional`: `None` or `Just(x)` |
-| `1 -> "one"` in a `match` | `Expected '=>' in match clause, got ->` | `1 => "one"` |
-| `x == 1 ? "a" : "b"` | ``Expected ')' after arguments, got ?`` (inside a call) | `x == 1 then "a" else "b"` |
+| `1 -> "one"` in a `match` | `expected '=>' in match clause, got ->` | `1 => "one"` |
+| `x == 1 ? "a" : "b"` | ``expected ')' after arguments, got ?`` (inside a call) | `x == 1 then "a" else "b"` |
 | `5.sec` | ``undefined function `sec` for `Integer` `` | `5.second` (see [Time and units](../time/)) |
 | `[1, 2].map(&double)` | `` `&double` is no longer valid: write `~double` to capture a named function `` | `map(~double)` |
 | `let next = 1` | `` `next` is a reserved keyword in Kex, so it cannot name a function. Rename it `` | another name |
@@ -212,7 +212,7 @@ main do
 end
 ```
 
-`IO.printLine` and `"Hello, world!"` are read as two separate expressions: a call without arguments, and a string that nobody uses. The same thing happens to a brace block: `let r = runTwiceFor 5 { |x| x * 2 }` binds the function `runTwiceFor` itself to `r`.
+`IO.printLine` and `"Hello, world!"` are read as two separate expressions: a call without arguments, and a string that nobody uses. A brace block doesn't help either: `let r = runTwiceFor 5 { |x| x * 2 }` doesn't even parse, because the compiler expects the line to end after `runTwiceFor`.
 
 **Fix:** always use parentheses, `IO.printLine("Hello, world!")`. The only call that may leave them out is one followed by a `do ... end` block, as explained in [Blocks and small DSLs](../blocks/).
 
@@ -359,9 +359,9 @@ main do
 end
 ```
 
-**Why:** the compiler looks for `module Shop` in a file named `shop.kex`, next to the program or in its `lib/` directory. A file with a different name, in another directory, or without a `module Shop` line is not found.
+**Why:** the compiler looks for `module Shop` in a file named `shop.kex` inside its source roots. Those are the directories you give with `--source-root DIR` (as many as you like), then the `lib/` and `src/` folders next to the program, if they exist. The program's own directory is searched only when there are no other roots, so once a `lib/` folder appears, a `shop.kex` next to the program is no longer found. A file with a different name, outside the roots, or without a `module Shop` line is not found either.
 
-**Fix:** check the file name and its `module` line, add the directory with `kex --source-root vendor shop_app.kex`, or, for a package with dependencies, run it through Tey (see [Packages](../packages/)). When the name of the file and the module disagree, the compiler tells you, for example: ``module `Shop` is declared in a file whose path names `Shoop` ``.
+**Fix:** check the file name and its `module` line. Move the module into `lib/` or `src/`, which are picked up automatically, or list every directory to search, including the program's own: `kex --source-root . --source-root vendor shop_app.kex`. Or, for a package with dependencies, run it through Tey (see [Packages](../packages/)). When the name of the file and the module disagree, the compiler tells you, for example: ``module `Shop` is declared in a file whose path names `Shoop` ``.
 
 ## Backends
 
@@ -424,17 +424,11 @@ See [Streams](../streams/) for more.
 
 ### "prebuilt standard library is missing"
 
-```sh
-kex -c -q -o build party.kex
-```
+`kex -c` stops with `error: prebuilt standard library is missing; rebuild or reinstall the Kex toolchain`.
 
-```output filename="OUTPUT"
-error: prebuilt standard library is missing; rebuild or reinstall the Kex toolchain
-```
+**Why:** the compiler copies the compiled standard library it ships with into the output directory, and it couldn't find it. The `-o` directory is not the cause: `kex -c -o build` creates `build` when it doesn't exist yet. The install is broken or incomplete.
 
-**Why:** despite the message, the toolchain is usually fine: the `-o` directory doesn't exist.
-
-**Fix:** create it first with `mkdir -p build`.
+**Fix:** reinstall the compiler, for example with `tey kex install 0.4.0-rc.5`, and check that `tey kex which` points to it.
 
 ### Don't silence the checker
 

@@ -1,6 +1,6 @@
 # Traits
 
-At the end of the [Records chapter](../records/) both `Hero` and `Dragon` could `introduce` themselves, but there was no way to write one function that accepts either of them. Traits solve this. A trait is a contract: it lists what a type has to provide, and in return every type that keeps the contract can be used wherever the trait is expected.
+In the [Records chapter](../records/) both `Hero` and `Dragon` could `introduce` themselves, but there was no way to write one function that accepts either of them. Traits solve this. A trait is a contract: it lists what a type has to provide, and in return every type that keeps the contract can be used wherever the trait is expected.
 
 ## Declaring a trait
 
@@ -195,7 +195,7 @@ I am Mirkó. I am Mirkó.
 Inside a trait, `this` is whichever value the function was called on, so `this.introduce` (or `@introduce`) calls the implementing type's own `introduce`. `Hero` only wrote `introduce` and got `bow` and `introduceTwice` with it. `Dragon` wrote its own `bow`, which replaces the default.
 
 > [!TIP]
-> **Keep the required part of a trait small.** Every required function is work for each implementing type. Ask for the one or two operations that really differ between types, and build the rest as defaults on top of them. The standard library's `Comparable` asks for a single method and gives back seven.
+> **Keep the required part of a trait small.** Every required function is work for each implementing type. Ask for the one or two operations that really differ between types, and build the rest as defaults on top of them. The standard library's `Comparable` asks for a single function and gives back seven.
 
 ## Several traits
 

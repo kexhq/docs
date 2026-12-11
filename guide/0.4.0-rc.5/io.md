@@ -14,7 +14,7 @@ cheese
 túró
 ```
 
-The filesystem lives in the `FS` module, and reading a whole file is a single call to `FS.File.read`:
+The filesystem lives in the `FS` module, and reading a whole file is a single call to `FS.File.read`. Calls like `FS.File.read` work anywhere; the `using FS` at the top lets you write the module's types, like `FileError`, without the `FS.` prefix:
 
 ```kex filename="read.kex"
 using FS

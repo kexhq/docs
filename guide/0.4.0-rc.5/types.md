@@ -61,7 +61,7 @@ rename : FilePath -> FilePath -> Result<Void, FileError>
 Anyone reading this type declaration would notice that `FilePath` is probably a bit more special than a simple string, so care must be taken how it is used:
 
 ```kex
-# Runtime error, no such file "just some stuff here":
+# Returns an Error, no such file "just some stuff here":
 FS.File.rename("just some stuff here", "")
 
 # Correct if we have draft.txt:
@@ -106,7 +106,7 @@ type UnsureBool = True | False | Maybe
 
 The definition creates the `UnsureBool` type whose values can either be `True`, `False` or `Maybe`.
 
-The `True`, `False` and `Maybe` values are often called constructors, as they construct a type when you use them:
+The `True`, `False` and `Maybe` values are often called constructors, as they construct a value of the type when you use them:
 
 ```kex filename="unsure.kex"
 and : UnsureBool -> UnsureBool -> UnsureBool
@@ -132,7 +132,7 @@ False
 Maybe
 ```
 
-As you can see, we kinda reimplemented `Bool` with a twist: the language can naturally use `True` and `False`, like `true` and `false` in `Bool`.
+As you can see, we more or less reimplemented `Bool` with a twist: the language can naturally use `True` and `False`, like `true` and `false` in `Bool`.
 
 This can be useful when we want to make a choice typed. One example is the `Weekday` type from the `Date` module. `using Date` lets us call it `Weekday` instead of `Date.Weekday`, but its days still go by their full names, like `Weekday.Monday`. That way your own `Monday` can't get mixed up with the standard library's:
 
@@ -156,7 +156,7 @@ main do
 end
 ```
 
-The above example makes it clearer to the reader that they work with abstract values, not simple integers or strings. And the decision and how it's made is simpler to understand. This is why sum types are also categorized under [Abstract Data Types](https://en.wikipedia.org/wiki/Abstract_data_type).
+The above example makes it clearer to the reader that they work with abstract values, not simple integers or strings. And the decision and how it's made is simpler to understand. This is why sum types are also counted among the [algebraic data types](https://en.wikipedia.org/wiki/Algebraic_data_type).
 
 `Date.today` gets the current `Date` while the `weekday` function returns with the day of the week in an easy-to-read sum type:
 
@@ -173,10 +173,10 @@ today : Date
 Unfortunately, this would be illegal:
 
 ```kex filename="invalid_bool.kex"
-type Bool = true | false  # Error: Expected type expression (Bool also already exists)
+type Bool = true | false  # ERROR: expected type expression
 ```
 
-Constructors have to start with a capital letter, but you can still think about `true` and `false` as constructors of `Bool`.
+Constructors have to start with a capital letter (and `Bool` already exists anyway), but you can still think about `true` and `false` as constructors of `Bool`.
 
 You can also create types which only have one constructor:
 
@@ -212,9 +212,9 @@ let newId -> SystemId do
 end
 ```
 
-## Parametric types
+## Constructors with data
 
-Sum types are great, but their use is still limited if you can't put other data next to them. Type parameters allow constructors to carry data:
+Sum types are great, but their use is still limited if you can't put other data next to them. Constructors can carry data, called their payload:
 
 ```kex filename="marking.kex"
 type Marking = MarkedAt(Integer) | MarkedUntil(Integer) | Unmarked
@@ -277,7 +277,7 @@ end
 
 ## Generic types
 
-We now know how to parameterize other types. The only problem is that we still have to know the concrete types of the parameters. This is usually a bigger problem than it seems. The `marking.kex` example above was easy, since the indices would only really make sense as integers.
+We now know how to put data into constructors. The only problem is that we still have to know the concrete types of their payloads. This is usually a bigger problem than it seems. The `marking.kex` example above was easy, since the indices would only really make sense as integers.
 
 There are a number of types which work with other types in a way where the parameter's types are irrelevant.
 
@@ -294,7 +294,7 @@ Compound types like lists are already generic:
 count : [X] -> Integer
 ```
 
-So, when lists are being used, its function definitions don't have to care about the exact type it stores:
+So, when lists are being used, their function definitions don't have to care about the exact type they store:
 
 ```kex
 main do
@@ -341,7 +341,7 @@ end
 ```
 
 ```output filename="EXAMPLE OUTPUT"
-Maybe(But, I have to prepare)
+Maybe("But, I have to prepare")
 ```
 
 Or use it for something else:
@@ -455,7 +455,7 @@ let currentAccountId -> AccountId  = 1000.as(AccountId)
 let bookings         : [BookingId] = (10_000..10_050).items.map(&.as(BookingId))
 
 foul closeBookingOf(uid: UserId, accountId: AccountId, bId: BookingId) do
-  IO.printLine("Closing booking (${bId}), for user [${uid}] in ${accountId})")
+  IO.printLine("Closing booking (${bId}), for user [${uid}] in ${accountId}")
   # ...
 end
 
@@ -471,7 +471,7 @@ Fixing the call in `handleBookings` makes this work:
 
 ```kex check="skip"
 foul closeBookingOf(uid: UserId, accountId: AccountId, bId: BookingId) do
-  IO.printLine("Closing booking (${bId}), for user [${uid}] in ${accountId})")
+  IO.printLine("Closing booking (${bId}), for user [${uid}] in ${accountId}")
   # ...
 end
 
@@ -487,20 +487,20 @@ end
 ```
 
 ```output filename="OUTPUT"
-Closing booking (10000), for user [uid_a12b] in 1000)
-Closing booking (10001), for user [uid_a12b] in 1000)
-Closing booking (10002), for user [uid_a12b] in 1000)
-Closing booking (10003), for user [uid_a12b] in 1000)
-Closing booking (10004), for user [uid_a12b] in 1000)
-Closing booking (10005), for user [uid_a12b] in 1000)
-Closing booking (10006), for user [uid_a12b] in 1000)
-Closing booking (10007), for user [uid_a12b] in 1000)
+Closing booking (10000), for user [uid_a12b] in 1000
+Closing booking (10001), for user [uid_a12b] in 1000
+Closing booking (10002), for user [uid_a12b] in 1000
+Closing booking (10003), for user [uid_a12b] in 1000
+Closing booking (10004), for user [uid_a12b] in 1000
+Closing booking (10005), for user [uid_a12b] in 1000
+Closing booking (10006), for user [uid_a12b] in 1000
+Closing booking (10007), for user [uid_a12b] in 1000
 # ...
 ```
 
 The `distinct` keyword before the type made the alias a totally distinct type which is now incompatible with both the type it is aliasing and all other types aliased to that type. This way `AccountId` and `BookingId` are unmixable with each other and even with `Integer`.
 
-This unfortunately means that we now can't just pass an integer to them. Integer literals are now completely different to these, so we have to use `as` to convert them at compile time:
+This unfortunately means that we now can't just pass an integer to them. Integer literals are now completely different to these, so we have to use `as` to mark the conversion explicitly. The compiler checks that the conversion is allowed:
 
 ```kex
 let currentUserId    -> UserId    = "uid_a12b".as(UserId)
@@ -520,3 +520,5 @@ end
 
 > [!TIP]
 > Prefer distinct types over type aliases if their aliased types are too similar and mixing them could cause silent failures.
+
+Continue with [Optional](optional/).

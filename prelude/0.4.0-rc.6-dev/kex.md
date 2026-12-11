@@ -61,6 +61,24 @@ IO.printLine("built with Kex ${Kex.VERSION.number}")
 
 
 
+### `BUILD_ARGS` (constant)
+
+```kex
+BUILD_ARGS : {String: String}
+```
+
+The build's settings, given on the command line as `kex --define KEY=VALUE` (repeatable). Only compile-time code reads them: bind what a program needs to a constant in a `compiled do` block, and the build bakes the value in. Read anywhere else, it is a compile error, since the settings exist only while the program is built.
+
+The settings are part of the compile-time cache's key: changing one evaluates the blocks again.
+
+ [Map<String, String>] each setting's value by its key
+
+ A build tag, with a fallback for a build that sets none   compiled do     let BUILD_TAG = Kex.BUILD_ARGS.get("build_tag", "dev")   end
+
+ A switch   compiled do     let TRACING = Kex.BUILD_ARGS.get("tracing", "off") == "on"   end
+
+
+
 ### `load` (foul)
 
 ```kex

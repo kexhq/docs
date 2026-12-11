@@ -113,3 +113,5 @@ Error("'x' is not a digit")
 ```
 
 Just like it does with `Just`, `printLine` shows only the value of an `Ok`, but keeps the `Error` visible. The return type could also be written as `Integer or! String`, the [syntactic sugar](../#typing-syntax-summary) for `Result<Integer, String>`.
+
+Continue with [Either](../either/).
