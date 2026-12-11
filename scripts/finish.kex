@@ -62,7 +62,7 @@ end
 
 foul authoredPages(site: String) -> [Page] do
   let root = FS.Path.join(site, "content")
-  return markdownFiles(root, "").into { |file| authoredPage(site, FS.Path.join(root, file)) }.sort { |a, b| a.path < b.path }
+  return markdownFiles(root, "").into { |file| authoredPage(site, FS.Path.join(root, file)) }.sortBy { |page| page.path }
 end
 
 foul markdownFiles(dir: String, prefix: String) -> [String] do
@@ -109,7 +109,7 @@ foul generatedUnits(site: String) -> [Unit] do
       unitOf(FS.Path.join(FS.Path.join(dir, package), version))
     }
     let newest = units.map { |u| u.generatedAt }.reduce("", { |a, b| a > b then a else b })
-    units.map { |u| Unit { ...u, listed: u.generatedAt == newest } }.sort { |a, b| a.listed && !b.listed }
+    units.map { |u| Unit { ...u, listed: u.generatedAt == newest } }.sortBy { |u| u.listed then 0 else 1 }
   }
 end
 
