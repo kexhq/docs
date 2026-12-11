@@ -14,8 +14,9 @@
 #   fences above it (a type declared earlier, say) is retried with those
 #   fences in front of it, nearest first.
 # - A fence with a `main` and an ```output filename="OUTPUT"``` fence right
-#   after it is run on the BEAM, which is what `kex file.kex` uses, and must
-#   print exactly that. With --interpreter it must print the same with
+#   after it (or after a one-line ```sh fence that runs it, `kex file.kex
+#   ARGS`, which passes ARGS) is run on the BEAM, which is what
+#   `kex file.kex` uses, and must print exactly that. With --interpreter it must print the same with
 #   `kex -R` too. The interpreter is slower, and its IO.inspect shows less
 #   of a type, so that isn't the default. "EXAMPLE OUTPUT" marks output that changes from run to run
 #   (dates, dice, timing), so those programs are only compiled. A program
@@ -23,9 +24,9 @@
 #   or never end.
 # - A `*.spec.kex` fence is run as a spec, on the BEAM, against its output.
 #
-# Fences named like files (`filename="tavern.kex"`, `filename="groceries.txt"`)
+# Fences named like files (`filename="shop.kex"`, `filename="groceries.txt"`)
 # are written next to the later examples: data files always, Kex files when
-# the example has a `using` or is a spec, so `using Tavern` and reading
+# the example has a `using` or is a spec, so `using Shop` and reading
 # groceries.txt work the way the page describes. The fences named "stdlib"
 # and "package.kex" are excerpts and are skipped, and so is a sketch marked
 # ```kex check="skip"```. With --interpreter, a page
@@ -154,8 +155,10 @@ end
 foul fenceProblem(kex: String, dir: String, fences: [Fence], index: Integer, backends: [[String]]) -> String do
   let fence = fences.at(index).or(Fence { lang: "", name: "", skip?: true, body: "", line: 0 })
   let before = fences.take(index)
-  let following = fences.at(index + 1)
   let file = fence.name.empty? then "example.kex" else fence.name
+  let runArgs = argumentsRun(fences, index, file)
+  let following = fences.at(runArgs.set? then index + 2 else index + 1)
+  let args = runArgs.or([])
   # Earlier Kex files sit next to the example only when it imports or tests
   # something: the compiler sees every file in the directory, and an unrelated
   # one would only clash with it. Data files are always there.
@@ -176,9 +179,21 @@ foul fenceProblem(kex: String, dir: String, fences: [Fence], index: Integer, bac
   let source = grow(kex, dir, file, roots, body, contexts(before)) { |said| said.empty? }.or("")
   return "does not compile:\n${compile(kex, dir, file, roots, body)}" if source.empty?
   put(dir, file, source)
-  return outputProblem(kex, dir, file, roots, following) if file.endsWith?(".spec.kex")
+  return outputProblem(kex, dir, file, roots, args, following) if file.endsWith?(".spec.kex")
   return "" if !hasMain?(source)
-  backends.map { |flags| outputProblem(kex, dir, file, flags + roots, following) }.find { |p| !p.empty? }.or("")
+  backends.map { |flags| outputProblem(kex, dir, file, flags + roots, args, following) }.find { |p| !p.empty? }.or("")
+end
+
+# The arguments an example is run with, when a one-line ```sh fence right
+# after it runs it, like `kex totals.kex numbers.txt`: its output fence
+# comes after that one.
+let argumentsRun(fences: [Fence], index: Integer, file: String) -> [String]? do
+  let words = fences.at(index + 1)
+    .filter { |f| f.lang == "sh" && f.body.trim.lines.count == 1 }
+    .map { |f| f.body.trim.split(" ").filter { |w| !w.empty? } }
+    .or([])
+  return None if words.take(2) != ["kex", file]
+  Just(words.drop(2))
 end
 
 # The fences an example can lean on: data files, and the Kex files the page
@@ -290,7 +305,7 @@ let errorCount(said: String) -> Integer = said.split("]: Error").count - 1
 # The diagnostics for `source`, or "" when it compiles.
 foul compile(kex: String, dir: String, file: String, roots: [String], source: String) -> String do
   put(dir, file, source)
-  match runIn(dir, kex, ["-C", "--no-colors"] + roots + [file]) do
+  match runIn(dir, kex, ["-C", "--no-colors", "--no-snippets"] + roots + [file]) do
     Ok(r) => r.exitCode == 0 then "" else r.stdout.trim
     Error(e) => "cannot run ${kex}: ${e}"
   end
@@ -298,12 +313,12 @@ end
 
 let hasMain?(source: String) -> Bool = source.lines.any? { |l| l.startsWith?("main ") || l.startsWith?("main(") || l == "main" }
 
-foul outputProblem(kex: String, dir: String, file: String, flags: [String], following: Fence?) -> String do
+foul outputProblem(kex: String, dir: String, file: String, flags: [String], args: [String], following: Fence?) -> String do
   let output = following.filter { |f| f.lang == "output" && f.name == "OUTPUT" }
   return "" if !output.set?
   let expected = output.map(&.body).or("")
   let backend = flags.empty? then "BEAM" else "interpreter"
-  match runIn(dir, kex, flags + ["--no-colors", file]) do
+  match runIn(dir, kex, flags + ["--no-colors", file] + args) do
     Error(e) => "cannot run ${kex}: ${e}"
     Ok(r) => do
       let got = r.stdout.trimEnd
