@@ -245,7 +245,7 @@ Just(3).filter { |n| n.even? }   # => None
 #### `to`
 
 ```kex
-to(Result, _compute: Block<E>) -> Result<X, E>
+to(t: Type<T>) -> T?
 ```
 
 Converts to a `Result`, with the error `compute` answers standing in for a missing value. `compute` runs only on `None`, so the error may be costly to build.

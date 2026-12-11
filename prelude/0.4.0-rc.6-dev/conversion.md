@@ -42,5 +42,5 @@ _Numbers and strings_
 _Closing the conversion immediately_
 
 ```kex
-let port = env.get("PORT").into { |s| s.to(Integer) }.or(8080)
+let port = env.get("PORT").to(Integer).or(8080)
 ```

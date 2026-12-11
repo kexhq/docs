@@ -75,7 +75,7 @@ Returns `value` as a `Port`, or a `Parse` error when it is outside `0..65535`.
 _Reading a listen port from the environment_
 
 ```kex
-let number = ENV.get("PORT").into { |text| text.to(Integer) }.or(8080)
+let number = ENV.get("PORT").to(Integer).or(8080)
 let port = Port.from(number).try
 ```
 

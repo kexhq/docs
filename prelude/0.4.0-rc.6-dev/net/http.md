@@ -767,7 +767,7 @@ Returns the status for `code`, or a `Parse` error outside `100..599`.
 _Validating a configurable health-check success code_
 
 ```kex
-let code = ENV.get("HEALTH_STATUS").into { |text| text.to(Integer) }.or(204)
+let code = ENV.get("HEALTH_STATUS").to(Integer).or(204)
 let expected = Status.from(code).try
 ```
 

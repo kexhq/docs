@@ -98,7 +98,7 @@ The result has no colon: `:ok` converts to `"ok"`, so this undoes `text.to(Atom)
 
 ```kex
 :hello.to(String)                       # => Just("hello")
-"hello".to(Atom).into { |a| a.to(String) }   # => Just("hello")
+"hello".to(Atom).to(String)             # => Just("hello")
 ```
 
 
