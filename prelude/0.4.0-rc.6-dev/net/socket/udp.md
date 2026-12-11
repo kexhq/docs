@@ -279,3 +279,28 @@ process -> Process<Any>
 The process holding the socket. It belongs to the process that bound it, and closes the socket when that process ends.
 
 
+
+## type `Net.Socket.UDP.Endpoint`
+
+Implements [`Showable`](../../showable.md#trait-showable).
+
+### `showValue` (from Showable)
+
+```kex
+showValue -> String
+```
+
+Writes the endpoint as `host:port`, which is what interpolation and `IO.printLine` show. An IPv6 host is put in brackets, as `UDP.Endpoint.parse` reads it. `IO.inspect` still shows the record.
+
+**Returns**: the address, such as `"127.0.0.1:8125"` or `"[::1]:8125"`
+
+**Examples**
+
+```kex
+"sending to ${UDP.Endpoint.loopback(Port.from(8125).try)}"
+# => "sending to 127.0.0.1:8125"
+```
+
+### From [`Showable`](../../showable.md#trait-showable)
+
+  - [`to`](../../showable.md#showable-to) — 

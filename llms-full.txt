@@ -32536,6 +32536,8 @@ Build one with `Port.from`. Port zero asks the operating system for a free port 
 
   - `value` : [Integer](integer.md#make-integer)
 
+Implements [`Showable`](showable.md#trait-showable).
+
 ### Functions
 
 #### `string`
@@ -32555,6 +32557,26 @@ _Building an address for display_
 ```kex
 IO.printLine("listening on 127.0.0.1:${port.string}")
 ```
+
+#### `showValue` (from Showable)
+
+```kex
+showValue -> String
+```
+
+Writes the port as its number, which is what interpolation and `IO.printLine` show. `IO.inspect` still shows the record.
+
+**Returns**: the port number, such as `"443"`
+
+**Examples**
+
+```kex
+"port ${Port.from(443).try}"   # => "port 443"
+```
+
+### From [`Showable`](showable.md#trait-showable)
+
+  - [`to`](showable.md#showable-to) — 
 
 ## module `Net.Port`
 
@@ -38574,7 +38596,7 @@ Error("no").showValue        # => "Error(\"no\")"
 ["a", "b"].showValue         # => "[\"a\", \"b\"]"
 ```
 
-Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Period`](period.md#make-period), [`Crash`](process.md#make-crash), [`Rational`](rational.md#make-rational), [`Regex`](regex.md#make-regex), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`Stack<A>`](data/stack.md#make-stack), [`UnorderedSet<A>`](data/unordered_set.md#make-unorderedset), [`Headers`](net/http.md#make-headers).
+Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Port`](net.md#make-port), [`Period`](period.md#make-period), [`Crash`](process.md#make-crash), [`Rational`](rational.md#make-rational), [`Regex`](regex.md#make-regex), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`Stack<A>`](data/stack.md#make-stack), [`UnorderedSet<A>`](data/unordered_set.md#make-unorderedset), [`Headers`](net/http.md#make-headers), [`Net.Socket.TCP.Endpoint`](net/socket/tcp.md#make-net-socket-tcp-endpoint), [`Net.Socket.UDP.Endpoint`](net/socket/udp.md#make-net-socket-udp-endpoint).
 
 ### Provided functions
 
@@ -48987,6 +49009,16 @@ let response = client.get("https://example.test/").try
 client.close.try
 ```
 
+A server listens on a URL; port 0 picks a free port:
+
+```kex
+let router = Router.build.get("/status", do |request, context|
+  Response.text(200, "ok")
+end)
+let server = HTTP.start("http://127.0.0.1:0", router).try
+IO.printLine("Listening on ${server.url}")   # Listening on http://127.0.0.1:58761
+```
+
 
 
 ## record `Headers`
@@ -49816,9 +49848,9 @@ Starts, watches and stops HTTP servers.
 start(endpoint: Net.Socket.TCP.Endpoint, router: Router, options: ServerOptions) -> Result<Running, NetError>
 ```
 
-Starts a server with the default `ServerOptions` and returns at once.
+Starts a server on a TCP endpoint with the default `ServerOptions` and returns at once.
 
-The handle owns the listener and the running handlers. Use `start` when the process has other work to do, and `serve` when serving HTTP is all it does.
+The handle owns the listener and the running handlers. Use `start` when the process has other work to do, and `serve` when serving HTTP is all it does. `HTTP.start` does the same from a URL such as `"http://127.0.0.1:8080"`.
 
 **Examples**
 
@@ -49891,8 +49923,34 @@ Returns the address the server is bound to, with the actual port when the operat
 _Publishing the actual address of a test server_
 
 ```kex
-let endpoint = Server.localAddress(server)
-IO.printLine("test server: http://${endpoint.host}:${endpoint.port.string}")
+IO.printLine("test server on ${server.localAddress}")   # test server on 127.0.0.1:58761
+```
+
+### `url` (foul)
+
+```kex
+url(server: Running) -> URI.URL
+```
+
+Returns the URL the server answers on: `http://`, the address it is bound to and the actual port when the operating system picked it. It has no path, so append one to make a request.
+
+A server listening on every interface (`0.0.0.0`) answers on that address too; a client on this machine can reach it on `127.0.0.1`.
+
+**Returns**: the server's URL, such as `http://127.0.0.1:58761`
+
+**Examples**
+
+_Printing where a server started on port 0 listens_
+
+```kex
+let server = HTTP.start("http://127.0.0.1:0", router).try
+IO.printLine("Listening on ${server.url}")   # Listening on http://127.0.0.1:58761
+```
+
+_Requesting a route from the server_
+
+```kex
+HTTP.get("${server.url}/health").try
 ```
 
 ## type `Running`
@@ -50053,7 +50111,55 @@ Requests still running finish, and their connections close after them. Later req
 
 ## module `Net.HTTP.HTTP`
 
-One-off HTTP requests, each through its own short-lived client. Use `Client` for a service that makes repeated calls.
+One-off HTTP requests, each through its own short-lived client, and servers started from a URL. Use `Client` for a service that makes repeated calls.
+
+### `start` (foul)
+
+```kex
+start(url: String, router: Router, options: ServerOptions) -> Result<Server.Running, NetError>
+```
+
+Starts a server on `url` with the default `ServerOptions` and returns at once.
+
+The URL names where to listen: `http://`, a numeric address or `localhost`, and a port. Port 0 asks the operating system for a free port; `url` on the running server tells which one it got. Anything else in the URL is a `Parse` error: another scheme, a missing host or port, a user name, a path other than `/`, a query or a fragment. Use `start` when the process has other work to do, and `serve` when serving HTTP is all it does.
+
+**Parameters**
+
+  - `url` — where to listen, such as `"http://127.0.0.1:8080"`
+  - `router` — the routes to answer
+
+**Returns**: the running server, or why it could not start
+
+**Examples**
+
+_A server on a free port, for a test_
+
+```kex
+let router = Router.build.get("/status", do |request, context|
+  Response.text(200, "ok")
+end)
+let server = HTTP.start("http://127.0.0.1:0", router).try
+IO.printLine("Listening on ${server.url}")   # Listening on http://127.0.0.1:58761
+server.stop.try
+```
+
+### `serve` (foul)
+
+```kex
+serve(url: String, router: Router, options: ServerOptions) -> Result<Void, NetError>
+```
+
+Starts a server on `url` with the default `ServerOptions` and blocks until it stops.
+
+The URL is read as `start` reads it.
+
+**Examples**
+
+_A service whose only work is answering HTTP_
+
+```kex
+HTTP.serve("http://0.0.0.0:8080", router).try
+```
 
 ### `request` (foul)
 
@@ -51748,6 +51854,31 @@ The process holding the listener. It belongs to the process that listened, and c
 
 
 
+## type `Net.Socket.TCP.Endpoint`
+
+Implements [`Showable`](../../showable.md#trait-showable).
+
+### `showValue` (from Showable)
+
+```kex
+showValue -> String
+```
+
+Writes the endpoint as `host:port`, which is what interpolation and `IO.printLine` show. An IPv6 host is put in brackets, as `TCP.Endpoint.parse` reads it. `IO.inspect` still shows the record.
+
+**Returns**: the address, such as `"127.0.0.1:8080"` or `"[::1]:8080"`
+
+**Examples**
+
+```kex
+"listening on ${TCP.Endpoint.loopback(Port.from(8080).try)}"
+# => "listening on 127.0.0.1:8080"
+```
+
+### From [`Showable`](../../showable.md#trait-showable)
+
+  - [`to`](../../showable.md#showable-to) — 
+
 
 ---
 
@@ -52232,6 +52363,31 @@ process -> Process<Any>
 The process holding the socket. It belongs to the process that bound it, and closes the socket when that process ends.
 
 
+
+## type `Net.Socket.UDP.Endpoint`
+
+Implements [`Showable`](../../showable.md#trait-showable).
+
+### `showValue` (from Showable)
+
+```kex
+showValue -> String
+```
+
+Writes the endpoint as `host:port`, which is what interpolation and `IO.printLine` show. An IPv6 host is put in brackets, as `UDP.Endpoint.parse` reads it. `IO.inspect` still shows the record.
+
+**Returns**: the address, such as `"127.0.0.1:8125"` or `"[::1]:8125"`
+
+**Examples**
+
+```kex
+"sending to ${UDP.Endpoint.loopback(Port.from(8125).try)}"
+# => "sending to 127.0.0.1:8125"
+```
+
+### From [`Showable`](../../showable.md#trait-showable)
+
+  - [`to`](../../showable.md#showable-to) — 
 
 
 ---

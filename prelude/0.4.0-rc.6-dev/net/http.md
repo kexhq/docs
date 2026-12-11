@@ -28,6 +28,16 @@ let response = client.get("https://example.test/").try
 client.close.try
 ```
 
+A server listens on a URL; port 0 picks a free port:
+
+```kex
+let router = Router.build.get("/status", do |request, context|
+  Response.text(200, "ok")
+end)
+let server = HTTP.start("http://127.0.0.1:0", router).try
+IO.printLine("Listening on ${server.url}")   # Listening on http://127.0.0.1:58761
+```
+
 
 
 ## record `Headers`
@@ -857,9 +867,9 @@ Starts, watches and stops HTTP servers.
 start(endpoint: Net.Socket.TCP.Endpoint, router: Router, options: ServerOptions) -> Result<Running, NetError>
 ```
 
-Starts a server with the default `ServerOptions` and returns at once.
+Starts a server on a TCP endpoint with the default `ServerOptions` and returns at once.
 
-The handle owns the listener and the running handlers. Use `start` when the process has other work to do, and `serve` when serving HTTP is all it does.
+The handle owns the listener and the running handlers. Use `start` when the process has other work to do, and `serve` when serving HTTP is all it does. `HTTP.start` does the same from a URL such as `"http://127.0.0.1:8080"`.
 
 **Examples**
 
@@ -932,8 +942,34 @@ Returns the address the server is bound to, with the actual port when the operat
 _Publishing the actual address of a test server_
 
 ```kex
-let endpoint = Server.localAddress(server)
-IO.printLine("test server: http://${endpoint.host}:${endpoint.port.string}")
+IO.printLine("test server on ${server.localAddress}")   # test server on 127.0.0.1:58761
+```
+
+### `url` (foul)
+
+```kex
+url(server: Running) -> URI.URL
+```
+
+Returns the URL the server answers on: `http://`, the address it is bound to and the actual port when the operating system picked it. It has no path, so append one to make a request.
+
+A server listening on every interface (`0.0.0.0`) answers on that address too; a client on this machine can reach it on `127.0.0.1`.
+
+**Returns**: the server's URL, such as `http://127.0.0.1:58761`
+
+**Examples**
+
+_Printing where a server started on port 0 listens_
+
+```kex
+let server = HTTP.start("http://127.0.0.1:0", router).try
+IO.printLine("Listening on ${server.url}")   # Listening on http://127.0.0.1:58761
+```
+
+_Requesting a route from the server_
+
+```kex
+HTTP.get("${server.url}/health").try
 ```
 
 ## type `Running`
@@ -1094,7 +1130,55 @@ Requests still running finish, and their connections close after them. Later req
 
 ## module `Net.HTTP.HTTP`
 
-One-off HTTP requests, each through its own short-lived client. Use `Client` for a service that makes repeated calls.
+One-off HTTP requests, each through its own short-lived client, and servers started from a URL. Use `Client` for a service that makes repeated calls.
+
+### `start` (foul)
+
+```kex
+start(url: String, router: Router, options: ServerOptions) -> Result<Server.Running, NetError>
+```
+
+Starts a server on `url` with the default `ServerOptions` and returns at once.
+
+The URL names where to listen: `http://`, a numeric address or `localhost`, and a port. Port 0 asks the operating system for a free port; `url` on the running server tells which one it got. Anything else in the URL is a `Parse` error: another scheme, a missing host or port, a user name, a path other than `/`, a query or a fragment. Use `start` when the process has other work to do, and `serve` when serving HTTP is all it does.
+
+**Parameters**
+
+  - `url` — where to listen, such as `"http://127.0.0.1:8080"`
+  - `router` — the routes to answer
+
+**Returns**: the running server, or why it could not start
+
+**Examples**
+
+_A server on a free port, for a test_
+
+```kex
+let router = Router.build.get("/status", do |request, context|
+  Response.text(200, "ok")
+end)
+let server = HTTP.start("http://127.0.0.1:0", router).try
+IO.printLine("Listening on ${server.url}")   # Listening on http://127.0.0.1:58761
+server.stop.try
+```
+
+### `serve` (foul)
+
+```kex
+serve(url: String, router: Router, options: ServerOptions) -> Result<Void, NetError>
+```
+
+Starts a server on `url` with the default `ServerOptions` and blocks until it stops.
+
+The URL is read as `start` reads it.
+
+**Examples**
+
+_A service whose only work is answering HTTP_
+
+```kex
+HTTP.serve("http://0.0.0.0:8080", router).try
+```
 
 ### `request` (foul)
 

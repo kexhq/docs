@@ -32,6 +32,8 @@ Build one with `Port.from`. Port zero asks the operating system for a free port 
 
   - `value` : [Integer](integer.md#make-integer)
 
+Implements [`Showable`](showable.md#trait-showable).
+
 ### Functions
 
 #### `string`
@@ -51,6 +53,26 @@ _Building an address for display_
 ```kex
 IO.printLine("listening on 127.0.0.1:${port.string}")
 ```
+
+#### `showValue` (from Showable)
+
+```kex
+showValue -> String
+```
+
+Writes the port as its number, which is what interpolation and `IO.printLine` show. `IO.inspect` still shows the record.
+
+**Returns**: the port number, such as `"443"`
+
+**Examples**
+
+```kex
+"port ${Port.from(443).try}"   # => "port 443"
+```
+
+### From [`Showable`](showable.md#trait-showable)
+
+  - [`to`](showable.md#showable-to) — 
 
 ## module `Net.Port`
 

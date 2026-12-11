@@ -534,3 +534,28 @@ process -> Process<Any>
 The process holding the listener. It belongs to the process that listened, and closes the listener when that process ends.
 
 
+
+## type `Net.Socket.TCP.Endpoint`
+
+Implements [`Showable`](../../showable.md#trait-showable).
+
+### `showValue` (from Showable)
+
+```kex
+showValue -> String
+```
+
+Writes the endpoint as `host:port`, which is what interpolation and `IO.printLine` show. An IPv6 host is put in brackets, as `TCP.Endpoint.parse` reads it. `IO.inspect` still shows the record.
+
+**Returns**: the address, such as `"127.0.0.1:8080"` or `"[::1]:8080"`
+
+**Examples**
+
+```kex
+"listening on ${TCP.Endpoint.loopback(Port.from(8080).try)}"
+# => "listening on 127.0.0.1:8080"
+```
+
+### From [`Showable`](../../showable.md#trait-showable)
+
+  - [`to`](../../showable.md#showable-to) — 
