@@ -566,6 +566,21 @@ Returns the list without its first `n` elements.
 [1, 2, 3, 4, 5].drop(2)   # => [3, 4, 5]
 ```
 
+#### `splitAt`
+
+```kex
+splitAt(n: Integer) -> ([X], [X])
+```
+
+Splits the list at index `n`: its first `n` elements and the rest, as `(take(n), drop(n))` in one pass. An `n` past the end leaves the rest empty; one below 1 leaves the front empty.
+
+**Examples**
+
+```kex
+[1, 2, 3, 4].splitAt(1)   # => ([1], [2, 3, 4])
+[1, 2].splitAt(5)         # => ([1, 2], [])
+```
+
 #### `slice`
 
 ```kex
