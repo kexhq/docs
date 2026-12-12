@@ -1,0 +1,911 @@
+<div class="intro">
+<p>Processes and external commands.</p>
+<p>Kex's concurrency is the BEAM's: lightweight processes that share nothing and talk by sending messages. <a class="xref" href="/prelude/0.4.0-rc.6-dev/task/#type-task"><code>Task</code></a> runs one piece of work in another process, and <a class="xref" href="/prelude/0.4.0-rc.6-dev/supervisor/#module-supervisor"><code>Supervisor</code></a> restarts the processes under it when they crash.</p>
+<p><code>serving</code> with <code>Process.spawn</code> gives a piece of state its own process, with typed calls into it:</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">record</span> <span class="tok-type">RateLimiter</span> <span class="tok-keyword">do</span>
+  remaining <span class="tok-op">:</span> <span class="tok-type">Integer</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">serving</span> <span class="tok-type">RateLimiter</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">slot</span> allowed? <span class="tok-op">-&gt;</span> <span class="tok-type">Bool</span> <span class="tok-keyword">do</span>
+    <span class="tok-keyword">let</span> allowed <span class="tok-op">=</span> <span class="tok-op">@</span><span class="tok-field">remaining</span> <span class="tok-op">&gt;</span> <span class="tok-number">0</span>
+    new<span class="tok-op">.</span><span class="tok-method">remaining</span> <span class="tok-op">=</span> allowed <span class="tok-keyword">then</span> <span class="tok-op">@</span><span class="tok-field">remaining</span> <span class="tok-op">-</span> <span class="tok-number">1</span> <span class="tok-keyword">else</span> <span class="tok-op">@</span><span class="tok-field">remaining</span>
+    allowed
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">let</span> api <span class="tok-op">=</span> <span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-keyword">spawn</span><span class="tok-punct">(</span><span class="tok-type">RateLimiter</span> <span class="tok-punct">{</span> remaining<span class="tok-op">:</span> <span class="tok-number">2</span> <span class="tok-punct">}</span><span class="tok-punct">)</span>
+api<span class="tok-op">.</span><span class="tok-method">allowed?</span>   <span class="tok-comment"># =&gt; Ok(true)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p><code>Process.run</code> and <code>Process.stream</code> run an external program:</p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">run</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">git</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">rev-parse</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">HEAD</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+</div>
+<section class="entity" id="type-reference">
+<h2><span class="kind kind-type">type</span> <code>Reference</code> <a class="permalink" href="#type-reference" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A monitor reference, returned by <code>monitor</code> and passed back to <code>demonitor</code>.</p>
+<section class="members" id="make-reference">
+<h3>Functions</h3>
+
+<div class="functions">
+<div class="fn" id="reference-demonitor">
+<div class="fn-head">
+<h4><a class="self" href="#reference-demonitor"><code>demonitor</code></a> <a class="permalink" href="#reference-demonitor" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">demonitor</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Stops the monitor this reference identifies.</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> ref <span class="tok-op">=</span> worker<span class="tok-op">.</span><span class="tok-method">monitor</span>
+ref<span class="tok-op">.</span><span class="tok-method">demonitor</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="type-process">
+<h2><span class="kind kind-type">type</span> <code>Process&lt;A&gt;</code> <a class="permalink" href="#type-process" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A process: what <code>spawn</code> makes, what <code>Process.self</code> returns, and what <code>Process.whereIs</code> finds. <code>A</code> is the type of message it accepts, and sending it anything else is a type error. A process obtained without a declared message type takes its <code>A</code> from where it is used (<code>Ping(Process.self)</code> where a <code>Process&lt;String&gt;</code> is expected).</p>
+<p class="implements">Implements <a class="xref" href="#trait-linkable"><code>Linkable</code></a>.</p>
+<section class="summary">
+<h3><a href="#module-process">On the <code>Process</code> module</a></h3>
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#function-process-spawn"><code>Process.spawn</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Starts a process running the <code>serving</code> block of <code>state</code>'s type, with <code>state</code> as its initial state, and returns a handle on it.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-run"><code>Process.run</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Runs an executable with a list of arguments and captures its output.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-stream"><code>Process.stream</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Runs an executable connected to the caller's stdin, stdout and stderr, and returns its exit code.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-exec"><code>Process.exec</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Runs an executable and returns its exit code, discarding its output.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-self"><code>Process.self</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns the calling process.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-exit"><code>Process.exit</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Sends an exit signal carrying <code>reason</code> to <code>pid</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-register"><code>Process.register</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Registers <code>process</code> under the atom <code>name</code>, so other processes can find it with <code>whereIs</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-whereis"><code>Process.whereIs</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns the process registered under <code>name</code>, or <code>None</code> when nothing is.</dd></div>
+</dl>
+<h3><a href="#make-process">Functions</a></h3>
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#process-process"><code>process</code></a></dt><dd></dd></div>
+<div class="param"><dt><a class="xref" href="#process-send"><code>send</code></a></dt><dd>Sends <code>msg</code> to the process.</dd></div>
+<div class="param"><dt><a class="xref" href="#process-sendfrom"><code>sendFrom</code></a></dt><dd>Sends the pair <code>(Process.self, msg)</code>, so the receiver knows where to reply.</dd></div>
+<div class="param"><dt><a class="xref" href="#process-link"><code>link</code></a></dt><dd>Links the calling process to this one, so that if either exits abnormally the other exits too.</dd></div>
+<div class="param"><dt><a class="xref" href="#process-unlink"><code>unlink</code></a></dt><dd>Removes the link between the calling process and this one.</dd></div>
+<div class="param"><dt><a class="xref" href="#process-monitor"><code>monitor</code></a></dt><dd>Starts monitoring this process, and returns the reference that identifies the monitor.</dd></div>
+<div class="param"><dt><a class="xref" href="#process-alive?"><code>alive?</code></a></dt><dd>Returns <code>true</code> when the process is still running.</dd></div>
+</dl>
+</section>
+<section class="members" id="make-process">
+<h3>Functions</h3>
+<p>A process is <a class="xref" href="#trait-linkable"><code>Linkable</code></a>: it is its own <code>process</code>.</p>
+
+<div class="functions">
+<div class="fn" id="process-process">
+<div class="fn-head">
+<h4><a class="self" href="#process-process"><code>process</code></a> <a class="tag-trait" href="#linkable-process" title="Implements Linkable.process">Linkable</a> <a class="permalink" href="#process-process" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">process</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-process"><span class="tok-type">Process</span></a><span class="tok-op">&lt;</span><span class="tok-type">Any</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+
+</div>
+<div class="fn" id="process-send">
+<div class="fn-head">
+<h4><a class="self" href="#process-send"><code>send</code></a> <a class="permalink" href="#process-send" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">send</span><span class="tok-punct">(</span>msg<span class="tok-op">:</span> <span class="tok-type">X</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Sends <code>msg</code> to the process. <code>msg</code> must be of the type the process accepts.</p>
+<p>Sending never blocks and never fails, even when the process is gone. Monitor the process when you need to know it is still there.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>msg</code></dt><dd>the message to send</dd></div>
+</dl>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code>worker<span class="tok-op">.</span><span class="tok-method">send</span><span class="tok-punct">(</span><span class="tok-op">:</span>stop<span class="tok-punct">)</span>
+worker<span class="tok-op">.</span><span class="tok-method">send</span><span class="tok-punct">(</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">job</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-number">42</span><span class="tok-punct">)</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="process-sendfrom">
+<div class="fn-head">
+<h4><a class="self" href="#process-sendfrom"><code>sendFrom</code></a> <a class="permalink" href="#process-sendfrom" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">sendFrom</span><span class="tok-punct">(</span>msg<span class="tok-op">:</span> <span class="tok-type">X</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Sends the pair <code>(Process.self, msg)</code>, so the receiver knows where to reply.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>msg</code></dt><dd>the message to send</dd></div>
+</dl>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code>server<span class="tok-op">.</span><span class="tok-method">sendFrom</span><span class="tok-punct">(</span><span class="tok-op">:</span>status<span class="tok-punct">)</span>   <span class="tok-comment"># the server receives (sender, :status)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="process-link">
+<div class="fn-head">
+<h4><a class="self" href="#process-link"><code>link</code></a> <a class="permalink" href="#process-link" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">link</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Links the calling process to this one, so that if either exits abnormally the other exits too.</p>
+<p>Links work in both directions. Use <code>monitor</code> to be told about an exit without exiting yourself.</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code>worker<span class="tok-op">.</span><span class="tok-method">link</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="process-unlink">
+<div class="fn-head">
+<h4><a class="self" href="#process-unlink"><code>unlink</code></a> <a class="permalink" href="#process-unlink" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">unlink</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Removes the link between the calling process and this one.</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code>worker<span class="tok-op">.</span><span class="tok-method">unlink</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="process-monitor">
+<div class="fn-head">
+<h4><a class="self" href="#process-monitor"><code>monitor</code></a> <a class="permalink" href="#process-monitor" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">monitor</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-reference"><span class="tok-type">Reference</span></a></span></code></pre>
+</div>
+<p>Starts monitoring this process, and returns the reference that identifies the monitor.</p>
+<p>When the monitored process exits, the caller receives a message about it. Unlike <code>link</code>, a monitor works in one direction and the caller does not exit with it. Call <code>demonitor</code> on the reference to stop.</p>
+<p class="returns"><strong>Returns</strong> the monitor reference</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> ref <span class="tok-op">=</span> worker<span class="tok-op">.</span><span class="tok-method">monitor</span>
+ref<span class="tok-op">.</span><span class="tok-method">demonitor</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="process-alive?">
+<div class="fn-head">
+<h4><a class="self" href="#process-alive?"><code>alive?</code></a> <a class="permalink" href="#process-alive?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">alive?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the process is still running.</p>
+<p>The process may exit right after you ask. Monitor it when you need to know when it goes.</p>
+<p class="returns"><strong>Returns</strong> <code>true</code> when the process is alive</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">self</span><span class="tok-op">.</span><span class="tok-method">alive?</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="type-processexitreason">
+<h2><span class="kind kind-type">type</span> <code>ProcessExitReason</code> <a class="permalink" href="#type-processexitreason" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Why a process ended. The BEAM allows any term as an exit reason, so this is <code>Any</code>; the usual ones are <code>:normal</code>, <code>:shutdown</code> and application error values.</p>
+<h3>Variants</h3>
+<ul class="variants">
+<li><code>Any</code></li>
+</ul>
+
+</section>
+<section class="entity" id="type-reply">
+<h2><span class="kind kind-type">type</span> <code>Reply&lt;T&gt;</code> <a class="permalink" href="#type-reply" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>What a <code>slot</code> that may answer later returns: <code>Answer(value)</code> answers its sender now, <code>Deferred</code> answers later through <code>sender.reply</code>, and <code>Conclude(value)</code> answers and then stops the server.</p>
+<p>A slot declared <code>-&gt; T</code> always answers at once with its value, and cannot defer or stop. Either way its sender sees <code>T or! MessageError</code>.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">slot</span> pickUp <span class="tok-op">-&gt;</span> <span class="tok-type">Reply</span><span class="tok-op">&lt;</span><span class="tok-type">Bool</span><span class="tok-op">&gt;</span> <span class="tok-keyword">do</span>
+  <span class="tok-keyword">if</span> <span class="tok-op">@</span><span class="tok-field">taken?</span>
+    new<span class="tok-op">.</span><span class="tok-method">waiting</span> <span class="tok-op">=</span> <span class="tok-op">@</span><span class="tok-field">waiting</span><span class="tok-op">.</span><span class="tok-method">push</span><span class="tok-punct">(</span>sender<span class="tok-punct">)</span>
+    <span class="tok-keyword">return</span> <span class="tok-type">Deferred</span>
+  <span class="tok-keyword">end</span>
+  new<span class="tok-op">.</span><span class="tok-method">taken?</span> <span class="tok-op">=</span> <span class="tok-bool">true</span>
+  <span class="tok-type">Answer</span><span class="tok-punct">(</span><span class="tok-bool">true</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span>
+
+<span class="tok-keyword">slot</span> close <span class="tok-op">-&gt;</span> <span class="tok-type">Reply</span><span class="tok-op">&lt;</span><span class="tok-type">Integer</span><span class="tok-op">&gt;</span> <span class="tok-op">=</span> <span class="tok-type">Conclude</span><span class="tok-punct">(</span><span class="tok-op">@</span><span class="tok-field">remaining</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<h3>Variants</h3>
+<ul class="variants">
+<li><code>Answer(T)</code></li>
+<li><code>Deferred</code></li>
+<li><code>Conclude(T)</code></li>
+</ul>
+
+</section>
+<section class="entity" id="module-messageerror">
+<h2><span class="kind kind-module">module</span> <code>MessageError</code> <a class="permalink" href="#module-messageerror" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Why a sender waiting on a server's answer got none: it waited longer than the handle's timeout, no server was there, or the server crashed while handling the message. Only a sender that waits sees it: sending itself never fails.</p>
+<p>The constructors live in the module <a class="xref" href="#type-messageerror-messageerror"><code>MessageError</code></a>, so they are always written with it, <code>MessageError.Timeout</code>, and never collide with a <code>Timeout</code> of your own or <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#module-net"><code>Net</code></a>'s.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">match</span> counter<span class="tok-op">.</span><span class="tok-method">add</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span>total<span class="tok-punct">)</span>                         <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>total<span class="tok-punct">)</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MessageError</span><span class="tok-op">.</span><span class="tok-type">Timeout</span><span class="tok-punct">)</span>       <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">the counter is busy</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MessageError</span><span class="tok-op">.</span><span class="tok-type">NoProcess</span><span class="tok-punct">)</span>     <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">no counter is running</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">MessageError</span><span class="tok-op">.</span><span class="tok-type">ServerCrashed</span><span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">the counter crashed</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+</section>
+<section class="entity" id="type-messageerror-messageerror">
+<h2><span class="kind kind-type">type</span> <code>MessageError</code> <a class="permalink" href="#type-messageerror-messageerror" title="Copy link" aria-label="Copy link">#</a></h2>
+<h3>Variants</h3>
+<ul class="variants">
+<li><code>Timeout</code></li>
+<li><code>NoProcess</code></li>
+<li><code>ServerCrashed</code></li>
+</ul>
+
+</section>
+<section class="entity" id="type-messageerror">
+<h2><span class="kind kind-type">type</span> <code>MessageError</code> <a class="permalink" href="#type-messageerror" title="Copy link" aria-label="Copy link">#</a></h2>
+<h3>Variants</h3>
+<ul class="variants">
+<li><code>MessageError</code></li>
+</ul>
+<section class="members" id="make-messageerror">
+<h3>Functions</h3>
+
+<div class="functions">
+<div class="fn" id="messageerror-message">
+<div class="fn-head">
+<h4><a class="self" href="#messageerror-message"><code>message</code></a> <a class="permalink" href="#messageerror-message" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">message</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Returns the failure as a sentence for a person to read. It is the <code>Errorable</code> message (<code>using Errorable</code>).</p>
+<p class="returns"><strong>Returns</strong> the message</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">MessageError</span><span class="tok-op">.</span><span class="tok-type">NoProcess</span><span class="tok-op">.</span><span class="tok-method">message</span>   <span class="tok-comment"># =&gt; &quot;the server process is not running&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="module-sloterror">
+<h2><span class="kind kind-module">module</span> <code>SlotError</code> <a class="permalink" href="#module-sloterror" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>What a sender of a slot that can refuse (one answering <code>T or! E</code>) gets on failure, in one level: the slot's own error (<code>Refused</code>), or no answer at all (<code>Failed</code>, with why). Like <a class="xref" href="#type-messageerror-messageerror"><code>MessageError</code></a>'s, the constructors are written with the type.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">match</span> account<span class="tok-op">.</span><span class="tok-method">withdraw</span><span class="tok-punct">(</span><span class="tok-number">100</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span>left<span class="tok-punct">)</span>                                  <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>left<span class="tok-punct">)</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">SlotError</span><span class="tok-op">.</span><span class="tok-type">Refused</span><span class="tok-punct">(</span><span class="tok-type">Overdrawn</span><span class="tok-punct">)</span><span class="tok-punct">)</span>       <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">not enough</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-type">SlotError</span><span class="tok-op">.</span><span class="tok-type">Failed</span><span class="tok-punct">(</span>_<span class="tok-punct">)</span><span class="tok-punct">)</span>                <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">no answer</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+</section>
+<section class="entity" id="type-sloterror-sloterror">
+<h2><span class="kind kind-type">type</span> <code>SlotError&lt;E&gt;</code> <a class="permalink" href="#type-sloterror-sloterror" title="Copy link" aria-label="Copy link">#</a></h2>
+<h3>Variants</h3>
+<ul class="variants">
+<li><code>Refused(E)</code></li>
+<li><code>Failed(MessageError)</code></li>
+</ul>
+
+</section>
+<section class="entity" id="type-sloterror">
+<h2><span class="kind kind-type">type</span> <code>SlotError&lt;E&gt;</code> <a class="permalink" href="#type-sloterror" title="Copy link" aria-label="Copy link">#</a></h2>
+<h3>Variants</h3>
+<ul class="variants">
+<li><code>SlotError(E)</code></li>
+</ul>
+
+</section>
+<section class="entity" id="type-async">
+<h2><span class="kind kind-type">type</span> <code>Async</code> <a class="permalink" href="#type-async" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Whether a server keeps running after an <code>async slot</code> that may stop it: <code>Doing</code> keeps it running, <code>Done</code> ends it once <code>new</code> is installed. An <code>async slot</code> without a result type never stops the server.</p>
+<h3>Variants</h3>
+<ul class="variants">
+<li><code>Doing</code></li>
+<li><code>Done</code></li>
+</ul>
+
+</section>
+<section class="entity" id="type-stopcause">
+<h2><span class="kind kind-type">type</span> <code>StopCause</code> <a class="permalink" href="#type-stopcause" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Why a server stopped, for its <code>stopping</code> hook: it ended itself (<code>Concluded</code>), its supervisor shut it down (<code>Shutdown</code>), or a slot failed (<code>Crashed</code>).</p>
+<h3>Variants</h3>
+<ul class="variants">
+<li><code>Concluded</code></li>
+<li><code>Shutdown</code></li>
+<li><code>Crashed(Crash)</code></li>
+</ul>
+
+</section>
+<section class="entity" id="record-crash">
+<h2><span class="kind kind-record">record</span> <code>Crash</code> <a class="permalink" href="#record-crash" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>What a server's slot crashed with: a failed match or any other runtime failure.</p>
+<h3>Fields</h3>
+<dl class="fields">
+<div class="field"><dt><code>message</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string">String</a></code></dd></div>
+</dl>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.6-dev/errorable/#trait-errorable-errorable"><code>Errorable</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#trait-showable"><code>Showable</code></a>.</p>
+<section class="members" id="make-crash">
+<h3>Functions</h3>
+
+<div class="functions">
+<div class="fn" id="crash-message">
+<div class="fn-head">
+<h4><a class="self" href="#crash-message"><code>message</code></a> <a class="permalink" href="#crash-message" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">message</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Returns the description of the failure. It is the <code>Errorable</code> message (<code>using Errorable</code>).</p>
+<p class="returns"><strong>Returns</strong> the message</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Crash</span> <span class="tok-punct">{</span> message<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">no match for 3</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">message</span>   <span class="tok-comment"># =&gt; &quot;no match for 3&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="crash-showvalue">
+<div class="fn-head">
+<h4><a class="self" href="#crash-showvalue"><code>showValue</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/showable/#showable-showvalue" title="Implements Showable.showValue">Showable</a> <a class="permalink" href="#crash-showvalue" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">showValue</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Renders the crash as its <code>message</code>, so <code>&quot;${crash}&quot;</code> reads as a sentence.</p>
+<p class="returns"><strong>Returns</strong> the message</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-string">&quot;</span><span class="tok-string">${</span><span class="tok-type">Crash</span> <span class="tok-punct">{</span> message<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">no match for 3</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>   <span class="tok-comment"># =&gt; &quot;no match for 3&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section><h3>From <a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#trait-showable"><code>Showable</code></a></h3>
+<dl class="params inherited">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#showable-to"><code>to</code></a></dt><dd></dd></div>
+</dl>
+
+</section>
+<section class="entity" id="type-sender">
+<h2><span class="kind kind-type">type</span> <code>Sender&lt;A&gt;</code> <a class="permalink" href="#type-sender" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A sender waiting on a slot's answer, for a slot that answers later. It is an ordinary value: a slot may keep it in its state, hand it to a <a class="xref" href="/prelude/0.4.0-rc.6-dev/task/#type-task"><code>Task</code></a> or send it to another process, and answer it later.</p>
+<section class="members" id="make-sender">
+<h3>Functions</h3>
+
+<div class="functions">
+<div class="fn" id="sender-reply">
+<div class="fn-head">
+<h4><a class="self" href="#sender-reply"><code>reply</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#sender-reply" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">reply</span><span class="tok-punct">(</span>value<span class="tok-op">:</span> <span class="tok-type">A</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Sends <code>value</code> to the waiting sender as its answer.</p>
+<p>A slot declared <code>-&gt; Reply&lt;T&gt;</code> that returned <code>Deferred</code> answers later through the <code>sender</code> it kept. Answering is an effect, so the slot or function that does it is <code>foul</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>value</code></dt><dd>the answer</dd></div>
+</dl>
+<h5>Examples</h5>
+<p class="caption"><em>Answering a sender kept in the state</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">foul</span> async <span class="tok-keyword">slot</span> putDown <span class="tok-keyword">do</span>
+  <span class="tok-keyword">match</span> <span class="tok-op">@</span><span class="tok-field">waiting</span> <span class="tok-keyword">do</span>
+    <span class="tok-punct">[</span><span class="tok-punct">]</span> <span class="tok-op">=&gt;</span> new<span class="tok-op">.</span><span class="tok-method">taken?</span> <span class="tok-op">=</span> <span class="tok-bool">false</span>
+    <span class="tok-punct">[</span>waiter <span class="tok-op">|</span> rest<span class="tok-punct">]</span> <span class="tok-op">=&gt;</span> <span class="tok-keyword">do</span>
+      waiter<span class="tok-op">.</span><span class="tok-method">reply</span><span class="tok-punct">(</span><span class="tok-bool">true</span><span class="tok-punct">)</span>
+      new<span class="tok-op">.</span><span class="tok-method">waiting</span> <span class="tok-op">=</span> rest
+    <span class="tok-keyword">end</span>
+  <span class="tok-keyword">end</span>
+<span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="type-timer">
+<h2><span class="kind kind-type">type</span> <code>Timer</code> <a class="permalink" href="#type-timer" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A message a server scheduled to itself, which can be cancelled before it is delivered.</p>
+<section class="members" id="make-timer">
+<h3>Functions</h3>
+
+<div class="functions">
+<div class="fn" id="timer-cancel">
+<div class="fn-head">
+<h4><a class="self" href="#timer-cancel"><code>cancel</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#timer-cancel" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">cancel</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Stops the timer if its message has not been delivered yet.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-op">@</span><span class="tok-field">idle</span><span class="tok-op">.</span><span class="tok-method">cancel</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="type-watch">
+<h2><span class="kind kind-type">type</span> <code>Watch</code> <a class="permalink" href="#type-watch" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A server watching another process, to be told when it dies. The watch can be removed.</p>
+<section class="members" id="make-watch">
+<h3>Functions</h3>
+
+<div class="functions">
+<div class="fn" id="watch-stop">
+<div class="fn-head">
+<h4><a class="self" href="#watch-stop"><code>stop</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#watch-stop" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">stop</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Removes the watch: the watched process ending sends nothing any more.</p>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="type-slotmessage">
+<h2><span class="kind kind-type">type</span> <code>SlotMessage&lt;X&gt;</code> <a class="permalink" href="#type-slotmessage" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A message to a server whose state is <code>X</code>: one of its async slots with its arguments, written <code>~slotName(args)</code> inside its <code>serving</code> block. It is data, not a function, so a server can keep it, and it survives a code reload.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> watch <span class="tok-op">=</span> self<span class="tok-op">.</span><span class="tok-method">watch</span><span class="tok-punct">(</span>sender<span class="tok-punct">,</span> <span class="tok-op">~</span><span class="tok-fn">senderGone</span><span class="tok-punct">(</span>sender<span class="tok-punct">)</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</section>
+<section class="entity" id="type-delivery">
+<h2><span class="kind kind-type">type</span> <code>Delivery</code> <a class="permalink" href="#type-delivery" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A message on its way to a server, as a timer holds it: which server, and what it will receive. <a class="xref" href="#module-process-timers"><code>Process.Timers</code></a> schedules one.</p>
+
+</section>
+<section class="entity" id="record-delayed">
+<h2><span class="kind kind-record">record</span> <code>Delayed&lt;X&gt;</code> <a class="permalink" href="#record-delayed" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A view of a server that sends it its <code>async slot</code> messages after a delay: <code>self.after(1.second).refill</code> sends <code>refill</code> in a second and returns the <a class="xref" href="#type-timer"><code>Timer</code></a>. Only async slots are offered, since nobody can wait for a timer.</p>
+<h3>Fields</h3>
+<dl class="fields">
+<div class="field"><dt><code>server</code></dt><dd><code><a class="xref" href="#record-server">Server</a>&lt;X&gt;</code></dd></div>
+<div class="field"><dt><code>delay</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer">Integer</a></code></dd></div>
+</dl>
+<section class="members" id="make-delayed">
+<h3>Functions</h3>
+
+<div class="functions">
+<div class="fn" id="delayed-deliver">
+<div class="fn-head">
+<h4><a class="self" href="#delayed-deliver"><code>deliver</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#delayed-deliver" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">deliver</span><span class="tok-punct">(</span>message<span class="tok-op">:</span> <a class="xref" href="#type-slotmessage"><span class="tok-type">SlotMessage</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-timer"><span class="tok-type">Timer</span></a></span></code></pre>
+</div>
+<p>Schedules <code>message</code> for the server after the view's delay, through <a class="xref" href="#module-process-timers"><code>Process.Timers</code></a>. <code>self.after(d).slot(args)</code> calls it.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>message</code></dt><dd>the message to send</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the timer, which <code>cancel</code> stops</p>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="record-server">
+<h2><span class="kind kind-record">record</span> <code>Server&lt;X&gt;</code> <a class="permalink" href="#record-server" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A running server and the default timeout for calls into it.</p>
+<p>Returned by <code>Process.spawn</code>. Each <code>slot</code> in the type's <code>serving</code> block becomes a function on this <a class="xref" href="#record-server"><code>Server</code></a> that returns a <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><code>Result</code></a>.</p>
+<h3>Fields</h3>
+<dl class="fields">
+<div class="field"><dt><code>process</code></dt><dd><code><a class="xref" href="#type-process">Process</a>&lt;X&gt;</code></dd></div>
+<div class="field"><dt><code>timeout</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer">Integer</a></code> <span class="opt">optional</span></dd></div>
+</dl>
+<p class="implements">Implements <a class="xref" href="#trait-linkable"><code>Linkable</code></a>.</p>
+<section class="summary">
+<h3><a href="#module-server">On the <code>Server</code> module</a></h3>
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#function-server-of"><code>Server.of</code></a></dt><dd>Returns a handle on the server of the type <code>kind</code> names that <code>Supervisor.register</code> registered.</dd></div>
+</dl>
+<h3><a href="#make-server">Functions</a></h3>
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#server-process"><code>process</code></a></dt><dd></dd></div>
+<div class="param"><dt><a class="xref" href="#server-within"><code>within</code></a></dt><dd>Returns a handle on the same server with a different call timeout: a Duration, or Integer milliseconds.</dd></div>
+<div class="param"><dt><a class="xref" href="#server-link"><code>link</code></a></dt><dd>Links the calling process to the server.</dd></div>
+<div class="param"><dt><a class="xref" href="#server-unlink"><code>unlink</code></a></dt><dd>Removes the link between the calling process and the server.</dd></div>
+<div class="param"><dt><a class="xref" href="#server-monitor"><code>monitor</code></a></dt><dd>Starts monitoring the server.</dd></div>
+<div class="param"><dt><a class="xref" href="#server-alive?"><code>alive?</code></a></dt><dd>Returns <code>true</code> when the server is still running.</dd></div>
+<div class="param"><dt><a class="xref" href="#server-after"><code>after</code></a></dt><dd>Returns a view of the server that sends its <code>async slot</code> messages after <code>delay</code>: <code>self.after(1.second).refill</code> sends <code>refill</code> in a second, and returns the <code>Timer</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#server-watch"><code>watch</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Watches <code>target</code>: when it ends, this server receives <code>message</code>, one of its own async slots, as <code>~senderGone(sender)</code> is.</dd></div>
+</dl>
+<h3>Defined in other modules</h3>
+<dl class="params elsewhere">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/dns/#make-server-resolver">Net.DNS</a></dt><dd><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/dns/#server-resolver-addresses"><code>addresses</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/dns/#server-resolver-lookup"><code>lookup</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/dns/#server-resolver-clear"><code>clear</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/dns/#server-resolver-statistics"><code>statistics</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/dns/#server-resolver-close"><code>close</code></a></dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#make-server-client">Net.HTTP</a></dt><dd><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#server-client-request"><code>request</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#server-client-get"><code>get</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#server-client-post"><code>post</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#server-client-put"><code>put</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#server-client-patch"><code>patch</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#server-client-delete"><code>delete</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#server-client-head"><code>head</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#server-client-options"><code>options</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#server-client-statistics"><code>statistics</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#server-client-close"><code>close</code></a></dd></div>
+</dl>
+</section>
+<section class="members" id="make-server">
+<h3>Functions</h3>
+<p>A server is <a class="xref" href="#trait-linkable"><code>Linkable</code></a> through the process it names.</p>
+
+<div class="functions">
+<div class="fn" id="server-process">
+<div class="fn-head">
+<h4><a class="self" href="#server-process"><code>process</code></a> <a class="tag-trait" href="#linkable-process" title="Implements Linkable.process">Linkable</a> <a class="permalink" href="#server-process" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">process</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-process"><span class="tok-type">Process</span></a><span class="tok-op">&lt;</span><span class="tok-type">Any</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+
+</div>
+<div class="fn" id="server-within">
+<div class="fn-head">
+<h4><a class="self" href="#server-within"><code>within</code></a> <a class="permalink" href="#server-within" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">within</span><span class="tok-punct">(</span><span class="tok-keyword">timeout</span><span class="tok-op">:</span> <span class="tok-type">Duration</span> <span class="tok-op">|</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-server"><span class="tok-type">Server</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns a handle on the same server with a different call timeout: a Duration, or Integer milliseconds. The handle keeps it as milliseconds (<code>timeout</code>), a Duration rounded up to the next whole one and a negative timeout as zero.</p>
+<p>The server and other handles on it are unchanged, so one slow call can be given longer without affecting anyone else.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>timeout</code></dt><dd>the call timeout: a Duration, or Integer milliseconds</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> a view of the server with that timeout</p>
+<h5>Examples</h5>
+<p class="caption"><em>Giving one call longer to answer</em></p>
+<div class="code-block"><pre class="code"><code>api<span class="tok-op">.</span><span class="tok-method">within</span><span class="tok-punct">(</span><span class="tok-number">30000</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">rebuildIndex</span><span class="tok-punct">(</span><span class="tok-punct">)</span>     <span class="tok-comment"># or api.within(30.second)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="server-link">
+<div class="fn-head">
+<h4><a class="self" href="#server-link"><code>link</code></a> <a class="permalink" href="#server-link" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">link</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Links the calling process to the server. See <a class="xref" href="#process-link"><code>Process.link</code></a>.</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code>api<span class="tok-op">.</span><span class="tok-method">link</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="server-unlink">
+<div class="fn-head">
+<h4><a class="self" href="#server-unlink"><code>unlink</code></a> <a class="permalink" href="#server-unlink" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">unlink</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Removes the link between the calling process and the server.</p>
+
+</div>
+<div class="fn" id="server-monitor">
+<div class="fn-head">
+<h4><a class="self" href="#server-monitor"><code>monitor</code></a> <a class="permalink" href="#server-monitor" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">monitor</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-reference"><span class="tok-type">Reference</span></a></span></code></pre>
+</div>
+<p>Starts monitoring the server. See <a class="xref" href="#process-monitor"><code>Process.monitor</code></a>.</p>
+<p class="returns"><strong>Returns</strong> the monitor reference</p>
+
+</div>
+<div class="fn" id="server-alive?">
+<div class="fn-head">
+<h4><a class="self" href="#server-alive?"><code>alive?</code></a> <a class="permalink" href="#server-alive?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">alive?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the server is still running.</p>
+<p class="returns"><strong>Returns</strong> <code>true</code> when the server is alive</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code>api<span class="tok-op">.</span><span class="tok-method">alive?</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="server-after">
+<div class="fn-head">
+<h4><a class="self" href="#server-after"><code>after</code></a> <a class="permalink" href="#server-after" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">after</span><span class="tok-punct">(</span>delay<span class="tok-op">:</span> <span class="tok-type">Duration</span> <span class="tok-op">|</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-delayed"><span class="tok-type">Delayed</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns a view of the server that sends its <code>async slot</code> messages after <code>delay</code>: <code>self.after(1.second).refill</code> sends <code>refill</code> in a second, and returns the <a class="xref" href="#type-timer"><code>Timer</code></a>. Building the view sends nothing.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>delay</code></dt><dd>how long each message waits, a Duration or Integer milliseconds</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the delayed view</p>
+<h5>Examples</h5>
+<p class="caption"><em>A server that refills itself every second</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">foul</span> async <span class="tok-keyword">slot</span> refill <span class="tok-keyword">do</span>
+  new<span class="tok-op">.</span><span class="tok-method">remaining</span> <span class="tok-op">=</span> <span class="tok-op">@</span><span class="tok-field">limit</span>
+  self<span class="tok-op">.</span><span class="tok-keyword">after</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">second</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">refill</span>
+<span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="server-watch">
+<div class="fn-head">
+<h4><a class="self" href="#server-watch"><code>watch</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#server-watch" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">watch</span><span class="tok-punct">(</span>target<span class="tok-op">:</span> <a class="xref" href="#type-process"><span class="tok-type">Process</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">,</span> message<span class="tok-op">:</span> <a class="xref" href="#type-slotmessage"><span class="tok-type">SlotMessage</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-watch"><span class="tok-type">Watch</span></a></span></code></pre>
+</div>
+<p>Watches <code>target</code>: when it ends, this server receives <code>message</code>, one of its own async slots, as <code>~senderGone(sender)</code> is. A target that has already ended sends it at once. A server watches through <code>self</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>target</code></dt><dd>the process to watch</dd></div>
+<div class="param"><dt><code>message</code></dt><dd>what this server receives when it ends</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the watch, which <code>stop</code> removes</p>
+<h5>Examples</h5>
+<p class="caption"><em>Forgetting a waiting sender that died</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> watch <span class="tok-op">=</span> self<span class="tok-op">.</span><span class="tok-method">watch</span><span class="tok-punct">(</span>sender<span class="tok-punct">,</span> <span class="tok-op">~</span><span class="tok-fn">senderGone</span><span class="tok-punct">(</span>sender<span class="tok-punct">)</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="module-process">
+<h2><span class="kind kind-module">module</span> <code>Process</code> <a class="permalink" href="#module-process" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Spawning servers, running external commands, and operations on the calling process.</p>
+<section class="summary">
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#function-process-spawn"><code>spawn</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Starts a process running the <code>serving</code> block of <code>state</code>'s type, with <code>state</code> as its initial state, and returns a handle on it.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-run"><code>run</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Runs an executable with a list of arguments and captures its output.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-stream"><code>stream</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Runs an executable connected to the caller's stdin, stdout and stderr, and returns its exit code.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-exec"><code>exec</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Runs an executable and returns its exit code, discarding its output.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-self"><code>self</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns the calling process.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-exit"><code>exit</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Sends an exit signal carrying <code>reason</code> to <code>pid</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-register"><code>register</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Registers <code>process</code> under the atom <code>name</code>, so other processes can find it with <code>whereIs</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-process-whereis"><code>whereIs</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns the process registered under <code>name</code>, or <code>None</code> when nothing is.</dd></div>
+</dl>
+</section>
+<div class="functions">
+<div class="fn" id="function-process-spawn">
+<div class="fn-head">
+<h3><a class="self" href="#function-process-spawn"><code>spawn</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-process-spawn" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">spawn</span><span class="tok-punct">(</span>state<span class="tok-op">:</span> <span class="tok-type">X</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-server"><span class="tok-type">Server</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Starts a process running the <code>serving</code> block of <code>state</code>'s type, with <code>state</code> as its initial state, and returns a handle on it.</p>
+<p>Each <code>slot</code> in the <code>serving</code> block becomes a function on the returned <a class="xref" href="#record-server"><code>Server</code></a>. Each returns a <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><code>Result</code></a>, because a call can time out or find the process gone.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>state</code></dt><dd>the server's initial state</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> a handle on the running server</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> api <span class="tok-op">=</span> <span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-keyword">spawn</span><span class="tok-punct">(</span><span class="tok-type">RateLimiter</span> <span class="tok-punct">{</span> remaining<span class="tok-op">:</span> <span class="tok-number">2</span> <span class="tok-punct">}</span><span class="tok-punct">)</span>
+api<span class="tok-op">.</span><span class="tok-method">allowed?</span><span class="tok-punct">(</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Ok(true)</span>
+api<span class="tok-op">.</span><span class="tok-method">allowed?</span><span class="tok-punct">(</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Ok(true)</span>
+api<span class="tok-op">.</span><span class="tok-method">allowed?</span><span class="tok-punct">(</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Ok(false)</span>
+api<span class="tok-op">.</span><span class="tok-method">stop</span><span class="tok-punct">(</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-process-run">
+<div class="fn-head">
+<h3><a class="self" href="#function-process-run"><code>run</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-process-run" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">run</span><span class="tok-punct">(</span>command<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> args<span class="tok-op">:</span> <span class="tok-punct">[</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="#record-processresult"><span class="tok-type">ProcessResult</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-op">&gt;</span></span><span class="sig-line"><span class="tok-fn">run</span><span class="tok-punct">(</span>command<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> args<span class="tok-op">:</span> <span class="tok-punct">[</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">]</span><span class="tok-punct">,</span> <span class="tok-keyword">timeout</span><span class="tok-op">:</span> <span class="tok-type">Duration</span> <span class="tok-op">|</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="#record-processresult"><span class="tok-type">ProcessResult</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Runs an executable with a list of arguments and captures its output.</p>
+<p>No shell is involved: nothing is glob-expanded or split on spaces, and an argument containing spaces needs no quoting. Output is read as UTF-8.</p>
+<p>A non-zero exit status is still <code>Ok</code>; check <code>exitCode</code> on the result. <code>Error</code> means the program could not be started at all.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>command</code></dt><dd>the executable to run</dd></div>
+<div class="param"><dt><code>args</code></dt><dd>its arguments, one per element</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the captured result, or why it could not start</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">match</span> <span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">run</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">echo</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">hello</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span>r<span class="tok-punct">)</span>    <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>r<span class="tok-op">.</span><span class="tok-method">stdout</span><span class="tok-op">.</span><span class="tok-method">trim</span><span class="tok-punct">)</span>   <span class="tok-comment"># prints: hello</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span>e<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span>e<span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>A non-zero status is still Ok</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">run</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">false</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-punct">]</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Ok(ProcessResult { exitCode: 1, ... })</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>A command that does not exist is an Error</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">run</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">no-such-command</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-punct">]</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Error(&quot;executable not found: no-such-command&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Reading a command's output as data</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">run</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">git</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">rev-parse</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">HEAD</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-punct">)</span>
+  <span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>r<span class="tok-op">|</span> r<span class="tok-op">.</span><span class="tok-method">stdout</span><span class="tok-op">.</span><span class="tok-method">trim</span> <span class="tok-punct">}</span>
+  <span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">unknown</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-process-stream">
+<div class="fn-head">
+<h3><a class="self" href="#function-process-stream"><code>stream</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-process-stream" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">stream</span><span class="tok-punct">(</span>command<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> args<span class="tok-op">:</span> <span class="tok-punct">[</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Runs an executable connected to the caller's stdin, stdout and stderr, and returns its exit code.</p>
+<p>Output appears as the program writes it, and a program that reads the terminal (a REPL, a password prompt) can. Nothing is captured; use <code>run</code> when you need the output as a string.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>command</code></dt><dd>the executable to run</dd></div>
+<div class="param"><dt><code>args</code></dt><dd>its arguments, one per element</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the exit code, or why it could not start</p>
+<h5>Examples</h5>
+<p class="caption"><em>Watching a build as it runs</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">match</span> <span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">stream</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">make</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">-j8</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span>    <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">build succeeded</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span>code<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">build failed with </span><span class="tok-string">${</span>code<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span>e<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span>e<span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-process-exec">
+<div class="fn-head">
+<h3><a class="self" href="#function-process-exec"><code>exec</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-process-exec" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">exec</span><span class="tok-punct">(</span>command<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> args<span class="tok-op">:</span> <span class="tok-punct">[</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Runs an executable and returns its exit code, discarding its output.</p>
+<p>A command that could not be started gives <code>127</code>, the shell's code for &quot;command not found&quot;. Use <code>run</code> when you need the output or must tell a failed start from a failed run.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>command</code></dt><dd>the executable to run</dd></div>
+<div class="param"><dt><code>args</code></dt><dd>its arguments, one per element</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the exit code, or <code>127</code> if it could not start</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">exec</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">true</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-punct">]</span><span class="tok-punct">)</span>              <span class="tok-comment"># =&gt; 0</span>
+<span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">exec</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">false</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-punct">]</span><span class="tok-punct">)</span>             <span class="tok-comment"># =&gt; 1</span>
+<span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">exec</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">no-such-command</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-punct">]</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; 127</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Testing for a tool's presence</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> haveGit <span class="tok-op">=</span> <span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">exec</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">git</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">--version</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">==</span> <span class="tok-number">0</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-process-self">
+<div class="fn-head">
+<h3><a class="self" href="#function-process-self"><code>self</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-process-self" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">self</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-process"><span class="tok-type">Process</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns the calling process.</p>
+<p class="returns"><strong>Returns</strong> this process</p>
+<h5>Examples</h5>
+<p class="caption"><em>Telling another process where to answer</em></p>
+<div class="code-block"><pre class="code"><code>worker<span class="tok-op">.</span><span class="tok-method">send</span><span class="tok-punct">(</span><span class="tok-punct">(</span><span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">self</span><span class="tok-punct">,</span> <span class="tok-op">:</span>ping<span class="tok-punct">)</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-process-exit">
+<div class="fn-head">
+<h3><a class="self" href="#function-process-exit"><code>exit</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-process-exit" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">exit</span><span class="tok-punct">(</span>pid<span class="tok-op">:</span> <a class="xref" href="#type-process"><span class="tok-type">Process</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">,</span> reason<span class="tok-op">:</span> <span class="tok-type">X</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Sends an exit signal carrying <code>reason</code> to <code>pid</code>.</p>
+<p><code>:normal</code> is the usual shutdown reason; <code>:kill</code> cannot be trapped.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>pid</code></dt><dd>the process to signal</dd></div>
+<div class="param"><dt><code>reason</code></dt><dd>the exit reason</dd></div>
+</dl>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">exit</span><span class="tok-punct">(</span>worker<span class="tok-punct">,</span> <span class="tok-op">:</span>shutdown<span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-process-register">
+<div class="fn-head">
+<h3><a class="self" href="#function-process-register"><code>register</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-process-register" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">register</span><span class="tok-punct">(</span>process<span class="tok-op">:</span> <a class="xref" href="#type-process"><span class="tok-type">Process</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span><span class="tok-punct">,</span> name<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/atom/#make-atom"><span class="tok-type">Atom</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Registers <code>process</code> under the atom <code>name</code>, so other processes can find it with <code>whereIs</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>process</code></dt><dd>the process to register</dd></div>
+<div class="param"><dt><code>name</code></dt><dd>the name to register it under</dd></div>
+</dl>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> logger <span class="tok-op">=</span> <span class="tok-keyword">spawn</span> <span class="tok-keyword">do</span> <span class="tok-fn">logLoop</span><span class="tok-punct">(</span><span class="tok-punct">)</span> <span class="tok-keyword">end</span>
+<span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">register</span><span class="tok-punct">(</span>logger<span class="tok-punct">,</span> <span class="tok-op">:</span>logger<span class="tok-punct">)</span>
+<span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">register</span><span class="tok-punct">(</span><span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">self</span><span class="tok-punct">,</span> <span class="tok-op">:</span><span class="tok-keyword">main</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-process-whereis">
+<div class="fn-head">
+<h3><a class="self" href="#function-process-whereis"><code>whereIs</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-process-whereis" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">whereIs</span><span class="tok-punct">(</span>name<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/atom/#make-atom"><span class="tok-type">Atom</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-process"><span class="tok-type">Process</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-op">?</span></span></code></pre>
+</div>
+<p>Returns the process registered under <code>name</code>, or <code>None</code> when nothing is.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>name</code></dt><dd>the registered name</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the process, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">whereIs</span><span class="tok-punct">(</span><span class="tok-op">:</span><span class="tok-keyword">main</span><span class="tok-punct">)</span>        <span class="tok-comment"># =&gt; Just(pid)</span>
+<span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">whereIs</span><span class="tok-punct">(</span><span class="tok-op">:</span>not_there<span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; None</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Sending to a named process if it is there</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-method">whereIs</span><span class="tok-punct">(</span><span class="tok-op">:</span>logger<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>pid<span class="tok-op">|</span> pid<span class="tok-op">.</span><span class="tok-method">send</span><span class="tok-punct">(</span>message<span class="tok-punct">)</span> <span class="tok-punct">}</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+<section class="entity" id="type-process-shared">
+<h2><span class="kind kind-type">type</span> <code>Shared&lt;X&gt;</code> <a class="permalink" href="#type-process-shared" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A named, typed slot that any process can read directly.</p>
+<p>State kept in a <code>serving</code> process is copied into the caller on every read, which is costly for a large value that every request reads. A <a class="xref" href="#type-process-shared"><code>Shared</code></a> value is stored once for the whole node (on the BEAM, in <code>persistent_term</code>), and reading it copies nothing however large it is.</p>
+<p>Writing is the expensive part: replacing a value makes the runtime scan every process for references to the old one. Use it for state that is read constantly and written rarely, such as configuration or a loaded site, not for a counter.</p>
+<p>Get a handle with <code>Process.Shared.named</code>. The name alone identifies the slot, so two handles with the same name share it. Nothing checks that they agree on the type parameter, so give every handle on one name the same one.</p>
+<h5>Examples</h5>
+<p class="caption"><em>Loading once, reading from every request handler</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> site <span class="tok-op">:</span> <span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-type">Shared</span><span class="tok-op">&lt;</span><span class="tok-type">Site</span><span class="tok-op">&gt;</span> <span class="tok-op">=</span> <span class="tok-type">Process</span><span class="tok-op">.</span><span class="tok-type">Shared</span><span class="tok-op">.</span><span class="tok-method">named</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">site</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+site<span class="tok-op">.</span><span class="tok-method">put</span><span class="tok-punct">(</span><span class="tok-fn">loadSite</span><span class="tok-punct">(</span>root<span class="tok-punct">)</span><span class="tok-punct">)</span>
+<span class="tok-op">...</span>
+<span class="tok-keyword">let</span> current <span class="tok-op">=</span> site<span class="tok-op">.</span><span class="tok-method">get</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span>emptySite<span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<section class="members" id="make-shared">
+<h3>Functions</h3>
+
+<div class="functions">
+<div class="fn" id="shared-put">
+<div class="fn-head">
+<h4><a class="self" href="#shared-put"><code>put</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#shared-put" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">put</span><span class="tok-punct">(</span>value<span class="tok-op">:</span> <span class="tok-type">X</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Stores <code>value</code>, replacing whatever the slot held.</p>
+<p>This is expensive; see <code>Process.Shared</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>value</code></dt><dd>the value to store</dd></div>
+</dl>
+
+</div>
+<div class="fn" id="shared-get">
+<div class="fn-head">
+<h4><a class="self" href="#shared-get"><code>get</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#shared-get" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">get</span> <span class="tok-op">-&gt;</span> <span class="tok-type">X?</span></span></code></pre>
+</div>
+<p>Returns the stored value, or <code>None</code> when nothing has been stored yet.</p>
+<p>This is cheap whatever the value's size.</p>
+<p class="returns"><strong>Returns</strong> the stored value</p>
+
+</div>
+<div class="fn" id="shared-delete">
+<div class="fn-head">
+<h4><a class="self" href="#shared-delete"><code>delete</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#shared-delete" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">delete</span> <span class="tok-op">-&gt;</span> <span class="tok-type">X?</span></span></code></pre>
+</div>
+<p>Empties the slot and returns what it held.</p>
+<p class="returns"><strong>Returns</strong> the value it held, or <code>None</code> when it held none</p>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="module-process-timers">
+<h2><span class="kind kind-module">module</span> <code>Process.Timers</code> <a class="permalink" href="#module-process-timers" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Where a server's timers wait. <code>self.after(d).slot</code> schedules its message here, so a test can replace it, <code>with Process.Timers = Mock.Timers { ... } do ... end</code>, and fire timers on demand instead of sleeping.</p>
+<div class="functions">
+<div class="fn" id="function-process-timers-schedule">
+<div class="fn-head">
+<h3><a class="self" href="#function-process-timers-schedule"><code>schedule</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-process-timers-schedule" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">schedule</span><span class="tok-punct">(</span><span class="tok-keyword">after</span><span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> delivery<span class="tok-op">:</span> <a class="xref" href="#type-delivery"><span class="tok-type">Delivery</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-timer"><span class="tok-type">Timer</span></a></span></code></pre>
+</div>
+<p>Delivers <code>delivery</code> after <code>after</code> milliseconds, and returns its timer.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>after</code></dt><dd>milliseconds to wait</dd></div>
+<div class="param"><dt><code>delivery</code></dt><dd>the server and the message it will receive</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the timer, which <code>cancel</code> stops</p>
+
+</div>
+<div class="fn" id="function-process-timers-cancel">
+<div class="fn-head">
+<h3><a class="self" href="#function-process-timers-cancel"><code>cancel</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-process-timers-cancel" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">cancel</span><span class="tok-punct">(</span>timer<span class="tok-op">:</span> <a class="xref" href="#type-timer"><span class="tok-type">Timer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Stops <code>timer</code> if its message has not been delivered yet.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>timer</code></dt><dd>the timer to stop</dd></div>
+</dl>
+
+</div>
+</div>
+</section>
+
+<section class="entity" id="module-process-shared">
+<h2><span class="kind kind-module">module</span> <code>Process.Shared</code> <a class="permalink" href="#module-process-shared" title="Copy link" aria-label="Copy link">#</a></h2>
+<div class="functions">
+<div class="fn" id="function-process-shared-named">
+<div class="fn-head">
+<h3><a class="self" href="#function-process-shared-named"><code>named</code></a> <a class="permalink" href="#function-process-shared-named" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">named</span><span class="tok-punct">(</span>name<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-process"><span class="tok-type">Process</span></a><span class="tok-op">.</span><a class="xref" href="#type-process-shared"><span class="tok-type">Shared</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns the handle on the slot called <code>name</code>. Nothing is stored or read until <code>put</code> or <code>get</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>name</code></dt><dd>the slot's name</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> a handle on the slot</p>
+
+</div>
+</div>
+</section>
+
+<section class="entity" id="record-processresult">
+<h2><span class="kind kind-record">record</span> <code>ProcessResult</code> <a class="permalink" href="#record-processresult" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>The exit status and output of an external command.</p>
+<p><code>Process.run</code> returns it inside <code>Ok</code> whatever the exit status.</p>
+<h3>Fields</h3>
+<dl class="fields">
+<div class="field"><dt><code>exitCode</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer">Integer</a></code></dd></div>
+<div class="field"><dt><code>stdout</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string">String</a></code></dd></div>
+<div class="field"><dt><code>stderr</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string">String</a></code></dd></div>
+</dl>
+
+</section>
+<section class="entity" id="trait-linkable">
+<h2><span class="kind kind-trait">trait</span> <code>Linkable</code> <a class="permalink" href="#trait-linkable" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Messaging, linking and monitoring a process. A value a process stands behind: a socket, a listener, a running HTTP server, a server, a process itself. <code>process</code> is that process, and the trait gives every such value what a process has: <code>link</code>, <code>unlink</code>, <code>monitor</code> and <code>alive?</code>.</p>
+<p>The standard library's handles that are processes implement it. Each one's process belongs to the process that opened it: it is linked to its owner, and ends when the owner ends, closing what it holds, as an Erlang port does. A connection that <code>accept</code> returns belongs to the caller of <code>accept</code>.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> listener <span class="tok-op">=</span> <span class="tok-type">TCP</span><span class="tok-op">.</span><span class="tok-method">listen</span><span class="tok-punct">(</span>endpoint<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+listener<span class="tok-op">.</span><span class="tok-method">alive?</span>                        <span class="tok-comment"># =&gt; true</span>
+<span class="tok-type">Supervisor</span><span class="tok-op">.</span><span class="tok-method">worker</span> <span class="tok-punct">{</span> <span class="tok-type">TCP</span><span class="tok-op">.</span><span class="tok-method">listen</span><span class="tok-punct">(</span>endpoint<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">process</span> <span class="tok-punct">}</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="implements">Implemented by <a class="xref" href="#make-process"><code>Process&lt;X&gt;</code></a>, <a class="xref" href="#make-server"><code>Server&lt;X&gt;</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/#make-net-http-server-running"><code>Net.HTTP.Server.Running</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/http/web_socket/#make-net-http-websocket-connection"><code>Net.HTTP.WebSocket.Connection</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/socket/tcp/#make-net-socket-tcp-tcpconnection"><code>Net.Socket.TCP.TCPConnection</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/socket/tcp/#make-net-socket-tcp-tcplistener"><code>Net.Socket.TCP.TCPListener</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/socket/tls/#make-net-socket-tls-tlsconnection"><code>Net.Socket.TLS.TLSConnection</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/socket/udp/#make-net-socket-udp-socket"><code>Net.Socket.UDP.Socket</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/socket/unix/#make-net-socket-unix-unixconnection"><code>Net.Socket.Unix.UnixConnection</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/socket/unix/#make-net-socket-unix-unixlistener"><code>Net.Socket.Unix.UnixListener</code></a>.</p>
+<h3>Required functions</h3>
+<p class="group-note">An implementor writes these.</p>
+
+<div class="functions">
+<div class="fn" id="linkable-process">
+<div class="fn-head">
+<h4><a class="self" href="#linkable-process"><code>process</code></a> <a class="permalink" href="#linkable-process" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">process</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-process"><span class="tok-type">Process</span></a><span class="tok-op">&lt;</span><span class="tok-type">Any</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>The process behind this value.</p>
+<p class="returns"><strong>Returns</strong> the process</p>
+
+</div>
+</div>
+
+</section>
+<section class="entity" id="module-server">
+<h2><span class="kind kind-module">module</span> <code>Server</code> <a class="permalink" href="#module-server" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Finding the servers <code>Supervisor.register</code> started.</p>
+<div class="functions">
+<div class="fn" id="function-server-of">
+<div class="fn-head">
+<h3><a class="self" href="#function-server-of"><code>of</code></a> <a class="permalink" href="#function-server-of" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">of</span><span class="tok-punct">(</span>kind<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/type/#record-type"><span class="tok-type">Type</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span><span class="tok-punct">,</span> <span class="tok-keyword">as</span><span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/atom/#make-atom"><span class="tok-type">Atom</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-server"><span class="tok-type">Server</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns a handle on the server of the type <code>kind</code> names that <code>Supervisor.register</code> registered.</p>
+<p>The handle names the registration, not one process: after the supervisor restarts the server, the handle reaches the new one. While none is running, its slots answer <code>MessageError.NoProcess</code>.</p>
+<p><code>as: name</code> and <code>key: k</code> find the servers <code>Supervisor.register</code> registered with the same label.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>kind</code></dt><dd>the server's state type</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> a handle on the registered server</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> limiter <span class="tok-op">=</span> <span class="tok-type">Server</span><span class="tok-op">.</span><span class="tok-method">of</span><span class="tok-punct">(</span><span class="tok-type">RateLimiter</span><span class="tok-punct">)</span>
+limiter<span class="tok-op">.</span><span class="tok-method">allowed?</span>   <span class="tok-comment"># =&gt; Ok(true)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+

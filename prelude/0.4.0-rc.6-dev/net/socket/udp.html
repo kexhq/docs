@@ -1,0 +1,250 @@
+<section class="entity" id="module-net-socket">
+<h2><span class="kind kind-module">module</span> <code>Net.Socket</code> <a class="permalink" href="#module-net-socket" title="Copy link" aria-label="Copy link">#</a></h2>
+</section>
+<section class="entity" id="module-net-socket-udp">
+<h2><span class="kind kind-module">module</span> <code>Net.Socket.UDP</code> <a class="permalink" href="#module-net-socket-udp" title="Copy link" aria-label="Copy link">#</a></h2>
+<section class="summary">
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#function-net-socket-udp-bind"><code>bind</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Opens a datagram socket bound to an endpoint.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-udp-bindto"><code>bindTo</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Opens a datagram socket bound to a <code>&quot;host:port&quot;</code> address.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-udp-sendto"><code>sendTo</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Sends <code>data</code> as one datagram and returns the number of bytes sent.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-udp-receivefrom"><code>receiveFrom</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Receives one datagram of at most <code>limit</code> bytes.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-udp-closed?"><code>closed?</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns <code>true</code> once the socket is closed.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-udp-localaddress"><code>localAddress</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns the local endpoint, including a port the operating system picked.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-udp-joinmulticast"><code>joinMulticast</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Joins an IPv4 multicast group on a local interface.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-udp-leavemulticast"><code>leaveMulticast</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Leaves a multicast group joined earlier with the same <code>group</code> and <code>interface</code>.</dd></div>
+</dl>
+</section>
+<div class="functions">
+<div class="fn" id="function-net-socket-udp-bind">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-bind"><code>bind</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-udp-bind" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">bind</span><span class="tok-punct">(</span>endpoint<span class="tok-op">:</span> <span class="tok-type">Endpoint</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="#type-net-socket-udp-socket"><span class="tok-type">Socket</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span><span class="sig-line"><span class="tok-fn">bind</span><span class="tok-punct">(</span>endpoint<span class="tok-op">:</span> <span class="tok-type">Endpoint</span><span class="tok-punct">,</span> options<span class="tok-op">:</span> <a class="xref" href="#record-net-socket-udp-bindoptions"><span class="tok-type">BindOptions</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="#type-net-socket-udp-socket"><span class="tok-type">Socket</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Opens a datagram socket bound to an endpoint.</p>
+<p>With port 0 the operating system picks a free port. Without options, each <code>receiveFrom</code> waits up to 30 seconds.</p>
+<h5>Examples</h5>
+<p class="caption"><em>A local UDP echo test</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> socket <span class="tok-op">=</span> <span class="tok-type">UDP</span><span class="tok-op">.</span><span class="tok-method">bind</span><span class="tok-punct">(</span><span class="tok-type">UDP</span><span class="tok-op">.</span><span class="tok-type">Endpoint</span><span class="tok-op">.</span><span class="tok-method">loopback</span><span class="tok-punct">(</span><span class="tok-type">Port</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+<span class="tok-keyword">let</span> endpoint <span class="tok-op">=</span> socket<span class="tok-op">.</span><span class="tok-method">localAddress</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-udp-bindto">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-bindto"><code>bindTo</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-udp-bindto" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">bindTo</span><span class="tok-punct">(</span>address<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="#type-net-socket-udp-socket"><span class="tok-type">Socket</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span><span class="sig-line"><span class="tok-fn">bindTo</span><span class="tok-punct">(</span>address<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> block<span class="tok-op">:</span> <span class="tok-punct">(</span><a class="xref" href="#type-net-socket-udp-socket"><span class="tok-type">Socket</span></a> <span class="tok-op">-&gt;</span> <span class="tok-type">A</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Opens a datagram socket bound to a <code>&quot;host:port&quot;</code> address.</p>
+<p>It has its own name, not a <code>bind</code> overload, because of kexhq/kex#619: mixing overloads by arity and by type breaks call resolution.</p>
+<h5>Examples</h5>
+<p class="caption"><em>Receiving on an ephemeral port</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> socket <span class="tok-op">=</span> <span class="tok-type">UDP</span><span class="tok-op">.</span><span class="tok-method">bindTo</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">127.0.0.1:0</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-udp-sendto">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-sendto"><code>sendTo</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-udp-sendto" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">sendTo</span><span class="tok-punct">(</span>socket<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-udp-socket"><span class="tok-type">Socket</span></a><span class="tok-punct">,</span> endpoint<span class="tok-op">:</span> <span class="tok-type">Endpoint</span><span class="tok-punct">,</span> data<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/binary/#type-binary"><span class="tok-type">Binary</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Sends <code>data</code> as one datagram and returns the number of bytes sent.</p>
+<p>The receiver gets it as one datagram from one <code>receiveFrom</code>, if the network delivers it at all.</p>
+<h5>Examples</h5>
+<p class="caption"><em>Sending a StatsD-style counter</em></p>
+<div class="code-block"><pre class="code"><code>socket<span class="tok-op">.</span><span class="tok-method">sendTo</span><span class="tok-punct">(</span>collector<span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">orders:1|c</span><span class="tok-string">&quot;</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">Binary</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-udp-receivefrom">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-receivefrom"><code>receiveFrom</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-udp-receivefrom" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">receiveFrom</span><span class="tok-punct">(</span>socket<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-udp-socket"><span class="tok-type">Socket</span></a><span class="tok-punct">,</span> limit<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="#record-net-socket-udp-datagram"><span class="tok-type">Datagram</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Receives one datagram of at most <code>limit</code> bytes.</p>
+<p>A larger datagram is a <code>Limit</code> error; it is never cut short.</p>
+<h5>Examples</h5>
+<p class="caption"><em>Receiving and replying to one packet</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> packet <span class="tok-op">=</span> socket<span class="tok-op">.</span><span class="tok-method">receiveFrom</span><span class="tok-punct">(</span><span class="tok-number">4096</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+socket<span class="tok-op">.</span><span class="tok-method">sendTo</span><span class="tok-punct">(</span>packet<span class="tok-op">.</span><span class="tok-method">source</span><span class="tok-punct">,</span> packet<span class="tok-op">.</span><span class="tok-method">data</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-udp-closed?">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-closed?"><code>closed?</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-udp-closed?" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">closed?</span><span class="tok-punct">(</span>socket<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-udp-socket"><span class="tok-type">Socket</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> once the socket is closed.</p>
+<p class="returns"><strong>Returns</strong> <code>true</code> when the socket's owner process has stopped</p>
+
+</div>
+<div class="fn" id="function-net-socket-udp-localaddress">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-localaddress"><code>localAddress</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-udp-localaddress" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">localAddress</span><span class="tok-punct">(</span>socket<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-udp-socket"><span class="tok-type">Socket</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Endpoint</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns the local endpoint, including a port the operating system picked.</p>
+
+</div>
+<div class="fn" id="function-net-socket-udp-joinmulticast">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-joinmulticast"><code>joinMulticast</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-udp-joinmulticast" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">joinMulticast</span><span class="tok-punct">(</span>socket<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-udp-socket"><span class="tok-type">Socket</span></a><span class="tok-punct">,</span> group<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#module-net"><span class="tok-type">Net</span></a><span class="tok-op">.</span><span class="tok-type">IP</span><span class="tok-op">.</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/ip/#record-net-ip-address"><span class="tok-type">Address</span></a><span class="tok-punct">,</span> interface<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#module-net"><span class="tok-type">Net</span></a><span class="tok-op">.</span><span class="tok-type">IP</span><span class="tok-op">.</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/ip/#record-net-ip-address"><span class="tok-type">Address</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Void</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Joins an IPv4 multicast group on a local interface.</p>
+<p><code>group</code> must be a multicast address, and <code>interface</code> the IPv4 address of the local interface.</p>
+
+</div>
+<div class="fn" id="function-net-socket-udp-leavemulticast">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-leavemulticast"><code>leaveMulticast</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-udp-leavemulticast" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">leaveMulticast</span><span class="tok-punct">(</span>socket<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-udp-socket"><span class="tok-type">Socket</span></a><span class="tok-punct">,</span> group<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#module-net"><span class="tok-type">Net</span></a><span class="tok-op">.</span><span class="tok-type">IP</span><span class="tok-op">.</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/ip/#record-net-ip-address"><span class="tok-type">Address</span></a><span class="tok-punct">,</span> interface<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#module-net"><span class="tok-type">Net</span></a><span class="tok-op">.</span><span class="tok-type">IP</span><span class="tok-op">.</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/ip/#record-net-ip-address"><span class="tok-type">Address</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Void</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Leaves a multicast group joined earlier with the same <code>group</code> and <code>interface</code>.</p>
+
+</div>
+</div>
+</section>
+<section class="entity" id="type-net-socket-udp-socket">
+<h2><span class="kind kind-type">type</span> <code>Socket</code> <a class="permalink" href="#type-net-socket-udp-socket" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Datagram sockets. Each <code>sendTo</code> sends one datagram, and each <code>receiveFrom</code> receives one whole datagram or an error.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> socket <span class="tok-op">=</span> <span class="tok-type">UDP</span><span class="tok-op">.</span><span class="tok-method">bind</span><span class="tok-punct">(</span><span class="tok-type">UDP</span><span class="tok-op">.</span><span class="tok-type">Endpoint</span><span class="tok-op">.</span><span class="tok-method">loopback</span><span class="tok-punct">(</span><span class="tok-type">Port</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+<span class="tok-keyword">let</span> address <span class="tok-op">=</span> socket<span class="tok-op">.</span><span class="tok-method">localAddress</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+socket<span class="tok-op">.</span><span class="tok-method">sendTo</span><span class="tok-punct">(</span>address<span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">hello</span><span class="tok-string">&quot;</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">Binary</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+<span class="tok-keyword">let</span> packet <span class="tok-op">=</span> socket<span class="tok-op">.</span><span class="tok-method">receiveFrom</span><span class="tok-punct">(</span><span class="tok-number">1024</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+socket<span class="tok-op">.</span><span class="tok-method">close</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p>A bound datagram socket.</p>
+
+</section>
+<section class="entity" id="record-net-socket-udp-endpoint">
+<h2><span class="kind kind-record">record</span> <code>Endpoint</code> <a class="permalink" href="#record-net-socket-udp-endpoint" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A host name or numeric address, and a port.</p>
+<h3>Fields</h3>
+<dl class="fields">
+<div class="field"><dt><code>host</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string">String</a></code></dd></div>
+<div class="field"><dt><code>port</code></dt><dd><code>Net.Port</code></dd></div>
+</dl>
+
+</section>
+<section class="entity" id="record-net-socket-udp-datagram">
+<h2><span class="kind kind-record">record</span> <code>Datagram</code> <a class="permalink" href="#record-net-socket-udp-datagram" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A received datagram and the endpoint it came from.</p>
+<p>UDP has no connections, so <code>source</code> is the only record of who sent it. Send a reply there.</p>
+<h3>Fields</h3>
+<dl class="fields">
+<div class="field"><dt><code>source</code></dt><dd><code>Endpoint</code></dd></div>
+<div class="field"><dt><code>data</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/binary/#type-binary">Binary</a></code></dd></div>
+</dl>
+
+</section>
+<section class="entity" id="record-net-socket-udp-bindoptions">
+<h2><span class="kind kind-record">record</span> <code>BindOptions</code> <a class="permalink" href="#record-net-socket-udp-bindoptions" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Options for <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/socket/mock/#udp-bind"><code>UDP.bind</code></a>.</p>
+<p>Broadcast is off unless <code>broadcast?</code> is set. <code>receiveTimeout</code> applies to each <code>receiveFrom</code>, and <code>multicastTtl</code> must be a valid IP hop limit.</p>
+<h3>Fields</h3>
+<dl class="fields">
+<div class="field"><dt><code>broadcast?</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool">Bool</a></code> <span class="opt">optional</span></dd></div>
+<div class="field"><dt><code>multicastTtl</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer">Integer</a></code> <span class="opt">optional</span></dd></div>
+<div class="field"><dt><code>multicastLoopback?</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool">Bool</a></code> <span class="opt">optional</span></dd></div>
+<div class="field"><dt><code>receiveTimeout</code></dt><dd><code>Duration</code> <span class="opt">optional</span></dd></div>
+</dl>
+
+</section>
+<section class="entity" id="module-net-socket-udp-endpoint">
+<h2><span class="kind kind-module">module</span> <code>Net.Socket.UDP.Endpoint</code> <a class="permalink" href="#module-net-socket-udp-endpoint" title="Copy link" aria-label="Copy link">#</a></h2>
+<div class="functions">
+<div class="fn" id="function-net-socket-udp-endpoint-host">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-endpoint-host"><code>host</code></a> <a class="permalink" href="#function-net-socket-udp-endpoint-host" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">host</span><span class="tok-punct">(</span>name<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> port<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#module-net"><span class="tok-type">Net</span></a><span class="tok-op">.</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-port"><span class="tok-type">Port</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Endpoint</span></span></code></pre>
+</div>
+<p>Builds an endpoint from a host name or numeric address and a port.</p>
+<p class="returns"><strong>Returns</strong> the endpoint, with <code>name</code> kept as given</p>
+<h5>Examples</h5>
+<p class="caption"><em>Addressing a local metrics collector</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UDP</span><span class="tok-op">.</span><span class="tok-type">Endpoint</span><span class="tok-op">.</span><span class="tok-method">host</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">metrics.internal</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">Port</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">8125</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-udp-endpoint-any">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-endpoint-any"><code>any</code></a> <a class="permalink" href="#function-net-socket-udp-endpoint-any" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">any</span><span class="tok-punct">(</span>port<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#module-net"><span class="tok-type">Net</span></a><span class="tok-op">.</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-port"><span class="tok-type">Port</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Endpoint</span></span></code></pre>
+</div>
+<p>Builds an endpoint for receiving on every local IPv4 interface (<code>0.0.0.0</code>).</p>
+<p class="returns"><strong>Returns</strong> the IPv4 wildcard endpoint</p>
+<h5>Examples</h5>
+<p class="caption"><em>Receiving discovery packets on port 9999</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UDP</span><span class="tok-op">.</span><span class="tok-type">Endpoint</span><span class="tok-op">.</span><span class="tok-method">any</span><span class="tok-punct">(</span><span class="tok-type">Port</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">9999</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-udp-endpoint-loopback">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-endpoint-loopback"><code>loopback</code></a> <a class="permalink" href="#function-net-socket-udp-endpoint-loopback" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">loopback</span><span class="tok-punct">(</span>port<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#module-net"><span class="tok-type">Net</span></a><span class="tok-op">.</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-port"><span class="tok-type">Port</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Endpoint</span></span></code></pre>
+</div>
+<p>Builds an endpoint on the IPv4 loopback address, <code>127.0.0.1</code>, which only this machine can reach.</p>
+<p class="returns"><strong>Returns</strong> the loopback endpoint</p>
+<h5>Examples</h5>
+<p class="caption"><em>Allocating a free UDP port for a test</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UDP</span><span class="tok-op">.</span><span class="tok-type">Endpoint</span><span class="tok-op">.</span><span class="tok-method">loopback</span><span class="tok-punct">(</span><span class="tok-type">Port</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-udp-endpoint-parse">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-udp-endpoint-parse"><code>parse</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-udp-endpoint-parse" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">parse</span><span class="tok-punct">(</span>address<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Endpoint</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Parses a <code>&quot;host:port&quot;</code> address into an endpoint.</p>
+<p>An unknown host is reported when it is used, as a <code>Resolve</code> error. Write an IPv6 address in brackets, <code>&quot;[::1]:8080&quot;</code>; the endpoint's host is then <code>::1</code>. Without them, the port is whatever follows the last colon.</p>
+<p class="returns"><strong>Returns</strong> the endpoint, or a <code>Parse</code> error</p>
+<h5>Examples</h5>
+<p class="caption"><em>Binding without a Port value in hand</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UDP</span><span class="tok-op">.</span><span class="tok-method">bind</span><span class="tok-punct">(</span><span class="tok-type">UDP</span><span class="tok-op">.</span><span class="tok-type">Endpoint</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">127.0.0.1:9000</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+
+<section class="entity" id="make-net-socket-udp-socket">
+<h2><span class="kind kind-type">type</span> <code>Net.Socket.UDP.Socket</code> <a class="permalink" href="#make-net-socket-udp-socket" title="Copy link" aria-label="Copy link">#</a></h2>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.6-dev/file_handle/#trait-closeable"><code>Closeable</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/process/#trait-linkable"><code>Linkable</code></a>.</p>
+
+<div class="functions">
+<div class="fn" id="net-socket-udp-socket-close">
+<div class="fn-head">
+<h3><a class="self" href="#net-socket-udp-socket-close"><code>close</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/file_handle/#closeable-close" title="Implements Closeable.close">Closeable</a> <a class="permalink" href="#net-socket-udp-socket-close" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">close</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Closes the socket. Closing it again does nothing.</p>
+
+</div>
+<div class="fn" id="net-socket-udp-socket-process">
+<div class="fn-head">
+<h3><a class="self" href="#net-socket-udp-socket-process"><code>process</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/process/#linkable-process" title="Implements Linkable.process">Linkable</a> <a class="permalink" href="#net-socket-udp-socket-process" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">process</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/process/#type-process"><span class="tok-type">Process</span></a><span class="tok-op">&lt;</span><span class="tok-type">Any</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>The process holding the socket. It belongs to the process that bound it, and closes the socket when that process ends.</p>
+
+</div>
+</div>
+</section>
+<section class="entity" id="make-net-socket-udp-endpoint">
+<h2><span class="kind kind-type">type</span> <code>Net.Socket.UDP.Endpoint</code> <a class="permalink" href="#make-net-socket-udp-endpoint" title="Copy link" aria-label="Copy link">#</a></h2>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#trait-showable"><code>Showable</code></a>.</p>
+
+<div class="functions">
+<div class="fn" id="net-socket-udp-endpoint-showvalue">
+<div class="fn-head">
+<h3><a class="self" href="#net-socket-udp-endpoint-showvalue"><code>showValue</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/showable/#showable-showvalue" title="Implements Showable.showValue">Showable</a> <a class="permalink" href="#net-socket-udp-endpoint-showvalue" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">showValue</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Writes the endpoint as <code>host:port</code>, which is what interpolation and <code>IO.printLine</code> show. An IPv6 host is put in brackets, as <code>UDP.Endpoint.parse</code> reads it. <code>IO.inspect</code> still shows the record.</p>
+<p class="returns"><strong>Returns</strong> the address, such as <code>&quot;127.0.0.1:8125&quot;</code> or <code>&quot;[::1]:8125&quot;</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-string">&quot;</span><span class="tok-string">sending to </span><span class="tok-string">${</span><span class="tok-type">UDP</span><span class="tok-op">.</span><span class="tok-type">Endpoint</span><span class="tok-op">.</span><span class="tok-method">loopback</span><span class="tok-punct">(</span><span class="tok-type">Port</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">8125</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">)</span><span class="tok-string">}</span><span class="tok-string">&quot;</span>
+<span class="tok-comment"># =&gt; &quot;sending to 127.0.0.1:8125&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div><h3>From <a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#trait-showable"><code>Showable</code></a></h3>
+<dl class="params inherited">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#showable-to"><code>to</code></a></dt><dd></dd></div>
+</dl>
+
+</section>

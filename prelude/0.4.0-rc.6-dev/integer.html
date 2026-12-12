@@ -1,0 +1,431 @@
+<section class="entity" id="make-integer">
+<h2><span class="kind kind-type">type</span> <code>Integer</code> <a class="permalink" href="#make-integer" title="Copy link" aria-label="Copy link">#</a></h2>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-monoid"><code>Monoid</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-group"><code>Group</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/blankable/#trait-blankable"><code>Blankable</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/range/#trait-discrete"><code>Discrete</code></a>.</p>
+<p>Whole numbers, of arbitrary size.</p>
+<p><a class="xref" href="#make-integer"><code>Integer</code></a> has no width limit, so a factorial or a cryptographic modulus is an <a class="xref" href="#make-integer"><code>Integer</code></a> like any other.</p>
+<p><a class="xref" href="#make-integer"><code>Integer</code></a> and <a class="xref" href="/prelude/0.4.0-rc.6-dev/float/#make-float"><code>Float</code></a> compare and sort together: <code>0 == 0.0</code> is <code>true</code> and <code>[1, 2.5, 3].sort</code> works. Their arithmetic differs. <code>/</code> on two integers is integer division, and <code>sqrt</code> always returns a <a class="xref" href="/prelude/0.4.0-rc.6-dev/float/#make-float"><code>Float</code></a>.</p>
+<p>Integer <code>/</code> and <code>%</code> truncate toward zero, like Erlang and C: the quotient drops its fraction and the remainder takes the sign of the dividend. Ruby floors them instead. <code>div</code>, <code>modulo</code> and <code>divmod</code> are the flooring ones: the quotient rounds toward negative infinity and the remainder takes the sign of the divisor. The two agree when the signs agree or nothing is left over.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-number">7</span> <span class="tok-op">/</span> <span class="tok-number">2</span>          <span class="tok-comment"># =&gt; 3      (integer division)</span>
+<span class="tok-number">7.0</span> <span class="tok-op">/</span> <span class="tok-number">2.0</span>      <span class="tok-comment"># =&gt; 3.5</span>
+<span class="tok-number">16</span><span class="tok-op">.</span><span class="tok-method">sqrt</span>        <span class="tok-comment"># =&gt; 4.0    (a Float, even from an Integer)</span>
+<span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">)</span> <span class="tok-op">/</span> <span class="tok-number">2</span>       <span class="tok-comment"># =&gt; -3     (truncated toward zero)</span>
+<span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">)</span> <span class="tok-op">%</span> <span class="tok-number">2</span>       <span class="tok-comment"># =&gt; -1     (sign of the dividend)</span>
+<span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">div</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span>    <span class="tok-comment"># =&gt; -4     (floored, as in Ruby)</span>
+<span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">modulo</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span> <span class="tok-comment"># =&gt; 2      (sign of the divisor, as in Ruby)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p>The sized integers <a class="xref" href="/prelude/0.4.0-rc.6-dev/sized_number/#module-int8"><code>Int8</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/sized_number/#module-int16"><code>Int16</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/sized_number/#module-int32"><code>Int32</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/sized_number/#module-int64"><code>Int64</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/sized_number/#module-uint8"><code>UInt8</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/sized_number/#module-uint16"><code>UInt16</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/sized_number/#module-uint32"><code>UInt32</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/sized_number/#module-uint64"><code>UInt64</code></a> and <a class="xref" href="/prelude/0.4.0-rc.6-dev/sized_number/#module-byte"><code>Byte</code></a> (another name for <a class="xref" href="/prelude/0.4.0-rc.6-dev/sized_number/#module-uint8"><code>UInt8</code></a>) are integers that stay in their type's range, checked where a value enters the type:</p>
+<ul>
+<li>A literal written for one must be in its range: <code>let b: Int8 = 200</code> is a type error.</li>
+<li><code>to</code> answers <code>None</code> for a value outside the range, alike for every sized type: <code>5.to(Int8)</code> is <code>Just(5)</code>, <code>200.to(Int8)</code> is <code>None</code>.</li>
+<li>Arithmetic on sized values answers an <a class="xref" href="#make-integer"><code>Integer</code></a>, which never wraps, and goes back into a sized type only explicitly, through <code>to</code>. <code>.as</code> only widens, from a narrower sized type.</li>
+</ul>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> high<span class="tok-op">:</span> <span class="tok-type">Int8</span> <span class="tok-op">=</span> <span class="tok-type">Int8</span><span class="tok-op">.</span><span class="tok-type">MAX</span>
+high <span class="tok-op">+</span> <span class="tok-number">1</span>                 <span class="tok-comment"># =&gt; 128, an Integer</span>
+<span class="tok-punct">(</span>high <span class="tok-op">+</span> <span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">Int8</span><span class="tok-punct">)</span>      <span class="tok-comment"># =&gt; None</span>
+<span class="tok-punct">(</span>high <span class="tok-op">-</span> <span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">Int8</span><span class="tok-punct">)</span>      <span class="tok-comment"># =&gt; Just(126)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<section class="summary">
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#integer-even?"><code>even?</code></a></dt><dd>Returns <code>true</code> when the integer is divisible by two.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-odd?"><code>odd?</code></a></dt><dd>Returns <code>true</code> when the integer is not divisible by two.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-dividesby?"><code>dividesBy?</code></a></dt><dd>Returns <code>true</code> when the integer divides evenly by <code>n</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-abs"><code>abs</code></a></dt><dd>Returns the magnitude of the integer, discarding its sign.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-sqrt"><code>sqrt</code></a></dt><dd>Returns the square root as a <code>Float</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-modulo"><code>modulo</code></a></dt><dd>Returns <code>this</code> modulo <code>n</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-in?"><code>in?</code></a></dt><dd>Returns <code>true</code> when the integer falls inside <code>range</code>, endpoints included.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-times"><code>times</code></a></dt><dd>Calls <code>f</code> exactly <code>this</code> times, passing the 0-based iteration index.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-downto"><code>downTo</code></a></dt><dd>Returns the range from this integer down to <code>last</code>, both included, counting by -1.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-floor"><code>floor</code></a></dt><dd>Returns the integer unchanged, so code that floors a <code>Number</code> works on integers too.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-ceil"><code>ceil</code></a></dt><dd>Returns the integer unchanged.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-round"><code>round</code></a></dt><dd>Returns the integer unchanged.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-pow"><code>pow</code></a></dt><dd>Raises the integer to an integer power, exactly.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-div"><code>div</code></a></dt><dd>Divides and rounds toward negative infinity, the quotient that goes with <code>modulo</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-divmod"><code>divmod</code></a></dt><dd>Returns the floored quotient and the <code>modulo</code> remainder together, so +q * n + r == this+ always holds.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-gcd"><code>gcd</code></a></dt><dd>Returns the greatest common divisor, never negative.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-lcm"><code>lcm</code></a></dt><dd>Returns the least common multiple, never negative.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-digits"><code>digits</code></a></dt><dd>Returns the decimal digits of the integer's magnitude, least significant first, as Ruby's <code>digits</code> does.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-zero?"><code>zero?</code></a></dt><dd>Returns <code>true</code> for zero.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-positive?"><code>positive?</code></a></dt><dd>Returns <code>true</code> when the number is greater than zero.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-negative?"><code>negative?</code></a></dt><dd>Returns <code>true</code> when the number is less than zero.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-power"><code>power</code></a></dt><dd><code>this</code> to the non-negative <code>exponent</code>, by squaring.</dd></div>
+<div class="param"><dt><a class="xref" href="#integer-countto"><code>countTo</code></a></dt><dd><code>times</code> when compiled: <code>block</code> applied to each index from this one up to <code>limit</code>, a recursion the specialize-blocks pass copies into the caller with the block in place.</dd></div>
+</dl>
+<h3>From <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-monoid"><code>Monoid</code></a></h3>
+<dl class="params inherited">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#monoid-repeat"><code>repeat</code></a></dt><dd>Combines this value with itself <code>n</code> times.</dd></div>
+</dl>
+<h3>Defined in other modules</h3>
+<dl class="params elsewhere">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#make-integer">Algebra</a></dt><dd><a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#integer-identity"><code>identity</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#integer-combine"><code>combine</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#integer-inverse"><code>inverse</code></a></dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/blankable/#make-integer">Blankable</a></dt><dd><a class="xref" href="/prelude/0.4.0-rc.6-dev/blankable/#integer-blank?"><code>blank?</code></a></dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#make-integer">Duration</a></dt><dd><a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#integer-nanosecond"><code>nanosecond</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#integer-microsecond"><code>microsecond</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#integer-millisecond"><code>millisecond</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#integer-second"><code>second</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#integer-minute"><code>minute</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#integer-hour"><code>hour</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#integer-day"><code>day</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#integer-week"><code>week</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#integer-month"><code>month</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#integer-year"><code>year</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/duration/#integer-timemeasure"><code>timeMeasure</code></a></dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/rational/#make-integer">Rational</a></dt><dd><a class="xref" href="/prelude/0.4.0-rc.6-dev/rational/#integer-to"><code>to</code></a></dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/units/data/#make-integer">Units.Data</a></dt><dd><a class="xref" href="/prelude/0.4.0-rc.6-dev/units/data/#integer-op-lt"><code>&lt;</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/units/data/#integer-op-gt"><code>&gt;</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/units/data/#integer-op-lt-eq"><code>&lt;=</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/units/data/#integer-op-gt-eq"><code>&gt;=</code></a></dd></div>
+</dl>
+</section>
+
+<div class="functions">
+<div class="fn" id="integer-even?">
+<div class="fn-head">
+<h3><a class="self" href="#integer-even?"><code>even?</code></a> <a class="permalink" href="#integer-even?" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">even?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the integer is divisible by two. Zero is even, and negative numbers follow the same rule.</p>
+<p class="returns"><strong>Returns</strong> <code>true</code> for an even integer</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">4</span><span class="tok-op">.</span><span class="tok-method">even?</span>      <span class="tok-comment"># =&gt; true</span>
+<span class="tok-number">3</span><span class="tok-op">.</span><span class="tok-method">even?</span>      <span class="tok-comment"># =&gt; false</span>
+<span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">even?</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Splitting a list into evens and odds</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">]</span><span class="tok-op">.</span><span class="tok-method">partition</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>n<span class="tok-op">|</span> n<span class="tok-op">.</span><span class="tok-method">even?</span> <span class="tok-punct">}</span>   <span class="tok-comment"># =&gt; ([2, 4], [1, 3])</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-odd?">
+<div class="fn-head">
+<h3><a class="self" href="#integer-odd?"><code>odd?</code></a> <a class="permalink" href="#integer-odd?" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">odd?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the integer is not divisible by two. The opposite of <code>even?</code>.</p>
+<p class="returns"><strong>Returns</strong> <code>true</code> for an odd integer</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">3</span><span class="tok-op">.</span><span class="tok-method">odd?</span>   <span class="tok-comment"># =&gt; true</span>
+<span class="tok-number">4</span><span class="tok-op">.</span><span class="tok-method">odd?</span>   <span class="tok-comment"># =&gt; false</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-dividesby?">
+<div class="fn-head">
+<h3><a class="self" href="#integer-dividesby?"><code>dividesBy?</code></a> <a class="permalink" href="#integer-dividesby?" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">dividesBy?</span><span class="tok-punct">(</span>n<span class="tok-op">:</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the integer divides evenly by <code>n</code>.</p>
+<p>Zero is divisible by every non-zero integer. Nothing is divisible by zero, not even zero.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>n</code></dt><dd>the divisor</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>true</code> when the integer divides evenly by <code>n</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">10</span><span class="tok-op">.</span><span class="tok-method">dividesBy?</span><span class="tok-punct">(</span><span class="tok-number">5</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; true</span>
+<span class="tok-number">10</span><span class="tok-op">.</span><span class="tok-method">dividesBy?</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; false</span>
+<span class="tok-number">5</span><span class="tok-op">.</span><span class="tok-method">dividesBy?</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span>    <span class="tok-comment"># =&gt; false</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>FizzBuzz without spelling out the remainder</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">if</span> i<span class="tok-op">.</span><span class="tok-method">dividesBy?</span><span class="tok-punct">(</span><span class="tok-number">15</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">FizzBuzz</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">elif</span> i<span class="tok-op">.</span><span class="tok-method">dividesBy?</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Fizz</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">elif</span> i<span class="tok-op">.</span><span class="tok-method">dividesBy?</span><span class="tok-punct">(</span><span class="tok-number">5</span><span class="tok-punct">)</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Buzz</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-abs">
+<div class="fn-head">
+<h3><a class="self" href="#integer-abs"><code>abs</code></a> <a class="permalink" href="#integer-abs" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">abs</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the magnitude of the integer, discarding its sign.</p>
+<p class="returns"><strong>Returns</strong> the absolute value</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">5</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">abs</span>   <span class="tok-comment"># =&gt; 5</span>
+<span class="tok-number">5</span><span class="tok-op">.</span><span class="tok-method">abs</span>      <span class="tok-comment"># =&gt; 5</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Distance between two positions</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-punct">(</span>a <span class="tok-op">-</span> b<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">abs</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-sqrt">
+<div class="fn-head">
+<h3><a class="self" href="#integer-sqrt"><code>sqrt</code></a> <a class="permalink" href="#integer-sqrt" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">sqrt</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/float/#make-float"><span class="tok-type">Float</span></a></span></code></pre>
+</div>
+<p>Returns the square root as a <a class="xref" href="/prelude/0.4.0-rc.6-dev/float/#make-float"><code>Float</code></a>.</p>
+<p>The result is a <a class="xref" href="/prelude/0.4.0-rc.6-dev/float/#make-float"><code>Float</code></a> even when the root is exact. Round or floor it to get an integer back.</p>
+<p class="returns"><strong>Returns</strong> the square root</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">16</span><span class="tok-op">.</span><span class="tok-method">sqrt</span>          <span class="tok-comment"># =&gt; 4.0</span>
+<span class="tok-number">2</span><span class="tok-op">.</span><span class="tok-method">sqrt</span>           <span class="tok-comment"># =&gt; 1.4142135623730951</span>
+<span class="tok-number">16</span><span class="tok-op">.</span><span class="tok-method">sqrt</span><span class="tok-op">.</span><span class="tok-method">round</span>    <span class="tok-comment"># =&gt; 4</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-modulo">
+<div class="fn-head">
+<h3><a class="self" href="#integer-modulo"><code>modulo</code></a> <a class="permalink" href="#integer-modulo" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">modulo</span><span class="tok-punct">(</span>n<span class="tok-op">:</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns <code>this</code> modulo <code>n</code>.</p>
+<p>The result takes the sign of <code>n</code>, unlike <code>%</code>, which truncates like C and Erlang and takes the sign of <code>this</code>: <code>(-1).modulo(3)</code> is <code>2</code> where <code>(-1) % 3</code> is <code>-1</code>. That makes it the one to use for wrapping an index that may have gone negative. It pairs with <code>div</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>n</code></dt><dd>the modulus</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the remainder, with the sign of <code>n</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">7</span><span class="tok-op">.</span><span class="tok-method">modulo</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span>      <span class="tok-comment"># =&gt; 1</span>
+<span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">modulo</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; 2</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Wrapping an index around a list</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> items <span class="tok-op">=</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">a</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">b</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">c</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>
+items<span class="tok-op">.</span><span class="tok-method">at</span><span class="tok-punct">(</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">modulo</span><span class="tok-punct">(</span>items<span class="tok-op">.</span><span class="tok-method">count</span><span class="tok-punct">)</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Just(&quot;c&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-in?">
+<div class="fn-head">
+<h3><a class="self" href="#integer-in?"><code>in?</code></a> <a class="permalink" href="#integer-in?" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">in?</span><span class="tok-punct">(</span>range<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/range/#type-range"><span class="tok-type">Range</span></a><span class="tok-op">&lt;</span><a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the integer falls inside <code>range</code>, endpoints included.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>range</code></dt><dd>the inclusive range</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>true</code> when the integer is in range</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">5</span><span class="tok-op">.</span><span class="tok-method">in?</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-number">10</span><span class="tok-punct">)</span>    <span class="tok-comment"># =&gt; true</span>
+<span class="tok-number">11</span><span class="tok-op">.</span><span class="tok-method">in?</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-number">10</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; false</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Validating a port number</em></p>
+<div class="code-block"><pre class="code"><code>port<span class="tok-op">.</span><span class="tok-method">in?</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-number">65535</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-times">
+<div class="fn-head">
+<h3><a class="self" href="#integer-times"><code>times</code></a> <a class="permalink" href="#integer-times" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">times</span><span class="tok-punct">(</span>block<span class="tok-op">:</span> <span class="tok-punct">(</span><a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span><span class="sig-line"><span class="tok-fn">times</span><span class="tok-punct">(</span>block<span class="tok-op">:</span> <span class="tok-type">Block</span><span class="tok-op">&lt;</span><span class="tok-type">Void</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Calls <code>f</code> exactly <code>this</code> times, passing the 0-based iteration index.</p>
+<p>When the loop is about the numbers themselves, <code>(1..n).each</code> often reads better.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>f</code></dt><dd>called once per iteration with the index</dd></div>
+</dl>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">3</span><span class="tok-op">.</span><span class="tok-method">times</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>i<span class="tok-op">|</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>i<span class="tok-punct">)</span> <span class="tok-punct">}</span>   <span class="tok-comment"># prints 0, then 1, then 2</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Repeating an action</em></p>
+<div class="code-block"><pre class="code"><code>retries<span class="tok-op">.</span><span class="tok-method">times</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>_<span class="tok-op">|</span> attemptConnection <span class="tok-punct">}</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Repeating an action that needs no index</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-number">3</span><span class="tok-op">.</span><span class="tok-method">times</span> <span class="tok-keyword">do</span>
+  <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hi</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-downto">
+<div class="fn-head">
+<h3><a class="self" href="#integer-downto"><code>downTo</code></a> <a class="permalink" href="#integer-downto" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">downTo</span><span class="tok-punct">(</span>last<span class="tok-op">:</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/range/#type-range"><span class="tok-type">Range</span></a><span class="tok-op">&lt;</span><a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns the range from this integer down to <code>last</code>, both included, counting by -1. It is empty when <code>last</code> is larger.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>last</code></dt><dd>the last element</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the descending range</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">10</span><span class="tok-op">.</span><span class="tok-method">downTo</span><span class="tok-punct">(</span><span class="tok-number">7</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">items</span>   <span class="tok-comment"># =&gt; [10, 9, 8, 7]</span>
+<span class="tok-number">1</span><span class="tok-op">.</span><span class="tok-method">downTo</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">items</span>    <span class="tok-comment"># =&gt; []</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Counting down</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-number">3</span><span class="tok-op">.</span><span class="tok-method">downTo</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>n<span class="tok-op">|</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span> <span class="tok-punct">}</span>   <span class="tok-comment"># prints 3, 2, 1</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-floor">
+<div class="fn-head">
+<h3><a class="self" href="#integer-floor"><code>floor</code></a> <a class="permalink" href="#integer-floor" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">floor</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the integer unchanged, so code that floors a <a class="xref" href="/prelude/0.4.0-rc.6-dev/number/#make-number"><code>Number</code></a> works on integers too.</p>
+<p class="returns"><strong>Returns</strong> the same integer</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">7</span><span class="tok-op">.</span><span class="tok-method">floor</span>   <span class="tok-comment"># =&gt; 7</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-ceil">
+<div class="fn-head">
+<h3><a class="self" href="#integer-ceil"><code>ceil</code></a> <a class="permalink" href="#integer-ceil" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">ceil</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the integer unchanged. The <a class="xref" href="#make-integer"><code>Integer</code></a> counterpart of <a class="xref" href="/prelude/0.4.0-rc.6-dev/float/#float-ceil"><code>Float.ceil</code></a>.</p>
+<p class="returns"><strong>Returns</strong> the same integer</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">7</span><span class="tok-op">.</span><span class="tok-method">ceil</span>   <span class="tok-comment"># =&gt; 7</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-round">
+<div class="fn-head">
+<h3><a class="self" href="#integer-round"><code>round</code></a> <a class="permalink" href="#integer-round" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">round</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the integer unchanged. The <a class="xref" href="#make-integer"><code>Integer</code></a> counterpart of <a class="xref" href="/prelude/0.4.0-rc.6-dev/float/#float-round"><code>Float.round</code></a>.</p>
+<p class="returns"><strong>Returns</strong> the same integer</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">7</span><span class="tok-op">.</span><span class="tok-method">round</span>   <span class="tok-comment"># =&gt; 7</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-pow">
+<div class="fn-head">
+<h3><a class="self" href="#integer-pow"><code>pow</code></a> <a class="permalink" href="#integer-pow" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">pow</span><span class="tok-punct">(</span>exponent<span class="tok-op">:</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a> <span class="tok-op">|</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/rational/#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>Raises the integer to an integer power, exactly. <code>2.pow(100)</code> is the whole 31-digit number; <code>Math.pow</code> returns a <a class="xref" href="/prelude/0.4.0-rc.6-dev/float/#make-float"><code>Float</code></a>.</p>
+<p>A negative exponent gives the exact reciprocal, a <a class="xref" href="/prelude/0.4.0-rc.6-dev/rational/#record-rational-rational"><code>Rational</code></a>, as Ruby's <code>2 ** -1</code> does: <code>2.pow(-1)</code> is <code>1/2</code>. Zero to a negative power raises the division-by-zero error <code>1 / 0</code> raises.</p>
+<p>The result type is <code>Integer | Rational</code>. With an exponent the checker knows, such as a literal, it is the one the call answers: <code>2.pow(10)</code> is an <a class="xref" href="#make-integer"><code>Integer</code></a> and <code>2.pow(-1)</code> a <a class="xref" href="/prelude/0.4.0-rc.6-dev/rational/#record-rational-rational"><code>Rational</code></a>. With any other exponent, <code>match</code> on the result. <code>^</code> answers a <a class="xref" href="/prelude/0.4.0-rc.6-dev/float/#make-float"><code>Float</code></a> for a negative exponent instead: <code>2 ^ -1</code> is <code>0.5</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>exponent</code></dt><dd>the power to raise to</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>this</code> multiplied by itself <code>exponent</code> times, or the reciprocal of that for a negative <code>exponent</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">2</span><span class="tok-op">.</span><span class="tok-method">pow</span><span class="tok-punct">(</span><span class="tok-number">10</span><span class="tok-punct">)</span>    <span class="tok-comment"># =&gt; 1024</span>
+<span class="tok-number">2</span><span class="tok-op">.</span><span class="tok-method">pow</span><span class="tok-punct">(</span><span class="tok-number">100</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; 1267650600228229401496703205376</span>
+<span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">pow</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span>  <span class="tok-comment"># =&gt; -27</span>
+<span class="tok-number">2</span><span class="tok-op">.</span><span class="tok-method">pow</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>      <span class="tok-comment"># =&gt; &quot;1/2&quot;</span>
+<span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">pow</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;-1/8&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-div">
+<div class="fn-head">
+<h3><a class="self" href="#integer-div"><code>div</code></a> <a class="permalink" href="#integer-div" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">div</span><span class="tok-punct">(</span>n<span class="tok-op">:</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Divides and rounds toward negative infinity, the quotient that goes with <code>modulo</code>. Plain <code>/</code> truncates toward zero, so the two differ when the signs differ. Ruby's <code>/</code> on integers behaves like this one.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>n</code></dt><dd>the divisor, non-zero</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the floored quotient</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">7</span><span class="tok-op">.</span><span class="tok-method">div</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span>      <span class="tok-comment"># =&gt; 3</span>
+<span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">div</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; -4   (-7 / 2 is -3)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-divmod">
+<div class="fn-head">
+<h3><a class="self" href="#integer-divmod"><code>divmod</code></a> <a class="permalink" href="#integer-divmod" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">divmod</span><span class="tok-punct">(</span>n<span class="tok-op">:</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">(</span><a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span></span></code></pre>
+</div>
+<p>Returns the floored quotient and the <code>modulo</code> remainder together, so +q * n + r == this+ always holds.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>n</code></dt><dd>the divisor, non-zero</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>(this.div(n), this.modulo(n))</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">7</span><span class="tok-op">.</span><span class="tok-method">divmod</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span>      <span class="tok-comment"># =&gt; (3, 1)</span>
+<span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">divmod</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; (-4, 1)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-gcd">
+<div class="fn-head">
+<h3><a class="self" href="#integer-gcd"><code>gcd</code></a> <a class="permalink" href="#integer-gcd" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">gcd</span><span class="tok-punct">(</span>n<span class="tok-op">:</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the greatest common divisor, never negative. <code>0.gcd(0)</code> is <code>0</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>n</code></dt><dd>the other integer</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the largest integer dividing both</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">12</span><span class="tok-op">.</span><span class="tok-method">gcd</span><span class="tok-punct">(</span><span class="tok-number">18</span><span class="tok-punct">)</span>    <span class="tok-comment"># =&gt; 6</span>
+<span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">gcd</span><span class="tok-punct">(</span><span class="tok-number">6</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; 2</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-lcm">
+<div class="fn-head">
+<h3><a class="self" href="#integer-lcm"><code>lcm</code></a> <a class="permalink" href="#integer-lcm" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">lcm</span><span class="tok-punct">(</span>n<span class="tok-op">:</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the least common multiple, never negative. It is <code>0</code> when either integer is zero.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>n</code></dt><dd>the other integer</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the smallest positive integer both divide</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">4</span><span class="tok-op">.</span><span class="tok-method">lcm</span><span class="tok-punct">(</span><span class="tok-number">6</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; 12</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-digits">
+<div class="fn-head">
+<h3><a class="self" href="#integer-digits"><code>digits</code></a> <a class="permalink" href="#integer-digits" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">digits</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">[</span><a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">]</span></span></code></pre>
+</div>
+<p>Returns the decimal digits of the integer's magnitude, least significant first, as Ruby's <code>digits</code> does. <code>.reverse</code> gives reading order.</p>
+<p class="returns"><strong>Returns</strong> the digits, ones place first</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">1234</span><span class="tok-op">.</span><span class="tok-method">digits</span>           <span class="tok-comment"># =&gt; [4, 3, 2, 1]</span>
+<span class="tok-number">0</span><span class="tok-op">.</span><span class="tok-method">digits</span>              <span class="tok-comment"># =&gt; [0]</span>
+<span class="tok-number">1234</span><span class="tok-op">.</span><span class="tok-method">digits</span><span class="tok-op">.</span><span class="tok-method">reverse</span>   <span class="tok-comment"># =&gt; [1, 2, 3, 4]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-zero?">
+<div class="fn-head">
+<h3><a class="self" href="#integer-zero?"><code>zero?</code></a> <a class="permalink" href="#integer-zero?" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">zero?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> for zero.</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">0</span><span class="tok-op">.</span><span class="tok-method">zero?</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-positive?">
+<div class="fn-head">
+<h3><a class="self" href="#integer-positive?"><code>positive?</code></a> <a class="permalink" href="#integer-positive?" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">positive?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the number is greater than zero.</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">0</span><span class="tok-op">.</span><span class="tok-method">positive?</span>   <span class="tok-comment"># =&gt; false</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-negative?">
+<div class="fn-head">
+<h3><a class="self" href="#integer-negative?"><code>negative?</code></a> <a class="permalink" href="#integer-negative?" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">negative?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the number is less than zero.</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">0</span><span class="tok-op">.</span><span class="tok-method">negative?</span>   <span class="tok-comment"># =&gt; false</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="integer-power">
+<div class="fn-head">
+<h3><a class="self" href="#integer-power"><code>power</code></a> <a class="permalink" href="#integer-power" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">power</span><span class="tok-punct">(</span>exponent<span class="tok-op">:</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p><code>this</code> to the non-negative <code>exponent</code>, by squaring.</p>
+
+</div>
+<div class="fn" id="integer-countto">
+<div class="fn-head">
+<h3><a class="self" href="#integer-countto"><code>countTo</code></a> <a class="permalink" href="#integer-countto" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">countTo</span><span class="tok-punct">(</span>limit<span class="tok-punct">,</span> block<span class="tok-punct">)</span></span></code></pre>
+</div>
+<p><code>times</code> when compiled: <code>block</code> applied to each index from this one up to <code>limit</code>, a recursion the specialize-blocks pass copies into the caller with the block in place.</p>
+
+</div>
+</div>
+</section>
+<section class="entity" id="module-integer">
+<h2><span class="kind kind-module">module</span> <code>Integer</code> <a class="permalink" href="#module-integer" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Reading integers out of text.</p>
+<p><code>&quot;42&quot;.to(Integer)</code> returns an <a class="xref" href="/prelude/0.4.0-rc.6-dev/optional/#type-optional"><code>Optional</code></a>. Use <code>parse</code> when the caller needs to know why the text is not a number: its <a class="xref" href="/prelude/0.4.0-rc.6-dev/number/#type-numberparseerror-numberparseerror"><code>NumberParseError</code></a> has one case per reason.</p>
+<div class="functions">
+<div class="fn" id="function-integer-parse">
+<div class="fn-head">
+<h3><a class="self" href="#function-integer-parse"><code>parse</code></a> <a class="permalink" href="#function-integer-parse" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">parse</span><span class="tok-punct">(</span>text<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> radix<span class="tok-op">:</span> <a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a> <span class="tok-op">=</span> …<span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/number/#type-numberparseerror-numberparseerror"><span class="tok-type">NumberParseError</span></a><span class="tok-op">&lt;</span><a class="xref" href="#make-integer"><span class="tok-type">Integer</span></a><span class="tok-op">&gt;</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Parses <code>text</code> as an integer: an optional sign, then digits in <code>radix</code>. For text written with a culture's digit grouping, see <code>Culture</code>'s <code>parse(Integer, text)</code>.</p>
+<p>A number followed by other text is a <code>NumberParseError.Trailing</code> error carrying the number and the rest, so matching on it reads a number off the front of <code>&quot;10 USD&quot;</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>text</code></dt><dd>the text to read</dd></div>
+<div class="param"><dt><code>radix</code></dt><dd>the base, 2 to 36; digits above 9 in either case</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the integer, or why not</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">42</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>                 <span class="tok-comment"># =&gt; Ok(42)</span>
+<span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">ff</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> radix<span class="tok-op">:</span> <span class="tok-number">16</span><span class="tok-punct">)</span>      <span class="tok-comment"># =&gt; Ok(255)</span>
+<span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">10 USD</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>             <span class="tok-comment"># =&gt; Error(NumberParseError.Trailing(10, &quot; USD&quot;))</span>
+<span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">abc</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>                <span class="tok-comment"># =&gt; Error(NumberParseError.NoDigits(0))</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Reading a setting with a fallback</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> port <span class="tok-op">=</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>raw<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-number">8080</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+
