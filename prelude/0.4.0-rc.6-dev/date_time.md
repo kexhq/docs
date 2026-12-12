@@ -132,18 +132,16 @@ DateTime.utcNow().iso   # => "2026-07-30T12:03:00Z"
 epochNanos -> Integer
 ```
 
-Returns the clock's reading in nanoseconds since the Unix epoch. It is the simplest way to time a short piece of work.
+Returns the clock's reading in nanoseconds since the Unix epoch.
+
+It is wall-clock time, which jumps when the system time is changed or corrected. To time a piece of work, use `Time.monotonicNanos`.
 
 **Returns**: nanoseconds since the Unix epoch
 
 **Examples**
 
-_Timing a piece of work_
-
 ```kex
-let started = DateTime.epochNanos()
-doTheThing()
-let elapsedMs = (DateTime.epochNanos() - started) / 1000000
+DateTime.epochNanos()   # such as 1785447000000000000
 ```
 
 ## record `DateTime`

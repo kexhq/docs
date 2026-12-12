@@ -145,6 +145,30 @@ Returns the current time of day in UTC.
 Time.utcNow().iso   # such as "12:03:00"
 ```
 
+### `monotonicNanos` (foul)
+
+```kex
+monotonicNanos -> Integer
+```
+
+Returns a reading of a clock that only moves forward, in nanoseconds.
+
+Use it to measure how long something took. A single reading means nothing: it is not counted from the epoch, and it differs between runs. Only the difference between two readings taken in the same run is meaningful. Unlike `Time.now`, it does not jump when the system time is changed or corrected.
+
+It does not read `Time.Clock`, so replacing that capability, as `Mock.Clock` does, freezes the time of day but not intervals.
+
+**Returns**: the reading, in nanoseconds
+
+**Examples**
+
+_Timing a piece of work_
+
+```kex
+let started = Time.monotonicNanos()
+runTheThing()
+let elapsedMs = (Time.monotonicNanos() - started) / 1000000
+```
+
 ## type `TimeError`
 
 Calendar dates, times of day, and instants.

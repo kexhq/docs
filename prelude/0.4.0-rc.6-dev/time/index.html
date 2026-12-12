@@ -1214,6 +1214,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <div class="param"><dt><a class="xref" href="#function-time-parse"><code>parse</code></a></dt><dd>Parses an ISO 8601 time of day: <code>14:03</code>, <code>14:03:00</code> or <code>14:03:00.123456789</code>.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-time-now"><code>now</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns the current time of day in this machine's zone.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-time-utcnow"><code>utcNow</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns the current time of day in UTC.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-time-monotonicnanos"><code>monotonicNanos</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns a reading of a clock that only moves forward, in nanoseconds.</dd></div>
 </dl>
 </section>
 <div class="functions">
@@ -1312,6 +1313,22 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <div class="code-block"><pre class="code"><code><span class="tok-type">Time</span><span class="tok-op">.</span><span class="tok-method">utcNow</span><span class="tok-punct">(</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">iso</span>   <span class="tok-comment"># such as &quot;12:03:00&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
+<div class="fn" id="function-time-monotonicnanos">
+<div class="fn-head">
+<h3><a class="self" href="#function-time-monotonicnanos"><code>monotonicNanos</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-time-monotonicnanos" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">monotonicNanos</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns a reading of a clock that only moves forward, in nanoseconds.</p>
+<p>Use it to measure how long something took. A single reading means nothing: it is not counted from the epoch, and it differs between runs. Only the difference between two readings taken in the same run is meaningful. Unlike <code>Time.now</code>, it does not jump when the system time is changed or corrected.</p>
+<p>It does not read <a class="xref" href="/prelude/0.4.0-rc.6-dev/time/clock/#module-time-clock"><code>Time.Clock</code></a>, so replacing that capability, as <a class="xref" href="/prelude/0.4.0-rc.6-dev/mock/#record-mock-clock"><code>Mock.Clock</code></a> does, freezes the time of day but not intervals.</p>
+<p class="returns"><strong>Returns</strong> the reading, in nanoseconds</p>
+<h5>Examples</h5>
+<p class="caption"><em>Timing a piece of work</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> started <span class="tok-op">=</span> <span class="tok-type">Time</span><span class="tok-op">.</span><span class="tok-method">monotonicNanos</span><span class="tok-punct">(</span><span class="tok-punct">)</span>
+<span class="tok-fn">runTheThing</span><span class="tok-punct">(</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> elapsedMs <span class="tok-op">=</span> <span class="tok-punct">(</span><span class="tok-type">Time</span><span class="tok-op">.</span><span class="tok-method">monotonicNanos</span><span class="tok-punct">(</span><span class="tok-punct">)</span> <span class="tok-op">-</span> started<span class="tok-punct">)</span> <span class="tok-op">/</span> <span class="tok-number">1000000</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
 </div>
 </section>
 <section class="entity" id="type-time-timeerror">
@@ -1403,6 +1420,7 @@ t<span class="tok-op">.</span><span class="tok-method">iso</span>               
 <div class="param"><dt><a class="xref" href="#function-time-parse"><code>Time.parse</code></a></dt><dd>Parses an ISO 8601 time of day: <code>14:03</code>, <code>14:03:00</code> or <code>14:03:00.123456789</code>.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-time-now"><code>Time.now</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns the current time of day in this machine's zone.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-time-utcnow"><code>Time.utcNow</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns the current time of day in UTC.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-time-monotonicnanos"><code>Time.monotonicNanos</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns a reading of a clock that only moves forward, in nanoseconds.</dd></div>
 </dl>
 <h3><a href="#make-time">Functions</a></h3>
 <dl class="params index">
@@ -1650,7 +1668,7 @@ t<span class="tok-op">.</span><span class="tok-method">iso</span>               
         </article>
       </main>
       <aside class="toc" aria-label="On this page">
-        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-time">Time</a></li><li class="toc-member"><a href="#function-time-of">of</a></li><li class="toc-member"><a href="#function-time-midnight">midnight</a></li><li class="toc-member"><a href="#function-time-fromsecondssincemidnight">fromSecondsSinceMidnight</a></li><li class="toc-member"><a href="#function-time-parse">parse</a></li><li class="toc-member"><a href="#function-time-now">now</a></li><li class="toc-member"><a href="#function-time-utcnow">utcNow</a></li><li class="toc-nested"><a href="#type-time-timeerror">TimeError</a></li><li class="toc-member"><a href="#timeerror-message">message</a></li><li class="toc-member"><a href="#timeerror-showvalue">showValue</a></li><li class="toc-nested"><a href="#record-time-time">Time</a></li><li class="toc-member"><a href="#time-inspectvalue">inspectValue</a></li><li class="toc-member"><a href="#time-showvalue">showValue</a></li><li class="toc-member"><a href="#time-secondssincemidnight">secondsSinceMidnight</a></li><li class="toc-member"><a href="#time-before?">before?</a></li><li class="toc-member"><a href="#time-after?">after?</a></li><li class="toc-member"><a href="#time-op-plus">+</a></li><li class="toc-member"><a href="#time-op-minus">-</a></li><li class="toc-member"><a href="#time-addseconds">addSeconds</a></li><li class="toc-member"><a href="#time-addminutes">addMinutes</a></li><li class="toc-member"><a href="#time-addhours">addHours</a></li><li class="toc-member"><a href="#time-until">until</a></li><li class="toc-member"><a href="#time-iso">iso</a></li><li class="toc-member"><a href="#time-compare">compare</a></li><li class="toc-member"><a href="#time-to">to</a></li></ul></nav>
+        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-time">Time</a></li><li class="toc-member"><a href="#function-time-of">of</a></li><li class="toc-member"><a href="#function-time-midnight">midnight</a></li><li class="toc-member"><a href="#function-time-fromsecondssincemidnight">fromSecondsSinceMidnight</a></li><li class="toc-member"><a href="#function-time-parse">parse</a></li><li class="toc-member"><a href="#function-time-now">now</a></li><li class="toc-member"><a href="#function-time-utcnow">utcNow</a></li><li class="toc-member"><a href="#function-time-monotonicnanos">monotonicNanos</a></li><li class="toc-nested"><a href="#type-time-timeerror">TimeError</a></li><li class="toc-member"><a href="#timeerror-message">message</a></li><li class="toc-member"><a href="#timeerror-showvalue">showValue</a></li><li class="toc-nested"><a href="#record-time-time">Time</a></li><li class="toc-member"><a href="#time-inspectvalue">inspectValue</a></li><li class="toc-member"><a href="#time-showvalue">showValue</a></li><li class="toc-member"><a href="#time-secondssincemidnight">secondsSinceMidnight</a></li><li class="toc-member"><a href="#time-before?">before?</a></li><li class="toc-member"><a href="#time-after?">after?</a></li><li class="toc-member"><a href="#time-op-plus">+</a></li><li class="toc-member"><a href="#time-op-minus">-</a></li><li class="toc-member"><a href="#time-addseconds">addSeconds</a></li><li class="toc-member"><a href="#time-addminutes">addMinutes</a></li><li class="toc-member"><a href="#time-addhours">addHours</a></li><li class="toc-member"><a href="#time-until">until</a></li><li class="toc-member"><a href="#time-iso">iso</a></li><li class="toc-member"><a href="#time-compare">compare</a></li><li class="toc-member"><a href="#time-to">to</a></li></ul></nav>
       </aside>
     </div>
     <footer class="foot">
