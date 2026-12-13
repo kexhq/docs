@@ -28,7 +28,7 @@ The comparison targets Kex 0.4.0 and plain [Haskell 2010](https://www.haskell.or
 | `Maybe a`, `Just x`, `Nothing` | `A?`, `Just(x)`, `None` | See [Optional](../types/optional/) |
 | `Either e a` | `A or! E`, `Ok(x)`, `Error(e)` | See [Result](../types/result/), Kex also has an [Either](../types/either/) |
 | `do` notation over `Maybe`/`Either` | `.try` | Early exit on failure |
-| `IO a` | `foul` functions | See [Side-effects](../functions/) |
+| `IO a` | `foul` functions | See [Side effects](../functions/) |
 | `class` / `instance` | `trait` / `make ..., implement:` | See [Traits](../traits/) |
 | `data User = User { name :: String }` | `record User do ... end` | See [Records](../records/) |
 | Lazy lists, `[1..]` | `Stream.from(1) { ... }` | Laziness is opt-in |
@@ -516,4 +516,4 @@ To be fair about it:
 
 In exchange, Kex gives you eager, predictable evaluation, a familiar syntax for people who never saw a monad, and the BEAM's processes, fault tolerance and distribution out of the box.
 
-Continue with [Functions and blocks](../functions/), [Types](../types/), [Optional values and errors](../errors/) or [Streams and feeds](../streams/).
+Continue with [Functions and blocks](../functions/), [Types](../types/), [Errors](../errors/) or [Streams and feeds](../streams/).

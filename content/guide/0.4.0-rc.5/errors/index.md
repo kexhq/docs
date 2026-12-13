@@ -1,6 +1,6 @@
 ---
 id: "guide-0-4-0-rc-5-errors"
-title: "Optional values and errors"
+title: "Errors"
 description: "Return failures as values, pass them on with .try, recover with rescue and trying, and design your own error types."
 path: "/guide/0.4.0-rc.5/errors/"
 draft: false
@@ -644,4 +644,4 @@ Code that decides what to *do* should still match on the constructors; the messa
 | A failure has a sensible local answer | `rescue` or `trying` |
 | A bug: something that can't happen in a correct program | `die` |
 
-Continue with [Effects and local state](../effects/).
+Continue with [Blocks and small DSLs](../blocks/).

@@ -526,6 +526,6 @@ Here is a summary of the ways to run specs:
 | `tey test --list`, `tey test --json` | The same as `--test-list` and `--test-json` |
 | `tey test --interpret` | The package's specs with the interpreter |
 
-Inside a package, prefer `tey test`. Package specs usually import the package's modules with `using`, and only Tey knows where those modules and the dependencies live. The [next chapter](../packages/) shows how to create one.
+Inside a package, prefer `tey test`. Package specs usually import the package's modules with `using`, and only Tey knows where those modules and the dependencies live. [Packages and tooling](../packages/) shows how to create one.
 
-Continue with [Packages and tooling](../packages/).
+Continue with [A complete command-line program](../walkthrough/).

@@ -118,7 +118,7 @@ Questions about the filesystem, such as `FS.File.exists?(path)`, `file?` and `di
 
 ## Files and purity
 
-The [Functions chapter](../functions/) explained that pure functions cannot do side-effects. Reading a file is one: the same call can answer differently today than it did yesterday, because someone edited the file. This example won't compile:
+The [Functions chapter](../functions/) explained that pure functions cannot do side effects. Reading a file is one: the same call can answer differently today than it did yesterday, because someone edited the file. This example won't compile:
 
 ```kex filename="pure_read.kex"
 using FS

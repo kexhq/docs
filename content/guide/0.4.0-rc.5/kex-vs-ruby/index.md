@@ -393,7 +393,7 @@ cake: 5
 Total: 8
 ```
 
-The calculation went into the pure `receiptTotal`, and only the printing stayed in the `foul` function. When you read a `let` function in Kex, you know that it doesn't write a log, send an email or touch the database, no matter how deep its calls go. The [Side-effects section](../functions/) explains the rules, and the [effects chapter](../effects/) shows how to swap out effectful services in tests without mocking libraries.
+The calculation went into the pure `receiptTotal`, and only the printing stayed in the `foul` function. When you read a `let` function in Kex, you know that it doesn't write a log, send an email or touch the database, no matter how deep its calls go. The [Side effects section](../functions/) explains the rules, and the [effects chapter](../effects/) shows how to swap out effectful services in tests without mocking libraries.
 
 ## Types
 
@@ -427,4 +427,4 @@ To be fair about it:
 
 In exchange, Kex catches `nil` errors, missing cases and accidental mutation before the program runs, and it gives you the BEAM's concurrency for free.
 
-Continue with [Syntax and control flow](../syntax/), [Functions and blocks](../functions/), [Records](../records/) or [Optional values and errors](../errors/).
+Continue with [Syntax and control flow](../syntax/), [Functions and blocks](../functions/), [Records](../records/) or [Errors](../errors/).

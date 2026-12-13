@@ -34,7 +34,7 @@ Hip hip, hooray!
 
 `Block<Void>` reads as "a block that takes nothing and returns nothing useful". Inside `twice` the block is an ordinary binding called `action`, and `action()` runs it. Each call runs the code between `do` and `end` once more.
 
-You may have noticed that `twice` is a pure function (`let`), yet the block prints to the screen. The block was written in `main`, and `main` is allowed to have side-effects, so the effect belongs to `main`. `twice` only decides *when* the block runs. A pure function that writes an effectful block itself is still refused:
+You may have noticed that `twice` is a pure function (`let`), yet the block prints to the screen. The block was written in `main`, and `main` is allowed to have side effects, so the effect belongs to `main`. `twice` only decides *when* the block runs. A pure function that writes an effectful block itself is still refused:
 
 ```kex filename="pure_welcome.kex"
 let welcomeAll(names: [String]) -> Void do
@@ -794,4 +794,4 @@ One more block is worth knowing for DSLs: `using Module do ... end` brings a mod
 
 Blocks get you a long way towards a small DSL with nothing but ordinary functions. When parts of such a DSL are known before the program runs, Kex can even compute them while compiling; [Compile-time programming](../compiled/) shows how.
 
-Continue with [Strings and binary data](../strings/).
+Continue with [Effects and local state](../effects/).

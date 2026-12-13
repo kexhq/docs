@@ -90,7 +90,7 @@ A call always declares what it answers. If there is nothing to say, but the send
 
 ### Async slots
 
-The difference is easier to see when the server has real work to do. Let's open a kitchen where cooking takes a while. `Task.sleep` stands in for the cooking, and since waiting is a side-effect, both slots are `foul`, just like a [`foul` function](../functions/#side-effects):
+The difference is easier to see when the server has real work to do. Let's open a kitchen where cooking takes a while. `Task.sleep` stands in for the cooking, and since waiting is a side effect, both slots are `foul`, just like a [`foul` function](../functions/#side-effects):
 
 ```kex filename="kitchen.kex"
 record Kitchen do
@@ -211,7 +211,7 @@ main do
 end
 ```
 
-Calling a slot sends a message to another process, which is a side-effect. So, just like `IO.printLine`, slots can only be called from `main` and `foul` functions (see [Side-effects](../functions/#side-effects)).
+Calling a slot sends a message to another process, which is a side effect. So, just like `IO.printLine`, slots can only be called from `main` and `foul` functions (see [Side effects](../functions/#side-effects)).
 
 ## Changing the state
 
@@ -534,7 +534,7 @@ No answer: Timeout
 97 tickets left
 ```
 
-`sell` is declared as a `foul slot`, since sleeping is a side-effect. Slots are pure by default, just like functions. `within:` also takes a `Duration`, so `within: 1.second` works too.
+`sell` is declared as a `foul slot`, since sleeping is a side effect. Slots are pure by default, just like functions. `within:` also takes a `Duration`, so `within: 1.second` works too.
 
 Look closely at the numbers. The first call gave up after 100 milliseconds, but the office still sold that ticket: the second call answered `98`, not `99`. A timeout only means that the answer didn't arrive in time. It doesn't mean the request was ignored.
 
@@ -586,7 +586,7 @@ Ok(Ok(110)) : Result<Result<Integer, ?>, ?>
 
 `addSeats` answers `Deferred`, so the caller keeps waiting while the server goes on with other requests. That's why `remaining` could answer while the new seating plan was still printing. Each `sender` belongs to one call, so several callers waiting at the same time each get their own answer.
 
-`sender` is an ordinary value. A slot can also keep it in the state, and a later request can answer it, for example to make customers wait in line until more tickets go on sale. Answering is a side-effect, so the slot that calls `reply` has to be `foul`, but storing a `sender` isn't.
+`sender` is an ordinary value. A slot can also keep it in the state, and a later request can answer it, for example to make customers wait in line until more tickets go on sale. Answering is a side effect, so the slot that calls `reply` has to be `foul`, but storing a `sender` isn't.
 
 `addSeats` ran in a task here only so that `main` could ask for the remaining tickets in the meantime. The outer `Ok` comes from the task, the inner one from the call.
 
@@ -628,7 +628,7 @@ end
 100
 ```
 
-A cast sent through `self.after` returns a `Timer`, which you can `cancel` if the message isn't needed anymore. Setting up a timer is a side-effect, which is why `sell` became `foul`. Only casts can be sent this way: a server can never wait for an answer from itself.
+A cast sent through `self.after` returns a `Timer`, which you can `cancel` if the message isn't needed anymore. Setting up a timer is a side effect, which is why `sell` became `foul`. Only casts can be sent this way: a server can never wait for an answer from itself.
 
 ## Private slots
 

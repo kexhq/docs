@@ -613,4 +613,4 @@ The standard library's file and console handles work this way: `Readable`, `Writ
 | `someone: Introducing` | A parameter accepting any implementing type |
 | `[Introducing]` | A list of values of any implementing types |
 
-Continue with [Optional values and errors](../errors/).
+Continue with [Errors](../errors/).

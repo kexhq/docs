@@ -47,7 +47,7 @@ let fact(n: Integer) -> Integer do
 end
 ```
 
-**Why:** `let` declares a pure function, and printing is a side-effect. The same error appears when the effect is inside a block that a pure function writes, such as `names.each { |n| IO.printLine(n) }`.
+**Why:** `let` declares a pure function, and printing is a side effect. The same error appears when the effect is inside a block that a pure function writes, such as `names.each { |n| IO.printLine(n) }`.
 
 **Fix:** either return the data and print it in `main`, or declare the function with `foul`. See the [Functions chapter](../functions/).
 

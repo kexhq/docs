@@ -25,26 +25,35 @@ This edition of the guide follows the **0.4.0-rc.5** pre-release. Every example 
 3. [Syntax and control flow](syntax/): bindings, branches, matching, and loops.
 4. [Values and primitive types](values/): numbers, booleans, strings, characters, and atoms.
 5. [Compound values](overview/compound-types/): lists, tuples, maps, and ranges.
-6. [Functions and blocks](functions/): pure and `foul` functions, UFCS chains, and closures.
-7. [Types](types/): inference, annotations, generics, and sum types, with [Optional](types/optional/), [Result](types/result/), and [Either](types/either/).
+6. [Functions and blocks](functions/): pure and `foul` functions, blocks, UFCS chains, and partial application.
+7. [Types](types/): inference, annotations, sum types, generics, aliases, and distinct types, with [Optional](types/optional/), [Result](types/result/), and [Either](types/either/).
 
 ## Modeling data and programs
 
 8. [Pattern matching](patterns/): take values apart and handle every case.
 9. [Records](records/): named fields, defaults, and updated copies.
 10. [Traits](traits/): contracts and their implementations.
-11. [Optional values and errors](errors/): failures as values, `.try`, and `rescue`.
-12. [Effects and local state](effects/): `foul` code, local mutation, and capabilities.
-13. [Modules](modules/): group declarations and split a program into files.
-14. [Blocks and small DSLs](blocks/): your own block-taking functions and builders.
+11. [Errors](errors/): failures as values, `.try`, and `rescue`.
+12. [Blocks and small DSLs](blocks/): your own block-taking functions, closures, and builders.
+13. [Effects and local state](effects/): `foul` code, local mutation, and capabilities.
+14. [Modules](modules/): group declarations and split a program into files.
 
 ## Working with the outside world
 
-15. [Strings and binary data](strings/), [Time and units](time/), [Files and structured data](io/), and [Streams and feeds](streams/).
-16. [Testing](testing/) and [Packages and tooling](packages/).
-17. [A complete command-line program](walkthrough/): everything so far in one small tool.
-18. [Processes and tasks](processes/), [Typed servers](servers/), and [Networking](networking/).
-19. [Compile-time programming](compiled/): values and declarations computed while the program is built.
+15. [Strings and binary data](strings/): inspect, cut, format, and match text, and keep bytes apart from it.
+16. [Time and units](time/): durations, calendar dates, instants, and physical units.
+17. [Files and structured data](io/): files, handles, the environment, and JSON.
+18. [Streams and feeds](streams/): lazy and infinite sequences, and big files one line at a time.
+19. [Testing](testing/): specs, assertions, hooks, and stand-ins for files and the environment.
+20. [A complete command-line program](walkthrough/): everything so far in one small tool.
+21. [Packages and tooling](packages/): projects, dependencies, and publishing with Tey.
+
+## Concurrency and services
+
+22. [Processes and tasks](processes/): lightweight processes, typed messages, and supervisors.
+23. [Typed servers](servers/): state behind typed calls, served over HTTP.
+24. [Networking](networking/): URLs, HTTP clients, TCP, UDP, and WebSockets.
+25. [Compile-time programming](compiled/): values and declarations computed while the program is built.
 
 When something goes wrong, [Troubleshooting](troubleshooting/) lists common compiler errors and how to fix them.
 
@@ -56,3 +65,5 @@ If you already know one of these languages, its comparison shows what carries ov
 - [Kex vs Ruby](kex-vs-ruby/)
 - [Kex vs Elixir](kex-vs-elixir/)
 - [Kex vs TypeScript](kex-vs-typescript/)
+
+[Kex vs X](comparisons/) explains how the comparisons are written.

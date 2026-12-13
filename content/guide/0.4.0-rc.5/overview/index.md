@@ -262,7 +262,7 @@ Frying 3 lángos
 'three' is not a number
 ```
 
-The failure is visible in the function's type, so callers can't forget about it. See [Result](../types/result/) and [Optional values and errors](../errors/).
+The failure is visible in the function's type, so callers can't forget about it. See [Result](../types/result/) and [Errors](../errors/).
 
 ## Records and `make`
 

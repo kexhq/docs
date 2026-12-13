@@ -1,7 +1,7 @@
 ---
 id: "guide-0-4-0-rc-5-functions"
 title: "Functions and blocks"
-description: "Declarations, UFCS, higher-order functions, and closures."
+description: "Declarations, UFCS, higher-order functions, blocks, and partial application."
 path: "/guide/0.4.0-rc.5/functions/"
 draft: false
 template: "page"
@@ -247,9 +247,9 @@ end
 > end
 > ```
 
-## Side-effects
+## Side effects
 
-The examples so far had no side-effects. In this context we call any observable effect a side-effect, if it is other than the primary effect of returning a value. All the above examples showed pure functions, which just transform one value into another.
+The examples so far had no side effects. In this context we call any observable effect a side effect, if it is other than the primary effect of returning a value. All the above examples showed pure functions, which just transform one value into another.
 
 **Kex will refuse the usage of effectful functions in pure ones.** This example won't compile:
 
@@ -262,9 +262,9 @@ let fact(n: Integer) -> Integer do
 end
 ```
 
-`IO.printLine` looks harmless (and it kinda is), but technically it causes the side-effect of printing to the screen, which is very different from taking a number and returning a number (which it also does).
+`IO.printLine` looks harmless (and it kinda is), but technically it causes the side effect of printing to the screen, which is very different from taking a number and returning a number (which it also does).
 
-Kex wants to clearly separate pure functions from impure ones, so when users see pure functions they can be sure that the functions they are working with do no "spooky action at a distance". Examples of impure side-effects include:
+Kex wants to clearly separate pure functions from impure ones, so when users see pure functions they can be sure that the functions they are working with do no "spooky action at a distance". Examples of impure side effects include:
 
 - Writing to the screen
 - Accessing devices, operating system functions, like reading from the keyboard in any way
@@ -274,7 +274,7 @@ Kex wants to clearly separate pure functions from impure ones, so when users see
 
 ### Effect boundary
 
-The entry point `main` is the usual effect boundary for small programs. This means that `main` can do any side-effect pure functions can't. So the fixed example might look familiar:
+The entry point `main` is the usual effect boundary for small programs. This means that `main` can do any side effect pure functions can't. So the fixed example might look familiar:
 
 ```kex
 let fact(n: Integer) -> Integer do
@@ -287,18 +287,18 @@ main do
 end
 ```
 
-## Functions with side-effects
+## Functions with side effects
 
-The impure `main` is very useful, however not being able to put code doing side-effects outside of `main` would make programming very hard.
+The impure `main` is very useful, however not being able to put code doing side effects outside of `main` would make programming very hard.
 
 Most useful programs print to the console, work over the network, or do file management. There are some programming languages which managed to build complex solutions to manage this from pure contexts (like [Haskell](https://en.wikipedia.org/wiki/Haskell)), but Kex chose another route.
 
-Impure functions, which are allowed to do operations yielding side-effects, are defined via the `foul` keyword. It shows to the user that this function might not just transform values or calculate computations:
+Impure functions, which are allowed to do operations yielding side effects, are defined via the `foul` keyword. It shows to the user that this function might not just transform values or calculate computations:
 
 ```kex
 foul fact(n: Integer) -> Integer do
   let f = (2..n).product
-  IO.printLine("${n}! = ${f}")      # correct, no error, side-effects are allowed here
+  IO.printLine("${n}! = ${f}")      # correct, no error, side effects are allowed here
   return f
 end
 

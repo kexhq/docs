@@ -361,4 +361,4 @@ The only untested part is `main`, which is a few lines of plumbing. We tried it 
 - **Options.** If the tool grows flags like `--average`, don't take `args` apart by hand. The standard library's `OptionParser` declares the options, prints the help and reports bad input for you. Run `kex -s OptionParser` to see it.
 - **A package.** Once there are a few files and specs, turn it into a package with `tey new`, as described in [Packages and tooling](../packages/).
 
-Continue with [Processes and tasks](../processes/).
+Continue with [Packages and tooling](../packages/).

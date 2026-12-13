@@ -394,4 +394,4 @@ Run `tey help` to see every command your version supports.
 
 Kex has two ways to run a program. The default compiles it for the BEAM, the [Erlang virtual machine](https://en.wikipedia.org/wiki/BEAM_(Erlang_virtual_machine)). This is what `tey build` produces, and it is the one with real networking and distribution. The built-in interpreter (`kex -R`, or `--interpret` for Tey) needs no Erlang, which makes it handy for exploring and checking portable behavior. It is not a substitute for testing a BEAM service on the BEAM, though. The browser playground runs the interpreter compiled to WebAssembly, which doesn't mean that Kex programs can use browser APIs.
 
-Continue with [A complete command-line program](../walkthrough/).
+Continue with [Processes and tasks](../processes/).

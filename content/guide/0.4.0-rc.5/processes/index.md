@@ -298,7 +298,7 @@ end
 The office is closed with 98 tickets left
 ```
 
-`office` is a `foul` function, since receiving and sending are side-effects. Each arm calls `office` again with the next state: `SellOne` continues with one ticket less, while `HowMany` answers and continues with the same number. The state lives in the function's parameter, so nothing is ever mutated. `Stop` simply doesn't call `office` again, so the process ends.
+`office` is a `foul` function, since receiving and sending are side effects. Each arm calls `office` again with the next state: `SellOne` continues with one ticket less, while `HowMany` answers and continues with the same number. The state lives in the function's parameter, so nothing is ever mutated. `Stop` simply doesn't call `office` again, so the process ends.
 
 > [!NOTE]
 > In most languages a function that calls itself forever would eventually run out of stack. A call that is the last thing a function does is a [tail call](https://en.wikipedia.org/wiki/Tail_call), and BEAM runs it without growing the stack, so a process can loop like this for years.

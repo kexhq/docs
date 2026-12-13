@@ -472,4 +472,4 @@ The `module Name` header form avoids this confusion, since there everything in t
 > [!NOTE]
 > Larger programs should be [Tey](../packages/) packages. A package keeps its sources under `src/`, and `tey run` and `tey test` pass the right source roots to the compiler, including those of the package's dependencies.
 
-Continue with [Blocks and small DSLs](../blocks/).
+Continue with [Strings and binary data](../strings/).

@@ -366,4 +366,4 @@ To be fair about it:
 
 In exchange, Kex gives you immutable values, exhaustive matching, errors in signatures and effect tracking, all checked by the compiler with no escape hatch to forget about.
 
-Continue with [Types](../types/), [Optional](../types/optional/), [Optional values and errors](../errors/) or [Records](../records/).
+Continue with [Types](../types/), [Optional](../types/optional/), [Errors](../errors/) or [Records](../records/).
