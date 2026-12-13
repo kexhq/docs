@@ -9,7 +9,7 @@ guide-backend: "beam"
 ---
 The [previous chapter](../servers/) built an HTTP server. This one looks at the other side of the wire: making requests, opening sockets, and the values that describe where to connect, such as URLs, IP addresses and ports.
 
-Networking is not part of the prelude. Each protocol has its own module. You can always call one by its full name, like `Net.HTTP.get`, and `using` brings its names in, so you can write just `HTTP.get`:
+Networking is not part of the prelude: each protocol lives in its own module. You can always write the full name, like `Net.HTTP.get`, or bring the names in with `using` and write just `HTTP.get`:
 
 | Module | Purpose |
 | --- | --- |
@@ -96,7 +96,22 @@ mailto:ada@example.com -> MissingAuthority: URL requires an authority
 https://kávé.example/ -> NonASCII: URI contains non-ASCII text
 ```
 
-`/fruit/plum` is a perfectly good URI *reference*, just not a URL, since it doesn't say where to connect. `URI.parse` accepts references like that, and `resolve` combines one with a base URL, the same way a browser follows a relative link:
+The last check failed because URLs may only contain ASCII. Text with other characters, called an [IRI](https://en.wikipedia.org/wiki/Internationalized_Resource_Identifier), has to cross an explicit boundary. `URI.fromIRI` converts the host to [Punycode](https://en.wikipedia.org/wiki/Punycode) and escapes the rest:
+
+```kex filename="iri.kex"
+using URI
+
+main do
+  let iri = URI.fromIRI("https://kávé.example/menü").try
+  IO.printLine(iri)
+end
+```
+
+```output filename="OUTPUT"
+https://xn--kv-mia7a.example/men%C3%BC
+```
+
+The second check, `/fruit/plum`, is a perfectly good URI *reference*, just not a URL, since it doesn't say where to connect. `URI.parse` accepts references like that, and `resolve` combines one with a base URL, the same way a browser follows a relative link:
 
 ```kex filename="resolve.kex"
 using URI
@@ -112,21 +127,6 @@ end
 ```output filename="OUTPUT"
 https://orchard.example/fruit/apple?kg=5
 https://orchard.example/shop
-```
-
-The last example of `invalid_url.kex` failed because URLs may only contain ASCII. Text with other characters, called an [IRI](https://en.wikipedia.org/wiki/Internationalized_Resource_Identifier), has to cross an explicit boundary. `URI.fromIRI` converts the host to [Punycode](https://en.wikipedia.org/wiki/Punycode) and escapes the rest:
-
-```kex filename="iri.kex"
-using URI
-
-main do
-  let iri = URI.fromIRI("https://kávé.example/menü").try
-  IO.printLine(iri)
-end
-```
-
-```output filename="OUTPUT"
-https://xn--kv-mia7a.example/men%C3%BC
 ```
 
 ### Query strings and forms
@@ -154,7 +154,7 @@ https://orchard.example/shop/plum%20jam?fruit=plum%20%26%20pear&ripe
 name=Ada+Lovelace&fruit=k%C3%B6rte
 ```
 
-A query entry's value is an Optional, since `?ripe` is a key without any value. HTML forms use a slightly different encoding, where a space becomes `+` instead of `%20`, so they have their own `URI.Form` type.
+A query entry's value is an `Optional`, since `?ripe` is a key without any value. HTML forms use a slightly different encoding, where a space becomes `+` instead of `%20`, so they have their own `URI.Form` type.
 
 ## IP addresses and ports
 
@@ -209,14 +209,11 @@ Ok(Net.Port { value: 48213 }) : Result<Net.Port, ?>
 Error(Net.NetError { kind: Parse, operation: IP, message: "port must be between 0 and 65535", phase: None, progress: None }) : Result<?, Net.NetError>
 ```
 
-The `Error` holds a `NetError`, the error type that every network module returns. Its `kind` is the part to `match` on, since it is the same on every backend. In a pattern, write the kinds as `Net.Timeout`, or add `using Net` to write them bare. `message` is meant for people, and its wording might change.
+### Network errors
 
-```kex filename="stdlib"
-# Under Net:
-type NetErrorKind = Parse | Resolve | Connect | Protocol | Timeout | Cancelled | Limit | Closed
-                  | ReadInProgress | UnsupportedBackend | UnsupportedOption | BrowserRestricted
-                  | OpaqueRedirect | MockEmpty | Backend
-```
+The `Error` above holds a `NetError`, the error type that every network module returns. Its `kind` is the part to `match` on, since it is the same on every backend. In a pattern, write the kinds as `Net.Timeout`, or add `using Net` to write them bare. `message` is meant for people, and its wording might change.
+
+The kinds you will meet most are `Parse`, `Connect`, `Timeout`, `Limit` and `Closed`. The [standard library](/prelude/) lists the rest.
 
 ## HTTP requests
 
@@ -259,6 +256,8 @@ Jó napot!
 404 success? false
 ```
 
+Header names are case-insensitive, so `headers.get("content-type")` would have worked too. The body is `Binary`, because a server can send anything, from text to images. `to(String)` decodes it as UTF-8 and returns an `Optional`, which is `None` when the bytes aren't valid text.
+
 A request to the rest of the world looks exactly the same. Only the URL differs:
 
 ```kex
@@ -268,8 +267,6 @@ main do
   let response = HTTP.get("https://example.com/")
 end
 ```
-
-Header names are case-insensitive, so `headers.get("content-type")` would have worked too. The body is `Binary`, because a server can send anything, from text to images. `to(String)` decodes it as UTF-8 and returns an Optional, which is `None` when the bytes aren't valid text.
 
 ### Two kinds of failure
 
@@ -305,9 +302,9 @@ Besides `status.success?` for `2xx` codes, `Status` has `redirect?`, `clientErro
 
 ### A client of your own
 
-`HTTP.get` opens a fresh client and closes it again for every request, which suits scripts. A program that makes many requests should open a `Client` once, so that it can reuse its connections. `get`, `post`, `put`, `patch`, `delete`, `head` and `options` are all there.
+`HTTP.get` opens a fresh client and closes it again for every request, which suits scripts. A program that makes many requests should open a `Client` once, so that it can reuse its connections. A `Client` has a function for every common HTTP method: `get`, `post`, `put`, `patch`, `delete`, `head` and `options`.
 
-Let's revisit the ticket office from the [servers chapter](../servers/#a-ticket-office-on-the-web), this time with a client that buys the tickets:
+Let's revisit the ticket office from [Typed servers](../servers/#a-ticket-office-on-the-web), this time with a client that buys the tickets:
 
 ```kex filename="office_client.kex"
 using Net.HTTP
@@ -424,7 +421,7 @@ The impatient request gave up after 200 milliseconds, while the second one used 
 > [!TIP]
 > **Every network operation in Kex has a limit.** Nothing waits forever or reads without bound by default, so a slow or hostile server can't hang your program or fill its memory.
 
-HTTPS works out of the box, and certificates are verified by default. The client buffers whole responses: streaming bodies, cookies, redirects and compression are not part of the current API.
+HTTPS works out of the box, and certificates are verified by default. The client buffers whole responses: streaming bodies, cookies and compression are not part of the current API.
 
 ## Sockets
 
@@ -472,7 +469,7 @@ Customer heard: One ticket for Dóra, enjoy the show!
 
 `TCP.bind` starts listening, and `accept` waits for the next connection, here for at most two seconds. `TCP.connectTo` with a block connects, runs the block with the connection, closes it, and returns the block's value in an `Ok`. On both sides, `printLine` sends one line of text and `readLine` receives one, just like on the console.
 
-Reading can fail, so `readLine` returns a `Result`. Inside it is an Optional, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connectTo`, the customer ends up with three layers, and the `match` takes them apart in one go. The clerk is less careful: `.try` gives up on a broken connection, and `or` writes the ticket for `nobody` when the customer hung up.
+Reading can fail, so `readLine` returns a `Result`. Inside it is an `Optional`, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connectTo`, the customer ends up with three layers, and the `match` takes them apart in one go. The clerk is less careful: `.try` gives up on a broken connection, and `or` writes the ticket for `nobody` when the customer hung up.
 
 When nobody shows up or nobody listens, you get the usual `NetError`:
 
@@ -498,8 +495,6 @@ end
 accept: Timeout
 connect: Connect
 ```
-
-Without a timeout argument, accepting and receiving give up after 30 seconds.
 
 ### Reading bytes
 
@@ -546,7 +541,7 @@ The first line fit into 64 bytes, newline included. The second didn't fit into 1
 | `receiveUntil(delimiter, limit)` | Bytes up to and including `delimiter` |
 | `sendAll(bytes)` | Sends every byte, and returns how many were sent |
 
-Each `receive` function also takes a timeout as its last argument.
+Each `receive` function also takes a timeout as its last argument. Without one, it gives up after 30 seconds, and so does `accept`.
 
 ### UDP
 
@@ -625,8 +620,7 @@ foul echoBack(socket: Connection) -> Void do
 end
 
 foul socketRoute(request: Request<Binary>, context: Context) -> Response<Binary> = WebSocket.upgrade(request) do |handshake|
-  let handler : Connection -> Void = { |socket| echoBack(socket) }
-  Accept(handler, Headers.empty, None)
+  Accept(~echoBack, Headers.empty, None)
 end
 
 foul hear(socket: Connection) do
@@ -660,10 +654,11 @@ You said: Hány jegy maradt?
 Timeout: WebSocket operation timed out
 ```
 
-The `echoBack` handler answers every text message and calls itself to wait for the next one, just like the processes in the [processes chapter](../processes/#long-running-processes). The third `hear` waited 300 milliseconds and got a `Timeout`, because the client had nothing left to say.
+The `echoBack` handler answers every text message and calls itself to wait for the next one, just like the long-running processes in [Processes and tasks](../processes/#long-running-processes). The third `hear` waited 300 milliseconds and got a `Timeout`, because the client had nothing left to say.
 
 A few details are worth knowing:
 
+- `WebSocket.upgrade` hands the block the client's `handshake`, so you can look at the subprotocols it offers before you decide. `Accept` takes the connection handler, extra response headers, and the subprotocol to agree on (`None` here).
 - The function is called `receiveMessage`, since `receive` is the keyword for a process's mailbox.
 - Without a timeout, `receiveMessage` waits as long as the connection stays open. A quiet WebSocket is normal, and not an error. A `Timeout` means that nothing arrived in time, while `Closed` means that the connection is gone.
 - `Net.HTTP` and `Net.HTTP.WebSocket` both have a `ClientOptions` record. Importing both needs `except:` to keep the name unambiguous.

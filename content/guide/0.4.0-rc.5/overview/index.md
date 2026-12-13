@@ -10,6 +10,20 @@ Kex is a functional programming language that looks a lot like Ruby, but is stat
 
 This chapter is a quick tour. Each idea gets a short example and a link to the chapter that explains it properly, so don't worry if not everything sticks the first time. To keep things tasty, we'll build a tiny [lángos](https://en.wikipedia.org/wiki/L%C3%A1ngos) stand along the way.
 
+## How to read this guide
+
+The chapters build on each other, so reading them in order works best. A few conventions you'll see everywhere:
+
+- A code block with a `main` is a complete program. Its output follows in a block titled **OUTPUT**.
+- `# ERROR:` comments mark lines the compiler rejects, with the message it prints. These examples are meant to fail, and a fixed version usually follows.
+- Blocks titled **stdlib** are excerpts from the standard library, shown so you can see a type or a signature.
+- Hungarian food appears more often than strictly necessary.
+
+Coming from Ruby, Elixir, Haskell or TypeScript? [Kex vs X](../comparisons/) sums up what is familiar and what is different, and you can read it before or after the guide.
+
+> [!NOTE]
+> Kex is still before version 1.0, and the language changes between releases without deprecation cycles. This guide follows 0.4.0-rc.5, a pre-release of 0.4.0.
+
 ## Hello, Kex
 
 Every program starts at its `main` block:
@@ -39,7 +53,7 @@ main do
 end
 ```
 
-The compiler refuses to run this program. When you read `let price = 900`, you can be sure `price` is `900` everywhere below it, no matter what other code runs in between. When an algorithm really needs a changing variable, `var` creates one. Lists, maps and records don't change either: a function that "adds" an element gives you a new list and leaves the original alone.
+The compiler refuses to run this program. When you read `let price = 900`, you can be sure `price` is `900` everywhere below it, no matter what other code runs in between. When an algorithm really needs a binding that changes, `var` creates one. Even then only the binding changes: lists, maps and records are never modified in place. A function that "adds" an element gives you a new list and leaves the original alone.
 
 [Syntax and control flow](../syntax/) covers bindings, `var` and the rest of the basic syntax.
 
@@ -198,7 +212,7 @@ sour cream, cheese, extra kolbász
 1850
 ```
 
-A `Topping` is exactly one of the four alternatives, and `Extra` carries a `String` describing the extra. `priceOf` has one clause per alternative, while `toppingName` does the same with `match`. Both pick the right branch based on the value's shape and take the data out of `Extra(thing)`.
+A `Topping` is exactly one of the four alternatives, and `Extra` carries a `String` describing the extra. `priceOf` has one clause per alternative, and `toppingName` does the same with `match` arms. Both pick the alternative that fits the value. `Extra(thing)` also takes the string out of an `Extra`, so the arm can use it.
 
 The compiler knows every alternative, so it notices when one is forgotten:
 
@@ -262,7 +276,7 @@ Frying 3 lángos
 'three' is not a number
 ```
 
-The failure is visible in the function's type, so callers can't forget about it. See [Result](../types/result/) and [Optional values and errors](../errors/).
+The failure is visible in the function's type, so callers can't forget about it. See [Result](../types/result/) and [Errors](../errors/).
 
 ## Records and `make`
 
@@ -297,7 +311,7 @@ false
 true
 ```
 
-Inside `make Order`, `@toppings` is the `toppings` field of the order the function was called on. `paid?` has a default value, so the literal can leave it out. `pay` doesn't modify the order. `New { paid?: true }` makes a copy with one field changed, which is why `order` is still unpaid after the call.
+`paid?` has a default value, so the literal can leave it out. Inside `make Order`, `@toppings` is the `toppings` field of the order the function was called on. `pay` doesn't modify the order: `New { paid?: true }` makes a copy with one field changed, which is why `order` is still unpaid after the call.
 
 A `make` block is not a class. `order.summary` is the function `summary` called with `order` as its first argument, exactly like `2.priceOf` earlier. [Records](../records/) and [Traits](../traits/) go further.
 
@@ -322,27 +336,6 @@ end
 
 Both lángos are fried at the same time. `await` waits for a task and returns a `Result`, because the work in the other process might fail. [Processes and tasks](../processes/) and [Typed servers](../servers/) cover concurrency, but they build on everything before them, so read the earlier chapters first.
 
-## Where your program runs
+Kex can also run your program with its built-in interpreter (`kex -R`). [Getting started](../getting-started/) shows both ways.
 
-Most examples in this guide run the same way on both of Kex's backends; the few that need the BEAM, such as networking, say so:
-
-| Backend | Command | Good for |
-| --- | --- | --- |
-| BEAM | `kex file.kex` | The default. Compiles through [Core Erlang](https://www.erlang.org/blog/core-erlang-by-example/) and runs on the Erlang VM, with its processes, distribution and tooling |
-| Interpreter | `kex -R file.kex` | A tree-walk interpreter built into the compiler, handy for quick experiments |
-
-Both backends check the program the same way before running it, so type errors and missing `match` cases are reported whichever one you pick.
-
-## How to read this guide
-
-The chapters build on each other, so reading them in order works best. A few conventions you'll see everywhere:
-
-- A code block with a `main` is a complete program. Its output follows in a block titled **OUTPUT**.
-- `# ERROR:` comments mark lines the compiler rejects, with the message it prints. These examples are meant to fail, and a fixed version usually follows.
-- Blocks titled **stdlib** are excerpts from the standard library, shown so you can see a type or a signature.
-- Hungarian food appears more often than strictly necessary.
-
-> [!NOTE]
-> Kex is still before version 1.0, and the language changes between releases without deprecation cycles. This guide describes 0.4.0.
-
-Continue with [Getting started](../getting-started/). Once you have read the [Values chapter](../values/), [Compound values](compound-types/) gives a closer look at lists, tuples, maps and ranges.
+Continue with [Getting started](../getting-started/).

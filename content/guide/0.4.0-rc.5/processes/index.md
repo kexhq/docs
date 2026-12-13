@@ -12,7 +12,7 @@ Every program so far did one thing at a time. Real programs rarely have that lux
 Kex takes its answer from [Erlang](https://en.wikipedia.org/wiki/Erlang_(programming_language)) and runs on the same virtual machine, [BEAM](https://en.wikipedia.org/wiki/BEAM_(Erlang_virtual_machine)). Work is split into **processes**: small, isolated workers that share no memory and talk to each other only by sending messages. This is called the [actor model](https://en.wikipedia.org/wiki/Actor_model). A BEAM process is not an operating-system process or thread. It costs a few kilobytes, so a program can easily run hundreds of thousands of them.
 
 > [!NOTE]
-> The examples in this chapter run on the BEAM backend, which is what a plain `kex file.kex` uses. The tree-walking interpreter (`kex -R`) supports most of the basics, but it does not isolate processes the same way and it lacks nested supervisors.
+> The examples in this chapter run on the BEAM backend, which is what a plain `kex file.kex` uses. The tree-walking interpreter (`kex -R`) supports most of the basics, but it does not isolate processes the same way. Its limits on supervisors are listed with them.
 
 ## Spawning a process
 
@@ -69,7 +69,7 @@ The process saw `100`, the value at the moment it was spawned. Because processes
 
 ## Sending messages
 
-`spawn` returns a handle to the new process. Calling `send` on it puts a message into the process's **mailbox**, and `receive` takes the next message out:
+`spawn` returns a handle to the new process, often called a *pid* (process identifier), as in Erlang. Calling `send` on it puts a message into the process's **mailbox**, and `receive` takes the next message out:
 
 ```kex filename="greeter.kex"
 main do
@@ -248,7 +248,7 @@ Hello, Ada!
 No reply :(
 ```
 
-Bob's greeting arrived in the mailbox of a process that had already finished.
+Bob's greeting went to a greeter that had already finished, so instead of hanging, `main` took the `after` branch.
 
 > [!TIP]
 > **Always put a timeout on a `receive` that waits for an answer.** A missing reply then becomes a branch you handle, not a program that hangs.
@@ -298,7 +298,7 @@ end
 The office is closed with 98 tickets left
 ```
 
-`office` is a `foul` function, since receiving and sending are side-effects. Each arm calls `office` again with the next state: `SellOne` continues with one ticket less, while `HowMany` answers and continues with the same number. The state lives in the function's parameter, so nothing is ever mutated. `Stop` simply doesn't call `office` again, so the process ends.
+`office` is a `foul` function, since receiving and sending are side effects. Each arm calls `office` again with the next state: `SellOne` continues with one ticket less, while `HowMany` answers and continues with the same number. The state lives in the function's parameter, so nothing is ever mutated. `Stop` simply doesn't call `office` again, so the process ends.
 
 > [!NOTE]
 > In most languages a function that calls itself forever would eventually run out of stack. A call that is the last thing a function does is a [tail call](https://en.wikipedia.org/wiki/Tail_call), and BEAM runs it without growing the stack, so a process can loop like this for years.
@@ -326,11 +326,9 @@ Choosing between them is a matter of taste. The recursive version makes every st
 > [!TIP]
 > **Give every long-running process a way to stop.** A `Stop` message lets its owner shut it down deliberately, instead of leaving it waiting in the background.
 
-Writing every request and reply by hand gets repetitive once a process has more than a few operations. The [next chapter](../servers/) introduces typed servers, which generate this plumbing for you.
-
 ### Finding a process by name
 
-Passing a handle to everyone who needs it can be inconvenient. `Process.register` gives a process a name, an atom, and `Process.whereIs` looks it up again. Since a process with that name might not exist, `whereIs` returns an [Optional](../types/optional/):
+Passing a handle to everyone who needs it can be inconvenient. `Process.register` gives a process a name, an atom, and `Process.whereIs` looks it up again. Since a process with that name might not exist, `whereIs` returns an [`Optional`](../types/optional/):
 
 ```kex filename="names.kex"
 foul clerk do
@@ -397,9 +395,9 @@ end
 The worker is down: :paper_jam
 ```
 
-When the monitored process ends, the watcher receives a `(:DOWN, reference, :process, pid, reason)` tuple. These are the same messages Erlang uses, so the reference and the process id are Erlang values that differ on every run. The pattern ignores them and keeps only the reason. A process that simply reaches the end of its block exits with the reason `:normal`.
+When the monitored process ends, the watcher receives a `(:DOWN, reference, :process, pid, reason)` tuple. These are the same messages Erlang uses, so the reference and the pid are Erlang values that differ on every run. The pattern ignores them and keeps only the reason. A process that simply reaches the end of its block exits with the reason `:normal`.
 
-A monitor works in one direction: the watcher is told, and nothing else happens to it. `ref.demonitor` on the reference `monitor` returned stops watching.
+A monitor works in one direction: the watcher is told, and nothing else happens to it. `monitor` returns a reference. Call `demonitor` on it when you no longer want to be told.
 
 ### Links
 
@@ -439,6 +437,8 @@ middle is down: :paper_jam
 > [!NOTE]
 > `main` itself is treated differently. Instead of being killed, it receives an `(:EXIT, pid, reason)` message when a linked process crashes, so a crash elsewhere doesn't end your whole program without warning.
 
+Here is everything you can do with a process handle so far:
+
 | Spelling | Meaning |
 | --- | --- |
 | `pid.send(message)` | Put `message` into the process's mailbox |
@@ -450,7 +450,7 @@ middle is down: :paper_jam
 | `Process.self` | The current process |
 | `Process.exit(pid, reason)` | End a process with `reason` |
 | `Process.register(pid, :name)` | Give a process a name |
-| `Process.whereIs(:name)` | Find a named process, as an Optional |
+| `Process.whereIs(:name)` | Find a named process, as an `Optional` |
 
 ## Tasks
 
@@ -471,7 +471,7 @@ Ok(55) : Result<Integer, ?>
 Ok("CECÍLIA") : Result<String, ?>
 ```
 
-`await` returns a [Result](../types/result/), since the work might fail in the other process. No `spawn`, `send` or `receive` was needed. `Task` is an ordinary library built on top of them.
+`await` returns a [`Result`](../types/result/), since the work might fail in the other process. No `spawn`, `send` or `receive` was needed. `Task` is an ordinary library built on top of them.
 
 The real benefit shows when the work is slow. Start every task first, then wait for them:
 
@@ -546,6 +546,8 @@ end
 No luck: (:exit, :no_such_tree)
 Ok("a crate of plums") : Result<String, ?>
 ```
+
+The reason arrives wrapped in an `(:exit, reason)` tuple, which tells a crash apart from other failures such as `:timeout`.
 
 `await(1000)` waits at most a second. A task that takes longer gives `Error(:timeout)`, but it is not cancelled. It keeps running, and you can wait for it again:
 
@@ -723,7 +725,21 @@ A named BEAM instance is called a **node**, and nodes that share a secret cookie
 kex --sname shop --cookie secret shop.kex
 ```
 
-The `Node` module tells you about the current node. It is outside the prelude, so write `Node.alive?` in full, or add `using Node`. Without a name, `Node.alive?` is `false` and `Node.self` is `:nonode@nohost`. Started with `--sname kexguide`, the same program reports `true` and a name such as `:kexguide@yourhost`.
+The `Node` module tells you about the current node. It is outside the prelude, so write `Node.alive?` in full, or add `using Node`:
+
+```kex filename="node.kex"
+main do
+  IO.printLine(Node.alive?)
+  IO.printLine(Node.self)
+end
+```
+
+```output filename="OUTPUT"
+false
+:nonode@nohost
+```
+
+Without a name, the program is not a node. Start it with `kex --sname kexguide node.kex`, and it prints `true` and a name such as `:kexguide@yourhost`.
 
 Once two nodes are connected with `Node.connect`, a `Process` handle from one node works on the other: `send`, `link` and `monitor` cross the network unchanged. `Node.send(node, :name, message)` sends to a registered process on another node, and `Node.spawn(node) do ... end` runs a block there.
 
@@ -731,5 +747,7 @@ Once two nodes are connected with `Node.connect`, a `Process` handle from one no
 > **Treat the cookie as a password.** Anyone with it can run code on your nodes. Keep it out of source control, and don't expose a development cluster to untrusted networks.
 
 Plain data such as numbers, strings, lists, tuples and records crosses between nodes as it is. Anything that carries a function, like a lambda, needs the same compiled code on both sides. Remote calls can also fail in new ways, since the network between the nodes can break, so always wait for remote answers with a timeout.
+
+Writing every request and reply by hand gets repetitive once a process has more than a few operations. The next chapter introduces typed servers, which generate this plumbing for you.
 
 Continue with [Typed servers](../servers/).

@@ -8,7 +8,7 @@ template: "page"
 ---
 The [Values chapter](../values/) showed how to write strings: double quotes, interpolation with `${}`, and backtick strings. This chapter is about what you do with text once you have it. Most programs spend a surprising amount of time cleaning up, cutting apart and gluing together text, so the standard library ships with plenty of tools for it.
 
-Throughout the chapter we will help a small coffee roaster with a webshop. Orders arrive as plain text, and by the end we will turn them into a nicely formatted receipt.
+Throughout the chapter we will help a small coffee roaster with a webshop. Orders arrive as plain text, and halfway through we will turn them into a nicely formatted receipt; the later sections add patterns, templates and raw bytes.
 
 ## Characters, bytes and graphemes
 
@@ -32,7 +32,7 @@ end
 [107, 195, 161, 118, 195, 169]
 ```
 
-`kávé` has four characters, but `á` and `é` need two bytes each in UTF-8 (`195, 161` and `195, 169`), so the string takes six bytes. `count` (and its alias `length`) always answers the first number. You only need `byteSize` when something outside your program measures in bytes, like a network protocol or a database column.
+`kávé` has four characters, but `á` and `é` need two bytes each in UTF-8 (`195, 161` and `195, 169`), so the string takes six bytes. `count` (and its alias `length`) always counts characters. You only need `byteSize` when something outside your program measures in bytes, like a network protocol or a database column.
 
 What a person sees as one character might still be several Unicode characters, though. Flags and accented letters can be built from multiple [code points](https://en.wikipedia.org/wiki/Code_point):
 
@@ -64,7 +64,7 @@ é
 
 ## Looking inside a string
 
-The simplest questions about text are yes-or-no questions. As usual in Kex, functions answering with `Bool` end with `?`:
+The simplest questions about text are yes-or-no questions. As usual in Kex, functions that return a `Bool` end with `?`:
 
 ```kex filename="order.kex"
 main do
@@ -74,6 +74,7 @@ main do
   IO.printLine(order.startsWith?("3"))
   IO.printLine(order.endsWith?("cake"))
   IO.printLine(order.occurrences("bags"))
+  IO.printLine("   ".blank?)
 end
 ```
 
@@ -82,9 +83,12 @@ true
 true
 false
 2
+true
 ```
 
-Finding where something is might fail, since the thing might not be there at all. So `indexOf` answers an [`Optional`](../types/optional/), just like reading a single character with `first`, `last` or `get`:
+`occurrences` counts how often a piece of text appears. `empty?` tells whether a string has no characters at all, while `blank?` is also `true` for a string of only whitespace, like `"   "`. `present?` is the opposite of `blank?`.
+
+Finding where something is might fail, since the thing might not be there at all. So `indexOf` returns an [`Optional`](../types/optional/), just like reading a single character with `first`, `last` or `get`:
 
 ```kex filename="order.kex"
 main do
@@ -108,7 +112,7 @@ None : Optional
 '?' : Char
 ```
 
-The two-argument `get` takes a default for when the index is out of range, so it answers a plain `Char`.
+The two-argument `get` takes a default for when the index is out of range, so it returns a plain `Char`.
 
 Forgetting that a character is optional is one of the most common mistakes. This example won't compile:
 
@@ -119,7 +123,7 @@ main do
 end
 ```
 
-`first` answers a `Char?`, since an empty string has no first character, and `upperCase` only works on a `Char` that is surely there. Either `map` over the optional and give a fallback, or reach for `capitalize`, which is shown below:
+`first` returns a `Char?`, since an empty string has no first character, and `upperCase` only works on a `Char` that is surely there. Either `map` over the optional and give a fallback, or reach for `capitalize`, which is shown below:
 
 ```kex filename="capital.kex"
 main do
@@ -158,7 +162,7 @@ tea
  bags of kávé, 12 bags of tea
 ```
 
-All of these count characters, so `á` never gets cut in half. None of them fail either: taking 100 characters of a short string just answers the whole string.
+All of these count characters, so `á` never gets cut in half. None of them fail either: taking 100 characters of a short string just returns the whole string.
 
 Strings also work with the same [higher-order functions](../functions/#higher-order-functions) as lists. They call the block with one `Char` at a time:
 
@@ -216,7 +220,7 @@ Etióp yirgacheffe kávé
 
 The square brackets only make the spaces visible. Case conversion understands accented letters, so `é` becomes `É`, not something broken. `capitalize` upper-cases the first character and lower-cases all the others.
 
-`removePrefix` and `removeSuffix` cut something off only when it is there, so you don't have to check first:
+`removePrefix` and `removeSuffix` cut something off only when it is there, so you don't have to check first. `enclose` and `repeat` go the other way and add text:
 
 ```kex filename="affix.kex"
 main do
@@ -248,8 +252,6 @@ When you generate code, configuration or URLs you often have to convert names be
 | `pascalCase` | `OrderCount` | `HttpServer` |
 
 They split words at spaces, `_`, `-` and changes of case, so they also convert from one convention to another (`"orderCount".snakeCase` is `order_count`).
-
-Finally, `empty?` tells whether a string has no characters at all, while `blank?` is also `true` for a string of only whitespace, like `"   "`. `present?` is the opposite of `blank?`.
 
 ## Splitting and joining
 
@@ -357,9 +359,9 @@ None : Optional
 Error(Trailing(4, "x2")) : Result<?, NumberParseError>
 ```
 
-Conversions with `to` answer an `Optional`, because they can fail. `Integer.parse` answers a [`Result`](../types/result/) instead, so on a failure it can also tell you where and why the input went wrong.
+Conversions with `to` return an `Optional`, because they can fail. `Integer.parse` returns a [`Result`](../types/result/) instead, so on a failure it can also tell you where and why the input went wrong. The `?` in its inspected type stands for the success type, which an `Error` doesn't carry.
 
-Now we can turn an order line into real values. The function answers `None` when a line is malformed, and `.try` makes the whole function give up as soon as one step fails:
+Now we can turn an order line into real values. The function returns `None` when a line is malformed, and `.try` makes the whole function give up as soon as one step fails:
 
 ```kex filename="parse_order.kex"
 parseOrder : String -> (String, Integer, Integer)?
@@ -382,6 +384,8 @@ end
 Just(("Etióp kávé", 2, 4900)) : Optional<Tuple>
 None : Optional
 ```
+
+`IO.inspect` shortens the tuple's type to `Tuple`.
 
 ## Formatting output
 
@@ -436,6 +440,8 @@ main do
 end
 ```
 
+### Printing the receipt
+
 Putting everything together, we can print the shop's receipt. Somebody also ordered "lots" of tea, which `parseOrder` can't read, so that line is skipped:
 
 ```kex filename="receipt.kex"
@@ -489,9 +495,9 @@ Total:                  27000 HUF
 
 ## Regular expressions
 
-Literal `split` and `replace` only get you so far. When you need to describe the *shape* of text, like "some digits followed by a word", you need [regular expressions](https://en.wikipedia.org/wiki/Regular_expression). They are not part of the prelude. You can always call a `Regex` function by its full name, like `Regex.splitLimit`, but the `regex` tag and functions like `matches?` on a string only work after `using Regex`.
+Literal `split` and `replace` only get you so far. When you need to describe the *shape* of text, like "some digits followed by a word", you need [regular expressions](https://en.wikipedia.org/wiki/Regular_expression).
 
-Forgetting it is an easy mistake to make. This example won't compile:
+Regular expressions live in the `Regex` module, outside the prelude. You can always call a `Regex` function by its full name, like `Regex.splitLimit`, but the `regex` tag and string functions like `matches?` only work after `using Regex`, and forgetting it is an easy mistake. This example won't compile:
 
 ```kex filename="no_using.kex"
 main do
@@ -557,7 +563,7 @@ kávé: 3
 tea: 12
 ```
 
-`matches` (without the `?`) answers the first match as a `Match?`, so it has to be unwrapped. `get` with a default answers a plain `String`; without one it answers a `String?`, because a group might not take part in a match at all. Also notice that `\w` matched `á`: patterns understand Unicode.
+`matches` (without the `?`) returns the first match as a `Match?`, so it has to be unwrapped. `get` with a default returns a plain `String`; without one it returns a `String?`, because a group might not take part in a match at all. Also notice that `\w` matched `á`: patterns understand Unicode.
 
 ### Replacing and splitting with patterns
 
@@ -604,7 +610,7 @@ main do
 end
 ```
 
-Sometimes the pattern only arrives while the program runs, say from a configuration file. The function form `regex(...)` compiles a normal string and answers a `Result`, so you have to handle a bad pattern:
+Sometimes the pattern only arrives while the program runs, say from a configuration file. The function form `regex(...)` compiles a normal string and returns a `Result`, so you have to handle a bad pattern:
 
 ```kex filename="runtime_regex.kex"
 using Regex
@@ -678,7 +684,7 @@ SALE!
 
 The name and the backtick must touch: `` shout `sale` `` with a space would be two separate expressions.
 
-If a pure function called `validate` followed by the tag's name exists (`validateShout` for `shout`), the compiler runs it on the literal while compiling. It answers a list of issues, and a fatal issue stops the build:
+Define a pure function named `validate` plus the tag's capitalized name (`validateShout` for `shout`), and the compiler runs it on every such literal while compiling. It returns a list of issues, and a fatal issue stops the build:
 
 ```kex filename="shout_checked.kex"
 shout : [String] -> [Any] -> String
@@ -726,7 +732,7 @@ end
 
 ## Templates
 
-Interpolated strings are great for a line or two, but a whole e-mail or HTML page deserves its own file. Kex templates use the `.ket` extension (usually after the extension of what they produce, like `receipt.txt.ket` or `page.html.ket`) and an [ERB](https://en.wikipedia.org/wiki/ERuby)-like syntax:
+The receipt we built with `padLeft` works, but an e-mail to the customer deserves its own file. Interpolated strings are great for a line or two; for a whole e-mail or HTML page, Kex has templates. They use the `.ket` extension (usually after the extension of what they produce, like `receipt.txt.ket` or `page.html.ket`) and an [ERB](https://en.wikipedia.org/wiki/ERuby)-like syntax:
 
 | Spelling | Meaning |
 | --- | --- |
@@ -777,7 +783,7 @@ A tag standing alone on its line, like `<% end %>`, takes its whole line with it
 > [!NOTE]
 > Use a `map` block to repeat part of a template, not `each`: the template collects the text each block call produces, and `each` doesn't produce anything.
 
-When the template itself only arrives while the program runs, `Template.render` fills it from a map of strings. It escapes for HTML and only supports holes, no control code, and it answers a `Result`:
+When the template itself only arrives while the program runs, `Template.render` fills it from a map of strings. It escapes for HTML and only supports holes, no control code, and it returns a `Result`:
 
 ```kex filename="render.kex"
 main do
@@ -796,7 +802,7 @@ A missing value is an error, not an empty hole.
 
 ## Bytes and `Binary`
 
-Not every sequence of bytes is text. Files, network messages, images and hashes are bytes, and Kex keeps them in the separate `Binary` type. A `Binary` never turns into a `String` by accident; converting is always explicit, and it can fail in both directions:
+Not every sequence of bytes is text. Files, network messages, images and hashes are bytes, and Kex keeps them in the separate `Binary` type. A `Binary` never turns into a `String` by accident; converting is always explicit. Both directions return an `Optional`, even though only turning bytes into text can really fail:
 
 ```kex filename="binary_data.kex"
 main do
@@ -822,9 +828,9 @@ kávé
 <not text>
 ```
 
-Printing a `Binary` only shows its size. It never tries to decode its content, so printing it can't fail or leak secrets into a log. Use `hex`, `base64` or `to(String)` when you really want to see the bytes. The bytes `255, 254` are not valid UTF-8, so the conversion to `String` answers `None`.
+Printing a `Binary` only shows its size. It never tries to decode its content, so printing it can't fail or leak secrets into a log. Use `hex`, `base64` or `to(String)` when you really want to see the bytes. The bytes `255, 254` are not valid UTF-8, so the conversion to `String` returns `None`.
 
-`String.fromBytes` and `String.fromCodepoint` build text from raw numbers. Both can be handed numbers that aren't text, but they say so differently. `fromBytes` answers a `Result` that tells you *where* the bytes went wrong, while `fromCodepoint` only has one way to fail, so an `Optional` is enough:
+`String.fromBytes` and `String.fromCodepoint` build text from raw numbers. Both can be handed numbers that aren't text, but they say so differently. `fromBytes` returns a `Result` that tells you *where* the bytes went wrong, while `fromCodepoint` only has one way to fail, so an `Optional` is enough:
 
 ```kex filename="from_bytes.kex"
 main do

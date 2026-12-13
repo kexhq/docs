@@ -18,7 +18,7 @@ kex totals.kex numbers.txt
 count=3, sum=25
 ```
 
-The plan is the one the [Files chapter](../io/) recommended: a pure core which turns text into a result, and a thin `foul` shell around it which deals with the command line and the file.
+The plan is the one the [Files and structured data](../io/) chapter recommended: a pure core which turns text into a result, and a thin `foul` shell around it which deals with the command line and the file.
 
 ## Step 1: Look at the input
 
@@ -107,31 +107,16 @@ The second one is a lie, though. `.or(0)` quietly turned `twenty` into a zero, a
 
 ## Step 4: Report the bad line
 
-To report a problem, we first have to describe it. A one-variant [sum type](../types/) is enough for now, and it leaves room for more kinds of problems later. It carries the line number and the offending text:
+To report a problem, we first have to describe it. A one-variant [sum type](../types/#sum-types) is enough for now, and it leaves room for more kinds of problems later. It carries the line number and the offending text:
 
 ```kex filename="totals.kex"
 type TotalsProblem = | InvalidNumber(Integer, String)
 ```
 
 > [!NOTE]
-> The leading `|` marks a sum type with a single variant. The compiler accepts it without the bar here too, because the variant carries data; a bare `type HowMany = One` would be read as an alias for a type called `One`. With the bar, the definition reads as a choice which just happens to have one option so far.
+> The leading `|` marks a sum type with only one variant so far. Without it, a definition like `type HowMany = One` would be read as an alias for a type called `One`.
 
-The line number is the tricky part. Once the blank lines are dropped, we no longer know where the remaining ones were. So the lines have to be numbered first, with `mapIndexed`, and only then filtered.
-
-You might be tempted to use a loop with `next` to skip blank lines. This example won't compile:
-
-```kex filename="totals.kex"
-let parseTotals(text: String) -> Integer do
-  var total = 0
-  text.lines.each do |line|
-    next if line.trim.empty?  # ERROR: 'next' cannot be used inside a closure
-    total += Integer.parse(line.trim).or(0)
-  end
-  total
-end
-```
-
-The block passed to `each` is a closure, a little function of its own, and `next` only works in real `while` and `loop` loops. So we filter the blank lines out with `reject` before walking the rest:
+The line number is the tricky part. Once the blank lines are dropped, we no longer know where the remaining ones were, so the lines have to be numbered first, with `mapIndexed`, and only then filtered. We also want to stop at the first bad line, which `reduce` can't do, so this time we walk the lines with `each`, keep the tally in a `var`, and `return` as soon as something is wrong:
 
 ```kex filename="totals.kex"
 type TotalsProblem = | InvalidNumber(Integer, String)
@@ -182,7 +167,7 @@ That's much more honest. A few things happened here:
 
 - `mapIndexed` turned every line into a `(lineNumber, line)` tuple. Indexes start from `0`, but people count lines from `1`, hence `i + 1`.
 - The blocks of `reject` and `each` take the tuple apart into two parameters, so `|_, line|` ignores the number while `|lineNumber, line|` keeps both.
-- `return` inside the `each` block leaves `parseTotals` itself, as soon as the first bad line is found. There is no point in adding up the rest.
+- `return` inside the `each` block leaves `parseTotals` itself, as soon as the first bad line is found. There is no point in adding up the rest. (A block can't use `break` or `next`, as [Blocks and small DSLs](../blocks/#no-break-or-next-in-blocks) showed, but `return` is fine.)
 - `totals` is a `var`, a [local mutable binding](../effects/). It never leaves the function, so `parseTotals` is still pure: same text in, same result out.
 - `report` turns either outcome into the text we want to print. Since it is pure too, it can be tested without capturing any output.
 
@@ -193,7 +178,7 @@ An empty input is not an error, it simply has no numbers in it.
 
 ## Step 5: Read the file
 
-The core is ready, and so far it never touched the outside world. Now comes the thin shell. `main` can take the command-line arguments as a list of strings, and we expect exactly one of them, the path of the file:
+The core is ready, and so far it never touched the outside world. Now comes the thin shell. `main` can take the command-line arguments as a list of strings, and we expect exactly one of them, the path of the file. Here is the complete program. Only `using FS` and `main` are new; everything in between is the core from Step 4, unchanged:
 
 ```kex filename="totals.kex"
 using FS
@@ -240,10 +225,10 @@ main(args) do
 end
 ```
 
-This is the complete program. Everything above `main` is the core from the previous step, unchanged. `main` itself only has to make two decisions:
+`main` only has to make two decisions:
 
 1. **Are the arguments right?** The pattern `[path]` only matches a list with exactly one element. Anything else, no arguments or too many, falls to `_` and gets the usage message.
-2. **Could the file be read?** `FS.File.read` returns a `Result`, so a missing file is just another branch of a `match`.
+2. **Could the file be read?** `FS.File.read` returns a `Result`, so a missing file is just another arm of a `match`.
 
 The diagnostics go to standard error with `IO.printError`, so they won't mix with the real output if someone redirects it into a file.
 
@@ -293,7 +278,7 @@ usage: kex totals.kex <file>
 ```
 
 > [!TIP]
-> **Report failures with an exit status, too.** Scripts calling your program usually don't read its messages, they check whether it succeeded. Our teaching version always finishes normally, which counts as success. A real tool would end the failing branches with `System.exit`, using a non-zero code:
+> **Report failures with an exit status, too.** Scripts calling your program usually don't read its messages, they check whether it succeeded. Our teaching version always finishes normally, which counts as success. A real tool would end the failing arms with `System.exit`, using a non-zero code:
 >
 > ```kex filename="totals.kex"
 > _ => do
@@ -358,7 +343,7 @@ The only untested part is `main`, which is a few lines of plumbing. We tried it 
 
 - **Larger inputs.** `FS.File.read` loads the whole file into memory. For huge files, `FS.File.feed` reads the lines one by one; see [Streams and feeds](../streams/).
 - **More problems.** Add a variant to `TotalsProblem`, say for numbers that are too large, and watch the compiler point at the `match` in `report`, since it no longer covers every case.
-- **Options.** If the tool grows flags like `--average`, don't take `args` apart by hand. The standard library's `OptionParser` declares the options, prints the help and reports bad input for you. Run `kex -s OptionParser` to see it.
+- **Options.** If the tool grows flags like `--average`, don't take `args` apart by hand. The standard library's `OptionParser` declares the options, prints the help and reports bad input for you. Run `kex -s OptionParser` to print its documentation, as shown in [Getting started](../getting-started/#looking-things-up).
 - **A package.** Once there are a few files and specs, turn it into a package with `tey new`, as described in [Packages and tooling](../packages/).
 
-Continue with [Processes and tasks](../processes/).
+Continue with [Packages and tooling](../packages/).

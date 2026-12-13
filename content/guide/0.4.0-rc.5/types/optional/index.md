@@ -1,15 +1,16 @@
 ---
 id: "50ab8bb24650cc588a168caf3b79ce602e18baa6d79476030b8c5a82a230c238"
 title: "Optional"
+description: "Mark values that may be missing with `Optional`, and unwrap them with pattern matching, `if let`, `or` and `.try`."
 path: "/guide/0.4.0-rc.5/types/optional/"
 draft: false
 template: "page"
 ---
-Some computations might not be able to return with any valid value. Therefore most languages have created a notion of a `NULL`, `nil`, `null` or even `nullptr` value. This could then be used as a stand-in for missing values. [This is now considered harmful and should be avoided.](https://en.wikipedia.org/wiki/Null_pointer#History)
+Some computations might not be able to return any valid value. Therefore most languages have created a notion of a `NULL`, `nil`, `null` or even `nullptr` value. This could then be used as a stand-in for missing values. [This is now considered harmful and should be avoided.](https://en.wikipedia.org/wiki/Null_pointer#History)
 
 ## Optional values
 
-Thus, Kex has no such value. Unfortunately, showing that a value is missing is still needed in a lot of places, for this reason Kex uses the `Optional<T>` generic type or `T?` for short.
+Thus, Kex has no such value. Unfortunately, showing that a value is missing is still needed in a lot of places, so Kex uses the `Optional<T>` generic type or `T?` for short.
 
 It is defined by the standard library in this way:
 
@@ -61,7 +62,7 @@ Just(1) : Optional<Integer>
 None : Optional
 ```
 
-Unfortunately, this also means that the compiler will not allow the same operations on an `Integer?` as an `Integer`, since it won't be able to tell if it will have a valid value at runtime. But, this feature makes them safe to use in our programs.
+Unfortunately, this also means that the compiler will not allow the same operations on an `Integer?` as an `Integer`, since it won't be able to tell if it will have a valid value at runtime. But this feature makes them safe to use in our programs.
 
 ```kex
 main do
@@ -96,7 +97,7 @@ end
 
 ### Unwrapping via `if let`
 
-`if let` is a special case of `if`. It assigns a binding if the pattern is matching:
+`if let` is a special case of `if`. It assigns a binding if the pattern matches:
 
 ```kex
 let firstOf(list: [Integer]) -> Integer do
@@ -118,7 +119,7 @@ end
 11
 ```
 
-`else` works the same way as you would expect, but it doesn't make this example simpler, we are already early-returning:
+`else` works the same way as you would expect, but it doesn't make this example simpler, since we are already returning early:
 
 ```kex
 let firstOf(list: [Integer]) -> Integer do
@@ -189,7 +190,7 @@ end
 11
 ```
 
-As you can see this is the easiest so far. And this is also the most dangerous of them. With both lists having elements it won't cause any problems. Although, this will:
+As you can see this is the easiest so far. And this is also the most dangerous of them. With both lists having elements it won't cause any problems. However, this will:
 
 ```kex
 main do
@@ -204,7 +205,7 @@ end
 Error: .try failed with no rescue handler: None
 ```
 
-But, this is only true for `main`. Inside a function, `.try` doesn't stop the program, it hands the `None` back to whoever called the function:
+But this is only true for `main`. Inside a function, `.try` doesn't stop the program; it hands the `None` back to whoever called the function:
 
 ```kex
 let addFirstOf(f: [Integer], s: [Integer]) do
@@ -225,7 +226,7 @@ None : Optional
 Just(2) : Optional<Integer>
 ```
 
-`addFirstOf` doesn't say what it returns, so Kex works it out: the sum is an `Integer`, and `.try` may leave early with a `None`, so the result is an `Integer?`. That's why the second call answers `Just(2)` and not a plain `2`.
+`addFirstOf` doesn't say what it returns, so Kex works it out: the sum is an `Integer`, and `.try` may leave early with a `None`, so the result is an `Integer?`. That's why the second call returns `Just(2)` and not a plain `2`.
 
 If we promise a plain `Integer` instead, there's no room left for the `None`, and the compiler says so:
 
@@ -275,5 +276,7 @@ main do
   IO.printLine(addFirstOf(nums, ns))
 end
 ```
+
+The [Errors](../../errors/#recovering-with-rescue) chapter covers `rescue` in full, along with `trying` and designing your own error types.
 
 Continue with [Result](../result/).

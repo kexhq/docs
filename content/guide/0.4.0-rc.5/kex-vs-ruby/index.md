@@ -10,7 +10,7 @@ If you know [Ruby](https://en.wikipedia.org/wiki/Ruby_(programming_language)), K
 
 Underneath, however, Kex is a statically typed functional language. There are no objects or classes, values never change, there is no `nil`, and functions which print to the screen have to say so. Code that looks the same as it would in Ruby can be semantically completely different, so this page goes through the places where your Ruby instincts will help you and where they will lead you astray. Each section shows the Ruby version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0 and plain Ruby 3, without Rails or a type checker such as Sorbet or RBS.
+The comparison targets Kex 0.4.0-rc.5 and plain Ruby 3, without Rails, the Sorbet type checker or RBS signatures (a signature format, checked by tools like Steep).
 
 ## At a glance
 
@@ -69,12 +69,46 @@ ADA!
 true
 ```
 
-The second line is the interesting one. `name.shout` looks like calling a method on a string, but in Kex strings have no methods at all: the value before the dot just becomes the first argument, so `name.shout` and `shout(name)` are the same call. This is [UFCS](../functions/), and it is why Kex can have Ruby-style chains without any classes. You can't monkey-patch `String`, but you never need to: any function whose first parameter is a `String` can be called with a dot.
-
-Kex also needs an entry point, the `main` block, and that is where the program starts. The predicate convention is the same as in Ruby: a function returning `Bool` should end with `?`.
+The second line is the interesting one. `name.shout` looks like calling a method on a string, but in Kex strings have no methods at all: the value before the dot just becomes the first argument, so `name.shout` and `shout(name)` are the same call. This is [UFCS](../functions/), and it is why Kex can have Ruby-style chains without any classes. You can't monkey-patch `String`, but you never need to: any function whose first parameter is a `String` can be called with a dot. `adult?` follows the same predicate convention as Ruby: a function returning `Bool` ends with `?`.
 
 > [!NOTE]
 > Functions without parameters are written and called without parentheses, as in `let greeting -> String = "hello"` and `IO.printLine(greeting)`. Functions with parameters always need them, so there is no `puts x` style call.
+
+## Bindings and mutation
+
+This is the major trap. Ruby variables are references to objects, and most objects can change in place:
+
+```ruby
+items = [1, 2]
+earlier = items
+items.push(3)
+p items    # => [1, 2, 3]
+p earlier  # => [1, 2, 3], the same array
+```
+
+Kex code that looks just like it behaves differently:
+
+```kex
+main do
+  var items = [1, 2]
+  let earlier = items
+  items.push!(3)
+  IO.printLine(items)
+  IO.printLine(earlier)
+end
+```
+
+```output filename="OUTPUT"
+[1, 2, 3]
+[1, 2]
+```
+
+Kex values are immutable, so there is no array that both names could share. `push!` builds a new list and rebinds `items` to it, while `earlier` still holds the old list. That is all the `!` suffix means in Kex: "call this function and assign the result back to the receiver". It only works on a `var`, so `push!` on a `let` binding is an error (`cannot use '!' on immutable binding`), while `push` without the `!` just returns a new list and leaves the binding alone.
+
+In Ruby `!` is a naming convention and every method decides what it means; `sort!` and `save!` have very little in common. In Kex it is a language rule, which means you can read `x.something!(...)` the same way everywhere.
+
+> [!TIP]
+> **Prefer `let`.** Reach for `var` only when an algorithm is clearer with a changing binding. Since a `var` is local to its function, it can't cause the "who changed my array?" bugs that shared mutable objects can.
 
 ## Blocks
 
@@ -117,45 +151,9 @@ end
 2: apple
 ```
 
-`{ }` and `do ... end` mean the same thing, and the convention is the same as in Ruby: braces for one-liners, `do ... end` for longer blocks. `&.upperCase` is the equivalent of `&:upcase` (with a dot, because it calls a function, not a symbol), and `~wordLength` passes a named function, like `method(:word_length)`.
+`{ }` and `do ... end` mean the same thing, and the convention is the same as in Ruby: braces for one-liners, `do ... end` for longer blocks. `&.upperCase` is the equivalent of `&:upcase`. There is no symbol-to-proc conversion: `&.` simply calls `upperCase` on each element. `~wordLength` passes a named function, like `method(:word_length)`.
 
 The big difference is what a block is. In Ruby a block is a special, invisible argument that you `yield` to. In Kex it is an ordinary function value with a type, so a function that takes a block simply declares a parameter for it, as shown in [Blocks and lambdas](../functions/). There is no `yield` and no `block_given?`, and procs and lambdas are not two different things. One Ruby habit does carry over: `return` inside a block passed to `each` returns from the surrounding function, just like it would from a Ruby method.
-
-## Bindings and mutation
-
-This is the major trap. Ruby variables are references to objects, and most objects can change in place:
-
-```ruby
-items = [1, 2]
-earlier = items
-items.push(3)
-p items    # => [1, 2, 3]
-p earlier  # => [1, 2, 3], the same array
-```
-
-Kex code that looks just like it behaves differently:
-
-```kex
-main do
-  var items = [1, 2]
-  let earlier = items
-  items.push!(3)
-  IO.printLine(items)
-  IO.printLine(earlier)
-end
-```
-
-```output filename="OUTPUT"
-[1, 2, 3]
-[1, 2]
-```
-
-Kex values are immutable, so there is no array that both names could share. `push!` builds a new list and rebinds `items` to it, while `earlier` still holds the old list. That is all the `!` suffix means in Kex: "call this function and assign the result back to the receiver". It only works on a `var`, so `push!` on a `let` binding is an error (`cannot use '!' on immutable binding`), while `push` without the `!` just returns a new list and leaves the binding alone.
-
-In Ruby `!` is a naming convention and every method decides what it means; `sort!` and `save!` have very little in common. In Kex it is a language rule, which means you can read `x.something!(...)` the same way everywhere.
-
-> [!TIP]
-> **Prefer `let`.** Reach for `var` only when an algorithm is clearer with a changing binding. Since a `var` is local to its function, it can't cause the "who changed my array?" bugs that shared mutable objects can.
 
 ## nil and Optional
 
@@ -194,7 +192,7 @@ unknown
 
 `emails.get` returns a `String?`, and `split("@").last` returns another one (a list can be empty), so `into` chains the two, much like `&.` does. `.or("unknown")` is the `|| "unknown"` at the end.
 
-The difference is that the compiler knows about it. In Ruby, forgetting a single `&.` gives you a `NoMethodError` on `nil` at runtime. In Kex, `emails.get(user).split("@")` doesn't compile, because `split` doesn't work on a `String?`, so you have to decide what happens to the missing case before the program ever runs. There is also no truthiness: `if user` doesn't work, you write `if let Just(u) = user` or check `user.set?`.
+The difference is that the compiler knows about it. In Ruby, forgetting a single `&.` gives you a `NoMethodError` on `nil` at runtime. In Kex, `emails.get(user).split("@")` doesn't compile, because `split` doesn't work on a `String?`, so you have to decide what happens to the missing case before the program ever runs. There is also no truthiness: `if user` doesn't compile. Write `if let Just(u) = user`, or check `user.set?`.
 
 ## Exceptions and Result
 
@@ -251,7 +249,7 @@ end
 
 `rescue` survived, but it means something smaller. `.try` unwraps the result of `Integer.parse`, and if parsing failed, the function continues in its `rescue` section, which returns a proper `Error`. There is no `raise`, no `begin` and no exception class hierarchy; the possible errors are an ordinary sum type, and the `match` in `reportAge` has to cover all of them. Forget one, and the compiler tells you.
 
-Why so strict? An exception is an invisible extra return path: nothing in `parse_age`'s signature tells you it can raise, or what. With `Result`, the failure is part of the contract, and the [errors chapter](../errors/) shows the tools that keep this from becoming verbose.
+Why so strict? An exception is an invisible extra return path: nothing in `parse_age`'s signature tells you it can raise, or what. With `Result`, the failure is part of the contract, and the [Errors](../errors/) chapter shows the tools that keep this from becoming verbose.
 
 ## Classes and records
 
@@ -393,7 +391,7 @@ cake: 5
 Total: 8
 ```
 
-The calculation went into the pure `receiptTotal`, and only the printing stayed in the `foul` function. When you read a `let` function in Kex, you know that it doesn't write a log, send an email or touch the database, no matter how deep its calls go. The [Side-effects section](../functions/) explains the rules, and the [effects chapter](../effects/) shows how to swap out effectful services in tests without mocking libraries.
+The calculation went into the pure `receiptTotal`, and only the printing stayed in the `foul` function. When you read a `let` function in Kex, you know that it doesn't write a log, send an email or touch the database, no matter how deep its calls go. The [Side effects section](../functions/#side-effects) explains the rules, and the [Effects and local state](../effects/) chapter shows how to swap out effectful services in tests without mocking libraries.
 
 ## Types
 
@@ -427,4 +425,4 @@ To be fair about it:
 
 In exchange, Kex catches `nil` errors, missing cases and accidental mutation before the program runs, and it gives you the BEAM's concurrency for free.
 
-Continue with [Syntax and control flow](../syntax/), [Functions and blocks](../functions/), [Records](../records/) or [Optional values and errors](../errors/).
+Continue with [Syntax and control flow](../syntax/), [Functions and blocks](../functions/), [Records](../records/) or [Errors](../errors/).

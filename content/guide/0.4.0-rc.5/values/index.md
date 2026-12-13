@@ -6,11 +6,11 @@ path: "/guide/0.4.0-rc.5/values/"
 draft: false
 template: "page"
 ---
-The point of the bindings introduced before was to work with values. Kex uses static typing, but for most literals it can infer the types from the literal values. For example the number `4` will be automatically typed as `Integer`, however `4.1` will be `Float`, while a text value like `"four"` receives the type `String`. The [Types chapter](../types/) will go into more details about types.
+The point of the bindings introduced before was to work with values. Kex uses static typing, but for most literals it can infer the types from the literal values. For example the number `4` will be automatically typed as `Integer`, however `4.1` will be `Float`, while a text value like `"four"` receives the type `String`. The [Types chapter](../types/) will go into more detail about types.
 
 ## Numbers
 
-Plain integer literals use arbitrary-precision `Integer`. This means an `Integer` number could be as long as the memory allows, so users won't have to worry about [over- or underflows](https://en.wikipedia.org/wiki/Integer_overflow).
+Plain integer literals use arbitrary-precision `Integer`. This means an `Integer` number can be as long as the memory allows, so users won't have to worry about [over- or underflows](https://en.wikipedia.org/wiki/Integer_overflow).
 
 `Int` is a short name for `Integer`, not a fixed-width type. When you do want a fixed width, use one of the sized types below. A value must fit when it goes into one: `let b: Int8 = 200` is a type error, and `200.to(Int8)` is `None`. Arithmetic on sized values gives back an `Integer`, so it never wraps around: `Int8.MAX + 1` is `128`.
 
@@ -125,7 +125,7 @@ end
 55.480000000000004
 ```
 
-Converting a floating-point value to an integer is possible, however it will drop everything after the `.`.
+Converting a floating-point value to an integer is possible, but it will drop everything after the `.`:
 
 ```kex
 main do
@@ -135,7 +135,7 @@ main do
 end
 ```
 
-`to` is a runtime conversion function and might fail, so after it runs we also have to unwrap its value via `try`. Next chapters will talk more about `Optional` and `Result` types.
+`to` is a runtime conversion function and might fail, so after it runs we also have to unwrap its value via `try`. The next chapters will talk more about `Optional` and `Result` types.
 
 > [!CAUTION]
 > Due to [representational](https://en.wikipedia.org/wiki/IEEE_754) limitations, avoid comparing floating-point numbers via `==`. For example, this comparison fails:
@@ -312,7 +312,7 @@ int main(int argc, char *argv[]) {
 
 Since interpolation is optional, non-interpolated multiline strings can contain `$`, `{` and `}` without an issue.
 
-The last big difference is that you can use `""` and `''` without escaping in multiline strings, this makes them very useful for single line strings as well:
+The last big difference is that you can use `""` and `''` without escaping in multiline strings, which makes them very useful for single-line strings as well:
 
 ```kex
 main do
@@ -328,7 +328,7 @@ While here: "No escape is needed" or '\'
 
 This can be very useful when generating other programs as shown above.
 
-Several functions and even operators are available for handling texts:
+Several functions and even operators are available for handling text:
 
 ```kex
 main do
@@ -359,11 +359,11 @@ olleh
 á
 ```
 
-The standard library contains many string manipulation functions, some of them will be demonstrated in detail later.
+The standard library contains many string manipulation functions; some of them will be demonstrated in detail later.
 
 `+` allows [concatenation](https://en.wikipedia.org/wiki/Concatenation) (adding strings together), while `${}` allows [string interpolation](https://en.wikipedia.org/wiki/String_interpolation) (substituting values into text).
 
-In the above example `ch` and `ah` are characters, `ch` is the 2nd (indexing starts from 0, instead of 1), while `ah` is the 4th. Both are wrapped in the constructor `Just`, which will be explained later.
+In the above example `ch` and `ah` are characters: `ch` is the 2nd (indexing starts from 0, instead of 1), while `ah` is the 4th. Both are wrapped in the constructor `Just`, which will be explained later.
 
 > [!NOTE]
 > Internally comparisons between strings are done by comparing each of their characters to each other one by one. This means that comparing shorter strings will be faster than longer ones.
@@ -394,7 +394,7 @@ end
 ['h', 'e', 'l', 'l', 'o']
 ```
 
-The reverse also works. Strings could be created from characters:
+The reverse also works. Strings can be created from characters:
 
 ```kex
 main do
@@ -427,7 +427,7 @@ end
 
 ## Atoms
 
-Atoms are similar to strings, but they are more useful as internal technical identifiers. Kex inherited them from Erlang, where they were used for all kinds of things.
+Atoms are similar to strings, but they are more useful as internal technical identifiers. Kex inherited them from Erlang, where they are used for all kinds of things.
 
 To define one, use the prefix `:`:
 

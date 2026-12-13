@@ -51,7 +51,7 @@ Ok(100) : Result<Integer, ?>
 
 Let's take it apart:
 
-- `record BoxOffice` is the state of the server. It is an ordinary record, so the field gets a default of `100`.
+- `record BoxOffice` is the state of the server. It is an ordinary record, and its one field defaults to `100`.
 - `serving BoxOffice do ... end` lists what a process holding a `BoxOffice` can do. Each operation is a `slot`.
 - Inside a slot, `@tickets` reads a field of the current state, just like in a `make` block.
 - The value of a slot is its answer, exactly like the result of a function. `remaining` answers `@tickets`, and `sell` answers its last line.
@@ -90,7 +90,7 @@ A call always declares what it answers. If there is nothing to say, but the send
 
 ### Async slots
 
-The difference is easier to see when the server has real work to do. Let's open a kitchen where cooking takes a while. `Task.sleep` stands in for the cooking, and since waiting is a side-effect, both slots are `foul`, just like a [`foul` function](../functions/#side-effects):
+The difference is easier to see when the server has real work to do. Let's open a kitchen where cooking takes a while. `Task.sleep` stands in for the cooking, and since waiting is a side effect, both slots are `foul`, just like a [`foul` function](../functions/#side-effects):
 
 ```kex filename="kitchen.kex"
 record Kitchen do
@@ -211,7 +211,7 @@ main do
 end
 ```
 
-Calling a slot sends a message to another process, which is a side-effect. So, just like `IO.printLine`, slots can only be called from `main` and `foul` functions (see [Side-effects](../functions/#side-effects)).
+Calling a slot sends a message to another process, which is a side effect. So, just like `IO.printLine`, slots can only be called from `main` and `foul` functions (see [Side effects](../functions/#side-effects)). The other two are the same checks you get on any function: `sell` wants an `Integer`, and `BoxOffice` has no `refund` slot.
 
 ## Changing the state
 
@@ -249,7 +249,7 @@ end
 
 ### Refusing a request
 
-So far, `sell` happily sells more tickets than there are. A slot can refuse by answering a [Result](../types/result/) of its own. Keep the decision in a plain function in a `make` block, and let the slot act on it:
+So far, `sell` happily sells more tickets than there are. A slot can refuse by returning a [`Result`](../types/result/) of its own. Keep the decision in a plain function in a `make` block, and let the slot act on it:
 
 ```kex filename="refuse.kex"
 type SaleError = NotEnough(Integer)
@@ -353,7 +353,9 @@ end
 -1
 ```
 
-`::>` has an extra colon compared to the `:>` of a `make` block, because besides the receiver it also brings `new` and the other names of a slot into scope. The declaration of a cast has no arrow, since nothing is answered: `cancel ::> Booking` declares an `async slot cancel` that takes a `Booking`. Whether the clauses are `slot` or `async slot` is written on the clauses, and they all have to agree.
+`::>` has one more colon than the `:>` of a `make` block, because it declares a slot, not a function: besides the receiver, it also brings `new` and the other names of a slot into scope.
+
+A cast has no answer, so its declaration has no arrow: `giveBack ::> Integer` declares a slot that takes an `Integer`, like the office's `giveBack`. Whether the clauses are `slot` or `async slot` is written on each clause, and they all have to agree.
 
 ### Stopping
 
@@ -399,7 +401,7 @@ Error(NoProcess) : Result<?, MessageError>
 false : Bool
 ```
 
-The sender doesn't see any of this: `close` still answers `Integer or! MessageError`.
+`Reply<Integer>` is only the slot's side of the story. To the caller, `close` looks like any other call and returns `Integer or! MessageError`.
 
 A cast can stop the server too. Since nobody waits for its answer, it doesn't get a `Reply`. Instead it declares `-> Async` and ends with `Doing` to keep going, or `Done` to stop. Here the office closes itself when the last ticket is sold:
 
@@ -495,7 +497,9 @@ Both hooks print, so both are `foul`. `starting` can also set up the initial sta
 > [!CAUTION]
 > **Don't save important data in `stopping`.** It doesn't run when the process is killed or its machine goes down. Use it for tidying up, like closing files or logging.
 
-## Timeouts
+## Time and waiting
+
+### Timeouts
 
 A call waits five seconds for its answer by default. `within:` changes that for a single call, while `.within(milliseconds)` returns a handle on the same server with a different default:
 
@@ -534,18 +538,18 @@ No answer: Timeout
 97 tickets left
 ```
 
-`sell` is declared as a `foul slot`, since sleeping is a side-effect. Slots are pure by default, just like functions. `within:` also takes a `Duration`, so `within: 1.second` works too.
+`within:` also takes a `Duration`, so `within: 1.second` works too.
 
 Look closely at the numbers. The first call gave up after 100 milliseconds, but the office still sold that ticket: the second call answered `98`, not `99`. A timeout only means that the answer didn't arrive in time. It doesn't mean the request was ignored.
 
 > [!CAUTION]
 > **Don't retry a timed-out call blindly.** Retrying `sell(1)` could sell the same customer two tickets. Make the operation safe to repeat, for example by sending a request id that the server remembers, before you add retries.
 
-Keep slots short. A server handles one request at a time, so a slow slot makes every other sender wait in line.
-
 ### Answering later
 
-Sometimes a slot has to do something slow before it can answer. Instead of blocking the server, a slot declared `-> Reply<T>` can answer `Deferred`, and hand the work to a [task](../processes/#tasks). Such a slot has `sender`, the sender waiting for this call, and the task answers it later with `sender.reply`:
+Keep slots short. A server handles one request at a time, so a slow slot makes every other sender wait in line.
+
+Sometimes a slot has to do something slow before it can answer. Instead of blocking the server, a slot declared `-> Reply<T>` can answer `Deferred`, and hand the work to a [task](../processes/#tasks). Such a slot can use `sender`, a handle to the caller waiting for this call, and the task answers it later with `sender.reply`:
 
 ```kex filename="deferred.kex"
 record BoxOffice do
@@ -584,11 +588,11 @@ Ok(110) : Result<Integer, ?>
 Ok(Ok(110)) : Result<Result<Integer, ?>, ?>
 ```
 
+`addSeats` ran in a task only so that `main` could ask for the remaining tickets in the meantime. That's also why its result is wrapped twice: the outer `Ok` comes from the task, the inner one from the call.
+
 `addSeats` answers `Deferred`, so the caller keeps waiting while the server goes on with other requests. That's why `remaining` could answer while the new seating plan was still printing. Each `sender` belongs to one call, so several callers waiting at the same time each get their own answer.
 
-`sender` is an ordinary value. A slot can also keep it in the state, and a later request can answer it, for example to make customers wait in line until more tickets go on sale. Answering is a side-effect, so the slot that calls `reply` has to be `foul`, but storing a `sender` isn't.
-
-`addSeats` ran in a task here only so that `main` could ask for the remaining tickets in the meantime. The outer `Ok` comes from the task, the inner one from the call.
+`sender` is an ordinary value. A slot can also keep it in the state, and a later request can answer it, for example to make customers wait in line until more tickets go on sale. Answering is a side effect, so the slot that calls `reply` has to be `foul`, but storing a `sender` isn't.
 
 ### Timers
 
@@ -628,11 +632,11 @@ end
 100
 ```
 
-A cast sent through `self.after` returns a `Timer`, which you can `cancel` if the message isn't needed anymore. Setting up a timer is a side-effect, which is why `sell` became `foul`. Only casts can be sent this way: a server can never wait for an answer from itself.
+A cast sent through `self.after` returns a `Timer`, which you can `cancel` if the message isn't needed anymore. Setting up a timer is a side effect, which is why `sell` became `foul`. Only casts can be sent this way: a server can never wait for an answer from itself.
 
 ## Private slots
 
-Not every slot is meant for the outside world. Slots in a `private` block can only be sent by the code of `BoxOffice` itself: its `serving` and `make` blocks. A `make Server<BoxOffice>` block adds plain functions to the handle. They run in the sender's process, like any function, and can send the private slots:
+Not every slot is meant for the outside world. Slots in a `private` block can only be called by the code of `BoxOffice` itself: its `serving` and `make` blocks. A `make Server<BoxOffice>` block adds plain functions to the handle. They run in the caller's process, like any function, and can call the private slots:
 
 ```kex filename="private.kex"
 record BoxOffice do
@@ -693,7 +697,7 @@ end
 
 ## Named servers
 
-A handle from `Process.spawn` points to one process. If a [supervisor](../processes/#supervisors) restarts the server, the old handle points to a dead process. `Supervisor.register(BoxOffice)` starts a `BoxOffice` under a supervisor, built from the record's defaults, and registers it under its type, again after every restart. `Server.of(BoxOffice)` then reaches whichever process holds that name:
+A handle from `Process.spawn` points to one process. If a [supervisor](../processes/#supervisors) restarts the server, the old handle points to a dead process. `Supervisor.register(BoxOffice)` starts a `BoxOffice` under a supervisor, built from the record's defaults (so every field needs one), and registers it under its type, again after every restart. `Server.of(BoxOffice)` then reaches whichever process holds that name:
 
 ```kex filename="named.kex"
 record BoxOffice do
@@ -729,7 +733,7 @@ end
 Error(NoProcess) : Result<?, MessageError>
 ```
 
-`buyOne` doesn't need a handle passed around: it finds the office by its type. `as:` registers a second server of the same type under another name, here for the afternoon show. Nothing is registered as `:encore`, so that call gets `NoProcess`. Every field of the record needs a default here, since nobody passes an initial state.
+`buyOne` doesn't need a handle passed around: it finds the office by its type. `as:` registers a second server of the same type under another name, here for the afternoon show. Nothing is registered as `:encore`, so that call gets `NoProcess`.
 
 ## Hot code reload
 
@@ -749,6 +753,8 @@ serving BoxOffice do
   let upgrade -> BoxOffice = BoxOffice { tickets: @tickets, sold: 100 - @tickets }
 end
 ```
+
+This file only shows the declaration, so it has no `main`. `upgrade` runs when a server started from the old code receives its first request after the reload.
 
 > [!TIP]
 > **Test a state upgrade before you rely on it.** Code that compiles against the new record is not automatically compatible with the state of a server that is already running.
@@ -863,7 +869,7 @@ POST /echo?seats=2: Jó szórakozást!
 
 Captured parameters arrive already decoded, so `J%C3%B3zsef` became `József`. `parameter` returns a `Result`, because a handler can ask for a name that its route doesn't have.
 
-The request body is `Binary`, raw bytes, since a client can send anything: text, an image, or garbage. `to(String)` decodes it as UTF-8 and returns an Optional, which is `None` if the bytes aren't valid text.
+The request body is `Binary`, raw bytes, since a client can send anything: text, an image, or garbage. `to(String)` decodes it as UTF-8 and returns an `Optional`, which is `None` if the bytes aren't valid text.
 
 | Route path | Matches | Captures |
 | --- | --- | --- |
@@ -875,7 +881,7 @@ The router tries routes in the order you declared them, and the first match wins
 
 ### Building responses
 
-`Response.text(status, text)` sends UTF-8 text, and `Response.empty(204)` sends no body at all. For anything else, `Response.binary` takes the bytes and the headers. This handler answers with JSON. Note that it won't compile yet:
+`Response.text(status, text)` sends UTF-8 text, and `Response.empty(204)` sends no body at all. For anything else, `Response.binary` takes the bytes and the headers. This handler answers with JSON, but it won't compile yet:
 
 ```kex filename="json_try.kex"
 using Net.HTTP
@@ -894,7 +900,7 @@ main do
 end
 ```
 
-`Headers.add` returns a `Result`, since a header name or value can be invalid, and `to(Binary)` returns an Optional. A handler must always return a response, so it has no way to pass a failure up with `.try`. Give a fallback with `or` instead:
+`Headers.add` returns a `Result`, since a header name or value can be invalid, and `to(Binary)` returns an `Optional`. A handler must always return a response, so it has no way to pass a failure up with `.try`. Give a fallback with `or` instead:
 
 ```kex filename="json.kex"
 using Net.HTTP
@@ -1033,8 +1039,10 @@ Completed 0, forced 0
 false
 ```
 
-The port changes from run to run. `stop` shuts down gracefully: it stops accepting new connections and gives running handlers a grace period (ten seconds by default) to finish. The report says how many requests completed and how many had to be cut off.
+The port changes from run to run. The handle has the type `Server.Running`. This `Server` is `Net.HTTP.Server`, brought in by `using Net.HTTP`, a different module from the typed `Server<BoxOffice>` of the first half.
 
-The server is bounded by default: it reads at most 10 MiB of request body and runs at most 1024 handlers at once. `HTTP.start` and `HTTP.serve` accept a `ServerOptions` record as a third argument to change these limits. The [Networking chapter](../networking/) shows how to call this server from Kex with an HTTP client.
+`stop` shuts down gracefully: it stops accepting new connections and gives running handlers a grace period (ten seconds by default) to finish. The report says how many requests completed and how many had to be cut off.
+
+The server is bounded by default: it reads at most 10 MiB of request body and runs at most 1024 handlers at once. `HTTP.start` and `HTTP.serve` accept a `ServerOptions` record as a third argument to change these limits. The [Networking](../networking/) chapter shows how to call this server from Kex with an HTTP client.
 
 Continue with [Networking](../networking/).

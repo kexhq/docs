@@ -20,7 +20,7 @@ cheese
 túró
 ```
 
-The filesystem lives in the `FS` module, and reading a whole file is a single call to `FS.File.read`. Calls like `FS.File.read` work anywhere; the `using FS` at the top lets you write the module's types, like `FileError`, without the `FS.` prefix:
+The filesystem lives in the `FS` module, and reading a whole file is a single call to `FS.File.read`:
 
 ```kex filename="read.kex"
 using FS
@@ -47,7 +47,7 @@ Ok("bread\ncheese\ntúró\n") : Result<String, ?>
 read : FilePath -> Result<String, FileError>
 ```
 
-`FilePath` is just a `String` with a more descriptive name (the [Types chapter](../types/) explains this kind of alias), while `FileError` tells you what went wrong. Since the result can be either `Ok` or `Error`, the usual way to handle it is a `match`:
+`FilePath` is just a `String` with a more descriptive name (the [Types chapter](../types/) explains this kind of alias), while `FileError` tells you what went wrong. Calls like `FS.File.read` work anywhere, but the `using FS` at the top of these programs is what lets you write the module's types, like `FileError`, without the `FS.` prefix. Since the result can be either `Ok` or `Error`, the usual way to handle it is a `match`:
 
 ```kex filename="read_match.kex"
 using FS
@@ -70,7 +70,7 @@ The list has 3 items
 Could not read the chores: ReadFailed("chores.txt", NotFound)
 ```
 
-Nobody wrote `chores.txt` (what a surprise), so the second read failed with `ReadFailed`. The program did not crash, it simply took the `Error` branch. A missing file is an ordinary value in Kex, and the compiler will not let you forget about it: there is no way to get the `String` out of the `Result` without saying what should happen when there is none.
+Nobody wrote `chores.txt` (what a surprise), so the second read failed with `ReadFailed`. The program did not crash, it simply took the `Error` arm. A missing file is an ordinary value in Kex, and the compiler will not let you forget about it: there is no way to get the `String` out of the `Result` without saying what should happen when there is none.
 
 > [!IMPORTANT]
 > **A failed read is not an empty file.** It is tempting to write `FS.File.read(path).or("")` and move on, but then a missing configuration file and an empty one look exactly the same to the rest of the program. Use `.or` only when the two really mean the same thing to you.
@@ -98,7 +98,7 @@ Shouting your shopping list is optional.
 
 ### What can go wrong
 
-Every failing operation in `FS.File` answers with a `FileError`. It carries the path (or paths) it failed on, and the reason the operating system gave:
+Every failing operation in `FS.File` fails with a `FileError`. It carries the path (or paths) it failed on, and the reason the operating system gave:
 
 | Constructor | Meaning |
 | --- | --- |
@@ -114,11 +114,9 @@ Every failing operation in `FS.File` answers with a `FileError`. It carries the 
 
 The reason is one of `NotFound`, `PermissionDenied`, `IsDirectory`, `Exists`, `NotEmpty`, or `Other(text)` for everything rarer. So you can tell a missing file from one you aren't allowed to read, and react differently if you want to.
 
-Questions about the filesystem, such as `FS.File.exists?(path)`, `file?` and `directory?`, simply answer with a `Bool`.
-
 ## Files and purity
 
-The [Functions chapter](../functions/) explained that pure functions cannot do side-effects. Reading a file is one: the same call can answer differently today than it did yesterday, because someone edited the file. This example won't compile:
+The [Functions chapter](../functions/) explained that pure functions cannot do side effects. Reading a file is one: the same call can return something different today than it did yesterday, because someone edited the file. This example won't compile:
 
 ```kex filename="pure_read.kex"
 using FS
@@ -146,7 +144,7 @@ foul itemCount(path) do
 end
 ```
 
-`.try` unwraps an `Ok`, but on an `Error` it leaves the function immediately, carrying the failure with it. An `Integer` has no room for a `FileError`, so the compiler refuses. The error message already lists the fixes. The first is to admit that counting can fail and return a `Result`:
+As the [Errors](../errors/#where-try-is-allowed) chapter showed, `.try` leaves the function on an `Error`, carrying the failure with it, and an `Integer` has no room for a `FileError`. The error message lists the ways out. We'll look at the two most common ones. The first is to admit that counting can fail and return a `Result`:
 
 ```kex filename="try_result.kex"
 using FS
@@ -168,16 +166,7 @@ end
 Error(ReadFailed("chores.txt", NotFound)) : Result<?, FileError>
 ```
 
-The same function can also be written without `.try`, by transforming the value inside the `Result` with `map`:
-
-```kex filename="try_map.kex"
-using FS
-
-itemCount : String -> Result<Integer, FileError>
-foul itemCount(path) = FS.File.read(path).map { |text| text.lines.count }
-```
-
-The second fix is to decide on the spot what a failure means, with a `rescue`:
+The second is to decide on the spot what a failure means, with a `rescue`:
 
 ```kex filename="try_rescue.kex"
 using FS
@@ -199,10 +188,19 @@ end
 0
 ```
 
-Whether "no file" should really mean "no items" depends on your program. The [errors chapter](../errors/) goes through `.try`, `rescue` and `trying` in detail.
+Whether "no file" should really mean "no items" depends on your program.
+
+By the way, the `Result` version doesn't need `.try` at all: `map` transforms the value inside the `Result`, and leaves an `Error` alone:
+
+```kex filename="try_map.kex"
+using FS
+
+itemCount : String -> Result<Integer, FileError>
+foul itemCount(path) = FS.File.read(path).map { |text| text.lines.count }
+```
 
 > [!TIP]
-> **Keep the effectful part small.** Read the file in a thin `foul` function, then hand the text to pure functions which parse and transform it. Pure functions are easy to test with a plain string, without any files at all. The [walkthrough](../walkthrough/) builds a whole program this way.
+> **Keep the effectful part small.** Read the file in a thin `foul` function, then hand the text to pure functions which parse and transform it. Pure functions are easy to test with a plain string, without any files at all. The walkthrough, [A complete command-line program](../walkthrough/), builds a whole program this way.
 
 ## Writing files
 
@@ -251,6 +249,8 @@ could not save: WriteFailed("no/such/dir/shopping.txt", NotFound)
 
 The example in `write.kex` ignored those results to keep it short. A real program that writes a file someone relies on should not.
 
+Questions about the filesystem, such as `FS.File.exists?(path)`, `file?` and `directory?`, can't fail, so they simply return a `Bool`.
+
 ## File handles
 
 `read` and `write` handle the whole file at once. That is the simplest way, as long as the file fits comfortably in memory. When you want to read a file a little at a time, or make many small writes, open it and work through a **handle**:
@@ -275,10 +275,10 @@ Ok(Just("bread")) : Result<Optional<String>, ?>
 Ok(Just("cheese")) : Result<Optional<String>, ?>
 ```
 
-Each `readLine` reads the next line and moves forward in the file, so we never got to the túró. The answer is wrapped twice, and both wrappers mean something. You get `Ok(Just(line))` for a line, `Ok(None)` once the file has run out, and an `Error` if reading itself failed, for example because the bytes aren't valid UTF-8. An open handle holds on to an operating system resource, so it has to be closed with `close` once you are done.
+Each `readLine` reads the next line and moves forward in the file, so we never got to the túró. The result is wrapped twice, and both wrappers mean something. You get `Ok(Just(line))` for a line, `Ok(None)` once the file has run out, and an `Error` if reading itself failed, for example because the bytes aren't valid UTF-8.
 
 > [!CAUTION]
-> If you open a handle by hand, every way out of your code has to close it, including early `return`s and failures. That is easy to get wrong, so prefer the block form below.
+> An open handle holds on to an operating system resource, so it has to be closed with `close`. If you open one by hand, every way out of your code has to close it, including early `return`s and failures. That is easy to get wrong, so prefer the block form below.
 
 ### The block form
 
@@ -305,7 +305,9 @@ Ok(Just("bread")) : Result<Optional<String>, ?>
 Error(OpenFailed("chores.txt", NotFound)) : Result<?, FileError>
 ```
 
-`.or { |_| None }` treats a line we couldn't read like a missing one, which is fine for this function. (You might try `.or(None)` first, but the compiler refuses it and reminds you that `or` is for getting *out* of a result. The block form is fine.)
+`.or { |_| None }` treats a line we couldn't read like a missing one, which is fine for this function.
+
+Why not `.or(None)`? The compiler refuses a bare `None` as the fallback and reminds you that `or` is meant for getting a plain value *out* of a result, while here the line is supposed to stay wrapped. The block form, which receives the error first, is accepted.
 
 The type of `firstLine` tells the whole story. The outer `Result` says whether the file could be opened, while the `String?` inside says whether it had a first line at all, since an empty file has none. Two different questions, two different wrappers.
 
@@ -430,7 +432,7 @@ Aldi
 true
 ```
 
-`ENV.get(key)` answers with an `Optional`, since the variable might not be set at all. With a second argument it returns that default instead, so no unwrapping is needed.
+`ENV.get(key)` returns an `Optional`, since the variable might not be set at all. With a second argument it returns that default instead, so no unwrapping is needed.
 
 Just like files, the environment can change between runs, so reading `ENV` is `foul`. This example won't compile:
 
@@ -494,7 +496,7 @@ Just(12) : Optional<Integer>
 None : Optional
 ```
 
-Here a missing variable and a malformed one both became `None`. If the user should learn *why* their setting was ignored, use `Integer.parse`, which returns a `Result` with the reason.
+`.try` works on an `Optional` too: if `MAX_ITEMS` isn't set, `maxItems` returns `None` right there. A malformed number becomes `None` as well, since `to(Integer)` returns an `Optional`. So a missing variable and a malformed one look the same. If the user should learn *why* their setting was ignored, use `Integer.parse`, which returns a `Result` with the reason.
 
 ## JSON
 
@@ -504,7 +506,7 @@ Here a missing variable and a malformed one both became `None`. If the user shou
 using JSON
 
 main do
-  let text = `{"name": "Kex", "tags": ["fun", "typed"], "stars": 5, "license": null}`
+  let text = `{"name": "túró", "tags": ["dairy", "fresh"], "quantity": 2, "brand": null}`
   match JSON.parse(text) do
     Ok(value) => IO.inspect(value)
     Error(e)  => IO.printLine("not JSON: ${e}")
@@ -516,12 +518,12 @@ end
 ```
 
 ```output filename="OUTPUT"
-{ "license": None, "name": "Kex", "stars": 5, "tags": ["fun", "typed"] } : Map
+{ "brand": None, "name": "túró", "quantity": 2, "tags": ["dairy", "fresh"] } : Map
 Error(UnexpectedCharacter("expected object key", 1)) : Result<?, JSONError>
 Error(UnexpectedEnd(5)) : Result<?, JSONError>
 ```
 
-Broken input gives a `JSONError` with the position where the parser gave up. The backticks are handy here, since JSON is full of `"` characters which would need escaping otherwise.
+Notice that the keys came back sorted: a `Map` doesn't remember the order they were written in. Broken input gives a `JSONError` with the position where the parser gave up. The backticks are handy here, since JSON is full of `"` characters which would need escaping otherwise.
 
 ### Narrowing `Any`
 
@@ -532,7 +534,7 @@ The compiler cannot know what shape a JSON document will have before it reads it
 parse : String -> Result<Any, JSONError>
 ```
 
-You can print and compare an `Any`, but not much else: `value.get("name")` won't compile, since not every value is a map. To use it, first narrow it with a type pattern in a `match`, where `f: {String: Any}` only matches if the value is really a map:
+You can print and compare an `Any`, but not much else: `value.get("name")` won't compile, since not every value is a map. To use it, first narrow it with a type pattern in a `match`, where `f: {String: Any}` only matches if the value is really a map (`{String: Any}` is the short way to write `Map<String, Any>`):
 
 ```kex filename="narrow.kex"
 using JSON
@@ -638,7 +640,7 @@ Error(NotAnObject) : Result<?, ItemProblem>
 Error(NotJSON(UnexpectedEnd(9))) : Result<?, ItemProblem>
 ```
 
-It is a bit more code than just grabbing fields from the map, but every way the input can be wrong now has a name. `mapError` converts the parser's `JSONError` into our own `ItemProblem`, so that a single `.try` can pass it on. And `parseItem` is pure: it takes a string, so you can test it without any files.
+It is a bit more code than just grabbing fields from the map, but every way the input can be wrong now has a name. `mapError` converts the parser's `JSONError` into our own `ItemProblem`, so that a single `.try` can pass it on. Inside `parseItem`, the `match` that picks out the map has a `return` in its fallback arm, so a non-object leaves the function right there, and below it `fields` is always a map. And `parseItem` is pure: it takes a string, so you can test it without any files.
 
 ### Writing JSON
 
