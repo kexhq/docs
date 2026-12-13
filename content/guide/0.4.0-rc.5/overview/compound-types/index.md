@@ -51,6 +51,8 @@ end
 
 `filter` keeps the even elements, `map` squares them, and `sum` adds the squares. Indexing with `[4]` finds the fifth element because positions start at zero.
 
+`{ |n| n.even? }` is a block: a small function without a name, which `filter` calls once for each element. [Functions and blocks](../../functions/#blocks-and-lambdas) covers blocks in more detail.
+
 Use `|` to put one element at the start of a list. The spread operator `...` inserts every element of one list into another:
 
 ```kex
@@ -138,11 +140,11 @@ main do
   }
 
   let carolScore = scores[:carol]
-  let evensScores = scores.filter { |_, s| s.even? }
+  let evenScores = scores.filter { |_, s| s.even? }
   let justScores = scores.map { |_, s| s }
 
   IO.printLine(carolScore)
-  IO.printLine(evensScores)
+  IO.printLine(evenScores)
   IO.printLine(justScores)
   IO.printLine(justScores.sum / justScores.count)
 end

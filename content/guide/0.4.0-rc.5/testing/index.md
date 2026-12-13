@@ -102,7 +102,7 @@ Writing the failing test first, then the code that makes it pass, is called [tes
 
 ### Better failure messages
 
-"assertion failed" is not very talkative. `assert` only sees a `false`, it has no idea what was compared. You can give it a message as a second argument, but usually the better choice is `Assert.equal`, which knows both sides:
+"assertion failed" is not very talkative. `assert` only sees a `false`, it has no idea what was compared. You can give it a message as a second argument, but usually the better choice is `Assert.equal`, which knows both sides. To keep this example self-contained, the spec defines `normalizeName` itself: a spec can hold ordinary declarations next to its cases.
 
 ```kex filename="messages.spec.kex"
 let normalizeName(text: String) -> String = text.trim.capitalize
@@ -194,8 +194,8 @@ The `Assert` module has a helper for the most common questions. Each of them rep
 | `Assert.none(value)` | `value` is `None` |
 | `Assert.ok(value)` | `value` is an `Ok` |
 | `Assert.error(value)` | `value` is an `Error` |
-| `Assert.truthy(condition)` | `condition` is `true` |
-| `Assert.falsy(condition)` | `condition` is `false` |
+| `Assert.truthy(condition)` | `condition` is `true`, and says it expected `true` |
+| `Assert.falsy(condition)` | `condition` is `false`, and says it expected `false` |
 
 `Assert.equal` takes the actual value first and the expected one second, which is how its message reads: "expected ..., got ...".
 
@@ -284,7 +284,7 @@ normalizeName
 1 passed, 0 failed
 ```
 
-Two more options are meant for editors and other tools rather than people:
+Here are all the test options. The last two are meant for editors and other tools rather than people:
 
 | Option | What it does |
 | --- | --- |
@@ -351,7 +351,7 @@ close the register
 2 passed, 0 failed
 ```
 
-Hooks of the outer group also run around the cases of the inner groups. Setup goes from the outside in (empty the cart, then scan the coupon), and cleanup goes from the inside out. `after` hooks run even when the case failed, which is what makes them the right place for cleanup.
+The hooks' own lines are printed as they run, so they don't follow the indentation of the report around them. Hooks of the outer group also run around the cases of the inner groups. Setup goes from the outside in (empty the cart, then scan the coupon), and cleanup goes from the inside out. `after` hooks run even when the case failed, which is what makes them the right place for cleanup.
 
 > [!TIP]
 > **Prefer plain functions for test data.** If a few cases need the same value, a `let` at the top of the spec is simpler than a hook, and there is no hidden order to think about. Hooks are for effects: creating and removing things.
@@ -375,7 +375,7 @@ foul greet do
 end
 ```
 
-Testing these against the real filesystem would mean creating files before the test and deleting them afterwards, and the result of `greet` would depend on who runs the tests. Instead, Kex lets a test **replace** the filesystem or the environment for a region of code with `with`:
+Testing these against the real filesystem would mean creating files before the test and deleting them afterwards, and the result of `greet` would depend on who runs the tests. Instead, a test can **replace** the filesystem or the environment for a region of code, with the `with` you met in the [Effects and local state](../effects/#capabilities) chapter:
 
 ```kex filename="names.spec.kex"
 using FS
@@ -424,7 +424,7 @@ Hello, Stranger!
 
 Inside the `with` block every call to `FS.File`, including the one deep inside `loadName`, goes to the `Mock.Files` value instead of the disk. Notice that `loadName` itself didn't change at all: the code under test is the same code that runs in production. When the block ends, the real filesystem is back.
 
-This works because `FS.File` and `ENV` are **capabilities**: modules whose implementation can be swapped out for a region of code. The standard library comes with a stand-in for each:
+This works because `FS.File` and `ENV` are capabilities, and the standard library comes with a stand-in for each:
 
 | Capability | Stand-in | Holds |
 | --- | --- | --- |
@@ -434,11 +434,11 @@ This works because `FS.File` and `ENV` are **capabilities**: modules whose imple
 A stand-in is just a record value: there is no global state to reset, and it cannot leak into the next case. The flip side is that it cannot change either, so writing to a `Mock.Files` fails with a `WriteFailed` error instead of storing anything.
 
 > [!NOTE]
-> Checking that `greet` printed the right text would need capturing its output. Here the output simply shows up in the test run. If you need to assert on text, it is usually easier to split the function in two: a pure one which builds the text, and a tiny `foul` one which prints it, as you'll see with `report` in the [walkthrough](../walkthrough/).
+> Checking that `greet` printed the right text would need capturing its output. Here the output simply shows up in the test run. If you need to assert on text, it is usually easier to split the function in two: a pure one which builds the text, and a tiny `foul` one which prints it, as you'll see with `report` in [A complete command-line program](../walkthrough/).
 
 ### Files that change
 
-When a test needs to write a file and read it back, use `Mock.FS`. It is a stateful, in-memory filesystem that the real `FS.File` functions use during a spec. Let's write a guestbook:
+When a test needs to write a file and read it back, a read-only `Mock.Files` won't do. `Mock.FS` is different: it is a single in-memory filesystem shared by the whole spec run, and `FS.File` uses it automatically in spec files, without a `with`. Let's write a guestbook:
 
 ```kex filename="guestbook.kex"
 using FS
@@ -513,11 +513,11 @@ As the message says, the REPL and an explicit `kex --allow-mocks sneaky.kex` are
 
 ## Running specs
 
-Here is a summary of the ways to run specs:
+Here is a summary of the ways to run specs. The `tey test` rows are for packages, which you create with Tey, the project tool you met at the end of [Getting started](../getting-started/#growing-into-a-package):
 
 | Command | What it runs |
 | --- | --- |
-| `kex names.spec.kex` | One spec file, on the BEAM |
+| `kex names.spec.kex` | One spec file, on the [BEAM](../getting-started/#other-ways-to-run-a-program) |
 | `kex -R names.spec.kex` | The same, with the built-in interpreter |
 | `kex --test-only "<name>" names.spec.kex` | One case or group of the file |
 | `tey test` | Every `spec/*.spec.kex` file of a package |

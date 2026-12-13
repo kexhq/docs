@@ -45,7 +45,7 @@ Binding names must start with a letter or `_`, although starting with `_` is res
 | `árvíztűrő` |  | ✅ |
 | `Φ` |  | ✅ |
 
-`let` bindings are always immutable, reassigning them is an error:
+`let` bindings are always immutable; reassigning them is an error:
 
 ```kex filename="error_immutable.kex"
 main do
@@ -59,7 +59,7 @@ Immutability allows the compiler to optimize code generation and helps the progr
 
 ### Mutable bindings
 
-To create mutable bindings, actual variables, use the `var` keyword:
+To create mutable bindings (actual variables), use the `var` keyword:
 
 ```kex filename="mutable.kex"
 main do
@@ -97,7 +97,7 @@ end
 
 ### Comparisons
 
-`<`, `>`, `==` and such operators allow comparisons to be made between values. Each of them evaluates to either `true` or `false`. These [booleans](https://en.wikipedia.org/wiki/Boolean_data_type) could then be used for making decisions in control structures.
+`<`, `>`, `==` and such operators allow comparisons to be made between values. Each of them evaluates to either `true` or `false`. These [booleans](https://en.wikipedia.org/wiki/Boolean_data_type) can then be used for making decisions in control structures.
 
 | Spelling | Meaning |
 | --- | --- |
@@ -119,7 +119,7 @@ Boolean values also come with their own operators:
 These operators allow the creation of complex expressions, which can be embedded into each other, if needed. `()` are used to define evaluation order.
 
 > [!NOTE]
-> "Evaluation order" is called precedence and later chapters will expand on it more.
+> "Evaluation order" is called precedence. Kex follows the usual rules: `*` and `/` go before `+` and `-`, arithmetic before comparisons, comparisons before `&&`, and `&&` before `||`. When in doubt, add parentheses.
 
 ```kex filename="bool.kex"
 main do
@@ -141,7 +141,7 @@ true
 >
 > If the left side of `||` evaluates to `true`, there is no need to also check its right side, because it only needs either of them to be `true`.
 >
-> This is called [short-circuit evaluation](https://en.wikipedia.org/wiki/Short-circuit_evaluation) : when the program runs, the right side is skipped whenever it could not change the result:
+> This is called [short-circuit evaluation](https://en.wikipedia.org/wiki/Short-circuit_evaluation): when the program runs, the right side is skipped whenever it could not change the result:
 >
 > ```kex filename="wont_print.kex"
 > foul print do
@@ -153,6 +153,8 @@ true
 >   let x = true || print # Output will be empty
 > end
 > ```
+>
+> `print` is defined with `foul` instead of `let`, because printing is a side effect. [Functions and blocks](../functions/#functions-with-side-effects) explains `foul`.
 
 ## Branches
 
@@ -216,7 +218,7 @@ end
 positive
 ```
 
-This is possible, because `if` always returns the value of the last expression of the branch that was evaluated, `"positive"` in the above example.
+This is possible because `if` always returns the value of the last expression of the branch that was evaluated, `"positive"` in the above example.
 
 ### Shortened condition
 
@@ -278,7 +280,7 @@ end
 one
 ```
 
-Just like in `if`...`else` the match arms return their values as the result of `match` itself.
+Just like in `if`...`else`, the match arms return their values as the result of `match` itself.
 
 A `match` arm can contain multiple values, split via `,`:
 
@@ -299,7 +301,7 @@ end
 ±1
 ```
 
-This keyword plays well with other language features, later chapters will introduce more useful usages, especially pattern matching.
+This keyword plays well with other language features; later chapters will introduce more useful usages, especially pattern matching.
 
 ## Loops
 

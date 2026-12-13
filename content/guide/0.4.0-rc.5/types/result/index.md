@@ -1,6 +1,7 @@
 ---
 id: "e27130a6b444525342272265038f2f4d3e8254839575c7420f368f3dfaf99689"
 title: "Result"
+description: "Return either a value or an error with `Result`, and check which one you got with pattern matching, `if let` and predicates."
 path: "/guide/0.4.0-rc.5/types/result/"
 draft: false
 template: "page"
@@ -33,7 +34,7 @@ end
 
 When the conversion is successful, the returned value will be wrapped in the `Ok(T)` constructor. This fact can then be checked in many ways, similarly to `Optional<T>`.
 
-### Using pattern-matching
+### Using pattern matching
 
 Normal pattern matching works with both of `Result`'s constructors:
 

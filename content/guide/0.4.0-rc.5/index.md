@@ -1,7 +1,7 @@
 ---
 id: "guide-0-4-0-rc-5"
 title: "Guide"
-description: "This guide introduces Kex 0.4.0, from a first program to data, IO, packages, and concurrent services."
+description: "This guide introduces Kex 0.4.0-rc.5, from a first program to data, IO, packages, and concurrent services."
 path: "/guide/0.4.0-rc.5/"
 draft: false
 template: "landing"

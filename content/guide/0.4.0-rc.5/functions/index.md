@@ -28,7 +28,7 @@ Short pure functions are defined very similarly to normal bindings via `let`. Th
 
 Here the return type was not declared, but since the compiler knew both `x`'s and `2`'s type (both being `Integer`), it was able to infer that a multiplication between them would also yield an `Integer`.
 
-Most functions include multiple computations and might not fit into a single line. In those cases `do ... end` can be used, see the `solveQuadratic` example from the [Values chapter](../values/), which solves [2x² - 5x + 3 = 0](https://www.wolframalpha.com/input?i=2x%5E2+-+5x+%2B+3+%3D+0):
+Most functions include multiple computations and might not fit into a single line. In those cases `do ... end` can be used, as in the `solveQuadratic` example from the [Values chapter](../values/), which solves [2x² - 5x + 3 = 0](https://www.wolframalpha.com/input?i=2x%5E2+-+5x+%2B+3+%3D+0):
 
 ```kex
 let solveQuadratic(a: Number, b: Number, c: Number) -> (Number, Number) do
@@ -51,9 +51,9 @@ end
 1.5
 ```
 
-The return type comes after the arrow `->`, here the `(Number, Number)` tuple. The `return` keyword stops the evaluation of the function and immediately returns with `(neg, pos)`.
+The return type comes after the arrow `->`, here the `(Number, Number)` tuple. The `return` keyword stops the evaluation of the function and immediately returns `(neg, pos)`.
 
-If `return` is omitted, the function will return with its last evaluated value, so this definition is the same as above:
+If `return` is omitted, the function will return its last evaluated value, so this definition is the same as above:
 
 ```kex
 let solveQuadratic(a: Number, b: Number, c: Number) -> (Number, Number) do
@@ -174,7 +174,7 @@ let check(cmd: String, n: Integer) do
 end
 
 main do
-  # Since `==` returns with Bool, the compiler can infer that Bool will
+  # Since `==` returns Bool, the compiler can infer that Bool will
   # be the return value of `check`
   IO.printLine(check("double", 10))
   IO.printLine(check("pow", 2))
@@ -289,7 +289,7 @@ end
 
 ## Functions with side effects
 
-The impure `main` is very useful, however not being able to put code doing side effects outside of `main` would make programming very hard.
+The impure `main` is very useful. However, not being able to put code doing side effects outside of `main` would make programming very hard.
 
 Most useful programs print to the console, work over the network, or do file management. There are some programming languages which managed to build complex solutions to manage this from pure contexts (like [Haskell](https://en.wikipedia.org/wiki/Haskell)), but Kex chose another route.
 
@@ -342,11 +342,11 @@ end
 ```
 
 > [!TIP]
-> **Always prefer pure functions if possible.** Pure functions always produce the same result, it is guaranteed that no spooky action would be done by them. They are easier to test, reuse and run concurrently.
+> **Always prefer pure functions if possible.** Pure functions always produce the same result; it is guaranteed that no spooky action would be done by them. They are easier to test, reuse and run concurrently.
 
 ## Blocks and lambdas
 
-Just like functions, blocks are defined between either `do` ... `end`, or `{` `}` (for one liners). And just like functions, these can also receive parameters.
+Just like functions, blocks are defined between either `do` ... `end`, or `{` `}` (for one-liners). And just like functions, these can also receive parameters.
 
 ```kex
 main do
@@ -364,7 +364,7 @@ end
 8
 ```
 
-Both `x` and `y` are parameters of the block. `filter` goes through the range one element at a time and calls the block with the current element. The element is passed as `x` and if it divides by 2 without any remainder, it will be returned in a new list of `filter`. `each` does something similar, but it has no return value, it just allows the block it calls to do something with the passed value as `y`.
+Both `x` and `y` are parameters of the block. `filter` goes through the range one element at a time and calls the block with the current element. The element is passed as `x` and if it divides by 2 without any remainder, it will be returned in a new list of `filter`. `each` does something similar, but it has no return value; it just allows the block it calls to do something with the passed value as `y`.
 
 ### Blocks as lambdas
 
@@ -441,7 +441,7 @@ end
 
 ## Uniform Function Call Syntax and chaining
 
-One of the most useful features of functions in Kex is that the first argument could be moved out from the argument list before the function when calling. This is usually referred to as [UFCS (Uniform Function Call Syntax)](https://en.wikipedia.org/wiki/Uniform_function_call_syntax):
+One of the most useful features of functions in Kex is that the first argument can be moved out from the argument list before the function when calling. This is usually referred to as [UFCS (Uniform Function Call Syntax)](https://en.wikipedia.org/wiki/Uniform_function_call_syntax):
 
 ```kex
 let fact(n: Integer) = (2..n).product
@@ -456,7 +456,7 @@ end
 [1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800]
 ```
 
-Some of the code in `main` looks the same as it would look in [Ruby](https://en.wikipedia.org/wiki/Ruby_(programming_language)), although semantically it is completely different. Neither the range `(1..10)` nor `n` are objects, and neither `map` nor `fact` is a method defined for them. All of them work because of UFCS.
+Some of the code in `main` looks the same as it would look in [Ruby](https://en.wikipedia.org/wiki/Ruby_(programming_language)), although semantically it is completely different. Neither the range `(1..10)` nor `n` is an object, and neither `map` nor `fact` is a method defined for them. All of them work because of UFCS.
 
 This allows natural function chaining without classes or objects, shown before:
 
@@ -486,7 +486,7 @@ The `&` will work as the parameter substitute.
 
 ## Currying and partial application
 
-As it was shown above the `Integer -> Integer` syntax means that we have a function which will transform its `Integer` input into an `Integer` output:
+As shown above, the `Integer -> Integer` syntax means that we have a function which will transform its `Integer` input into an `Integer` output:
 
 ```kex
 double : Integer -> Integer
@@ -508,7 +508,7 @@ end
 7
 ```
 
-This declaration tells us that we could create an `Integer -> Integer` function from an `Integer -> Integer -> Integer` function if we fix its first parameter:
+This declaration tells us that we can create an `Integer -> Integer` function from an `Integer -> Integer -> Integer` function if we fix its first parameter:
 
 ```kex
 addAndDouble : Integer -> Integer -> Integer

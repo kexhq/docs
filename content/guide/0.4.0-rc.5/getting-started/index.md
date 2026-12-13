@@ -10,7 +10,7 @@ Before you can write Kex, you need the compiler. This chapter installs it, runs 
 
 ## Installing Kex
 
-Kex ships with **Tey**, its toolchain and package manager. Tey installs compiler versions, switches between them, and later manages your projects and their dependencies. Installing Tey also gives you a working `kex` command. Homebrew puts it on your `PATH` for you; the install script prints the line to add to your shell's startup file if it isn't there yet.
+Kex ships with **Tey**, its toolchain and package manager. Tey installs compiler versions, switches between them, and later manages your projects and their dependencies. Installing Tey also gives you a working `kex` command.
 
 > [!TIP]
 > **Just want to try it?** You can run Kex in your browser at [kex.run](https://kex.run) without installing anything.
@@ -25,17 +25,19 @@ brew install kexhq/tey/tey
 kex --version
 ```
 
-Homebrew also installs [Erlang/OTP](https://www.erlang.org), which Kex runs on.
+Homebrew puts `kex` on your `PATH`, and also installs [Erlang/OTP](https://www.erlang.org), which Kex runs on.
 
 ### With the install script
 
-Without Homebrew, the install script fetches the latest release, verifies its checksum, and installs both Tey and a Kex compiler:
+Without Homebrew, use the install script. It needs Erlang/OTP 27 or newer (the `erl` command), because Tey itself runs on Erlang. Some Linux distributions ship an older one (Ubuntu 24.04 has OTP 25, for example), and the script tells you how to get a newer one. On Linux, Kex also needs glibc 2.38 or newer.
+
+The script fetches the latest release, verifies its checksum, and installs both Tey and a Kex compiler:
 
 ```sh
 curl -fsSL https://kex.run/install.sh | sh
 ```
 
-The script needs Erlang/OTP 27 or newer (the `erl` command) to be installed already. Tey itself runs on Erlang, so without it nothing else works. Some Linux distributions ship an older Erlang (Ubuntu 24.04 has OTP 25, for example), and the script tells you how to get a newer one. On Linux the Kex binaries need glibc 2.38 or newer.
+If `kex` isn't on your `PATH` yet, the script prints the line to add to your shell's startup file.
 
 > [!CAUTION]
 > **Read scripts before you pipe them into your shell.** If you'd rather check what it does first, download it, read it, then run it:
@@ -60,18 +62,18 @@ The `kex` command on your `PATH` is a small dispatcher: it runs whichever compil
 | `tey kex use 0.4.0` | Make `kex` run that version |
 | `tey kex which` | Print the path of the compiler `kex` currently runs |
 
-This guide is written for Kex 0.4.0, so select it:
+This guide is written for Kex 0.4.0-rc.5, so select it:
 
 ```sh
-tey kex install 0.4.0
-tey kex use 0.4.0
+tey kex install 0.4.0-rc.5
+tey kex use 0.4.0-rc.5
 kex --version
 ```
 
 > [!NOTE]
-> Until 0.4.0 is released, only its pre-releases exist. `tey kex list --pre` shows them, and you can install one by its full name, for example `tey kex install 0.4.0-rc.5`. That's the one this guide was written for.
+> Once 0.4.0 is released, `tey kex install 0.4.0` gets you the final version. Until then, `tey kex list --pre` shows the pre-releases.
 
-Every Kex release comes paired with the Tey it was tested with. Selecting a compiler version selects its Tey as well.
+You don't have to update Tey separately: each Kex release comes with the Tey it was tested with, and `tey kex use` switches both. (If you ever want a newer Tey on its own, `tey upgrade` does that.)
 
 ## Hello world!
 
@@ -123,10 +125,12 @@ greeting : String -> String
 Aborted: 1 type error. Fix them before running, or skip the check with --no-check.
 ```
 
-`typo.kex:4:25` points to line 4, column 25 of the file, right at the `42`. `KEXET-0491` is the error's code, handy when you search for it or ask someone about it. Changing `42` back to a string fixes it.
+`typo.kex:4:25` points to line 4, column 25 of the file, right at the `42`. `KEXET-0491` is the error's code, handy when you search for it or ask someone about it. Pass a string instead, such as `greeting("Ada")`, and the error goes away.
 
 > [!CAUTION]
 > **Don't make `--no-check` a habit.** As the message says, `kex --no-check typo.kex` skips the check and runs the program anyway. Here it happily prints `Hello, 42!`, but in a real program that sort of mistake usually blows up later, at a point that is much harder to trace. The check is what finds these bugs for you.
+
+When a message leaves you puzzled, the [Troubleshooting](../troubleshooting/) page at the end of the guide collects the most common errors, with the reason behind each one and the fix.
 
 ## Command-line arguments
 
@@ -154,7 +158,7 @@ Hello, Ada!
 > [!IMPORTANT]
 > **Options for `kex` go before the file name.** Everything after the file belongs to your program, so `kex greet.kex --no-colors` prints `Hello, --no-colors!` instead of turning off colors. Write `kex --no-colors greet.kex`.
 
-For real command-line tools, don't take `args` apart by hand. The standard library's `OptionParser` declares the options, prints the help and reports bad input. [A complete command-line program](../walkthrough/) shows how.
+For real command-line tools, don't take `args` apart by hand. The standard library's `OptionParser` declares the options, prints the help and reports bad input. Run `kex -s OptionParser` to see how to use it.
 
 ## Other ways to run a program
 
@@ -172,12 +176,12 @@ Running on the BEAM is the default, but the `kex` command can do more:
 | `kex -i` | Start the interpreter REPL |
 | `kex --help` | List every option |
 
-`-C` is what you'll use most while editing: it finds type errors without waiting for the program to run. It doesn't execute your program, but code that the compiler itself evaluates while building, such as the [compile-time programming](../compiled/) features, still runs during the check.
+`-C` is what you'll use most while editing: it finds type errors without running the program. The one exception is [compile-time code](../compiled/), which the compiler runs while it checks.
 
 `-c` writes the program's own `kex_hello.beam` plus the runtime and standard library it needs, a couple of hundred files in total. That's why it's worth giving it a directory with `-o`.
 
 > [!NOTE]
-> The interpreter and the BEAM run the same language, and almost every example in this guide behaves the same on both. The exceptions, such as networking, say so. Processes, distribution and Erlang interoperability are where the BEAM shines, so most real programs run there.
+> The interpreter and the BEAM run the same language, and almost every example in this guide behaves the same on both. The exceptions, such as networking, say so. Processes and distribution are where the BEAM shines, so most real programs run there.
 
 ## The REPL
 
@@ -224,7 +228,7 @@ Commands start with `/`:
 | `/clear` | Clear the screen |
 | `/exit` | Leave the REPL (`exit`, `/quit` and Ctrl+C work too) |
 
-`/load` is handy for trying out functions from a file you're working on. Here is `typo.kex` from earlier, once the `42` is a string again:
+`/load` is handy for trying out functions from a file you're working on. Here is `typo.kex` from earlier, with the `42` replaced by a string:
 
 ```text filename="REPL"
 kex(beam)> /load typo.kex

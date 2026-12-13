@@ -51,7 +51,7 @@ The herald says: I am Grumpy. All 3 of me are hungry.
 
 `introduce :> String` says: "every `Introducing` type must have an `introduce` function, called on a value of that type, returning a `String`". A declaration without a body is a requirement.
 
-`make Hero, implement: Introducing do` is an ordinary `make` block, with one extra promise: it contains everything `Introducing` requires. The compiler checks that promise.
+`make Hero, implement: Introducing do` is an ordinary `make` block, with one extra promise: it contains everything `Introducing` requires. The compiler checks that promise, and since the trait already declared the types, the implementations don't repeat them with `:>`.
 
 `announce` doesn't know or care about heroes and dragons. Its parameter has the type `Introducing`, so it accepts any value whose type implements the trait, and the only thing it can do with that value is what the trait offers.
 
@@ -149,8 +149,6 @@ end
 ```
 
 The hero misspelled its function, the dragon took the wrong parameter type, and the goblin never signed the contract at all. Goblins are like that.
-
-Note that the implementations don't need their own `:>` declarations: the trait already declared the types once.
 
 ## Default functions
 
@@ -260,8 +258,10 @@ The standard library is built on the same mechanism. Numbers, strings, lists and
 | `Showable` | `showValue :> String` | Your own text in `IO.printLine` and `"${...}"` interpolation |
 | `Comparable` | `compare :> This -> Ordering` | `<`, `>`, `<=`, `>=`, `max`, `min`, `clamp`, and sorting |
 | `Monoid` | `identity :> This`, `combine :> This -> This` | `repeat`, and a common shape for "adding things up" |
-| `Enumerable` | `reduce`, `items` | `count`, `any?`, `find`, `map`, `filter`, `sortBy`, `sum`, ... |
+| `Enumerable` | `reduce`, `items` (see below) | `count`, `any?`, `find`, `map`, `filter`, `sortBy`, `sum`, ... |
 | `Blankable` | `blank? :> Bool` | `present?` |
+
+`Blankable` is the smallest one: tell it when your value holds nothing meaningful, and `present?` comes for free. The others get a section each.
 
 ### Showable
 
@@ -299,7 +299,7 @@ Hero { name: "Mirkó", level: 4, health: 100 } : Hero
 
 `IO.inspect` still shows the structure. It uses a separate trait, `Inspectable`, because debugging output should show what a value is made of, not what it would like to be called.
 
-Traits are not limited to records. A [sum type](../types/#sum-types) can implement them too, and its functions can match on the receiver: in a clause head, `@Pattern` stands for `this`. Since all three clauses below share one type, it is declared once above them:
+Traits are not limited to records. A [sum type](../types/#sum-types) can implement them too, and its functions can match on the receiver. As in the [Records chapter](../records/#several-clauses), `@Healing(hp)` matches the receiver against a pattern, here the clause for healing potions:
 
 ```kex filename="potions.kex"
 type Potion = Healing(Integer) | Poison | Mystery
@@ -422,6 +422,8 @@ backpack
 
 `repeat` is a default function of `Monoid`, so `Gold` got it for free. Integers (with `+`), strings (with concatenation) and lists (with appending) are monoids in the standard library too. The same idea, combining many values with nothing more than `identity` and `combine`, works for all of them.
 
+`combine` doesn't replace the `+` operator from the Records chapter. A type can have both, and `+` can simply call `combine`. Implementing `Monoid` is what lets generic code, such as `repeat`, add up values it knows nothing else about.
+
 ### Enumerable
 
 Lists, maps, ranges and sets get most of their functions from one trait, `Enumerable`. It asks for two things: `reduce`, which walks through the items while carrying an accumulator, and `items`, which hands them over as a list. Everything else is built on top of those two:
@@ -524,7 +526,7 @@ pear
 2.5
 ```
 
-Read `A is Comparable =>` as "for any type `A` that is `Comparable`". Both parameters share that one `A`, so `larger(1, "x")` is now a compile error (``expects argument 2 to be Integer, but got String``), and so is passing a map, which isn't comparable at all. The last call works because an Integer is happy to be compared with a Float.
+Read `A is Comparable =>` as "for any type `A` that is `Comparable`". Both parameters share that one `A`, so `larger(1, "x")` is now a compile error (``expects argument 2 to be Integer, but got String``), and so is passing a map, which isn't comparable at all. The last call works too: as in mixed arithmetic (see the [Values chapter](../values/#floating-point-numbers)), an `Integer` next to a `Float` is turned into a `Float`, so `A` becomes `Float` and the result is `2.5`.
 
 There's a bonus, too: the result is an `A`, not just "something comparable". `larger(3, 7)` is an `Integer`, so you can keep doing math with it.
 
@@ -596,7 +598,9 @@ let celebrate(herald: Herald) -> Void = herald.announce("the dragon is gone")
 
 The implementation has to be `foul` even if this particular one does nothing, and a pure function cannot call a foul requirement, whichever type ends up behind it. Callers of a trait can always tell from the trait alone whether calling it may have side effects.
 
-The standard library's file and console handles work this way: `Readable`, `Writable` and `Closeable` describe what a handle can do, so a function that only writes can accept a `Writable`, whether it is a file or the standard output. When you want to swap an effectful service, such as a clock or the filesystem, for a whole region of code, use [capabilities](../effects/) instead.
+The standard library's file and console handles work this way: `Readable`, `Writable` and `Closeable` describe what a handle can do, so a function that only writes can accept a `Writable`, whether it is a file or the standard output.
+
+Traits describe what one value can do. To swap an effectful service, such as the clock or the filesystem, for a whole region of code, use [capabilities](../effects/) instead.
 
 ## Summary
 

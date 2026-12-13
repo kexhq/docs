@@ -54,7 +54,7 @@ end
 [1, 2, 3]
 ```
 
-`sheep` is infinite: 1, 2, 3, and so on forever. That's not a problem, since creating the stream computes nothing. `take(n)` is what does the work: it computes the first `n` elements and answers them as an ordinary list.
+`sheep` is infinite: 1, 2, 3, and so on forever. That's not a problem, since creating the stream computes nothing. `take(n)` is what does the work: it computes the first `n` elements and returns them as an ordinary list.
 
 A stream can also be read as many times as you like, and it always starts from the beginning. Taking three sheep after taking five gives the first three again.
 
@@ -80,7 +80,7 @@ The last one doubles a [`Duration`](../time/#spans-of-time) at every step, which
 
 ## Lazy pipelines
 
-`map`, `filter` and `drop` work on streams too, but instead of a list they answer another stream. Nothing runs until something is taken. Let's count sheep the noisy way again:
+`map`, `filter` and `drop` work on streams too, but instead of a list they return another stream. Nothing runs until something is taken. Let's count sheep the noisy way again:
 
 ```kex filename="lazy.kex"
 main do
@@ -133,10 +133,7 @@ check 9
 
 With a list, `map` would square every element first and `filter` would check them afterwards. Here, `1` is squared and checked, then `2`, then `3`, and the stream stops as soon as it has two odd squares.
 
-> [!TIP]
-> **Keep the blocks of a stream pure.** The examples above print from inside `map` only to show *when* elements are computed. In real code, you shouldn't have to care when or how many times a stream calls your function, and with pure functions you don't.
-
-`drop` skips elements and still answers a stream, so `drop` and `take` together cut a window out of the middle. This is handy for paging:
+`drop` skips elements and still returns a stream, so `drop` and `take` together cut a window out of the middle. This is handy for paging:
 
 ```kex filename="pages.kex"
 let sheep = Stream.from(1) { |n| n + 1 }
@@ -156,6 +153,9 @@ end
 ["sheep #4", "sheep #5", "sheep #6"]
 ["sheep #301", "sheep #302", "sheep #303"]
 ```
+
+> [!TIP]
+> **Keep the blocks of a stream pure.** The examples above print from inside `map` only to show *when* elements are computed. In real code, you shouldn't have to care when or how many times a stream calls your function, and with pure functions you don't.
 
 ## Infinite sequences
 
@@ -225,7 +225,7 @@ main do
 end
 ```
 
-The compiler lists all the types that have a `count`, and `Stream` is not one of them. (It calls the type `Stream.Stream`, the type `Stream` from the module `Stream`. Streams live in their own module.) `take` a finite list first, then use any list function on it:
+The compiler names a type that *does* have a `count` (here `Binary`), and `Stream` isn't one of them. It calls the stream type `Stream.Stream`, because the type `Stream` lives in a module also called `Stream`. The fix is to `take` a finite list first, then use any list function on it:
 
 ```kex filename="stream_count.kex"
 main do
@@ -264,7 +264,7 @@ None : Optional
 true
 ```
 
-The same `take(2)` answered different names each time. Reading a feed consumes it. `pull` reads a single element, as an optional, since the feed might have run out. `spent?` tells whether it has.
+The same `take(2)` returned different names each time. Reading a feed consumes it. `pull` reads a single element, as an `Optional`, since the feed might have run out. `spent?` tells whether it has.
 
 `map`, `filter` and `drop` work on feeds as well, but they don't make a copy. The new feed reads from the same source:
 
@@ -292,7 +292,7 @@ To find two even numbers, `evens` had to read `1`, `2`, `3` and `4` from `number
 
 ## Files as feeds
 
-Feeds are mostly used for reading files line by line. Let's write a web shop's log file and then look for errors in it:
+Enough sheep. Feeds are mostly used for reading files line by line, so let's write a web shop's log file and look for errors in it:
 
 ```kex filename="shop_log.kex"
 main do
@@ -318,7 +318,7 @@ end
 true
 ```
 
-`FS.File.feed` opens the file and answers a `Feed<String>` of its lines, without the newline characters. Lines are read only when the pipeline asks for them, so the file could be many gigabytes large and the program would still only hold one line at a time. `each` reads until the end of the file, so the feed is spent afterwards.
+`FS.File.feed` opens the file and returns a `Feed<String>` of its lines, without the newline characters. Lines are read only when the pipeline asks for them, so the file could be many gigabytes large and the program would still only hold one line at a time. `each` reads until the end of the file, so the feed is spent afterwards. Writing and opening the file can both fail, and in `main`, `.try` stops the program if they do.
 
 `FS.File.readLines` would read the whole file into a `[String]` list in one go. It's simpler, but only fine when the file is small.
 
@@ -346,11 +346,13 @@ product,quantity
 6
 ```
 
-`sales.drop(1)` would skip the header without handing it to you. The [Strings chapter](../strings/#splitting-and-joining) has more on taking lines like these apart.
+`sales.drop(1)` would skip the header without handing it to you.
+
+Each line is split at the comma, the second field is converted to an `Integer`, and a malformed line counts as `0`. That's fine for a demo, but [A complete command-line program](../walkthrough/) shows how to report such lines instead. The [Strings chapter](../strings/#splitting-and-joining) has more on taking lines like these apart.
 
 ### When the file is missing
 
-Opening a file can fail, so `FS.File.feed` answers a [`Result`](../types/result/). In `main`, `.try` stops the program on a failure. A function can handle the error instead:
+Opening a file can fail, so `FS.File.feed` returns a [`Result`](../types/result/). So far `.try` stopped the program on a failure, but a function can handle the error instead:
 
 ```kex filename="first_errors.kex"
 foul firstErrors(path: String, n: Integer) -> [String] do
@@ -403,9 +405,9 @@ end
 ["a", "b", "c"]
 ```
 
-Note the `using Stream` on top. `Stream.from` knows where its stream functions are, but the stream that `toStream` hands back comes from the `Feed` module, and without the `using` the compiler doesn't look for `take` in `Stream`. When a stream function goes missing on you, that line is the fix.
+Notice the `using Stream` at the top. A stream made by `Stream.from` finds `take` on its own, but `toStream` is a `Feed` function, and for the stream it returns, the compiler only looks for `take` in `Stream` after a `using Stream`. If the compiler says a stream function is undefined, add that line.
 
-`toFeed` turns a stream into a one-pass cursor, the way to walk a very long stream without holding on to its beginning. `toStream` goes the other way and lets you read a feed's elements again, but to do that it has to keep everything it has read. Only use it on small feeds.
+`toFeed` turns a stream into a one-pass cursor, the way to walk a very long stream without holding on to its beginning: the third `printLine` sums a million sheep and forgets each one after adding it. `toStream` goes the other way and lets you read a feed's elements again, but to do that it has to keep everything it has read. Only use it on small feeds.
 
 ## Choosing a sequence
 

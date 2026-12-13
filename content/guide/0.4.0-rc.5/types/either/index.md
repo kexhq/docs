@@ -1,6 +1,7 @@
 ---
 id: "413bae5535e0dd6a04a0a01d7c860b869308f7c28bcbce2861fdd498d0c91580"
 title: "Either"
+description: "Hold one of two differently typed values with `Either`, and write it shorter with `or`."
 path: "/guide/0.4.0-rc.5/types/either/"
 draft: false
 template: "page"
@@ -38,7 +39,9 @@ let oldOrNewId(account: Account) -> Either<Integer, String> do
 end
 ```
 
-Then other functions could pattern match on them:
+`Account` is a [record](../../records/), a type with named fields. Records get their own chapter later.
+
+Then other functions can pattern match on them:
 
 ```kex
 doOperation : Either<Integer, String> -> Void
@@ -56,7 +59,7 @@ Migrating old account 42
 Updating account id-a12b
 ```
 
-There is a syntactic sugar for `Either` which simplifies working with them, through `or` between the types:
+There is syntactic sugar for `Either` which simplifies working with them, through `or` between the types:
 
 ```kex
 oldOrNewId : Account -> Integer or String # same as above
@@ -67,6 +70,6 @@ doOperation : Integer or String -> Void
 `Integer or String` is exactly the same type as `Either<Integer, String>`, so the two spellings can be mixed freely.
 
 > [!TIP]
-> Technically `Either` could be used as a result type and some languages do use it. However, Kex comes with `Result` which is much better suited for this purpose.
+> Technically `Either` could be used as a result type and some languages do use it. However, Kex comes with `Result`, which is much better suited for this purpose.
 
 Continue with [Pattern matching](../../patterns/).

@@ -69,7 +69,7 @@ Total: 4700 Ft
 ```
 
 > [!NOTE]
-> The upper-case names are a convention for "magic" constants like `PI`, as mentioned in [Syntax and control flow](../syntax/). A lower-case `let` in a `compiled` block is a compile-time constant as well. What matters is that the `let` has no parameter list: `let total = ...` is a constant, while `let total(x: Integer) = ...` is a function (more on those later).
+> The upper-case names are a convention for "magic" constants like `PI`, as mentioned in [Syntax and control flow](../syntax/). A lower-case `let` in a `compiled` block is a compile-time constant as well. What matters is that the `let` has no parameter list: `let total = ...` is a constant, while `let total(x: Integer) = ...` is a function, which behaves differently (see [Compiled functions](#compiled-functions)).
 
 ### Seeing what the compiler did
 
@@ -140,7 +140,7 @@ This program was built on 2026-11-27.
 Today is 2026-11-27.
 ```
 
-When you run the file with `kex built_on.kex`, it is compiled and run right away, so the two lines agree. Compile it once with `kex -c` and run the result next week, and only the second line moves on.
+When you run the file with `kex built_on.kex`, it is compiled and run right away, so the two lines agree. Compile it once with `kex -c`, which builds the program without running it, then run the result next week, and only the second line moves on.
 
 ### When compile-time code fails
 
@@ -275,6 +275,8 @@ end
 14970
 ```
 
+The generated functions are ordinary members of `Shipping`, so outside the module you call them with the module name, like any other.
+
 > [!TIP]
 > **Generate few, predictable names.** Generated functions don't appear anywhere in your source, so readers (and search tools) can't find them by name. Keep the input table short and next to the loop, and pick names that can't be confused with standard-library functions. A generated `first` would quietly compete with `List.first`.
 
@@ -282,7 +284,7 @@ end
 
 Types and records can be generated the same way. Their names must start with an upper-case letter, so lower-case data usually goes through `capitalize`:
 
-```kex filename="orders.kex"
+```kex filename="generated_types.kex"
 compiled do
   ["celsius", "fahrenheit"].each do |unit|
     type %{unit.capitalize} = Float
@@ -371,16 +373,45 @@ collapse: 1 of 2 evaluated at compile time
 9960
 ```
 
-The first call only had literals, so the program contains `1980` in its place. The second depends on `askParcels`, which only answers at runtime, so it was kept as a normal call. The report goes to the error output and the program still runs afterwards.
+The first call only had literals, so the program contains `1980` in its place. The second depends on `askParcels`, whose value is only known at runtime, so it was kept as a normal call. The report goes to the error output and the program still runs afterwards.
 
-This is how the builders of a small DSL can cost nothing at runtime: a stylesheet or query described entirely with literals is turned into its final value while compiling.
+This is how a small DSL (see [Blocks and small DSLs](../blocks/)) can cost nothing at runtime: when a stylesheet or a query is written entirely with literals, the compiler turns it into its final value.
 
 > [!IMPORTANT]
 > **Collapsing is an optimization, not a guarantee.** A call that can't be evaluated early is kept and still gives the correct result at runtime. A passing test proves the behavior, not that something was folded. Use `--collapse-report` when the difference matters to you.
 
+## Keep compile-time code pure
+
+Compile-time code runs in the compiler, once, before your program exists. Effects there don't do what they look like they do:
+
+```kex filename="noisy.kex"
+compiled do
+  IO.printLine("compiling...")
+  let ANSWER = 42
+end
+
+main do
+  IO.printLine(ANSWER)
+end
+```
+
+Build it with `kex -c`, then run the result. `-o` picks the directory the files go to, `-q` keeps the compiler quiet, and the main module is written as `kex_<file name>.beam`:
+
+```sh
+kex -c -q -o build noisy.kex
+kex build/kex_noisy.beam
+```
+
+```output filename="OUTPUT"
+compiling...
+42
+```
+
+`compiling...` was printed by the `kex -c` step. Running the built program only prints `42`. The current compiler does not reject this, but treat everything inside `compiled do` as pure code with two deliberate exceptions: `ENV.get` and `Kex.embed`.
+
 ## Reading the build environment
 
-`ENV.get` is allowed in compile-time code, and its value is baked into the program:
+The first exception is `ENV.get`, whose value is baked into the program:
 
 ```kex filename="edition.kex"
 compiled do
@@ -399,7 +430,7 @@ Photo share (community edition)
 not set at runtime
 ```
 
-The difference shows when you build and run separately. `kex -c` compiles to BEAM files without running them, `-o` picks the directory they go to, and `kex` can run the result later:
+The difference shows when you build and run separately:
 
 ```sh
 APP_EDITION=enterprise kex -c -q -o build edition.kex
@@ -418,7 +449,7 @@ The variable was set while compiling, so the banner says "enterprise". It was no
 
 ## Embedding files
 
-`Kex.embed` reads a file while compiling and puts its contents into the program as a `String`. It doesn't need a `compiled` block:
+The second exception is `Kex.embed`. It reads a file while compiling and puts its contents into the program as a `String`, and it doesn't need a `compiled` block:
 
 ```text filename="data/guests.txt"
 Ada
@@ -472,34 +503,7 @@ main do
 end
 ```
 
-A missing file fails the build as well, with ``Kex.embed: cannot read 'data/missing.txt'``. The [Strings chapter](../strings/) shows how templates build on `Kex.embed`, and the [IO chapter](../io/) covers reading files at runtime.
-
-## Keep compile-time code pure
-
-Compile-time code runs in the compiler, once, before your program exists. Effects there don't do what they look like they do:
-
-```kex filename="noisy.kex"
-compiled do
-  IO.printLine("compiling...")
-  let ANSWER = 42
-end
-
-main do
-  IO.printLine(ANSWER)
-end
-```
-
-```sh
-kex -c -q -o build noisy.kex
-kex build/kex_noisy.beam
-```
-
-```output filename="OUTPUT"
-compiling...
-42
-```
-
-`compiling...` was printed by the `kex -c` step. Running the built program only prints `42`. The current compiler does not reject this, but treat everything inside `compiled do` as pure code with two deliberate exceptions: `ENV.get` and `Kex.embed`.
+A missing file fails the build as well, with ``Kex.embed: cannot read 'data/missing.txt'``. [Strings and binary data](../strings/) shows how templates build on `Kex.embed`, and [Files and structured data](../io/) covers reading files at runtime.
 
 > [!TIP]
 > **Start without `compiled`.** Write the plain runtime version first and test it. Move a piece into a `compiled` block only when computing it early is measurably useful, or when generating declarations removes real repetition. A `compiled` block makes code harder to read, so it should pay for itself.
