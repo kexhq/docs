@@ -4,7 +4,7 @@
 
 Instead of a list of features, let's port something: a tiny delivery tracker. It has parcels, a recipient who may be missing, a status that changes as the parcel moves, and some code that prints what is going on. Each step starts with TypeScript, then shows the Kex version and what changes in meaning. You can read the page in order or jump to the topic you need.
 
-The comparison targets Kex 0.4.0 and TypeScript 5 with `strict` enabled.
+The comparison targets Kex 0.4.0-rc.5 and TypeScript 5 with `strict` enabled.
 
 ## At a glance
 
@@ -19,6 +19,7 @@ The comparison targets Kex 0.4.0 and TypeScript 5 with `strict` enabled.
 | `interface`, object literal | `record`, `Parcel { ... }` | Nominal, not structural |
 | `x?: T`, `undefined` | `T?`, `Just(x)` or `None` | See [Optional](../types/optional/) |
 | `a?.b ?? c` | `a.map(...).or(c)` |  |
+| `interface` with functions, `implements` | `trait`, `make X, implement: Trait` | See [Traits](../traits/) |
 | Discriminated union | Sum type | See [Types](../types/) |
 | `switch` on `kind` | `match` | Exhaustive by default |
 | `throw`, `try`/`catch` | `Result`, `.try`, `rescue` | See [Errors](../errors/) |
@@ -75,7 +76,7 @@ console.log(recipientLabel(parcel));    // ADA
 console.log(recipientLabel({ id: 43 })); // UNASSIGNED
 ```
 
-Kex has no `undefined` or `null`. The field is an [Optional](../types/optional/) instead, a `String?`, which is either `Just("Ada")` or `None`:
+Kex has no `undefined` or `null`. The field is an [Optional](../types/optional/) instead, a `String?`, which is either `Just("Ada")` or `None`. The snippet reuses `Parcel` and `parcel` from step 1:
 
 ```kex
 let recipientLabel(value: Parcel) -> String = value.recipient.map(&.upperCase).or("UNASSIGNED")
@@ -91,7 +92,9 @@ ADA
 UNASSIGNED
 ```
 
-`map` transforms the name only when there is one, just like `?.`, and `or` supplies the fallback, like `??`. With `strictNullChecks`, TypeScript is honestly quite close here; the difference is that in Kex there is no way to turn the check off, no `!` non-null assertion and no `any` to escape through. When the absence has a reason that callers need to know, use a `Result` instead, as shown in step 5.
+`map` transforms the name only when there is one, just like `?.`, and `or` supplies the fallback, like `??`. These aren't methods on the optional: the value before a dot simply becomes the first argument of an ordinary function ([UFCS](../functions/#uniform-function-call-syntax-and-chaining)), so `value.recipient.map(...)` is `map(value.recipient, ...)`. `&.upperCase` is a short block that calls `upperCase` on its argument, like `(name) => name.toUpperCase()`.
+
+With `strictNullChecks`, TypeScript is honestly quite close here; the difference is that in Kex there is no way to turn the check off, no `!` non-null assertion and no `any` to escape through. When the absence has a reason that callers need to know, use a `Result` instead, as shown in step 5.
 
 ## 3. Make the possible states visible
 
@@ -178,7 +181,7 @@ end
 1
 ```
 
-`earlier` still holds the old list. In other words, Kex's `let` is what you might have hoped `const` was: not just "this name won't be reassigned", but "this value won't change, ever". TypeScript can get part of the way with `readonly` and `as const`, but those are opt-in and compile-time only, and `readonly` is shallow. The [effects chapter](../effects/) explains how local `var` bindings and process-owned state cover the cases where you really need change.
+`earlier` still holds the old list. In other words, Kex's `let` is what you might have hoped `const` was: not just "this name won't be reassigned", but "this value won't change, ever". TypeScript can get part of the way with `readonly` and `as const`, but those are opt-in and compile-time only, and `readonly` is shallow. The [Effects and local state](../effects/) chapter explains how local `var` bindings and process-owned state cover the cases where you really need change.
 
 ## 5. Errors without exceptions
 
@@ -232,47 +235,38 @@ PKG-x: broken number
 BOX-1: not a parcel code
 ```
 
-Look at the `catch` in the TypeScript version: `e` is `unknown`, and nothing in `parseTrackingCode`'s signature says that it throws, or what. In Kex the signature tells the whole story, and the caller's `match` must handle every error. When you just want to pass a failure on, `.try` unwraps an `Ok` and returns the `Error` from the current function, a bit like `await` unwraps a promise. The [errors chapter](../errors/) shows `.try`, `trying` and `rescue`.
+Look at the `catch` in the TypeScript version: `e` is `unknown`, and nothing in `parseTrackingCode`'s signature says that it throws, or what. In Kex the signature tells the whole story, and the caller's `match` must handle every error. When you just want to pass a failure on, `.try` unwraps an `Ok` and returns the `Error` from the current function, a bit like `await` unwraps a promise. The [Errors](../errors/) chapter shows `.try`, `trying` and `rescue`.
 
 ## 6. Put effects at the edge
 
-TypeScript allows `console.log` anywhere. Kex asks a function to say when it performs IO, by defining it with `foul` instead of `let`:
+TypeScript allows `console.log` anywhere. Here is a summary line for the `Delivery` type from step 3:
 
 ```typescript
-type Status = { kind: "waiting" } | { kind: "delivered"; to: string };
-
-function summaryOf(id: number, status: Status): string {
-  return status.kind === "waiting"
-    ? `parcel ${id}: waiting`
-    : `parcel ${id}: delivered to ${status.to}`;
+function summaryOf(id: number, status: Delivery): string {
+  return `parcel ${id}: ${statusText(status)}`;
 }
 
-function printSummary(id: number, status: Status): void {
+function printSummary(id: number, status: Delivery): void {
   console.log(summaryOf(id, status));
 }
 
-printSummary(42, { kind: "delivered", to: "Ada" });
+printSummary(42, { kind: "sent", receipt: "R-42" });
 ```
 
+Kex asks a function to say when it performs IO, by defining it with `foul` instead of `let`. `Delivery` and `statusText` are the ones from step 3:
+
 ```kex
-type Status = Waiting | Delivered(String)
+let summaryOf(id: Integer, status: Delivery) -> String = "parcel ${id}: ${statusText(status)}"
 
-let summaryOf(id: Integer, status: Status) -> String do
-  match status do
-    Waiting         => "parcel ${id}: waiting"
-    Delivered(name) => "parcel ${id}: delivered to ${name}"
-  end
-end
-
-foul printSummary(id: Integer, status: Status) -> Void = IO.printLine(summaryOf(id, status))
+foul printSummary(id: Integer, status: Delivery) -> Void = IO.printLine(summaryOf(id, status))
 
 main do
-  printSummary(42, Delivered("Ada"))
+  printSummary(42, Sent("R-42"))
 end
 ```
 
 ```output filename="OUTPUT"
-parcel 42: delivered to Ada
+parcel 42: receipt R-42
 ```
 
 `summaryOf` only builds a string, so it stays pure, and a pure function is not allowed to call `IO.printLine` at all (`cannot call foul function 'IO.printLine' from pure context`). `printSummary` does the printing and is marked `foul`. The TypeScript version is just as well structured, but nothing enforces it: the next refactoring can add a `fetch` call to `summaryOf`, and its signature won't change. [Functions and blocks](../functions/) explains the rules.
@@ -320,7 +314,71 @@ parcel 42 for customer 7
 
 Swapping the two arguments is now a compile error (`` `labelFor` expects argument 1 to be ParcelId, but got CustomerId ``), and so is passing an ordinary `Integer` binding. `.as(...)` makes the conversion explicit, just like the cast in TypeScript, but without the `__brand` trick that exists only to fool the structural checker.
 
-## 8. Asynchronous work
+## 8. Share behavior between parcel kinds
+
+Letters and crates are different things, but both need a label. In TypeScript an interface names the shared function, and each class implements it:
+
+```typescript
+interface Labelled {
+  label(): string;
+}
+
+class Letter implements Labelled {
+  constructor(public id: number) {}
+  label() { return `letter ${this.id}`; }
+}
+
+class Crate implements Labelled {
+  constructor(public id: number, public kilos: number) {}
+  label() { return `crate ${this.id}, ${this.kilos} kg`; }
+}
+
+const items: Labelled[] = [new Letter(1), new Crate(2, 40)];
+items.forEach((item) => console.log(item.label()));
+```
+
+Kex has no classes. Records hold the data, and a [trait](../traits/) plays the part of the interface:
+
+```kex
+trait Labelled do
+  label :> String
+end
+
+record Letter do
+  id : Integer
+end
+
+record Crate do
+  id : Integer
+  kilos : Integer
+end
+
+make Letter, implement: Labelled do
+  let label -> String = "letter ${@id}"
+end
+
+make Crate, implement: Labelled do
+  let label -> String = "crate ${@id}, ${@kilos} kg"
+end
+
+main do
+  let items : [Labelled] = [Letter { id: 1 }, Crate { id: 2, kilos: 40 }]
+  items.each do |item|
+    IO.printLine(item.label)
+  end
+end
+```
+
+```output filename="OUTPUT"
+letter 1
+crate 2, 40 kg
+```
+
+`label :> String` is the requirement: every `Labelled` type must have a `label` function returning a `String`. `make Letter, implement: Labelled` attaches the functions to the record and signs the contract, and the compiler checks that nothing is missing. Inside `make`, `@id` reads a field of the value the function was called on, a bit like `this.id`.
+
+The difference is, again, nominal versus structural. In TypeScript any object with a `label()` function is `Labelled`, with or without `implements`. In Kex a type is `Labelled` only when a `make` block says so. A trait can also give default functions to every type that implements it, which is closer to an abstract class than to an interface. [Traits](../traits/) covers both.
+
+## 9. Asynchronous work
 
 Finally, calculating shipping costs in parallel. TypeScript reaches for promises:
 
@@ -331,7 +389,7 @@ const costs = await Promise.all([1, 2, 10].map(shippingCost));
 console.log(costs); // [ 8, 11, 35 ]
 ```
 
-Kex runs on the BEAM, so instead of an event loop it has lightweight processes. A task runs a function in its own process and gives the answer back:
+Kex runs on the BEAM, so instead of an event loop it has lightweight processes. A task runs a function in its own process and gives the result back:
 
 ```kex
 let shippingCost(weight: Integer) -> Integer = weight * 3 + 5
@@ -360,4 +418,4 @@ To be fair about it:
 
 In exchange, Kex gives you immutable values, exhaustive matching, errors in signatures and effect tracking, all checked by the compiler with no escape hatch to forget about.
 
-Continue with [Types](../types/), [Optional](../types/optional/), [Optional values and errors](../errors/) or [Records](../records/).
+Continue with [Types](../types/), [Optional](../types/optional/), [Errors](../errors/) or [Records](../records/).

@@ -50,7 +50,7 @@ main do
 end
 ```
 
-There is no `sec` at all, while `seconds` does exist, but it goes the other way: it reads the length of a span back as a `Float`.
+`sec` doesn't exist at all. `seconds` does, but it goes the other way: it turns a span back into a `Float`, which is why the compiler complains that it got an `Integer`.
 
 ### Calculating with spans
 
@@ -76,7 +76,9 @@ true
 false
 ```
 
-The result of `+` is shown in the unit of its left side: `1.hour + 30.minute` is `1.5 h`, while `30.minute + 1.hour` is `90.0 min`. They are the same amount of time, written differently. Durations compare with the usual `<`, `>`, `<=` and `>=`. `*` and `/` take a plain number. The number must be on the right, so write `rest * 2`, not `2 * rest`.
+The result of `+` is shown in the unit of its left side: `1.hour + 30.minute` is `1.5 h`, while `30.minute + 1.hour` is `90.0 min`. They are the same amount of time, written differently.
+
+Durations compare with the usual `<`, `>`, `<=` and `>=`. `*` and `/` take a plain number, on the right: `rest * 2` works, `2 * rest` doesn't.
 
 To get a number back out of a duration, ask for it in the unit you need:
 
@@ -124,7 +126,7 @@ end
 
 ## Calendar dates
 
-A `Date` is a day on the calendar: a year, a month and a day, without a time or a time zone. `Date.of` builds one, but not every combination of numbers is a real date, so it answers a [`Result`](../types/result/):
+A `Date` is a day on the calendar: a year, a month and a day, without a time or a time zone. `Date.of` builds one, but not every combination of numbers is a real date, so it returns a [`Result`](../types/result/):
 
 ```kex filename="harvest.kex"
 main do
@@ -146,7 +148,9 @@ true
 Error(InvalidDate(2026, 2, 30)) : Result<?, TimeError>
 ```
 
-Dates print in the [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) form, year first, which also sorts correctly as text. `weekday` answers the `Weekday` sum type you met in the [Types chapter](../types/#sum-types). The standard library's version lives in the `Date` module, and its days are written with the type name in front, so Sunday is `Date.Weekday.Sunday`. A bare `Sunday` won't compile. There is no February 30th, so that one is an error.
+Dates print in the [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) form, year first, which also sorts correctly as text. There is no February 30th, so `Date.of` returns an `Error` for that one.
+
+`weekday` returns the `Weekday` sum type you met in the [Types chapter](../types/#sum-types). The standard library's version lives in the `Date` module. Like `TimeUnit`, its days are written with the type name in front, so Sunday is `Date.Weekday.Sunday`, and a bare `Sunday` won't compile.
 
 You can move a date by a number of days or weeks, or ask how far apart two dates are:
 
@@ -177,7 +181,7 @@ true
 2026-09-21
 ```
 
-`daysUntil` answers a plain `Integer`, while `until` answers a `Duration`, so you can keep calculating with it. Both are negative when the other date is earlier.
+`daysUntil` returns a plain `Integer`, while `until` returns a `Duration`, so you can keep calculating with it. Both are negative when the other date is earlier.
 
 Dates compare with `<`, `>` and the rest, just like numbers. Subtracting one date from another gives the `Duration` between them, and `min`, `max` and `sort` work on lists of dates:
 
@@ -200,7 +204,7 @@ true
 Less
 ```
 
-`party - harvest` is the same as `harvest.until(party)`. `compare` answers an `Ordering`, which is handy when you sort by something more complicated. If you prefer words, `harvest.before?(party)` reads well too.
+`party - harvest` is the same as `harvest.until(party)`. `compare` returns an `Ordering`, which is handy when you sort by something more complicated. If you prefer words, `harvest.before?(party)` reads well too.
 
 > [!CAUTION]
 > Adding a `Duration` to a `Date` only moves it by whole days, since a `Date` has no time to put the rest into. `harvest + 36.hour` is one day later, not one and a half.
@@ -425,7 +429,7 @@ main do
 end
 ```
 
-Going the other way, `Date.parse`, `Time.parse` and `DateTime.parse` read ISO 8601 text and answer a `Result`. Every error has a `message`, which turns it into a sentence for the user:
+Going the other way, `Date.parse`, `Time.parse` and `DateTime.parse` read ISO 8601 text and return a `Result`. Every error has a `message`, which turns it into a sentence for the user:
 
 ```kex filename="parse_dates.kex"
 describeDate : String -> String
@@ -451,11 +455,7 @@ can't read 27/09/2026: cannot parse as a date/time: 27/09/2026
 
 ## Reading the clock
 
-Everything so far was pure: the same input always gave the same date. Asking what time it is *now* is different, since the answer changes every time you ask. Reading the clock is a side effect, so the functions doing it are `foul`, and a pure function can't call them.
-
-This is also the first time we write `Date` as a type, in a function's parameters. Calls like `Date.of` and `Date.today` work anywhere, but the type itself lives inside the `Date` module, so its full name is `Date.Date`. Writing just `Date` gets you "undefined constructor or type: `Date`". Just like with [`Regex`](../strings/#regular-expressions), a `using Date` at the top of the file fixes that, and the weekdays become `Weekday.Sunday` as well.
-
-With that sorted, this example still won't compile:
+Everything so far was pure: the same input always gave the same date. Asking what time it is *now* is different, since the answer changes every time you ask. Reading the clock is a side effect, so the functions doing it are `foul`, and a pure function can't call them. This example won't compile:
 
 ```kex filename="days_left.kex"
 using Date
@@ -463,6 +463,9 @@ using Date
 let daysLeft(deadline: Date) -> Integer = Date.today.daysUntil(deadline)
 # ERROR: cannot call foul function 'Date.today' from pure context
 ```
+
+> [!NOTE]
+> This is the first time we write `Date` as a type. Calls like `Date.of` and `Date.today` work anywhere, but the type itself lives inside the `Date` module, so its full name is `Date.Date`, and writing just `Date` gets you "undefined constructor or type: `Date`". Just like with [`Regex`](../strings/#regular-expressions), a `using Date` at the top of the file fixes that, and the weekdays become `Weekday.Sunday` as well.
 
 You could make `daysLeft` `foul` as well, but there is a better fix: let the caller read the clock and pass the date in. The function stays pure and easy to test with any date you like:
 
@@ -487,7 +490,7 @@ end
 
 The clock functions are:
 
-| Spelling | Answers |
+| Spelling | Returns |
 | --- | --- |
 | `Date.today` | Today's `Date` in this machine's time zone |
 | `Date.utcToday` | Today's `Date` at UTC |
@@ -515,7 +518,7 @@ true
 
 ## Other units
 
-Time is not the only thing with units. The `Units.SI` module adds the [SI units](https://en.wikipedia.org/wiki/International_System_of_Units) and `Units.Data` adds data sizes. They are not part of the prelude, and unit functions like `100.meter` only work after a `using`. Every value is a `Measure`, so everything you saw with durations works the same way:
+Time is not the only thing with units. The `Units.SI` module adds the [SI units](https://en.wikipedia.org/wiki/International_System_of_Units) and `Units.Data` adds data sizes. They are not loaded by default, and unit functions like `100.meter` only work after a `using`. Every value is a `Measure`, so everything you saw with durations works the same way:
 
 ```kex filename="speed.kex"
 using Units.SI

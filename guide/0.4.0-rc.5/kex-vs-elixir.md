@@ -4,7 +4,7 @@
 
 Where the two differ is mostly in what the compiler knows. Kex is statically typed, so a message, a result or a struct field has a declared shape that is checked before the program runs. Kex also separates pure functions from effectful ones, and a GenServer's protocol is declared instead of being a convention between `handle_call` clauses and wrapper functions. This page goes topic by topic: the Elixir version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0 and Elixir 1.19.
+The comparison targets Kex 0.4.0-rc.5 and Elixir 1.19.
 
 ## At a glance
 
@@ -70,9 +70,10 @@ IO.inspect(Enum.map([-2, 0, 5], &Sizes.size_of/1))
 Kex functions can be defined at the top level of a file (or in a [module](../modules/)), and clauses work the same way. Guards, however, are not allowed on clauses, so they move into a `match`:
 
 ```kex
-let sizeOf(n: Integer) -> String do
+sizeOf : Integer -> String
+let sizeOf(0) = "zero"
+let sizeOf(n) do
   match n do
-    0            => "zero"
     x when x < 0 => "negative"
     _            => "positive"
   end
@@ -87,7 +88,7 @@ end
 ["negative", "zero", "positive"]
 ```
 
-Function clauses without guards look just like Elixir's, only with `let` and parentheses: `let factorial(0) = 1` followed by `let factorial(n) = n * factorial(n - 1)`. When several clauses share one type, the type goes into a separate declaration above them, as shown in [Functions and blocks](../functions/). There is no `defp`; a `private do ... end` section in a [module](../modules/) does that job.
+The `sizeOf(0)` clause looks just like Elixir's, only with `let` and parentheses. When several clauses share one type, the type goes into a separate declaration above them, as shown in [Functions and blocks](../functions/). There is no `defp`; a `private do ... end` section in a [module](../modules/) does that job.
 
 ## Pipelines and UFCS
 
@@ -224,9 +225,9 @@ Error(BadAge("old"))
 Error(MissingField("name"))
 ```
 
-`.try` unwraps an `Ok`, and on an `Error` it leaves the function with that error, just like a non-matching `with` clause falls through. `printLine` doesn't show the `Ok` wrapper, only an `Error`.
+`printLine` doesn't show the `Ok` wrapper, only an `Error`. `.try` unwraps an `Ok`, and on an `Error` it leaves the function with that error, just like a non-matching `with` clause falls through.
 
-The difference is in the type `String or! SignupError`. In Elixir, nothing stops `parse_age` from returning `{:error, "bad"}` one day and `{:error, :bad_age}` the next, or `register` from returning a bare string by accident. In Kex, every caller knows exactly which errors can come back, and a `match` over them has to cover all of them. The [errors chapter](../errors/) shows `trying` and `rescue` for handling them.
+The difference is in the type `String or! SignupError`. In Elixir, nothing stops `parse_age` from returning `{:error, "bad"}` one day and `{:error, :bad_age}` the next, or `register` from returning a bare string by accident. In Kex, every caller knows exactly which errors can come back, and a `match` over them has to cover all of them. The [Errors](../errors/) chapter shows `trying` and `rescue` for handling them.
 
 ## nil and Optional
 
@@ -283,7 +284,7 @@ User { name: "Grace", admin?: false }
 Ada
 ```
 
-`New { admin?: true }` is `%{user | admin?: true}`, and `User { ...ada, name: "Grace" }` does the same outside of `make`. The field `name` has no default, so `User {}` without a name doesn't compile, while in Elixir it would quietly be `nil`. Read [Records](../records/) for the rest.
+Inside `make`, `New { admin?: true }` copies the current value with one field changed, like `%{user | admin?: true}`. Outside `make`, `User { ...ada, name: "Grace" }` does the same. The field `name` has no default, so `User {}` without a name doesn't compile, while in Elixir it would quietly be `nil`. Read [Records](../records/) for the rest.
 
 ## Protocols and traits
 
@@ -472,9 +473,9 @@ end
 
 On the BEAM this compiles to an OTP `gen_server`, so the semantics are the ones you know: calls are synchronous and casts aren't. The difference is that there is no message tuple to keep in sync between the client function and `handle_call`.
 
-The reply tuples are gone too. The value of a slot is the reply, like the second element of `{:reply, count, count}`, and the state comes from `new`: a copy of the current state that the slot can change, which becomes the next state when the slot ends. A slot that doesn't touch it keeps the state, so `current` needs no equivalent of the repeated `count`. `{:stop, :normal, reply, state}` is `Conclude(reply)` in a slot declared `-> Reply<T>`, and `GenServer.reply(from, value)` is `sender.reply(value)`.
+The reply tuples are gone too. The value of a slot is its reply, like the second element of `{:reply, count, count}`. The state lives in `new`, a copy of the current state that the slot may update like a local `var`, which is why `new.count = ...` is allowed. Whatever `new` holds when the slot ends becomes the next state, so `current`, which doesn't touch it, needs no equivalent of the repeated `count`.
 
-A call returns `Integer or! MessageError` instead of exiting the caller when the server is dead or slow, which is why the example ends each call with `.or(0)`. `within:` sets the timeout. The [Typed servers chapter](../servers/) covers the rest, including `init` and `terminate`, which are called `starting` and `stopping` in Kex.
+A call returns `Integer or! MessageError` instead of exiting the caller when the server is dead or slow, which is why the example ends each call with `.or(0)`. `within:` sets the timeout. The [Typed servers](../servers/) chapter covers the rest: stopping the server from a slot, replying later, and the `init` and `terminate` callbacks, which are called `starting` and `stopping` in Kex.
 
 ## Macros and compile-time code
 

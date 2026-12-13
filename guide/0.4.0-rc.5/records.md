@@ -142,6 +142,8 @@ end
 
 The last error is the same one you saw for [immutable bindings](../syntax/#binding-names). The [Updating records](#updating-records) section shows what to do instead.
 
+Watch out for the field syntax, too: record fields always use `:`, so writing `Hero { name = "Mirkó" }` is a syntax error (`expected '}' to close record, got =`).
+
 ### Field shorthand
 
 When a binding has the same name as a field, you can write the name alone. `Hero { name }` is short for `Hero { name: name }`:
@@ -187,10 +189,6 @@ make Hero do
   let tough? -> Bool = @health > 150
 
   let damageAfter(hits: Integer) -> Integer = hits * 12 - @level
-
-  cheer :> Integer -> String
-  let cheer(0) = "${@name} stays silent."
-  let cheer(times) = "${@name.upperCase}: Hurray! (x${times})"
 end
 
 main do
@@ -199,8 +197,6 @@ main do
   IO.printLine(mirko.title)
   IO.printLine(mirko.tough?)
   IO.printLine(mirko.damageAfter(3))
-  IO.printLine(mirko.cheer(0))
-  IO.printLine(mirko.cheer(3))
   IO.printLine(title(mirko))
 end
 ```
@@ -209,14 +205,10 @@ end
 Mirkó, level 1
 false
 35
-Mirkó stays silent.
-MIRKÓ: Hurray! (x3)
 Mirkó, level 1
 ```
 
 Inside a `make Hero` block every function receives an extra, invisible first parameter called `this`, which is the hero the function was called on. `this.name` reads its name. Since reading the receiver's fields is so common, `@name` is a shorthand for `this.name`.
-
-`cheer` has two clauses, just like the [multi-clause functions](../functions/#multiple-clauses) you already know, so its type is declared once above them. The difference is the arrow: `:>` means the receiver is implicit, so `Integer -> String` only lists the parameters after `this`. You can read `cheer :> Integer -> String` as "called on a hero, `cheer` takes an `Integer` and returns a `String`". A single-clause function doesn't need a declaration, since its `let` line already carries the types.
 
 If you are coming from an object-oriented language, these may look like methods, but Kex has none. They are ordinary functions: the last line shows that `title(mirko)` and `mirko.title` are the same call, thanks to [UFCS](../functions/#uniform-function-call-syntax-and-chaining).
 
@@ -247,33 +239,81 @@ Knight Mirkó
 Knight Mirkó
 ```
 
-### Why not plain functions?
+`rank`, `@rank` and `this.rank` all call the same function. Pick one style per block: the bare name is the shortest, while `@` makes it obvious that the value comes from the receiver.
 
-A plain function with a `Hero` parameter would work too, and you could still call it with a dot. This example won't compile, though:
+### Several clauses
 
-```kex filename="greeter_error.kex"
-record Greeter do
-  name : String = "Anonymous"
+A function in a `make` block can have several clauses, just like the [multi-clause functions](../functions/#multiple-clauses) you already know:
+
+```kex filename="cheer.kex"
+record Hero do
+  name : String
+  level : Integer = 1
+  health : Integer = 100
 end
 
-let greet(greeter: Greeter) -> String = "Hello, ${@name}!"
-# ERROR: 'this' has no receiver here: it is only bound inside a function of a `make` block
+make Hero do
+  cheer :> Integer -> String
+  let cheer(0) = "${@name} stays silent."
+  let cheer(times) = "${@name.upperCase}: Hurray! (x${times})"
+end
 
 main do
-  IO.printLine(Greeter {}.greet)
+  let mirko = Hero { name: "Mirkó" }
+
+  IO.printLine(mirko.cheer(0))
+  IO.printLine(mirko.cheer(3))
 end
 ```
 
-Outside a `make` block there is no receiver, so there is no `this` and no `@` either. You can name the parameter explicitly, or move the function into a `make` block:
+```output filename="OUTPUT"
+Mirkó stays silent.
+MIRKÓ: Hurray! (x3)
+```
+
+The type is declared once above the clauses, but with a different arrow: `:>` means the receiver is implicit, so `Integer -> String` only lists the parameters after `this`. You can read `cheer :> Integer -> String` as "called on a hero, `cheer` takes an `Integer` and returns a `String`". A single-clause function doesn't need a declaration, since its `let` line already carries the types.
+
+The clauses of `cheer` match on its parameter. To match on the receiver itself, write `@` followed by a pattern in place of the first parameter:
+
+```kex filename="status.kex"
+record Hero do
+  name : String
+  level : Integer = 1
+  health : Integer = 100
+end
+
+make Hero do
+  status :> String
+  let status(@Hero { name, health: 0 }) = "${name} has fallen."
+  let status(@Hero { name, level: 1 }) = "${name} is new here."
+  let status(@Hero { name }) = "${name} is ready."
+end
+
+main do
+  IO.printLine(Hero { name: "Mirkó" }.status)
+  IO.printLine(Hero { name: "Bálint", level: 9 }.status)
+  IO.printLine(Hero { name: "Zsófi", health: 0 }.status)
+end
+```
+
+```output filename="OUTPUT"
+Mirkó is new here.
+Bálint is ready.
+Zsófi has fallen.
+```
+
+`@Hero { name, health: 0 }` is the clause for fallen heroes, and it binds the hero's `name` on the way. The record patterns inside work exactly as in the [Pattern matching chapter](../patterns/#records), and `@` takes any other pattern too: in a `make` block for lists, `let secondItem(@[_, x | _]) = Just(x)` works on any list with at least two elements.
+
+### Plain functions or `make`
+
+A plain function with a `Greeter` parameter works too, and you can still call it with a dot:
 
 ```kex filename="greeter.kex"
 record Greeter do
   name : String = "Anonymous"
 end
 
-make Greeter do
-  let greet -> String = "Hello, ${@name}!"
-end
+let greet(greeter: Greeter) -> String = "Hello, ${greeter.name}!"
 
 main do
   let john = Greeter { name: "John" }
@@ -289,9 +329,22 @@ Hello, John!
 Hello, Anonymous!
 ```
 
-`Greeter {}` creates a greeter from defaults only. Watch out for the field syntax: writing `Greeter { name = "John" }` is a syntax error (`expected '}' to close record, got =`), since record fields always use `:`.
+`Greeter {}` creates a greeter from defaults only. Outside a `make` block there is no receiver, so there is no `this` and no `@` either. This example won't compile:
 
-The bigger benefit of `make` is that the function belongs to the type. Two types can have functions with the same name, and the receiver decides which one runs:
+```kex filename="greeter_error.kex"
+record Greeter do
+  name : String = "Anonymous"
+end
+
+let greet(greeter: Greeter) -> String = "Hello, ${@name}!"
+# ERROR: 'this' has no receiver here: it is only bound inside a function of a `make` block
+
+main do
+  IO.printLine(Greeter {}.greet)
+end
+```
+
+The real benefit of `make` is that the function belongs to the type. Two types can have functions with the same name, and the receiver decides which one runs:
 
 ```kex filename="introductions.kex"
 record Hero do
@@ -326,57 +379,36 @@ Keep this example in mind: the [Traits chapter](../traits/) shows how to write a
 
 ### `make` for other types
 
-`make` is not limited to records. Any named type can receive functions, including a tuple alias. This one calculates the [great-circle distance](https://en.wikipedia.org/wiki/Haversine_formula) between two cities:
+`make` is not limited to records. Any named type can receive functions, including a tuple alias. Our hero walks on a grid, and the number of steps to the dragon is the [Manhattan distance](https://en.wikipedia.org/wiki/Taxicab_geometry) between them:
 
-```kex filename="cities.kex"
-using Units.SI
+```kex filename="grid.kex"
+type Position = (Integer, Integer)
 
-type CityCoordinate = (String, Float, Float)
-
-let EARTH_RADIUS = 6371.kilometer
-
-make CityCoordinate do
-  # Great-circle distance by the haversine formula
-  let distanceTo(other: This) -> Measure<Quantity.Length> do
-    let (_, myLat, myLon) = this
-    let (_, yourLat, yourLon) = other
-
-    let halfLat = Math.sin(Math.deg2Rad(yourLat - myLat) / 2.0)
-    let halfLon = Math.sin(Math.deg2Rad(yourLon - myLon) / 2.0)
-    let a = halfLat^2 + Math.cos(Math.deg2Rad(myLat)) * Math.cos(Math.deg2Rad(yourLat)) * halfLon^2
-
-    return EARTH_RADIUS.scale(2.0 * Math.asin(Math.sqrt(a)))
-  end
-
-  let cityName -> String do
-    let (city, _, _) = this
-    return city
+make Position do
+  # Steps on a grid, without diagonals
+  let distanceTo(other: This) -> Integer do
+    let (x, y) = this
+    let (otherX, otherY) = other
+    (otherX - x).abs + (otherY - y).abs
   end
 end
 
 main do
-  let bp : CityCoordinate = ("Budapest", 47.4979, 19.0402)
-  let cities : [CityCoordinate] = [
-    ("Paris", 48.8566, 2.3522),
-    ("London", 51.5074, -0.1278)
-  ]
+  let hero : Position = (2, 3)
+  let dragon : Position = (7, 1)
 
-  cities.each do |city|
-    let km = city.distanceTo(bp).to(String, in: Kilo(Meter), format: Number.format`#`).or("")
-    IO.printLine("${city.cityName} -> ${bp.cityName}: ${km}")
-  end
+  IO.printLine(hero.distanceTo(dragon))
 end
 ```
 
 ```output filename="OUTPUT"
-Paris -> Budapest: 1244 km
-London -> Budapest: 1449 km
+7
 ```
 
-Here `this` is the whole tuple, so the functions take it apart with a [tuple pattern](../overview/compound-types/#tuples). `This` (with a capital `T`) is the type the block is for, `CityCoordinate` in this case, so `distanceTo` only accepts another coordinate. The result is a length measure in SI units; the [Time and units chapter](../time/) explains those.
+Here `this` is the whole tuple, so `distanceTo` takes it apart with a [tuple pattern](../overview/compound-types/#tuples). `This` (with a capital `T`) is the type the block is for, `Position` in this case, so `distanceTo` only accepts another position.
 
 > [!CAUTION]
-> `CityCoordinate` is a plain alias, so these functions work on **every** `(String, Float, Float)` tuple. `("Not a city", 1.0, 2.0).cityName` happily returns `"Not a city"`. If that is a problem, declare it as a [distinct type](../types/#distinct-types) instead. Then a plain tuple is rejected with `` `cityName` expects argument 1 to be CityCoordinate, but got (String, Float, Float) ``, and you convert it via `.as(CityCoordinate)`.
+> `Position` is a plain alias, so these functions work on **every** `(Integer, Integer)` tuple. `(0, 0).distanceTo((3, 4))` happily returns `7`, even if the pairs were never meant to be positions. If that is a problem, declare it as a [distinct type](../types/#distinct-types) instead. Then a plain tuple is rejected with `` `distanceTo` expects argument 1 to be Position, but got (Integer, Integer) ``, and you convert it via `.as(Position)`.
 
 ### Operators
 
@@ -388,8 +420,8 @@ record Gold do
 end
 
 make Gold do
-  let +(other: This) -> Gold = New { coins: @coins + other.coins }
-  let *(times: Integer) -> Gold = New { coins: @coins * times }
+  let +(other: This) -> Gold = Gold { coins: @coins + other.coins }
+  let *(times: Integer) -> Gold = Gold { coins: @coins * times }
 end
 
 main do
@@ -408,7 +440,7 @@ Gold { coins: 36 }
 Gold { coins: 54 }
 ```
 
-Without the `make` block, `Gold { coins: 1 } + Gold { coins: 2 }` fails with `` `+` is not defined for Gold and Gold; declare it in a `make Gold` block ``. `New` is explained in the next section.
+Without the `make` block, `Gold { coins: 1 } + Gold { coins: 2 }` fails with `` `+` is not defined for Gold and Gold; declare it in a `make Gold` block ``.
 
 > [!TIP]
 > **Only define an operator when its meaning is obvious.** Adding two piles of gold is clear. Adding two heroes is not, so give that a named function instead.
@@ -641,15 +673,12 @@ end
 Party { leader: Hero { name: "Mirkó", level: 5 }, gold: 250 }
 ```
 
-### Summary
+### Which spelling to use
 
 | Spelling | Where | Meaning |
 | --- | --- | --- |
 | `Hero { name: "Mirkó" }` | anywhere | A new record from the given fields and the defaults |
 | `Hero { ...hero, level: 2 }` | anywhere | A copy of `hero` with `level` replaced |
-| `this` | `make` block | The receiver value |
-| `@level` | `make` block | Short for `this.level`; `@rank` also calls a function of the block |
-| `This` | `make` block | The type the block is for |
 | `New { level: 2 }` | `make` block | A copy of `this` with `level` replaced |
 | `This { name: "Mirkó" }` | `make` block | A new record from the defaults, ignoring `this` |
 | `new.level = 2` | `make` block for a record | Rebinds the local copy `new`; return it at the end |
@@ -697,7 +726,7 @@ Old Bálint (level 30, 400 HP)
 
 `Hero.Peasant` is a ready-made value, while `Hero.Named` and `Hero.Veteran` are functions that build one. By convention their names are capitalized, which makes them look like the constructors of a [sum type](../types/#sum-types).
 
-The three declarations split the work: the `record` defines the data, the `module` holds the type-level constructors and constants, and the `make` block holds the functions called on a value. Module functions have no receiver, so they cannot use `this` or `@`.
+The three declarations split the work: the `record` defines the data, the `module` holds ready-made values and functions that build new heroes, and the `make` block holds the functions you call on an existing hero. Module functions have no receiver, so they cannot use `this` or `@`.
 
 The constructors stay inside their module. This example won't compile:
 
@@ -749,7 +778,7 @@ You don't have to write `Pair<Integer>` when creating one: the compiler infers `
 
 ## Matching records
 
-Records also work in patterns, using the same `{ field }` shorthand as construction. A field can be bound to a name or compared to a literal:
+Records work in every `match`, not only in `make` clauses, with the same `{ field }` shorthand as construction:
 
 ```kex filename="match_hero.kex"
 record Hero do
@@ -767,18 +796,14 @@ end
 main do
   IO.printLine(describeHero(Hero { name: "Mirkó" }))
   IO.printLine(describeHero(Hero { name: "Bálint", level: 9 }))
-
-  let { level } = Hero { name: "Bálint", level: 9 }
-  IO.printLine(level)
 end
 ```
 
 ```output filename="OUTPUT"
 Mirkó is a beginner
 Bálint is level 9
-9
 ```
 
-The first arm only matches level 1 heroes, everyone else falls through to the second one. The last `let` takes a single field out of a record. The [Pattern matching chapter](../patterns/) covers patterns in depth.
+The [Pattern matching chapter](../patterns/#records) showed the rest: fields you leave out, renaming a field, and taking a record apart in a `let`.
 
 Continue with [Traits](../traits/).

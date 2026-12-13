@@ -28,7 +28,7 @@ end
 
 When the conversion is successful, the returned value will be wrapped in the `Ok(T)` constructor. This fact can then be checked in many ways, similarly to `Optional<T>`.
 
-### Using pattern-matching
+### Using pattern matching
 
 Normal pattern matching works with both of `Result`'s constructors:
 

@@ -91,7 +91,7 @@ One pencil, that's 6 euros.
 One notebook, that's 8 euros.
 ```
 
-The prices are a stand-in until the real price list arrives (a euro per letter), so we'd rather nobody relied on them. `order` can call `priceOf`, because it is in the same module, but nobody outside can:
+The prices are a placeholder until the real price list arrives (a euro per letter), so we'd rather nobody relied on them. `order` can call `priceOf`, because it is in the same module, but nobody outside can:
 
 ```kex filename="private_error.kex"
 main do
@@ -101,10 +101,10 @@ end
 
 Private functions are free to change: rename them, split them, delete them. No code outside of the module can depend on them, so the public functions are the module's whole contract. When the real price list arrives, only `priceOf` has to change.
 
+A `private` section can hold functions, type declarations, records, `make` blocks and `using` lines. Nested modules and traits can't go into it.
+
 > [!TIP]
 > **Keep the public part of a module small, and put the `private do` section after the public functions.** Readers open a module to find out what they can call. Let them see that first.
-
-A `private` section can hold functions, type declarations, records, `make` blocks and `using` lines. Nested modules and traits can't go into it.
 
 ## Importing names with `using`
 
@@ -175,7 +175,7 @@ main do
 end
 ```
 
-An alias made with `as:` must be longer than one letter, since single capital letters are type parameters (see [Generic types](../types/#generic-types)):
+Two combinations are refused: `only:` together with `except:`, and a one-letter alias, since single capital letters are type parameters (see [Generic types](../types/#generic-types)):
 
 ```kex filename="bad_imports.kex"
 using Shop, only: [order], except: [bill]  # ERROR: 'only' and 'except' using options are mutually exclusive
@@ -227,6 +227,11 @@ notebook
 kürtőskalács
 ```
 
+Modules don't protect you from every collision, though:
+
+> [!CAUTION]
+> Function names are global in one sense: a function named like a field or another function shadows it in the whole program. Avoid naming your functions after common standard-library functions or modules (`count`, `name`, `File`), even inside a module of your own.
+
 ### Where `using` applies
 
 A `using` line covers the rest of the place it is written in. There are three places, from the widest to the narrowest:
@@ -262,7 +267,7 @@ One eraser, added to your cart.
 
 Outside of `checkout`, `bill` is unknown again, and after the `using ... do` block so is `order`. Put each `using` in the narrowest place that needs it.
 
-A module can have its own `using` lines too. What a module imports is for its own use only: it is not re-exported, so `Newsletter.special` below would be an error.
+A module can have its own `using` lines too. What a module imports is for its own use only: it is not re-exported, so `Newsletter.headline` below works, but there is no `Newsletter.special`.
 
 ```kex filename="module_using.kex"
 module Shop do
@@ -327,38 +332,7 @@ Qualified constructors work in patterns too, as `Shop.Pickup` shows. `using Shop
 
 ## A type and its module
 
-A record, a module and a `make` block can share a name. Each has its own job: the record defines the data, the module holds functions and constants which don't need a value of the type (like constructors), and `make` holds the functions called on a value (see [Records](../records/)):
-
-```kex filename="cart.kex"
-record Cart do
-  customer : String
-  prices   : [Integer] = []
-end
-
-module Cart do
-  let SHIPPING = 5
-  let openFor(customer: String) -> Cart = Cart { customer: customer }
-end
-
-make Cart do
-  let addItem(price: Integer) -> This = New { prices: [...@prices, price] }
-  let total -> Integer = @prices.sum + Cart.SHIPPING
-end
-
-main do
-  let cart = Cart.openFor("Ada").addItem(8).addItem(6)
-  IO.printLine("${cart.customer} pays ${cart.total} euros")
-end
-```
-
-```output filename="OUTPUT"
-Ada pays 19 euros
-```
-
-`Cart.openFor` and `Cart.SHIPPING` come from the module, while `addItem` and `total` are called on a `Cart` value. The standard library uses the same pattern: `Integer.parse` lives in the `Integer` module, while `4.even?` is called on an integer.
-
-> [!CAUTION]
-> Function names are global in one sense: a function named like a field or another function shadows it in the whole program. Avoid naming your functions after common standard-library functions or modules (`count`, `name`, `File`), even inside a module of your own.
+As the [Records](../records/#constructors-in-a-module) chapter showed, a record, a module and a `make` block can share a name. Each has its own job: the record defines the data, the module holds functions and constants which don't need a value of the type (like constructors), and `make` holds the functions called on a value. The standard library uses the same pattern: `Integer.parse` lives in the `Integer` module, while `4.even?` is called on an integer.
 
 ## Modules in files
 
@@ -434,13 +408,15 @@ A file without a `module` line, like `main.kex`, can't be imported by other file
 
 ### Source roots
 
-The compiler looks for modules in source roots. By default these are the `lib/` and `src/` directories next to the file you run, if they exist. Only when neither exists does it search the file's own directory, which is how `shop.kex` was found above. `--source-root` adds a directory in front of those, and it can be repeated:
+The compiler looks for modules in source roots. By default these are the `lib/` and `src/` directories next to the file you run. If neither exists, the compiler searches the file's own directory instead, which is how it found `shop.kex` above. `--source-root` adds a directory in front of those, and it can be repeated:
 
 ```bash
 kex --source-root ../shared main.kex
 ```
 
 As soon as there is any other root, the file's own directory is no longer searched. If you create a `lib/` folder next to `main.kex`, `shop.kex` and `shop/` have to move into it.
+
+### Declarations outside the module
 
 A file can also declare a module with `module Name do ... end` and still have declarations outside it. Those belong to the file, not to the module, so importing the module doesn't bring them along:
 
@@ -466,4 +442,4 @@ The `module Name` header form avoids this confusion, since there everything in t
 > [!NOTE]
 > Larger programs should be [Tey](../packages/) packages. A package keeps its sources under `src/`, and `tey run` and `tey test` pass the right source roots to the compiler, including those of the package's dependencies.
 
-Continue with [Blocks and small DSLs](../blocks/).
+Continue with [Strings and binary data](../strings/).

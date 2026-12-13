@@ -1,8 +1,6 @@
 # Blocks and small DSLs
 
-The [Functions chapter](../functions/) showed you how to hand a block to `map`, `filter` and `each`. This chapter switches sides: you will write the functions that receive blocks. That is how small, readable APIs are built in Kex, from a `twice do ... end` helper to a builder that describes a whole dinner menu.
-
-We are going to plan a dinner along the way, from the guest list to the shopping.
+The [Functions chapter](../functions/) showed you how to hand a block to `map`, `filter` and `each`. This chapter switches sides: you will write the functions that receive blocks. That is how small, readable APIs are built in Kex, from a `twice do ... end` helper to a builder that describes a whole dinner menu. Most examples borrow from planning a dinner party.
 
 ## Writing a function that takes a block
 
@@ -28,7 +26,7 @@ Hip hip, hooray!
 
 `Block<Void>` reads as "a block that takes nothing and returns nothing useful". Inside `twice` the block is an ordinary binding called `action`, and `action()` runs it. Each call runs the code between `do` and `end` once more.
 
-You may have noticed that `twice` is a pure function (`let`), yet the block prints to the screen. The block was written in `main`, and `main` is allowed to have side-effects, so the effect belongs to `main`. `twice` only decides *when* the block runs. A pure function that writes an effectful block itself is still refused:
+You may have noticed that `twice` is a pure function (`let`), yet the block prints to the screen. The block was written in `main`, and `main` is allowed to have side effects, so the effect belongs to `main`. `twice` only decides *when* the block runs. A pure function that writes an effectful block itself is still refused:
 
 ```kex filename="pure_welcome.kex"
 let welcomeAll(names: [String]) -> Void do
@@ -92,11 +90,13 @@ SIT DOWN!
 
 This time the parameter's type is written as a plain function type, `String -> String`. A block with one parameter fits there just as well, as the section on block types below shows.
 
-The example shows the three ways to pass the same thing: a trailing block after the call, a block inside the parentheses, and a block stored in a binding first. Block parameters cannot carry type annotations (`{ |t: String| ... }` is a syntax error), so when you want to pin the type of a stored block, annotate the binding as `framed` does.
+The example shows the three ways to pass the same thing: a trailing block after the call, a block inside the parentheses, and a block stored in a binding first.
+
+Block parameters can't carry type annotations: `{ |t: String| ... }` is a syntax error. To pin the type of a stored block, annotate the binding instead, as `framed` does.
 
 ### More than one block
 
-Only the last block can trail the call. The others are passed inside the parentheses, and named arguments make it clear which one is which. (A block parameter can also have a default, such as `style: String -> String = { |t| t }`, so callers may leave it out.)
+Only the last block can trail the call. The others are passed inside the parentheses, and named arguments make it clear which one is which.
 
 ```kex filename="choose.kex"
 foul choose(ready?: Bool, yes: Block<Void>, no: Block<Void>) -> Void do
@@ -121,6 +121,8 @@ Dinner is served!
 The gulyás needs ten more minutes
 ```
 
+A block parameter can also have a default, such as `style: String -> String = { |t| t }`, so callers may leave it out.
+
 > [!CAUTION]
 > Some short words are keywords and cannot name a parameter. `then`, `next`, `with` and `match` all look like nice block names, but `then: Block<Void>` gives you `expected parameter`. Pick `yes`, `onReady` or a similar name instead.
 
@@ -137,7 +139,7 @@ There are several ways to spell the type of a block parameter:
 | `Block<[A]>` | A *collecting* block: every line of its body becomes an element of an `[A]` |
 | `Block<P, [A]>` | A collecting block that is also handed a `P` |
 
-`Block<P, A>` and `P -> A` accept the same things. You can pass a block, a lambda stored in a binding, or a named function captured with `~`:
+`Block<P, A>` and `P -> A` accept the same things. You can pass a block, a block stored in a binding, or a named function captured with `~`:
 
 ```kex filename="block_types.kex"
 let double(n: Integer) -> Integer = n * 2
@@ -177,8 +179,8 @@ end
 
 `combine` hands two values to its block, so a block that only takes `|a|` does not fit.
 
-> [!TIP]
-> **Write `Block<A>` for a block without parameters.** The current compiler does not understand `() -> A` as a type: annotating a binding or a return type with `() -> Integer` fails with the confusing `type mismatch: expected Void -> Integer, got () -> Integer` ([kexhq/kex#884](https://github.com/kexhq/kex/issues/884)). `Block<Integer>` means the same and works.
+> [!NOTE]
+> Write `Block<A>` for a block without parameters. `() -> A` is not accepted as a type yet ([kexhq/kex#884](https://github.com/kexhq/kex/issues/884)).
 
 ## `do ... end` versus `{ }`
 
@@ -302,7 +304,7 @@ end
 20
 ```
 
-`headcount` was created when there were 10 guests, and that is the number it keeps answering.
+`headcount` was created when there were 10 guests, and that is the number it keeps returning.
 
 ### Updating variables from a block
 
@@ -425,6 +427,12 @@ end
 ["under", "over"]
 ```
 
+The other exception is a block's own `rescue return value`, which you saw in the [Errors](../errors/#failing-inside-a-block) chapter: it is the fallback value of that one block call, and the function around it carries on.
+
+### Failing inside a block
+
+A block is a function boundary for `.try`, too. As the [Errors](../errors/#failing-inside-a-block) chapter showed, a failing `.try` inside a block makes the failure *the block's* result instead of leaving the function around it, and a block can have a `rescue` of its own. That is why `map` with a `.try` inside gives you a list of results, one for each element.
+
 ### No `break` or `next` in blocks
 
 `break` and `next` belong to `while` and `loop` (see [Syntax and control flow](../syntax/)). A block is a function, so they are not allowed inside one. This example won't compile:
@@ -508,40 +516,6 @@ If you come from Ruby, your fingers will type some spellings that Kex rejects. T
 | `map(~Just)` | `expected function name or operator after '~'` | a full block (see below) |
 
 `~` captures functions and operators, but not constructors such as `Just`. For those, write the block out in full: `map { |n| Just(n) }`.
-
-## Failing inside a block
-
-A block is a function boundary for `.try`, just like a named function. When `.try` fails inside a block, the failure becomes the block's result, and you can give the block a `rescue` exactly as you would give one to a function:
-
-```kex filename="ages.kex"
-main do
-  let ages = ["36", "seventeen", "42"]
-
-  let parsed = ages.map { |text| Integer.parse(text).try }
-  IO.printLine(parsed.map(&.ok?))
-
-  let numbers = ages.map do |text|
-    Integer.parse(text).try
-  rescue return 0
-  end
-  IO.printLine(numbers)
-
-  let explained = ages.map do |text|
-    "${Integer.parse(text).try} years"
-  rescue |e|
-    "not a number: ${text}"
-  end
-  IO.printLine(explained)
-end
-```
-
-```output filename="OUTPUT"
-[true, false, true]
-[36, 0, 42]
-["36 years", "not a number: seventeen", "42 years"]
-```
-
-Without a `rescue`, `parsed` is a list of results, one for each element: nothing is lost and nothing crashes. With one, the `rescue` replaces the value of the one block call that failed, so the other elements stay intact. The [Errors chapter](../errors/) covers `rescue` and `trying` in detail.
 
 ## Collecting blocks
 
@@ -706,11 +680,11 @@ open : FilePath -> FileMode.Write -> (FileHandle<CannotRead, CanWrite> -> A) -> 
 open : FilePath -> FileMode.Read -> (FileHandle<CanRead, CannotWrite> -> A) -> Result<A, FileError>
 ```
 
+Ignore the handle's type parameters for now (the [IO chapter](../io/) explains them); what matters is the last parameter, a function from the handle to any `A`, and the `Result<A, FileError>` it returns.
+
 It opens the file, runs the block with the handle, closes the handle and returns the block's value wrapped in `Ok`:
 
 ```kex filename="guests.kex"
-using FS
-
 main do
   let written = FS.File.open("guests.txt", FS.Write) do |file|
     file.printLine("Ada")
@@ -742,7 +716,7 @@ Error(OpenFailed("nobody.txt", NotFound))
 When the file cannot be opened, the block never runs and you get the `Error` instead. The [IO chapter](../io/) covers files in more detail.
 
 > [!NOTE]
-> `FS.File.open` closes the handle only when the block returns normally. Since a failing `.try` inside the block makes the failure the block's *value*, that covers ordinary errors as well. A program that dies inside the block leaves the handle open.
+> `FS.File.open` closes the handle only when the block returns normally. Since a failing `.try` inside the block makes the failure the block's *value*, that covers ordinary errors as well. A fault inside the block (a `die`, a failed pattern binding) stops the program before the handle is closed.
 
 ### Writing your own
 
@@ -782,10 +756,6 @@ false
 
 The second call shows why this works well in Kex: there are no exceptions, so a failure inside the block comes back as a value, and the "ends" line still runs. `announced` is `foul` because it prints. A wrapper that only reshapes values can stay pure.
 
-## Scoped `using` blocks
+Blocks get you a long way towards a small DSL with nothing but ordinary functions. One more block helps keep a DSL's names tidy: `using Module do ... end` brings a module's names into scope for that block only, as the [Modules](../modules/#where-using-applies) chapter will show. When parts of such a DSL are known before the program runs, Kex can even compute them while compiling; [Compile-time programming](../compiled/) shows how.
 
-One more block is worth knowing for DSLs: `using Module do ... end` brings a module's names into scope for that block only. Inside it you can write `invite("Ada")` instead of `Dinner.invite("Ada")`; after its `end`, the bare name fails with ``undefined function: `invite`. `Dinner.invite` is not imported here``. The [Modules chapter](../modules/) explains `using` in full.
-
-Blocks get you a long way towards a small DSL with nothing but ordinary functions. When parts of such a DSL are known before the program runs, Kex can even compute them while compiling; [Compile-time programming](../compiled/) shows how.
-
-Continue with [Strings and binary data](../strings/).
+Continue with [Effects and local state](../effects/).

@@ -10,23 +10,23 @@ You have already seen names such as `Integer` and `String`. Square brackets, par
 
 | Type | Meaning |
 | --- | --- |
-| `String`, `Integer`, `Char`, etc | The type itself holding one ordinary value |
+| `String`, `Integer`, `Char`, etc. | The type itself holding one ordinary value |
 | `[String]` | List of strings |
 | `(String, Integer)` | Two-element tuple, holding a `String` and an `Integer` |
 | `String?` | Either holding a `String` or not, [syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) for `Optional<String>` |
-| `Integer or String` | Result of a computation, either an `Integer` or a `String`. [Syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) of `Either<Integer, String>` |
-| `Integer or! String` | Result of a computation, either an `Integer` when successful or a `String` holding the error. [Syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) of `Result<Integer, String>` |
+| `Integer or String` | Result of a computation, either an `Integer` or a `String`. [Syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) for `Either<Integer, String>` |
+| `Integer or! String` | Result of a computation, either an `Integer` when successful or a `String` holding the error. [Syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) for `Result<Integer, String>` |
 | `Integer -> String` | Function which transforms an `Integer` to a `String` |
 | Sum type | A choice between several variants, for example `MarkedAt(Integer)`, `Unmarked` or `Unknown` |
 | `Process<Message>` | Process handle accepting `Message` values |
 
 A sum type is written with `|` between the variants: `MarkedAt(Integer) | Unmarked | Unknown`.
 
-This chapter will show you how each of these works and how you can even build your own ones.
+This chapter will show you how each of these works and how you can even build your own.
 
 ## Creating types
 
-`Kex` makes it possible to create new types or alias a type with a new name. Both use the `type` keyword:
+Kex makes it possible to create new types or alias a type with a new name. Both use the `type` keyword:
 
 ```kex filename="myint.kex"
 type MyInt = Integer
@@ -40,9 +40,9 @@ main do
 end
 ```
 
-In `myint.kex` the type `MyInt` could be used anywhere where `Integer` could be used. This is more useful where we want to show that a function's contract doesn't intend to work with every possible value, just a subset of values, without raising type checking errors.
+In `myint.kex` the type `MyInt` can be used anywhere where `Integer` can be used. This is more useful where we want to show that a function's contract doesn't intend to work with every possible value, just a subset of values, without raising type checking errors.
 
-The type `FilePath` is a good example for this; it is basically just a `String`:
+The type `FilePath` is a good example of this; it is basically just a `String`:
 
 ```kex filename="stdlib"
 # Under the FS module in the standard library:
@@ -84,6 +84,8 @@ main do
 end
 ```
 
+`using FS` lets the code write `FilePath` instead of `FS.FilePath`; the [Modules](../modules/#importing-names-with-using) chapter covers `using`.
+
 The above version works, since `+` works with `String` so we don't have to reimplement it for `FilePath`. However, `FS.Path` exists to handle operating system-level differences (`/` vs `\` mostly):
 
 ```kex filename="rename.kex"
@@ -111,17 +113,17 @@ The `True`, `False` and `Maybe` values are often called constructors, as they co
 ```kex filename="unsure.kex"
 and : UnsureBool -> UnsureBool -> UnsureBool
 let and(a, b) do
-    return True if a == True && b == True
-    return False if a == False || b == False
+  return True if a == True && b == True
+  return False if a == False || b == False
 
-    return Maybe
+  return Maybe
 end
 
 main do
-    IO.printLine(True.and(True))
-    IO.printLine(True.and(False))
-    IO.printLine(Maybe.and(False))
-    IO.printLine(Maybe.and(True))
+  IO.printLine(True.and(True))
+  IO.printLine(True.and(False))
+  IO.printLine(Maybe.and(False))
+  IO.printLine(Maybe.and(True))
 end
 ```
 
@@ -158,7 +160,7 @@ end
 
 The above example makes it clearer to the reader that they work with abstract values, not simple integers or strings. And the decision and how it's made is simpler to understand. This is why sum types are also counted among the [algebraic data types](https://en.wikipedia.org/wiki/Algebraic_data_type).
 
-`Date.today` gets the current `Date` while the `weekday` function returns with the day of the week in an easy-to-read sum type:
+`Date.today` gets the current `Date` while the `weekday` function returns the day of the week in an easy-to-read sum type:
 
 ```kex filename="stdlib"
 # Under `Date` in the standard library:
@@ -176,7 +178,7 @@ Unfortunately, this would be illegal:
 type Bool = true | false  # ERROR: expected type expression
 ```
 
-Constructors have to start with a capital letter (and `Bool` already exists anyway), but you can still think about `true` and `false` as constructors of `Bool`.
+Constructors have to start with a capital letter (and `Bool` already exists anyway), but you can still think of `true` and `false` as constructors of `Bool`.
 
 You can also create types which only have one constructor:
 
@@ -257,8 +259,8 @@ let markOf(text: String, ch: Char, from: Integer) -> Marking do
 end
 
 let markingsOf(text: String, from: Integer) -> [Marking] do
-  let ms = markOf(text, '<', from)  # returns with MarkedAt(x)
-  let em = markOf(text, '>', from)  # returns with MarkedUntil(x)
+  let ms = markOf(text, '<', from)  # returns MarkedAt(x)
+  let em = markOf(text, '>', from)  # returns MarkedUntil(x)
   let mark = nearestOf(ms, em)
 
   return [] if mark == Unmarked
@@ -314,7 +316,7 @@ end
 
 ### Specializing types
 
-Even more new types could be created from these generic types, by specializing them:
+Even more new types can be created from these generic types, by specializing them:
 
 ```kex
 using Date
@@ -461,7 +463,7 @@ end
 
 foul handleBookings do
   bookings.each do |bid|
-    closeBookingOf(currentUserId, bid, currentAccountId) # Error: `closeBookingOf` 
+    closeBookingOf(currentUserId, bid, currentAccountId) # Error: `closeBookingOf`
                            # expects argument 2 to be AccountId, but got BookingId
   end
 end
@@ -500,7 +502,7 @@ Closing booking (10007), for user [uid_a12b] in 1000
 
 The `distinct` keyword before the type made the alias a totally distinct type which is now incompatible with both the type it is aliasing and all other types aliased to that type. This way `AccountId` and `BookingId` are unmixable with each other and even with `Integer`.
 
-This unfortunately means that we now can't just pass an integer to them. Integer literals are now completely different to these, so we have to use `as` to mark the conversion explicitly. The compiler checks that the conversion is allowed:
+This unfortunately means that we now can't just pass an integer to them. Integer literals are now completely different from these, so we have to use `as` to mark the conversion explicitly. The compiler checks that the conversion is allowed:
 
 ```kex
 let currentUserId    -> UserId    = "uid_a12b".as(UserId)

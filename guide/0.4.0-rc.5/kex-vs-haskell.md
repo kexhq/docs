@@ -4,7 +4,7 @@ If you have written [Haskell](https://en.wikipedia.org/wiki/Haskell), a lot of K
 
 The surface, though, looks more like Ruby than Haskell, and a few decisions go the other way on purpose. Ordinary evaluation is eager, function application needs parentheses, and effects are marked with a keyword instead of being encoded in the type of every action. This page walks through the topics one by one: first the Haskell version, then the Kex equivalent, and then what is the same, what differs and why.
 
-The comparison targets Kex 0.4.0 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
+The comparison targets Kex 0.4.0-rc.5 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
 
 ## At a glance
 
@@ -22,7 +22,7 @@ The comparison targets Kex 0.4.0 and plain [Haskell 2010](https://www.haskell.or
 | `Maybe a`, `Just x`, `Nothing` | `A?`, `Just(x)`, `None` | See [Optional](../types/optional/) |
 | `Either e a` | `A or! E`, `Ok(x)`, `Error(e)` | See [Result](../types/result/), Kex also has an [Either](../types/either/) |
 | `do` notation over `Maybe`/`Either` | `.try` | Early exit on failure |
-| `IO a` | `foul` functions | See [Side-effects](../functions/) |
+| `IO a` | `foul` functions | See [Side effects](../functions/) |
 | `class` / `instance` | `trait` / `make ..., implement:` | See [Traits](../traits/) |
 | `data User = User { name :: String }` | `record User do ... end` | See [Records](../records/) |
 | Lazy lists, `[1..]` | `Stream.from(1) { ... }` | Laziness is opt-in |
@@ -31,7 +31,7 @@ The comparison targets Kex 0.4.0 and plain [Haskell 2010](https://www.haskell.or
 
 ## Bindings
 
-Haskell bindings never change, and neither do Kex's `let` bindings. Redeclaring one in the same scope is an error, just like a duplicate definition in Haskell. The difference is that Kex also has `var`, a binding that can be reassigned. Before you shudder: the [effects chapter](../effects/) explains that this is a local rebinding, not shared mutation. A `var` can't leak out of the function that declared it, so a function using one can still be perfectly pure:
+Haskell bindings never change, and neither do Kex's `let` bindings. Redeclaring one in the same scope is an error, just like a duplicate definition in Haskell. The difference is that Kex also has `var`, a binding that can be reassigned. Before you shudder: the [Effects and local state](../effects/) chapter explains that this is a local rebinding, not shared mutation. A `var` can't leak out of the function that declared it, so a function using one can still be perfectly pure:
 
 ```kex
 let sumTo(limit: Integer) -> Integer do
@@ -57,7 +57,7 @@ In Haskell you would write `sum [1..limit]` (and in Kex `(1..limit).sum`), so th
 
 ## Functions and type signatures
 
-Haskell definitions are equations, often with a separate signature, and Kex has the very same shape: one colon instead of two, and parentheses around the parameters. `factorial n = n * factorial (n - 1)` becomes `let factorial(n) = n * factorial(n - 1)`, and clauses are tried from top to bottom in both languages. A function with a single body usually puts the types into its definition instead, as in `let double(x: Integer) -> Integer = x * 2`. Both forms are explained in [Functions and blocks](../functions/). Kex's `Integer` is arbitrary-precision, just like Haskell's `Integer`, and `Int` is only a shorter name for it. Kex has fixed-width types like `Int64` too, but unlike Haskell's `Int` they never wrap around: a value must fit when you store it, and arithmetic on them gives an `Integer`.
+Haskell definitions are equations, often with a separate signature, and Kex has the very same shape: one colon instead of two, and parentheses around the parameters. `factorial n = n * factorial (n - 1)` becomes `let factorial(n) = n * factorial(n - 1)`, and clauses are tried from top to bottom in both languages. A function with a single body usually puts the types into its definition instead, as in `let double(x: Integer) -> Integer = x * 2`. Both forms are explained in [Functions and blocks](../functions/).
 
 Guards are where the two languages part ways. Haskell puts them on the equation:
 
@@ -98,6 +98,8 @@ end
 ```
 
 `_` plays the role of `otherwise`. The [Syntax chapter](../syntax/) also shows `if`/`elif`/`else`, which is often the more natural fit when there is no pattern to match.
+
+Kex's `Integer` is arbitrary-precision, just like Haskell's `Integer`, and `Int` is only a shorter name for it. Kex has fixed-width types like `Int64` too, but unlike Haskell's `Int` they never wrap around: a value must fit when you store it, and arithmetic on them gives an `Integer`.
 
 ## Application, currying and sections
 
@@ -243,7 +245,7 @@ None : Optional
 None : Optional
 ```
 
-The `<-` arrows became `.try` suffixes, and that is really all there is to it. `.try` is a language construct, not a monadic bind, and the compiler only allows it where the failure has somewhere to go: here the function returns `Integer?`, so a missing value becomes `None`. In a function that returns a plain `Integer` you have to handle the failure yourself, for example with a `rescue`. [Optional](../types/optional/) shows all the ways to unwrap one, including `map` and `or`, which correspond to `fmap` and `fromMaybe`.
+The `<-` arrows became `.try` suffixes. `.try` is a language construct, not a monadic bind, and the compiler only allows it where the failure has somewhere to go: here the function returns `Integer?`, so a missing value becomes `None`. In a function that returns a plain `Integer` you have to handle the failure yourself, for example with a `rescue`. [Optional](../types/optional/) shows all the ways to unwrap one, including `map` and `or`, which correspond to `fmap` and `fromMaybe`.
 
 ## Either and Result
 
@@ -299,7 +301,7 @@ Error(NotNumeric("http"))
 Error(OutOfRange(70000))
 ```
 
-`Integer.parse` fails with its own `NumberParseError`, which doesn't fit into `PortProblem`, so the `rescue` at the end of the function turns it into `NotNumeric`. In `nextPort` the error types match, so `.try` simply passes the `Error` on, exactly what the `do` block did in Haskell. Note that `printLine` doesn't show the `Ok` wrapper; `IO.inspect` would.
+`printLine` shows the `8081` without its `Ok` wrapper (`IO.inspect` would show it). `Integer.parse` fails with its own `NumberParseError`, which doesn't fit into `PortProblem`, so the `rescue` at the end of the function turns it into `NotNumeric`. In `nextPort` the error types match, so `.try` simply passes the `Error` on, exactly what the `do` block did in Haskell.
 
 > [!NOTE]
 > Kex does have an `Either<L, R>` with `Left` and `Right`, but neither side means failure. Use it for "one of two things", and use `Result` when something can go wrong. See [Either](../types/either/).
@@ -435,7 +437,7 @@ true
 
 `:>` is a declaration with the receiver implied, so `area :> Float` reads as "`area` takes the implementing value and returns a `Float`". Inside `make`, `@radius` is short for `this.radius`. `Eq` and `Show` come for free, and `Ord` corresponds to the `Comparable` trait.
 
-`Disc` and `Square` are records, Kex's answer to Haskell's record syntax. Fields are read with a dot, so two records can both have a `radius` without any accessor clashes, and `Disc { ...disc, radius: 2.0 }` copies a value with one field changed, like `disc { radius = 2.0 }` would. The [Records chapter](../records/) has the rest.
+### Functor and Monad
 
 Kex also has `Functor` and `Monad`, as traits over a type constructor. They are spelled a little differently: `pure` is `wrap`, and `>>=` is `into`. Lists, `Optional` and `Result` implement them, and so can your own types:
 
@@ -463,6 +465,10 @@ Box(2) : Box
 ```
 
 `M is Monad =>` is the Kex way of writing `Monad m =>`, and `M.wrap` calls `wrap` of whichever monad `M` turns out to be. That said, there's no `do` notation, no monad transformers and no `mtl`. In everyday Kex code you mostly use `.try` on optionals and results, and reach for the traits when you really want "any monad". If your Haskell code leans on transformer stacks, plan to rewrite those parts in a more concrete style.
+
+## Record syntax and records
+
+The `Disc` and `Square` in the traits example are records, Kex's answer to Haskell's record syntax. Fields are read with a dot, so two records can both have a `radius` without any accessor clashes, and `Disc { ...disc, radius: 2.0 }` copies a value with one field changed, like `disc { radius = 2.0 }` would. The [Records chapter](../records/) has the rest.
 
 ## Concurrency
 
@@ -510,4 +516,4 @@ To be fair about it:
 
 In exchange, Kex gives you eager, predictable evaluation, a familiar syntax for people who never saw a monad, and the BEAM's processes, fault tolerance and distribution out of the box.
 
-Continue with [Functions and blocks](../functions/), [Types](../types/), [Optional values and errors](../errors/) or [Streams and feeds](../streams/).
+Continue with [Functions and blocks](../functions/), [Types](../types/), [Errors](../errors/) or [Streams and feeds](../streams/).

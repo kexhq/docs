@@ -31,7 +31,9 @@ arguments: ["-C"]
 
 The program ran and received `-C` as an argument. `kex -C args.kex` is what you meant.
 
-## "cannot call foul function ... from pure context"
+## Effects and purity
+
+### "cannot call foul function ... from pure context"
 
 ```kex filename="pure.kex"
 let fact(n: Integer) -> Integer do
@@ -41,11 +43,13 @@ let fact(n: Integer) -> Integer do
 end
 ```
 
-**Why:** `let` declares a pure function, and printing is a side-effect. The same error appears when the effect is inside a block that a pure function writes, such as `names.each { |n| IO.printLine(n) }`.
+**Why:** `let` declares a pure function, and printing is a side effect. The same error appears when the effect is inside a block that a pure function writes, such as `names.each { |n| IO.printLine(n) }`.
 
-**Fix:** either return the data and print it in `main`, or declare the function with `foul`. See the [Functions chapter](../functions/).
+**Fix:** either return the data and print it in `main`, or declare the function with `foul`. See [Functions and blocks](../functions/#side-effects).
 
-## Optional values used as plain values
+## Optional values
+
+### An `Optional` used as a plain value
 
 ```kex filename="optional_plus.kex"
 main do
@@ -81,7 +85,7 @@ end
 ADA
 ```
 
-## "`.try` can fail, and ... cannot hold the failure"
+### "`.try` can fail, and ... cannot hold the failure"
 
 ```kex filename="try.kex"
 let firstGuest(guests: [String]) -> String = guests.first.try
@@ -125,8 +129,9 @@ Kex borrowed its looks from Ruby, but a lot of Ruby (and other languages) does n
 | `1 -> "one"` in a `match` | `expected '=>' in match clause, got ->` | `1 => "one"` |
 | `x == 1 ? "a" : "b"` | ``expected ')' after arguments, got ?`` (inside a call) | `x == 1 then "a" else "b"` |
 | `5.sec` | ``undefined function `sec` for `Integer` `` | `5.second` (see [Time and units](../time/)) |
-| `[1, 2].map(&double)` | `` `&double` is no longer valid: write `~double` to capture a named function `` | `map(~double)` |
 | `let next = 1` | `` `next` is a reserved keyword in Kex, so it cannot name a function. Rename it `` | another name |
+
+The `&` and `~` shorthands have their own list of Ruby spellings in [Blocks and small DSLs](../blocks/), for example `map(&double)`, which is `map(~double)` in Kex.
 
 Two more deserve special attention, because the compiler doesn't catch them:
 
@@ -159,7 +164,11 @@ main do
 end
 ```
 
-`Guest(name: "Ada")` is wrong as well, and the compiler says so: `` `Guest` is a record, not a function: build one by writing its fields in braces after the name ``. So when you see ``undefined function `new` `` for one of your records, look for a record built like an object. The [Records chapter](../records/) has the details.
+`Guest(name: "Ada")` is wrong as well, and the compiler says so: `` `Guest` is a record, not a function: build one by writing its fields in braces after the name ``.
+
+If you see ``undefined function `new` `` for one of your own records, look for a record built like an object. The [Records](../records/) chapter has the details.
+
+## Syntax and bindings
 
 ### A `= expression` body must start on the same line
 
@@ -202,9 +211,9 @@ end
 
 **Fix:** declare it with `var guests = ["Ada"]`, or keep the `let` and use the non-mutating version: `let more = guests.push("Béla")`.
 
-## Calls that silently do nothing
+### Calls without parentheses
 
-Without parentheses, a function name followed by an argument is *not* a call with that argument. This compiles, and prints an empty line instead of the greeting:
+Without parentheses, a function name followed by an argument is *not* a call with that argument. At best it compiles and silently does nothing. This prints an empty line instead of the greeting:
 
 ```kex filename="silent.kex"
 main do
@@ -216,7 +225,9 @@ end
 
 **Fix:** always use parentheses, `IO.printLine("Hello, world!")`. The only call that may leave them out is one followed by a `do ... end` block, as explained in [Blocks and small DSLs](../blocks/).
 
-## A match that misses a case
+## Pattern matching
+
+### A match that misses a case
 
 ```kex filename="fees.kex"
 type PaymentMethod = Cash | Card | Transfer
@@ -253,7 +264,7 @@ end
 
 **Why:** a block captures the *values* of the variables around it. Only a block written directly as an argument of a call, like `[1, 2].each { |n| total += n }`, can update the caller's variables. A block that was stored in a binding first works on its copies.
 
-**Fix:** write the block inline, or better, compute the value with `reduce`, `count` or `sum` instead of a counter. For state that must survive between calls, use a process (see [Processes](../processes/)).
+**Fix:** write the block inline, or better, compute the value with `reduce`, `count` or `sum` instead of a counter. For state that must survive between calls, use a process (see [Processes and tasks](../processes/)).
 
 > [!CAUTION]
 > The interpreter (`kex -R`) currently shares the variable and prints `2` for this program. If a program behaves differently with `kex` and `kex -R`, suspect a block that reassigns a captured variable.
@@ -289,7 +300,24 @@ end
 
 **Why:** in a `Block<[A]>` every line becomes an element of the list, and a `let` has no value.
 
-**Fix:** compute the bindings before the block.
+**Fix:** compute the bindings before the block:
+
+```kex filename="collecting_fixed.kex"
+let shoppingList(items: Block<[String]>) -> [String] = items()
+
+main do
+  let extra = "milk"
+  let list = shoppingList do
+    "bread"
+    extra
+  end
+  IO.printLine(list)
+end
+```
+
+```output filename="OUTPUT"
+["bread", "milk"]
+```
 
 ### "expected Void -> Integer, got () -> Integer"
 
@@ -373,7 +401,7 @@ end
 using Net.HTTP
 
 main do
-  match Client.open() do
+  match Client.open do
     Ok(client) => IO.printLine("client ready")
     Error(e) => IO.printLine("cannot open a client: ${e}")
   end
@@ -392,7 +420,9 @@ cannot open a client: Net.NetError { kind: UnsupportedBackend, message: "HTTP cl
 
 **Fix:** run network code without `-R`. See [Networking](../networking/).
 
-## A stream that never finishes
+## Streams
+
+### A stream that never finishes
 
 ```kex filename="endless.kex"
 main do
@@ -418,7 +448,7 @@ end
 None : Optional
 ```
 
-See [Streams](../streams/) for more.
+See [Streams and feeds](../streams/) for more.
 
 ## Building
 

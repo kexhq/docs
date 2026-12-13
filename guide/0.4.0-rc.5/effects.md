@@ -6,7 +6,7 @@ The [Functions chapter](../functions/#side-effects) introduced `foul`: the keywo
 
 Every function defined with `let` is pure. The compiler checks this, so a `let` function can't print, read files, ask the clock or roll a die, and neither can anything it calls. Only `foul` functions and `main` can.
 
-Our running example is a dice game: roll some dice, and you win if the total is at least ten. Rolling is an effect, because the answer is different every time. Deciding who won is not:
+Our running example is a dice game: roll some dice, and you win if the total is at least ten. Rolling is an effect, because the result is different every time. Deciding who won is not:
 
 ```kex filename="game.kex"
 verdict : [Integer] -> String
@@ -33,9 +33,9 @@ end
 [4, 6] = 10, you win!
 ```
 
-The last line depends on your luck. `Random` is not part of the prelude, but you can always call its functions by their full name, like `Random.integer`, without any `using` line. A `using Random` would let you write the bare `integer` instead (see the [Modules chapter](../modules/)).
+The last line depends on your luck. (`Random.integer` is called by its full name; the [Modules chapter](../modules/) shows how to shorten such names.)
 
-`verdict` is pure, so it gives the same answer for the same rolls, forever. That makes it trivial to test, and safe to call from anywhere. `rollDice` is `foul` because `Random.integer` is.
+`verdict` is pure, so it returns the same verdict for the same rolls, forever. That makes it trivial to test, and safe to call from anywhere. `rollDice` is `foul` because `Random.integer` is.
 
 Forgetting the `foul` is a compile error:
 
@@ -103,17 +103,9 @@ end
 
 `IO.inspect` writes to the standard error. It is a debugging aid, never a way to produce output, so don't put anything into it which has to run.
 
-## Blocks inherit purity
+### Blocks inherit purity
 
-Blocks are never marked `foul` themselves. Whether a block may have effects depends on the function it is written in:
-
-```kex filename="block_purity.kex"
-let doubled(rolls: [Integer]) -> [Integer] do
-  rolls.map { |r| IO.printLine(r); r * 2 }  # ERROR: cannot call foul function 'IO.printLine' from pure context
-end
-```
-
-The same block is fine inside a `foul` function or in `main`. Thanks to this, `map`, `each` and other [higher-order functions](../functions/#higher-order-functions) need only one version: there is no separate "effectful map", as in some other languages.
+As the [Blocks](../blocks/) chapter showed, blocks are never marked `foul` themselves: whether a block may have effects depends on the function it is written in. A block that prints is refused inside a `let` function, and fine inside a `foul` function or in `main`. Thanks to this, `map`, `each` and other [higher-order functions](../functions/#higher-order-functions) need only one version: there is no separate "effectful map", as in some other languages.
 
 ## Push effects to the edges
 
@@ -169,11 +161,11 @@ end
 3
 ```
 
-`sixes` lives and dies within one call of `countSixes`. The block passed directly to `each` may update it, as the [Blocks chapter](../blocks/#updating-variables-from-a-block) explains. The caller only sees the result, and it is always `3` for those rolls.
+`sixes` lives and dies within one call of `countSixes`. The block passed directly to `each` may update it, as the [Blocks](../blocks/#updating-variables-from-a-block) chapter showed. The caller only sees the result, and it is always `3` for those rolls.
 
 ### Bang functions rebind, they don't share
 
-Functions called with `!`, like `push!` and `sort!`, look like they change a value in place. What they really do is rebind the `var` to the result of the call: `rolls.push!(5)` is short for `rolls = rolls.push(5)`. Other bindings, which got the old value, are not affected:
+As the [Records](../records/#updating-a-var) chapter showed, a `!` after a function name calls it and assigns the result back to the `var`. So `push!` and `sort!` look like they change a list in place, but `rolls.push!(5)` is only short for `rolls = rolls.push(5)`. Other bindings, which got the old value, are not affected:
 
 ```kex filename="bang.kex"
 main do
@@ -193,40 +185,15 @@ end
 [3, 6]
 ```
 
-Since `!` rebinds, it only works on a `var`:
+### No shared mutable state
 
-```kex filename="bang_let.kex"
-main do
-  let rolls = [3, 6]
-  rolls.push!(5)  # ERROR: cannot use '!' on immutable binding: rolls
-end
-```
-
-### Blocks capture values
-
-A block stored in a binding remembers the *value* of each variable at the moment the block was created, not the variable itself:
-
-```kex filename="capture.kex"
-main do
-  var luckyNumber = 7
-  let remembered = { luckyNumber }
-  luckyNumber = 13
-
-  IO.printLine(remembered())
-end
-```
-
-```output filename="OUTPUT"
-7
-```
-
-Only a block passed directly to a call can update the variables around it, and only while that call runs. A stored block can't share a mutable variable with the rest of the program, and there are no global variables either: `var` only exists inside functions and blocks. When several parts of a program really need to share changing state, that state gets its own process, see [Processes and tasks](../processes/).
+Blocks don't open a back door either. As the [Blocks](../blocks/#closures-capture-values) chapter showed, only a block passed directly to a call can update the variables around it, and only while that call runs; a stored block keeps copies. So a stored block can't share a mutable variable with the rest of the program, and there are no global variables either: `var` only exists inside functions and blocks. When several parts of a program really need to share changing state, that state gets its own process, see [Processes and tasks](../processes/).
 
 ## Capabilities
 
 Back to the game. `rollDice` is honest, but testing it is a pain: how do you check the "you win!" branch when every run rolls something different? You could pass a "roller" parameter to every function between `main` and `Random.integer`, but that clutters every signature on the way just for the sake of tests.
 
-Kex solves this with capabilities. A capability is a module whose implementation can be replaced for a region of code. You declare it like a module, with `capability` instead of `module`. Its members are `foul`, and their bodies are the real implementation:
+Kex solves this with capabilities. A capability is a module (a named group of functions, like `IO` or `Random`; the [next chapter](../modules/) covers them) whose implementation can be replaced for a region of code. You declare it like a module, with `capability` instead of `module`. Its members are `foul`, and their bodies are the real implementation:
 
 ```kex filename="luck.kex"
 capability Luck do
@@ -300,7 +267,7 @@ A few things to notice:
 
 - `play` and `rollDice` don't know anything about loaded dice. They call `Luck.roll` exactly as they would in production, and the replacement still reaches them, however deep the call is.
 - Replacements nest. The innermost `with` wins, and leaving it restores the outer one: the third game is played with sixes again.
-- A replacement can't outlive its block, not even when an error escapes from it. After the outer `with`, `Luck.roll` is real again, so the last line rolls a real die. (Its value is random, so we only print that it's a valid face.)
+- A replacement can't outlive its block, not even when the block stops early with a `return` or a failed `.try`. After the outer `with`, `Luck.roll` is real again, so the last line rolls a real die. (Its value is random, so we only print that it's a valid face.)
 
 This is [dependency injection](https://en.wikipedia.org/wiki/Dependency_injection) without the ceremony: no parameters, no containers, no global "test mode" flag.
 
@@ -309,7 +276,7 @@ This is [dependency injection](https://en.wikipedia.org/wiki/Dependency_injectio
 
 ### The rules of replacement
 
-The compiler keeps replacements honest. A stand-in must implement **every** member of the capability, because the members are its interface. A fake that forgot one would quietly let that call through to the real thing. And only a capability can be replaced, so a typo is an error instead of a silent no-op:
+The compiler keeps replacements honest. A replacement must implement **every** member of the capability, because the members are its interface. One that forgot a member would quietly let that call through to the real thing. And only a capability can be replaced, so a typo is an error instead of a silent no-op:
 
 ```kex filename="rules.kex"
 capability Luck do
@@ -342,6 +309,8 @@ A replacement is lexical: it belongs to the code written inside the `with`, and 
 
 - **A block keeps the replacements of the place where it was written**, not where it is called. A block created inside a `with` still sees the loaded die after the region ended. A block created outside doesn't see it, even when it is called inside.
 - **Processes take a snapshot when they start.** A task started inside a `with` inherits its replacements. A task that was already running is not affected by a `with` in another process.
+
+To keep the output predictable, this `Luck` is the famous [random number generator](https://xkcd.com/221/) which always returns 4.
 
 ```kex filename="reach.kex"
 capability Luck do
@@ -390,8 +359,6 @@ task started inside: 3
 task started outside: 4
 ```
 
-To keep the output predictable, this `Luck` is the famous [random number generator](https://xkcd.com/221/) which always returns 4.
-
 - `later` was written inside the first `with`, so it rolls a six even though it is called after the region ended.
 - `wrapped` was written outside, so inside the second `with` it still rolls two real fours: `8`. The direct call to `rollTwice` inside the region gets the replacement: `1 + 1 = 2`.
 - The task started inside the third `with` rolls `3`. The one started before it keeps the real `4`, even though we waited for it inside the region.
@@ -400,7 +367,7 @@ This makes `with` safe to use in concurrent code: one process can never change w
 
 ### Capabilities in the standard library
 
-The standard library uses the same mechanism for its own effects. `FS.File`, `ENV`, `IO` and `Time.Clock` are capabilities, so you can replace them exactly like `Luck`. The clock has a single member:
+The standard library uses the same mechanism for its own effects. `FS.File`, `ENV`, `IO` and `Time.Clock` are capabilities (the [IO chapter](../io/) covers files and the environment), so you can replace them exactly like `Luck`. The clock has a single member:
 
 ```kex filename="stdlib"
 # In the standard library:
@@ -409,7 +376,7 @@ capability Time.Clock do
 end
 ```
 
-Every reading of the time (`Time.now`, `Date.today`, `DateTime.now`) goes through `Time.Clock.now`, so replacing it changes the whole calendar. This makes the question "is it game night?" testable on any day of the week:
+Every reading of the time (`Time.now`, `Date.today`, `DateTime.now`) goes through `Time.Clock.now`, so replacing it changes the whole calendar. This makes the question "is it game night?" testable on any day of the week. The instant type lives in the `DateTime` module, so without a `using` it is spelled `DateTime.DateTime` (the [Time chapter](../time/#reading-the-clock) shows the shorter way), and Friday is `Date.Weekday.Friday`:
 
 ```kex filename="game_night.kex"
 record FixedTime do
@@ -441,15 +408,7 @@ game night!
 Monday, no games today
 ```
 
-The type of an instant is spelled `DateTime.DateTime` here, since the type lives in the `DateTime` module. A `using DateTime` at the top would let you write just `DateTime`, as the [Time chapter](../time/#reading-the-clock) explains for `Date`. The same goes for the weekdays: without a `using`, Friday is `Date.Weekday.Friday`.
-
-You rarely have to write these stand-ins yourself. The `Mock` module has ready-made ones: `Mock.Clock`, `Mock.Files`, `Mock.Env` and others. They are meant for tests, so they only work in spec files, in the REPL, or when the program is run with `--allow-mocks`. Anywhere else the program stops:
-
-```output filename="OUTPUT"
-Error: Mock.Clock is test-only — Mock.* runs in spec files (*.spec.kex), the REPL, or with --allow-mocks
-```
-
-The [Testing chapter](../testing/) shows them in action.
+You rarely have to write these replacements yourself. The `Mock` module has ready-made ones: `Mock.Clock`, `Mock.Files`, `Mock.Env` and others. They are meant for tests, so they only work in spec files, in the REPL, or when the program is run with `--allow-mocks`. Anywhere else the program stops with `Error: Mock.Clock is test-only`. The [Testing chapter](../testing/) shows them in action.
 
 > [!IMPORTANT]
 > **A replacement doesn't make code pure.** Code which calls `Luck.roll` is still `foul`, with or without a loaded die. Capabilities change *which* implementation runs, not the rules about where effects are allowed.

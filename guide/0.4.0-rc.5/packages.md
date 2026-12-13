@@ -1,6 +1,6 @@
 # Packages and tooling
 
-A single `.kex` file was enough for every program in this guide so far. Real projects grow, though: they get more files, tests, other people's libraries and a few scripts that somebody has to remember how to run. That is what **Tey** is for. It is the package manager and project tool of Kex, a bit like Cargo for Rust or Mix for Elixir: it creates projects, fetches their dependencies, builds, runs and tests them, and even installs the Kex compiler itself.
+A single `.kex` file was enough for every program in this guide so far, even the `totals` tool from [A complete command-line program](../walkthrough/). Real projects grow, though: they get more files, tests, other people's libraries and a few scripts that somebody has to remember how to run. That is what **Tey** is for. It is the package manager and project tool of Kex, a bit like Cargo for Rust or Mix for Elixir: it creates projects, fetches their dependencies, builds, runs and tests them, and even installs the Kex compiler itself.
 
 Throughout this chapter we will build a small application for a shop, which adds up the items in a cart.
 
@@ -90,6 +90,8 @@ end
 | `command(...)` | A command of your own, see [below](#project-commands) |
 | `tey("name", git: ...)` | A dependency, see [below](#dependencies) |
 
+`entrypoint` is what `tey run` starts during development, while each `target` is a program `tey build` produces. A fresh application uses the same file for both.
+
 Set `kex(...)` to the oldest version you have actually tested with. Tey refuses to resolve dependencies (`tey add`, `tey update`, or `tey install` without a lockfile) with a compiler that doesn't satisfy it.
 
 The manifest is checked strictly. A misspelled declaration is an error, so it cannot silently go missing. Our British friends will find this out quickly:
@@ -169,7 +171,7 @@ describe("Shop.Cart") do
 end
 ```
 
-`tey test` runs every `spec/*.spec.kex` file:
+`tey test` runs every `spec/*.spec.kex` file. Only the files directly in `spec/` count, not the ones in its subdirectories:
 
 ```sh
 tey test
@@ -183,10 +185,10 @@ Shop.Cart
 2 passed, 0 failed
 ```
 
-`tey test spec/cart.spec.kex` runs a single file, and `--only "Shop.Cart > adds up the prices"` a single case. The [Testing chapter](../testing/) has the details. Note that `tey test` only looks at the files directly in `spec/`, not in its subdirectories.
+`tey test spec/cart.spec.kex` runs a single file, and `--only "Shop.Cart > adds up the prices"` a single case. The [Testing chapter](../testing/) has the details.
 
 > [!NOTE]
-> `tey run` and `tey test` run on the BEAM, just like `kex` does. Add `--interpret` to use the built-in interpreter instead, which doesn't need Erlang.
+> `tey run` and `tey test` run on the [BEAM](#backends), just like `kex` does. Add `--interpret` to use the built-in interpreter instead, which doesn't need Erlang.
 
 ## Building
 
@@ -267,6 +269,8 @@ tey run notebook pen
 2 items, 1350 HUF
 Köszönjük!
 ```
+
+With `using Thanks`, `thankYou` would work on its own too. Writing `Thanks.` makes it clear where it comes from.
 
 Only Tey knows where the dependencies are, so plain `kex` cannot build this file on its own anymore:
 
@@ -360,32 +364,26 @@ Publishing a library means making a commit reachable under a release tag. A chec
 4. Write the README. There is no registry with a description page, so the repository *is* the library's home page. The generated README already explains how to add the library as a dependency.
 5. Commit, then tag the release with the same version as the manifest, and push the tag:
 
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
+   ```sh
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
 
-Use the `vMAJOR.MINOR.PATCH` form for every tag of a repository. Following [semantic versioning](https://en.wikipedia.org/wiki/Software_versioning#Semantic_versioning) makes the `~>` ranges of the people depending on you work as they expect.
+6. Keep to the `vMAJOR.MINOR.PATCH` form for every tag, and follow [semantic versioning](https://en.wikipedia.org/wiki/Software_versioning#Semantic_versioning), so the `~>` ranges of the people depending on you work as they expect.
 
 > [!CAUTION]
 > Everything pushed to a public repository is public, including its history. Keep secrets, local configuration and build output (`ebin/`) out of it.
 
 ## The toolchain
 
-Tey also manages the Kex compiler. Several versions can be installed side by side, and one of them is selected:
-
-| Command | What it does |
-| --- | --- |
-| `tey kex` | Lists the Kex versions, newest first, and marks the selected one |
-| `tey kex install latest` | Installs the newest Kex |
-| `tey kex use <version>` | Selects an installed version |
-| `tey kex which` | Prints the path of the compiler that `kex` runs |
-| `tey upgrade` | Upgrades Tey itself |
+Tey also manages the Kex compiler. `tey kex install` and `tey kex use` install several versions side by side and select one, as [Getting started](../getting-started/#choosing-a-compiler-version) showed. `tey upgrade` upgrades Tey itself, although `tey kex install` already brings along the Tey each Kex release was tested with.
 
 Run `tey help` to see every command your version supports.
 
 ### Backends
 
-Kex has two ways to run a program. The default compiles it for the BEAM, the [Erlang virtual machine](https://en.wikipedia.org/wiki/BEAM_(Erlang_virtual_machine)). This is what `tey build` produces, and it is the one with real networking and distribution. The built-in interpreter (`kex -R`, or `--interpret` for Tey) needs no Erlang, which makes it handy for exploring and checking portable behavior. It is not a substitute for testing a BEAM service on the BEAM, though. The browser playground runs the interpreter compiled to WebAssembly, which doesn't mean that Kex programs can use browser APIs.
+Kex has two ways to run a program, which [Getting started](../getting-started/#other-ways-to-run-a-program) introduced. The default compiles it for the BEAM, the [Erlang virtual machine](https://en.wikipedia.org/wiki/BEAM_(Erlang_virtual_machine)). This is what `tey build` produces, and it is the one with real networking and distribution.
 
-Continue with [A complete command-line program](../walkthrough/).
+The built-in interpreter (`kex -R`, or `--interpret` for Tey) needs no Erlang, which makes it handy for exploring and checking portable behavior. It is not a substitute for testing a BEAM service on the BEAM, though. The browser playground runs this interpreter compiled to WebAssembly. Programs there still can't use browser APIs: it's the same interpreter, just running somewhere else.
+
+Continue with [Processes and tasks](../processes/).

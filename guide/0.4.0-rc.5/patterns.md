@@ -54,7 +54,7 @@ Any literal can be a pattern:
 
 ### Several values in one arm
 
-Players are lazy typists, so `l` should work as well as `look`. Separate the values with commas and an arm matches any of them:
+Players are lazy typists, so `l` should work as well as `look`. As in the [Syntax chapter](../syntax/#matching), commas let one arm match any of several values:
 
 ```kex filename="shortcuts.kex"
 let respond(command: String) -> String do
@@ -193,7 +193,7 @@ Since arms are tried in order, put the more specific ones first. Swap the first 
 
 ## Every case must be covered
 
-`match` is an expression, so it has to produce a value whatever comes in. The compiler checks this before the program runs. Without the final `_`, the `health` function would have no answer for `55`:
+`match` is an expression, so it has to produce a value whatever comes in. The compiler checks this before the program runs. Without the final `_`, the `health` function would have no result for `55`, so this version won't compile:
 
 ```kex filename="health.kex"
 let health(hp: Integer) -> String do
@@ -204,7 +204,7 @@ let health(hp: Integer) -> String do
 end
 ```
 
-For a sum type the compiler knows every constructor, so it can tell you exactly which ones you've forgotten. Let's give our commands a proper type:
+For a sum type the compiler knows every constructor, so it can tell you exactly which ones you've forgotten. Let's give our commands a proper type and forget one of them:
 
 ```kex filename="commands.kex"
 type Direction = North | South | East | West
@@ -352,7 +352,7 @@ None : Optional
 None : Optional
 ```
 
-`["look"]` only matches a single word, so `look around` falls through to `_`. `["take" | words]` matches `take` followed by anything. `["take"]` comes first, so `words` is never empty there, and `take brass key` becomes `Take("brass key")`. `["go", word]` wants exactly two words and leaves the second one for `directionOf` to make sense of.
+`["look"]` matches only a single word, so `look around` falls through to `_`. The bare `["take"]` arm comes before `["take" | words]`, so by the time the second one matches, `words` can't be empty.
 
 ### Strings as lists
 
@@ -495,9 +495,9 @@ anything from 2 to 12
 > [!IMPORTANT]
 > **A range pattern matches a range, not the numbers inside it.** The compiler doesn't catch the mistake yet: `1..6 =>` in a `match` on an `Integer` compiles, then stops the program when it runs. To check whether a number falls between two values, use a guard as `health` did above: `n when n.in?(1..30)`.
 
-### Types
+### Type patterns
 
-A value of type `Any` can be anything at all, and a type pattern, written `name : Type`, checks which type it actually has. Inside the arm, the name has that type:
+`Any` is the type every value has, so a value of type `Any` can be anything at all, and the compiler knows nothing more about it. A type pattern, written `name : Type`, checks which type the value actually has. Inside the arm, the name has that type:
 
 ```kex filename="kinds.kex"
 let kind(value: Any) -> String = match value do
@@ -505,11 +505,25 @@ let kind(value: Any) -> String = match value do
   n : Integer => "the number ${n + 1}"
   _           => "something else"
 end
+
+main do
+  IO.printLine(kind("lamp"))
+  IO.printLine(kind(41))
+  IO.printLine(kind(2.5))
+end
+```
+
+```output filename="OUTPUT"
+the text 'LAMP'
+the number 42
+something else
 ```
 
 You won't need this often, since most values in Kex have a more precise type than `Any`.
 
-## More room in an arm
+## More about `match`
+
+### Multi-line arms
 
 An arm whose result needs more than one line can use a `do ... end` block. The value of the block's last expression is the arm's result:
 
@@ -535,7 +549,7 @@ A dusty hall. Exits: north, east.
 
 ### Naming the matched value
 
-`match` can also give a name to the whole value it matches, written like a block parameter after `do`. That's handy when an arm wants to return the value untouched:
+`match` can also give a name to the whole value it matches, written like a block parameter after `do`. That's handy when an arm wants to return the value untouched. Say the player types how many coins to drop. `Integer.parse` returns a [`Result`](../types/result/), and only negative amounts need fixing:
 
 ```kex filename="coins.kex"
 let coins(input: String) -> Integer or! NumberParseError do
@@ -558,7 +572,7 @@ end
 false
 ```
 
-Negative amounts are corrected to zero, and everything else, including parse errors, is passed on as it was.
+Negative amounts are corrected to zero, so nobody drops `-5` coins and ends up richer. Everything else, including parse errors, is passed on as it was.
 
 ## Patterns in function clauses
 
@@ -600,8 +614,6 @@ Use a `match` with guards in the function's body instead, as `health` did earlie
 
 > [!CAUTION]
 > The compiler checks that clauses on constructors cover every case, just like a `match`: forget `Square` and you get ``non-exhaustive clauses of `area`: missing case(s) Square of Shape``. Clauses on literals such as numbers or strings are not checked yet, and a call that none of them matches stops the program at runtime. Finish those with a catch-all clause like `itemIn(_)`.
-
-Inside a `make` block, `@` matches the value the function was called on, so `let secondItem(@[_, x | _]) = Just(x)` works on any list with at least two elements. [Records](../records/) explains `make` and `@`.
 
 ## Patterns in `let`
 
@@ -690,12 +702,17 @@ Block parameters take tuples apart automatically. Iterating a list of pairs, or 
 main do
   let loot = [("lamp", 1), ("coin", 12)]
   loot.each { |item, count| IO.printLine("${count} × ${item}") }
+
+  let prices = { "lamp": 5, "rope": 2 }
+  prices.each { |item, price| IO.printLine("${item} costs ${price} gold") }
 end
 ```
 
 ```output filename="OUTPUT"
 1 × lamp
 12 × coin
+lamp costs 5 gold
+rope costs 2 gold
 ```
 
 ## Putting it together
