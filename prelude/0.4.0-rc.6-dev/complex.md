@@ -37,9 +37,29 @@ Write one literally as `Complex { re: 3, im: 4 }`, or with `Complex.from` and `C
   - `re` : [Number](number.md#make-number)
   - `im` : [Number](number.md#make-number)
 
-Implements [`Showable`](showable.md#trait-showable).
+Implements [`Numeric`](numeric.md#trait-numeric), [`Showable`](showable.md#trait-showable).
 
 ### Functions
+
+#### `fromNumber` (from Numeric)
+
+```kex
+fromNumber(n: Number) -> Complex
+```
+
+Returns `n` as a complex number with no imaginary part. A plain number on the left of an operator on a complex one is lifted with it, so `2 - Complex.I` is `Complex.fromNumber(2) - Complex.I`.
+
+**Parameters**
+
+  - `n` — the real part
+
+**Returns**: `n` + 0i
+
+**Examples**
+
+```kex
+Complex.fromNumber(2)   # => 2+0i
+```
 
 #### `showValue` (from Showable)
 
@@ -137,7 +157,7 @@ Returns the argument, the angle from the positive real axis, in the range of `Ma
 Complex.I.arg   # => 1.5707963267948966
 ```
 
-#### `+`
+#### `+` (from Numeric)
 
 ```kex
 +(other: Complex) -> Complex
@@ -157,7 +177,7 @@ Adds two complex numbers part by part.
 (Complex.from(1, 2) + Complex.I).im   # => 3
 ```
 
-#### `-`
+#### `-` (from Numeric)
 
 ```kex
 -(other: Complex) -> Complex
@@ -177,7 +197,7 @@ Subtracts `other` from this complex number.
 (Complex.from(1, 2) - Complex.I).im   # => 1
 ```
 
-#### `*`
+#### `*` (from Numeric)
 
 ```kex
 *(other: Complex) -> Complex
@@ -197,7 +217,7 @@ Multiplies two complex numbers.
 (Complex.I * Complex.I).re   # => -1
 ```
 
-#### `/`
+#### `/` (from Numeric)
 
 ```kex
 /(other: Complex) -> Complex
