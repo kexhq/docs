@@ -23,7 +23,8 @@ The pattern is checked during compilation. For a pattern known only at run time,
 
 Letters are fields, repeated for width. Quote letters meant literally, as in `'at'`, and write `''` for a quote itself. Anything else is written as it stands.
 
-- `yyyy` the year, `yy` its last two digits
+- `yyyy` the year, `yy` its last two digits (with the sign of a negative
+  year: -5 is `-05`)
 - `M` / `MM` the month number, `MMM` / `MMMM` its short / full name
 - `d` / `dd` the day of the month
 - `EEE` / `EEEE` the short / full weekday name

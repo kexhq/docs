@@ -149,7 +149,7 @@ Rational.from(6, 4).parts   # => (3, 2)
 #### `to`
 
 ```kex
-to(Float) -> Float?
+to(String, format: NumberFormat) -> Float?
 ```
 
 Converts to the nearest `Float`.
@@ -454,6 +454,14 @@ atDigits(digits: Integer, rounding: (Rational -> Integer)) -> Rational
 
 This fraction as a multiple of `10 ^ -digits`, the multiplier chosen by `rounding` from the fraction measured in those units.
 
+#### `decimal`
+
+```kex
+decimal(places: Integer) -> String
+```
+
+This fraction as a plain decimal rounded to `places` decimals, ties away from zero: `"-0.13"` for `-1/8` at two places.
+
 #### `+`
 
 ```kex
@@ -576,6 +584,10 @@ wholePower(base: Integer, exponent: Integer) -> Integer
 ### From [`Monoid`](algebra.md#trait-monoid)
 
   - [`repeat`](algebra.md#monoid-repeat) — Combines this value with itself `n` times.
+
+### Defined in other modules
+
+  - [Culture](culture.md#make-rational): [`to`](culture.md#rational-to)
 
 ## module `Rational.Rational`
 

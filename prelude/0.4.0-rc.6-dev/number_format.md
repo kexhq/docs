@@ -13,7 +13,7 @@ entities:
 
 ## record `NumberFormat`
 
-A digit pattern such as `"#.00"` for `to(String, format)`; the patterns are described at `Number.format`. Build one with `Number.format`, which checks the pattern during compilation, or with `NumberFormat.parse` for a pattern known only at run time.
+A digit pattern such as `"#,##0.00"` for `to(String, format)`; the patterns are described at `Number.format`. Build one with `Number.format`, which checks the pattern during compilation, or with `NumberFormat.parse` for a pattern known only at run time.
 
 **Fields**
 
@@ -26,7 +26,7 @@ A digit pattern such as `"#.00"` for `to(String, format)`; the patterns are desc
 ### `parse`
 
 ```kex
-parse(pattern: String) -> Result<NumberFormat, NumberFormat.PatternError>
+parse(pattern: String) -> Result<NumberFormat, Format.PatternError>
 ```
 
 Checks a digit pattern known only at run time and returns it as a `NumberFormat`. `Number.format` describes the patterns.
@@ -41,16 +41,16 @@ Checks a digit pattern known only at run time and returns it as a `NumberFormat`
 
 ```kex
 NumberFormat.parse("#.00")   # => Ok(NumberFormat { pattern: "#.00" })
-NumberFormat.parse("#.#0")   # => Error(NumberFormat.PatternError { message: "...", position: 3 })
+NumberFormat.parse("#.#0")   # => Error(Format.PatternError { position: 3, message: "..." })
 ```
 
 ### `layout`
 
 ```kex
-layout(pattern: String) -> Result<(Integer, Integer, Integer), (Integer, String)>
+layout(pattern: String) -> Result<NumberFormat.Layout, Format.PatternError>
 ```
 
-Returns what a pattern writes: the fewest integer digits, the fewest decimals and the most decimals. For a bad pattern it returns the index of the first problem and a message.
+Returns what a pattern writes: the fewest integer digits, the fewest and the most decimals, and the group size. For a bad pattern it returns where it goes wrong.
 
 **Parameters**
 
@@ -61,24 +61,40 @@ Returns what a pattern writes: the fewest integer digits, the fewest decimals an
 **Examples**
 
 ```kex
-NumberFormat.layout("#0.0##")   # => Ok((1, 1, 3))
+NumberFormat.layout("#,##0.0##").map(&.groupSize)   # => Ok(Just(3))
 ```
 
-## record `PatternError`
-
-The error `NumberFormat.parse` and `DateFormat.parse` return for a pattern they cannot read. It says where the pattern goes wrong and why, for the pattern's author to fix.
+### `layOut`
 
 ```kex
-match NumberFormat.parse(pattern) do
-  Ok(format) => 1.5.to(String, format)
-  Error(e) => die("bad pattern at ${e.position}: ${e.message}")
-end
+layOut(text: String, layout: NumberFormat.Layout) -> String
 ```
+
+Lays out `text`, a plain decimal such as `"-1234.5"` already rounded to `layout.mostDecimals`, by `layout`: leading zeros up to the fewest integer digits, trailing zeros kept down to the fewest decimals, and `,` between groups. A value that is all zeros has no minus sign. Each number type's `to(String, format)` rounds its own way, then lays out with this.
+
+**Parameters**
+
+  - `text` — the rounded decimal
+  - `layout` — what the pattern writes
+
+**Returns**: the text the pattern describes
+
+**Examples**
+
+```kex
+NumberFormat.layout("#,##0.0#").map { |l| NumberFormat.layOut("1234.50", l) }   # => Ok("1,234.5")
+```
+
+## record `Layout`
+
+What a pattern writes, as `NumberFormat.layout` reads it.
 
 **Fields**
 
-  - `position` : [Integer](integer.md#make-integer)
-  - `message` : [String](string.md#make-string)
+  - `integerDigits` : [Integer](integer.md#make-integer)
+  - `fewestDecimals` : [Integer](integer.md#make-integer)
+  - `mostDecimals` : [Integer](integer.md#make-integer)
+  - `groupSize` : [Integer](integer.md#make-integer)?
 
 
 
@@ -104,23 +120,8 @@ Writes the number by a digit pattern, described at `Number.format`.
 **Examples**
 
 ```kex
-1234.5.to(String, Number.format`#.00`)    # => Just("1234.50")
-(-0.001).to(String, Number.format`#.#`)   # => Just("0")
-42.to(String, Number.format`0000.0`)      # => Just("0042.0")
+1234.5.to(String, Number.format`#.00`)      # => Just("1234.50")
+1234.5.to(String, Number.format`#,##0.0`)   # => Just("1,234.5")
+(-0.001).to(String, Number.format`#.#`)     # => Just("0")
+42.to(String, Number.format`0000.0`)        # => Just("0042.0")
 ```
-
-### `leadingZeros`
-
-```kex
-leadingZeros(text: String, width: Integer) -> String
-```
-
-`text` with leading zeros up to `width` characters.
-
-### `trailingZeros`
-
-```kex
-trailingZeros(text: String, width: Integer) -> String
-```
-
-`text` with exactly `width` characters if it is shorter, or with its trailing zeros dropped down to `width` characters if it is longer.

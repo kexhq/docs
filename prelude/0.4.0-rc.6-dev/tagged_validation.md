@@ -82,6 +82,29 @@ match checkPattern(source) do
 end
 ```
 
+### `patternIssues`
+
+```kex
+patternIssues(source: String, checked: Result<X, Format.PatternError>) -> [Issue]
+```
+
+Returns the issue for a format pattern that a `parse` function checked, such as `NumberFormat.parse` or `DateFormat.parse`: none when it read the pattern, and a fatal one where it went wrong when it did not. The caret lands on the character the error names.
+
+**Parameters**
+
+  - `source` — the pattern
+  - `checked` — what `parse` returned for it
+
+**Returns**: the problem found, if any
+
+**Examples**
+
+```kex
+let validateFormat(source: String) -> [TaggedValidation.Issue] do
+  return TaggedValidation.patternIssues(source, DateFormat.parse(source))
+end
+```
+
 ### `fatalBetween`
 
 ```kex

@@ -130,6 +130,32 @@ let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 Culture.renderNumber("1500.5", hu)              # => Just("1\u{A0}500,5")
 ```
 
+### `renderFormatted`
+
+```kex
+renderFormatted(text: String, format: NumberFormat, culture: Culture) -> String?
+```
+
+Rewrites `text`, as `NumberFormat.layOut` wrote it, with the culture's separators. A pattern with groups, such as `#,##0.00`, keeps its own group size and takes the culture's group separator, or `,` from a culture that does not group; a pattern without groups is grouped as the culture groups, as `renderNumber` does. Returns `None` for an invalid culture.
+
+Most callers want `n.to(String, format, culture: culture)`, which uses it.
+
+**Parameters**
+
+  - `text` — the laid-out text, with `,` groups and a `.` point
+  - `format` — the pattern it was laid out by
+  - `culture` — the culture to render with
+
+**Returns**: the rendered text, or `None` for an invalid culture
+
+**Examples**
+
+```kex
+let de = Culture.of("DE_DE").or(Culture.DEFAULT)
+Culture.renderFormatted("1,234.50", Number.format`#,##0.00`, de)
+# => Just("1.234,50")
+```
+
 ## record `NumberSettings`
 
 How a culture writes numbers: its decimal separator and its digit grouping.
@@ -335,6 +361,33 @@ Writes the number with a culture's decimal separator and digit grouping. An expo
 let hu = Culture.of("HU_HU").or(Culture.DEFAULT)
 (1500.5).to(String, culture: hu)              # => Just("1\u{A0}500,5")
 42.to(String, culture: hu)                    # => Just("42")
+```
+
+## extends `Rational`
+
+More functions for [`Rational`](rational.md#record-rational-rational), added by this module.
+
+### `to`
+
+```kex
+to(String: Type, format: NumberFormat, culture: Culture) -> String?
+```
+
+Writes the fraction as a decimal by a digit pattern, then with a culture's separators, as `Number`'s `to(String, format, culture:)` does. The fraction is rounded exactly. Returns `None` for an invalid pattern or culture.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern
+  - `culture` — the culture to render with
+
+**Returns**: the text, or `None`
+
+**Examples**
+
+```kex
+let de = Culture.of("DE_DE").or(Culture.DEFAULT)
+Rational.from(10001, 8).to(String, Number.format`#,##0.00`, culture: de)   # => Just("1.250,13")
 ```
 
 ## extends `Date`

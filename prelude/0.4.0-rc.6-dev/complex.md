@@ -77,6 +77,27 @@ Renders the number in rectangular form, such as +3+4i+.
 Complex.from(3, -4).showValue   # => "3-4i"
 ```
 
+#### `to`
+
+```kex
+to(String: Type, format: NumberFormat) -> String?
+```
+
+Writes the number in rectangular form with both parts by a digit pattern, described at `Number.format`.
+
+**Parameters**
+
+  - `String` — the target type
+  - `format` — the pattern for each part
+
+**Returns**: the text, or `None` when the pattern is not valid
+
+**Examples**
+
+```kex
+Complex.from(1, 2).sqrt.to(String, Number.format`#.000`)   # => Just("1.272+0.786i")
+```
+
 #### `inspectValue`
 
 ```kex
@@ -399,10 +420,6 @@ wholePower(exponent: Integer) -> Complex
 
 This number to an `Integer` power, by repeated squaring.
 
-### From [`Showable`](showable.md#trait-showable)
-
-  - [`to`](showable.md#showable-to) — 
-
 ## module `Complex.Complex`
 
 The type's own functions: `Complex.Complex.from`, or `Complex.from` under `using Complex`.
@@ -473,4 +490,25 @@ _A quarter turn_
 
 ```kex
 Complex.fromPolar(2, Math.PI / 2).im   # approximately 2.0
+```
+
+### `joinParts`
+
+```kex
+joinParts(re: String, im: String) -> String
+```
+
+Joins a real and an imaginary part, each already written, in rectangular form: `"3"` and `"-4"` make `"3-4i"`.
+
+**Parameters**
+
+  - `re` — the text of the real part
+  - `im` — the text of the imaginary part
+
+**Returns**: the two joined, with the imaginary part's sign
+
+**Examples**
+
+```kex
+Complex.joinParts("3", "-4")   # => "3-4i"
 ```

@@ -142,8 +142,13 @@ The pattern is checked during compilation, so a bad pattern is a build error.
 - `#` is an optional digit: `#.##` writes at most two decimals and drops
   trailing zeros. Optional digits come before required ones in the
   integer part (`#0`) and after them in the decimals (`.0#`).
+- `,` separates groups in the integer part: `#,##0` writes `1,234,567`.
+  The digits between the last `,` and the point set the group size. With
+  `culture:` the culture's group separator replaces the `,`.
 - `.` starts the decimals. The value is rounded to as many decimals as
-  the pattern allows, with ties away from zero.
+  the pattern allows, with ties away from zero. A `Float` holds most
+  decimals only approximately: the float nearest `1.005` is a little
+  below it, so `#.00` writes `1.00`. A `Rational` rounds exactly.
 
 The integer part always has at least one digit, so `#.00` writes `0.50`, never `.50`. A value that rounds to zero has no minus sign.
 
@@ -161,6 +166,7 @@ The integer part always has at least one digit, so `#.00` writes `0.50`, never `
 1.5.to(String, Number.format`#.##`)   # => Just("1.5")
 2.0.to(String, Number.format`#.##`)   # => Just("2")
 7.to(String, Number.format`000`)      # => Just("007")
+1234567.to(String, Number.format`#,##0`)   # => Just("1,234,567")
 ```
 
 ## type `Number`
@@ -202,4 +208,4 @@ Writes the number in another base, like the generic `to(value, t, radix:)`.
 
   - [Comparable](comparable.md#make-number): [`compare`](comparable.md#number-compare)
   - [Culture](culture.md#make-number): [`to`](culture.md#number-to)
-  - [NumberFormat](number_format.md#make-number): [`to`](number_format.md#number-to), [`leadingZeros`](number_format.md#number-leadingzeros), [`trailingZeros`](number_format.md#number-trailingzeros)
+  - [NumberFormat](number_format.md#make-number): [`to`](number_format.md#number-to)

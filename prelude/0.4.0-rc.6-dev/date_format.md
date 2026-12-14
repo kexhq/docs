@@ -24,7 +24,7 @@ The English month, weekday and day-period names, which `to(String, format)` writ
 ### `parse`
 
 ```kex
-parse(pattern: String) -> Result<DateFormat, NumberFormat.PatternError>
+parse(pattern: String) -> Result<DateFormat, Format.PatternError>
 ```
 
 Checks a pattern known only at run time and returns it as a `DateFormat`. `Date.format` describes the patterns.
@@ -39,7 +39,7 @@ Checks a pattern known only at run time and returns it as a `DateFormat`. `Date.
 
 ```kex
 DateFormat.parse("yyyy-MM-dd")   # => Ok(DateFormat { pattern: "yyyy-MM-dd" })
-DateFormat.parse("yyyy-QQ")      # => Error(NumberFormat.PatternError { message: "...", position: 5 })
+DateFormat.parse("yyyy-QQ")      # => Error(Format.PatternError { position: 5, message: "..." })
 ```
 
 ### `renderParts`
