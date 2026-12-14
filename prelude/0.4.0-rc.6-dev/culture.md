@@ -387,7 +387,7 @@ Writes the fraction as a decimal by a digit pattern, then with a culture's separ
 
 ```kex
 let de = Culture.of("DE_DE").or(Culture.DEFAULT)
-Rational.from(10001, 8).to(String, Number.format`#,##0.00`, culture: de)   # => Just("1.250,13")
+Rational.of(10001, 8).to(String, Number.format`#,##0.00`, culture: de)   # => Just("1.250,13")
 ```
 
 ## extends `Date`

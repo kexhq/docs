@@ -758,10 +758,10 @@ Headers.parse("Content-Type: text/plain\r\nX-Trace: abc\r\n").try
 
 Builds a validated `Status` from a number.
 
-### `from`
+### `of`
 
 ```kex
-from(code: Integer) -> Result<Status, NetError>
+of(code: Integer) -> Result<Status, NetError>
 ```
 
 Returns the status for `code`, or a `Parse` error outside `100..599`.
@@ -778,7 +778,7 @@ _Validating a configurable health-check success code_
 
 ```kex
 let code = ENV.get("HEALTH_STATUS").to(Integer).or(204)
-let expected = Status.from(code).try
+let expected = Status.of(code).try
 ```
 
 ## module `Net.HTTP.Response`

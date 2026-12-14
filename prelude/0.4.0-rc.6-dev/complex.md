@@ -22,7 +22,7 @@ A `Complex` is a point in the plane. In rectangular terms it has a real part `re
 ```kex
 using Complex
 
-let z = Complex.from(3, 4)
+let z = Complex.of(3, 4)
 z.abs            # => 5.0
 z.polar          # => (5.0, 0.9272952180016122)
 Complex.fromPolar(2, Math.PI / 2).im   # approximately 2.0
@@ -30,7 +30,7 @@ Complex.fromPolar(2, Math.PI / 2).im   # approximately 2.0
 
 A complex number, stored by its real part `re` and imaginary part `im`.
 
-Write one literally as `Complex { re: 3, im: 4 }`, or with `Complex.from` and `Complex.fromPolar`.
+Write one literally as `Complex { re: 3, im: 4 }`, or with `Complex.of` (from its parts), `Complex.from` (from a pair) and `Complex.fromPolar`.
 
 **Fields**
 
@@ -74,7 +74,7 @@ Renders the number in rectangular form, such as +3+4i+.
 **Examples**
 
 ```kex
-Complex.from(3, -4).showValue   # => "3-4i"
+Complex.of(3, -4).showValue   # => "3-4i"
 ```
 
 #### `to`
@@ -95,7 +95,7 @@ Writes the number in rectangular form with both parts by a digit pattern, descri
 **Examples**
 
 ```kex
-Complex.from(1, 2).sqrt.to(String, Number.format`#.000`)   # => Just("1.272+0.786i")
+Complex.of(1, 2).sqrt.to(String, Number.format`#.000`)   # => Just("1.272+0.786i")
 ```
 
 #### `inspectValue`
@@ -111,7 +111,7 @@ Renders the number in parentheses as +(3+4i)+, as Ruby inspects a Complex, so it
 **Examples**
 
 ```kex
-Complex.from(3, 4).inspected        # => "(3+4i)"
+Complex.of(3, 4).inspected        # => "(3+4i)"
 [Complex.I].inspected               # => "[(0+1i)]"
 ```
 
@@ -128,7 +128,7 @@ Returns the real and imaginary parts as a pair.
 **Examples**
 
 ```kex
-Complex.from(3, 4).rectangular   # => (3, 4)
+Complex.of(3, 4).rectangular   # => (3, 4)
 ```
 
 #### `polar`
@@ -144,7 +144,7 @@ Returns the distance from the origin and the angle in radians as a pair.
 **Examples**
 
 ```kex
-Complex.from(3, 4).polar   # => (5.0, 0.9272952180016122)
+Complex.of(3, 4).polar   # => (5.0, 0.9272952180016122)
 ```
 
 #### `abs`
@@ -160,7 +160,7 @@ Returns the magnitude, the distance from the origin.
 **Examples**
 
 ```kex
-Complex.from(3, 4).abs   # => 5.0
+Complex.of(3, 4).abs   # => 5.0
 ```
 
 #### `absSquared`
@@ -176,7 +176,7 @@ Returns the square of the magnitude. It needs no square root, so it stays an `In
 **Examples**
 
 ```kex
-Complex.from(3, 4).absSquared   # => 25
+Complex.of(3, 4).absSquared   # => 25
 ```
 
 #### `arg`
@@ -212,7 +212,7 @@ Adds two complex numbers part by part.
 **Examples**
 
 ```kex
-(Complex.from(1, 2) + Complex.I).im   # => 3
+(Complex.of(1, 2) + Complex.I).im   # => 3
 ```
 
 #### `-` (from Numeric)
@@ -232,7 +232,7 @@ Subtracts `other` from this complex number.
 **Examples**
 
 ```kex
-(Complex.from(1, 2) - Complex.I).im   # => 1
+(Complex.of(1, 2) - Complex.I).im   # => 1
 ```
 
 #### `*` (from Numeric)
@@ -306,8 +306,8 @@ Computed from the rectangular parts, not through the angle, so a root that lies 
 **Examples**
 
 ```kex
-Complex.from(-4, 0).sqrt   # => 0.0+2.0i
-Complex.from(3, 4).sqrt    # => 2.0+1.0i
+Complex.of(-4, 0).sqrt   # => 0.0+2.0i
+Complex.of(3, 4).sqrt    # => 2.0+1.0i
 ```
 
 #### `exp`
@@ -408,8 +408,8 @@ Raises this number to a real power. A whole-number power is exact repeated multi
 
 ```kex
 Complex.I ^ 2                 # => -1+0i
-Complex.from(1, 1) ^ 2        # => 0+2i
-(Complex.from(-1, 0) ^ 0.5).im   # approximately 1.0
+Complex.of(1, 1) ^ 2        # => 0+2i
+(Complex.of(-1, 0) ^ 0.5).im   # approximately 1.0
 ```
 
 #### `wholePower`
@@ -422,7 +422,7 @@ This number to an `Integer` power, by repeated squaring.
 
 ## module `Complex.Complex`
 
-The type's own functions: `Complex.Complex.from`, or `Complex.from` under `using Complex`.
+The type's own functions: `Complex.Complex.of`, or `Complex.of` under `using Complex`.
 
 ### `ZERO` (constant)
 
@@ -448,10 +448,10 @@ The negative imaginary unit, `0-1i`.
 
 
 
-### `from`
+### `of`
 
 ```kex
-from(re: Number, im: Number) -> Complex
+of(re: Number, im: Number) -> Complex
 ```
 
 Builds a complex number from its rectangular parts.
@@ -466,7 +466,27 @@ Builds a complex number from its rectangular parts.
 **Examples**
 
 ```kex
-Complex.from(3, 4).showValue   # => "3+4i"
+Complex.of(3, 4).showValue   # => "3+4i"
+```
+
+### `from`
+
+```kex
+from(parts: (Number, Number)) -> Complex
+```
+
+Builds a complex number from a `(re, im)` pair, as `rectangular` returns, so `Complex.from(z.rectangular)` is `z`.
+
+**Parameters**
+
+  - `parts` — the real and the imaginary part
+
+**Returns**: +re + im·i+
+
+**Examples**
+
+```kex
+Complex.from((3, 4)).im   # => 4
 ```
 
 ### `fromPolar`

@@ -17,18 +17,18 @@ entities:
 
 Rational numbers: exact fractions of two integers.
 
-A `Rational` is held in lowest terms with a positive denominator, so every value has one representation and `==` compares values: `Rational.from(2, 4)` equals `Rational.from(1, 2)`. Both parts are arbitrary-precision integers, so arithmetic never rounds. Convert to a `Float` with `to(Float)` when an approximation will do.
+A `Rational` is held in lowest terms with a positive denominator, so every value has one representation and `==` compares values: `Rational.of(2, 4)` equals `Rational.of(1, 2)`. Both parts are arbitrary-precision integers, so arithmetic never rounds. Convert to a `Float` with `to(Float)` when an approximation will do.
 
 ```kex
-let third = Rational.from(1, 3)
+let third = Rational.of(1, 3)
 (third + third + third) == Rational.ONE   # => true
 (third * 2).showValue                     # => "2/3"
-Rational.from(7, 2).floor                 # => 3
+Rational.of(7, 2).floor                 # => 3
 ```
 
 A fraction `numerator/denominator`, in lowest terms with a positive denominator.
 
-Build one with `Rational.from` or `Rational.parse`, which put it in lowest terms. A literal `Rational { numerator: 2, denominator: 4 }` skips that, and then `==` and `showValue` see the fraction as written.
+Build one with `Rational.of` (from a numerator and a denominator), `Rational.from` (from an Integer or a pair) or `Rational.parse`, which put it in lowest terms. A literal `Rational { numerator: 2, denominator: 4 }` skips that, and then `==` and `showValue` see the fraction as written.
 
 **Fields**
 
@@ -54,8 +54,8 @@ Renders the fraction as `n/d`, or as `n` alone when it is an integer.
 **Examples**
 
 ```kex
-Rational.from(-3, 4).showValue   # => "-3/4"
-Rational.from(4, 2).showValue    # => "2"
+Rational.of(-3, 4).showValue   # => "-3/4"
+Rational.of(4, 2).showValue    # => "2"
 ```
 
 #### `inspectValue`
@@ -71,8 +71,8 @@ Renders the fraction in parentheses as `(n/d)`, as Ruby inspects a Rational, so 
 **Examples**
 
 ```kex
-Rational.from(1, 2).inspected   # => "(1/2)"
-Rational.from(4, 2).inspected   # => "(2/1)"
+Rational.of(1, 2).inspected   # => "(1/2)"
+Rational.of(4, 2).inspected   # => "(2/1)"
 ```
 
 #### `compare` (from Comparable)
@@ -92,8 +92,8 @@ Compares two fractions by value.
 **Examples**
 
 ```kex
-Rational.from(1, 3).compare(Rational.from(1, 2))   # => Less
-Rational.from(1, 3) < Rational.from(1, 2)          # => true
+Rational.of(1, 3).compare(Rational.of(1, 2))   # => Less
+Rational.of(1, 3) < Rational.of(1, 2)          # => true
 ```
 
 #### `identity` (from Monoid, Group)
@@ -143,7 +143,7 @@ Returns the numerator and the denominator as a pair.
 **Examples**
 
 ```kex
-Rational.from(6, 4).parts   # => (3, 2)
+Rational.of(6, 4).parts   # => (3, 2)
 ```
 
 #### `to`
@@ -159,7 +159,7 @@ Converts to the nearest `Float`.
 **Examples**
 
 ```kex
-Rational.from(1, 4).to(Float)   # => Just(0.25)
+Rational.of(1, 4).to(Float)   # => Just(0.25)
 ```
 
 #### `whole?`
@@ -175,7 +175,7 @@ Returns `true` when the fraction is a whole number.
 **Examples**
 
 ```kex
-Rational.from(4, 2).whole?   # => true
+Rational.of(4, 2).whole?   # => true
 ```
 
 #### `zero?`
@@ -221,7 +221,7 @@ Returns the magnitude, discarding the sign.
 **Examples**
 
 ```kex
-Rational.from(-3, 4).abs.showValue   # => "3/4"
+Rational.of(-3, 4).abs.showValue   # => "3/4"
 ```
 
 #### `reciprocal`
@@ -237,7 +237,7 @@ Returns one divided by this fraction. Zero raises a division-by-zero error.
 **Examples**
 
 ```kex
-Rational.from(-3, 4).reciprocal.showValue   # => "-4/3"
+Rational.of(-3, 4).reciprocal.showValue   # => "-4/3"
 ```
 
 #### `floor`
@@ -253,8 +253,8 @@ Returns the largest integer not greater than the fraction.
 **Examples**
 
 ```kex
-Rational.from(7, 2).floor    # => 3
-Rational.from(-7, 2).floor   # => -4
+Rational.of(7, 2).floor    # => 3
+Rational.of(-7, 2).floor   # => -4
 ```
 
 ```kex
@@ -272,8 +272,8 @@ Rounds down to `digits` decimal places: the largest multiple of `10 ^ -digits` n
 **Examples**
 
 ```kex
-Rational.from(7, 3).floor(2).showValue     # => "233/100"
-Rational.from(-7, 3).floor(1).showValue    # => "-12/5"
+Rational.of(7, 3).floor(2).showValue     # => "233/100"
+Rational.of(-7, 3).floor(1).showValue    # => "-12/5"
 Rational.from(1234).floor(-2).showValue    # => "1200"
 ```
 
@@ -290,8 +290,8 @@ Returns the smallest integer not less than the fraction.
 **Examples**
 
 ```kex
-Rational.from(7, 2).ceil    # => 4
-Rational.from(-7, 2).ceil   # => -3
+Rational.of(7, 2).ceil    # => 4
+Rational.of(-7, 2).ceil   # => -3
 ```
 
 ```kex
@@ -309,7 +309,7 @@ Rounds up to `digits` decimal places: the smallest multiple of `10 ^ -digits` no
 **Examples**
 
 ```kex
-Rational.from(7, 3).ceil(2).showValue   # => "117/50"
+Rational.of(7, 3).ceil(2).showValue   # => "117/50"
 ```
 
 #### `truncate`
@@ -325,7 +325,7 @@ Returns the integer part, dropping the fraction.
 **Examples**
 
 ```kex
-Rational.from(-7, 2).truncate   # => -3
+Rational.of(-7, 2).truncate   # => -3
 ```
 
 ```kex
@@ -343,7 +343,7 @@ Drops the digits after `digits` decimal places, rounding toward zero.
 **Examples**
 
 ```kex
-Rational.from(-7, 3).truncate(1).showValue   # => "-23/10"
+Rational.of(-7, 3).truncate(1).showValue   # => "-23/10"
 ```
 
 #### `round`
@@ -359,9 +359,9 @@ Returns the nearest integer, with halves rounding away from zero, as `Float.roun
 **Examples**
 
 ```kex
-Rational.from(5, 2).round    # => 3
-Rational.from(-5, 2).round   # => -3
-Rational.from(1, 3).round    # => 0
+Rational.of(5, 2).round    # => 3
+Rational.of(-5, 2).round   # => -3
+Rational.of(1, 3).round    # => 0
 ```
 
 ```kex
@@ -379,8 +379,8 @@ Rounds to `digits` decimal places, with halves rounding away from zero, as `roun
 **Examples**
 
 ```kex
-Rational.from(2, 3).round(2).showValue    # => "67/100"
-Rational.from(-5, 8).round(2).showValue   # => "-63/100"
+Rational.of(2, 3).round(2).showValue    # => "67/100"
+Rational.of(-5, 8).round(2).showValue   # => "-63/100"
 Rational.from(1250).round(-2).showValue   # => "1300"
 ```
 
@@ -401,8 +401,8 @@ Returns the quotient of dividing by `other`, rounded toward negative infinity, t
 **Examples**
 
 ```kex
-Rational.from(7, 2).div(Rational.from(2, 3))    # => 5
-Rational.from(-7, 2).div(Rational.from(2, 3))   # => -6
+Rational.of(7, 2).div(Rational.of(2, 3))    # => 5
+Rational.of(-7, 2).div(Rational.of(2, 3))   # => -6
 ```
 
 #### `modulo`
@@ -422,8 +422,8 @@ Returns what is left of the fraction after taking out `div(other)` times `other`
 **Examples**
 
 ```kex
-Rational.from(7, 2).modulo(Rational.from(2, 3)).showValue    # => "1/6"
-Rational.from(-7, 2).modulo(Rational.from(2, 3)).showValue   # => "1/2"
+Rational.of(7, 2).modulo(Rational.of(2, 3)).showValue    # => "1/6"
+Rational.of(-7, 2).modulo(Rational.of(2, 3)).showValue   # => "1/2"
 ```
 
 #### `divmod`
@@ -443,7 +443,7 @@ Returns `div` and `modulo` together, so +q * other + r == this+ always holds.
 **Examples**
 
 ```kex
-Rational.from(7, 2).divmod(Rational.from(2, 3))   # => (5, 1/6)
+Rational.of(7, 2).divmod(Rational.of(2, 3))   # => (5, 1/6)
 ```
 
 #### `atDigits`
@@ -479,7 +479,7 @@ Adds two fractions.
 **Examples**
 
 ```kex
-(Rational.from(1, 2) + Rational.from(1, 3)).showValue   # => "5/6"
+(Rational.of(1, 2) + Rational.of(1, 3)).showValue   # => "5/6"
 ```
 
 #### `-`
@@ -499,7 +499,7 @@ Subtracts `other` from this fraction.
 **Examples**
 
 ```kex
-(Rational.from(1, 2) - Rational.from(1, 3)).showValue   # => "1/6"
+(Rational.of(1, 2) - Rational.of(1, 3)).showValue   # => "1/6"
 ```
 
 #### `*`
@@ -519,7 +519,7 @@ Multiplies two fractions.
 **Examples**
 
 ```kex
-(Rational.from(2, 3) * Rational.from(3, 4)).showValue   # => "1/2"
+(Rational.of(2, 3) * Rational.of(3, 4)).showValue   # => "1/2"
 ```
 
 #### `/`
@@ -539,7 +539,7 @@ Divides by `other`. Dividing by zero raises a division-by-zero error.
 **Examples**
 
 ```kex
-(Rational.from(1, 2) / Rational.from(3, 4)).showValue   # => "2/3"
+(Rational.of(1, 2) / Rational.of(3, 4)).showValue   # => "2/3"
 ```
 
 #### `^`
@@ -559,8 +559,8 @@ Raises the fraction to an integer power, exactly. A negative power is the power 
 **Examples**
 
 ```kex
-(Rational.from(2, 3) ^ 2).showValue    # => "4/9"
-(Rational.from(2, 3) ^ -2).showValue   # => "9/4"
+(Rational.of(2, 3) ^ 2).showValue    # => "4/9"
+(Rational.of(2, 3) ^ -2).showValue   # => "9/4"
 ```
 
 #### `wholePower`
@@ -591,7 +591,7 @@ wholePower(base: Integer, exponent: Integer) -> Integer
 
 ## module `Rational.Rational`
 
-The type's own functions, `Rational.from` and the rest. `Rational` is in the prelude, as the type `Integer.pow` answers for a negative exponent.
+The type's own functions, `Rational.of` and the rest. `Rational` is in the prelude, as the type `Integer.pow` answers for a negative exponent.
 
 ### `ZERO` (constant)
 
@@ -608,7 +608,7 @@ One, `1/1`.
 ### `from`
 
 ```kex
-from(numerator: Integer, denominator: Integer) -> Rational
+from(n: Integer) -> Rational
 ```
 
 Builds the rational number equal to an integer.
@@ -623,6 +623,27 @@ Builds the rational number equal to an integer.
 
 ```kex
 Rational.from(5).showValue   # => "5"
+```
+
+### `of`
+
+```kex
+of(numerator: Integer, denominator: Integer) -> Rational
+```
+
+Builds the fraction `numerator/denominator` in lowest terms, moving any sign to the numerator. A zero denominator raises the division-by-zero error that integer division raises.
+
+**Parameters**
+
+  - `numerator` — the numerator
+  - `denominator` — the denominator, not zero
+
+**Returns**: the fraction in lowest terms
+
+**Examples**
+
+```kex
+Rational.of(6, -4).showValue   # => "-3/2"
 ```
 
 ### `parse`
@@ -642,7 +663,7 @@ Reads a fraction written as `n/d` or as an integer `n`, each part an optionally 
 **Examples**
 
 ```kex
-Rational.parse("6/8") == Just(Rational.from(3, 4))   # => true
+Rational.parse("6/8") == Just(Rational.of(3, 4))   # => true
 Rational.parse("5") == Just(Rational.from(5))        # => true
 Rational.parse("1/0")                                # => None
 ```
