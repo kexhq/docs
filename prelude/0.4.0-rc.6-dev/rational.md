@@ -64,15 +64,15 @@ Rational.from(4, 2).showValue    # => "2"
 inspectValue(_: Bool) -> String
 ```
 
-Renders the fraction as `n/d` (as Ruby inspects `(1/2)`), the denominator kept even when it is 1, so a whole Rational never inspects like an Integer.
+Renders the fraction in parentheses as `(n/d)`, as Ruby inspects a Rational, so it never reads as an integer division inside another value. The denominator is kept even when it is 1, so a whole Rational never inspects like an Integer.
 
 **Returns**: the fraction's text
 
 **Examples**
 
 ```kex
-Rational.from(1, 2).inspected   # => "1/2"
-Rational.from(4, 2).inspected   # => "2/1"
+Rational.from(1, 2).inspected   # => "(1/2)"
+Rational.from(4, 2).inspected   # => "(2/1)"
 ```
 
 #### `compare` (from Comparable)

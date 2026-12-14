@@ -77,6 +77,23 @@ Renders the number in rectangular form, such as +3+4i+.
 Complex.from(3, -4).showValue   # => "3-4i"
 ```
 
+#### `inspectValue`
+
+```kex
+inspectValue(_: Bool) -> String
+```
+
+Renders the number in parentheses as +(3+4i)+, as Ruby inspects a Complex, so it reads as one value inside a list or an optional.
+
+**Returns**: the rectangular form in parentheses
+
+**Examples**
+
+```kex
+Complex.from(3, 4).inspected        # => "(3+4i)"
+[Complex.I].inspected               # => "[(0+1i)]"
+```
+
 #### `rectangular`
 
 ```kex
@@ -261,12 +278,15 @@ sqrt -> Complex
 
 Returns the principal square root, whose real part is never negative.
 
+Computed from the rectangular parts, not through the angle, so a root that lies on an axis comes out exactly on it.
+
 **Returns**: the square root
 
 **Examples**
 
 ```kex
-Complex.from(-1, 0).sqrt.im   # approximately 1.0
+Complex.from(-4, 0).sqrt   # => 0.0+2.0i
+Complex.from(3, 4).sqrt    # => 2.0+1.0i
 ```
 
 #### `exp`
@@ -355,7 +375,7 @@ Complex.ZERO.tan.re   # => 0.0
 ^(exponent: Number) -> Complex
 ```
 
-Raises this number to a real power, using the principal argument.
+Raises this number to a real power. A whole-number power is exact repeated multiplication, as `z * z` is, and a negative one divides one by it, so zero to a negative power raises the division-by-zero error that `/` raises. Any other power uses the principal argument.
 
 **Parameters**
 
@@ -366,8 +386,18 @@ Raises this number to a real power, using the principal argument.
 **Examples**
 
 ```kex
-(Complex.I ^ 2).re   # approximately -1.0
+Complex.I ^ 2                 # => -1+0i
+Complex.from(1, 1) ^ 2        # => 0+2i
+(Complex.from(-1, 0) ^ 0.5).im   # approximately 1.0
 ```
+
+#### `wholePower`
+
+```kex
+wholePower(exponent: Integer) -> Complex
+```
+
+This number to an `Integer` power, by repeated squaring.
 
 ### From [`Showable`](showable.md#trait-showable)
 
