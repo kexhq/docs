@@ -19,7 +19,7 @@ A `Connection` reassembles fragmented messages and answers pings itself. It does
 using Net.HTTP.WebSocket
 
 let socket = WebSocket.connect("wss://example.test/events").try
-socket.send(Text("hello")).try
+socket.send(TextMessage("hello")).try
 let message = socket.receiveMessage.try
 socket.close
 ```
@@ -34,7 +34,7 @@ One complete WebSocket message.
 
 **Variants**
 
-  - `Text(String)`
+  - `TextMessage(String)`
   - `BinaryMessage(Binary)`
   - `CloseMessage(Integer, String)`
 
@@ -90,7 +90,7 @@ Text that is not valid UTF-8, a message over the size limit and an invalid close
 _Subscribing after connecting_
 
 ```kex
-connection.send(Text(JSON.stringify({ action: "subscribe", topic: topic }))).try
+connection.send(TextMessage(JSON.stringify({ action: "subscribe", topic: topic }))).try
 ```
 
 #### `receiveMessage` (foul)
@@ -112,7 +112,7 @@ _Processing messages until the server closes the session_
 ```kex
 loop do
   match connection.receiveMessage.try do
-    Text(text)                  => handleEvent(text)
+    TextMessage(text)                  => handleEvent(text)
     BinaryMessage(data)         => saveSnapshot(data)
     CloseMessage(code, reason)  => break
   end
@@ -211,7 +211,7 @@ _Following a live event feed_
 ```kex
 let socket = WebSocket.connect("wss://events.example.com/orders").try
 match socket.receiveMessage.try do
-  Text(json) => IO.printLine(json)
+  TextMessage(json) => IO.printLine(json)
   _          => IO.printError("unexpected non-text event")
 end
 ```
