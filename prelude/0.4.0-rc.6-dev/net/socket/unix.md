@@ -138,12 +138,12 @@ connection.printLine("hello")
 ### `readLine` (foul)
 
 ```kex
-readLine(connection: UnixConnection) -> Result<String?, NetError>
+readLine(connection: UnixConnection, limit: Integer) -> Result<String?, NetError>
 ```
 
 Reads the next line as text, without its line ending.
 
-Returns `Ok(None)` at the end of the input, as `FileHandle.readLine` does. A last line without a newline is still returned, and the end of the input comes on the next call. A line longer than 64 KiB is a `Limit` error, and one that is not valid UTF-8 is a `Parse` error.
+Returns `Ok(None)` at the end of the input, as `FileHandle.readLine` does. A last line without a newline is still returned, and the end of the input comes on the next call. A line longer than `limit` bytes (64 KiB unless given) is a `Limit` error, and one that is not valid UTF-8 is a `Parse` error.
 
 **Examples**
 
@@ -154,6 +154,12 @@ match connection.readLine.try do
   Just(line) => connection.printLine(line)
   None => connection.close
 end
+```
+
+_Accepting longer lines from a peer that sends them_
+
+```kex
+let record = connection.readLine(1024 * 1024).try
 ```
 
 ### `receiveChunk` (foul)

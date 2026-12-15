@@ -98,7 +98,7 @@ printLine(connection, content)
 #### `readLine` (foul)
 
 ```kex
-readLine(connection)
+readLine(connection, limit)
 ```
 
 #### `receiveChunk` (foul)
@@ -284,7 +284,7 @@ printLine(connection, content)
 #### `readLine` (foul)
 
 ```kex
-readLine(connection)
+readLine(connection, limit)
 ```
 
 #### `receiveChunk` (foul)
