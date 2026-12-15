@@ -87,6 +87,36 @@ Returns `true` when the float falls inside `range`, endpoints included.
 1.5.in?(0.0..1.0)    # => false
 ```
 
+### `step`
+
+```kex
+step(to: Number, by: Float, block: (Float -> Void)) -> Void
+```
+
+Calls `block` with this float, then every `by` after it, up to and including `to`, as Ruby's `step` does. A negative `by` counts down. Nothing runs when `to` lies the other way, and a `by` of 0 is a run-time error. `Integer.step` counts Integers.
+
+The n-th value is +this + n * by+, not `by` added over and over, so rounding errors do not pile up. The count allows for rounding, so a `to` the steps should reach is reached, and no value passes `to`.
+
+**Parameters**
+
+  - `to` — the last value, if a step lands on it
+  - `by` — the distance between values
+
+**Examples**
+
+```kex
+0.0.step(1, 0.25) { |x| IO.printLine(x) }   # prints 0.0, 0.25, 0.5, 0.75, 1.0
+1.0.step(0, -0.5) { |x| IO.printLine(x) }   # prints 1.0, 0.5, 0.0
+```
+
+_Walking a grid of points_
+
+```kex
+1.0.step(-1, -0.05) do |y|
+  -2.0.step(0.5, 0.0315) { |x| plot(x, y) }
+end
+```
+
 ### `floor`
 
 ```kex

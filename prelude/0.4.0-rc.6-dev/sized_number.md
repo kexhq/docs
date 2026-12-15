@@ -50,6 +50,16 @@ The most negative finite Float32: -3.4028234663852886e38.
 
 
 
+### `EPSILON` (constant)
+
+```kex
+EPSILON : Float32
+```
+
+The gap between 1.0 and the next Float32 above it: 1.1920928955078125e-7. The relative rounding error of one Float32 operation is at most half of it.
+
+
+
 ## module `Float64`
 
 The range of a 64-bit float, the same as a `Float`.
@@ -71,6 +81,24 @@ MIN : Float64
 ```
 
 The most negative finite Float64: -1.7976931348623157e308.
+
+
+
+### `EPSILON` (constant)
+
+```kex
+EPSILON : Float64
+```
+
+The gap between 1.0 and the next Float64 above it: 2.220446049250313e-16, Ruby's `Float::EPSILON`. The relative rounding error of one Float operation is at most half of it.
+
+**Examples**
+
+_Comparing with a tolerance scaled to the operands_
+
+```kex
+(a - b).abs <= Float64.EPSILON * a.abs.max(b.abs)
+```
 
 
 

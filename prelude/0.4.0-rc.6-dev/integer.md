@@ -288,6 +288,27 @@ _Counting down_
 3.downTo(1).each { |n| IO.printLine(n) }   # prints 3, 2, 1
 ```
 
+### `step`
+
+```kex
+step(to: Integer, by: Integer, block: (Integer -> Void)) -> Void
+```
+
+Calls `block` with this integer, then every `by` after it, up to and including `to`, as Ruby's `step` does. A negative `by` counts down. Nothing runs when `to` lies the other way, and a `by` of 0 is a run-time error. `Float.step` steps by fractions.
+
+**Parameters**
+
+  - `to` — the last value, if a step lands on it
+  - `by` — the distance between values
+
+**Examples**
+
+```kex
+1.step(10, 3) { |i| IO.printLine(i) }   # prints 1, 4, 7, 10
+3.step(1, -1) { |i| IO.printLine(i) }   # prints 3, 2, 1
+1.step(0, 1) { |i| IO.printLine(i) }    # prints nothing
+```
+
 ### `floor`
 
 ```kex
@@ -362,6 +383,34 @@ The result type is `Integer | Rational`. With an exponent the checker knows, suc
 (-3).pow(3)  # => -27
 2.pow(-1).showValue      # => "1/2"
 (-2).pow(-3).showValue   # => "-1/8"
+```
+
+### `per`
+
+```kex
+per(other: Integer) -> Rational
+```
+
+Divides exactly: the fraction `this/other` as a `Rational`, in lowest terms. `/` truncates instead (`7 / 2` is `3`), and `Float` division rounds. A zero `other` raises the division-by-zero error `1 / 0` raises.
+
+**Parameters**
+
+  - `other` — the divisor, not zero
+
+**Returns**: the exact quotient
+
+**Examples**
+
+```kex
+7.per(2)           # => (7/2)
+6.per(3).whole?    # => true
+1.per(3) * 3       # => (1/1)
+```
+
+_An exact share_
+
+```kex
+hits.per(shots).round(2)
 ```
 
 ### `div`
