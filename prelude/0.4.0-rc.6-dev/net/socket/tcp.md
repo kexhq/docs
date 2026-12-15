@@ -20,6 +20,8 @@ entities:
 ```kex
 connect(endpoint: Endpoint) -> Result<TCPConnection, NetError>
 connect(endpoint: Endpoint, options: ConnectOptions) -> Result<TCPConnection, NetError>
+connect(endpoint: String) -> Result<TCPConnection, NetError>
+connect(endpoint: String, options: (TCPConnection -> A)) -> Result<A, NetError>
 ```
 
 Connects to a TCP endpoint.
@@ -37,30 +39,13 @@ let endpoint = TCP.Endpoint.host("127.0.0.1", Port.from(9000).try)
 let connection = TCP.connect(endpoint).try
 ```
 
-### `connectTo` (foul)
+### `bind` (foul)
 
 ```kex
-connectTo(address: String) -> Result<TCPConnection, NetError>
-connectTo(address: String, block: (TCPConnection -> A)) -> Result<A, NetError>
-```
-
-Connects to a `"host:port"` address with the default options.
-
-It has its own name, not a `connect` overload, because of kexhq/kex#619: mixing overloads by arity and by type breaks call resolution.
-
-**Examples**
-
-_Talking to a local echo server_
-
-```kex
-let connection = TCP.connectTo("127.0.0.1:12321").try
-```
-
-### `listen` (foul)
-
-```kex
-listen(endpoint: Endpoint) -> Result<TCPListener, NetError>
-listen(endpoint: Endpoint, options: ListenOptions) -> Result<TCPListener, NetError>
+bind(endpoint: Endpoint) -> Result<TCPListener, NetError>
+bind(endpoint: Endpoint, options: ListenOptions) -> Result<TCPListener, NetError>
+bind(endpoint: String) -> Result<TCPListener, NetError>
+bind(endpoint: String, options: (TCPListener -> A)) -> Result<A, NetError>
 ```
 
 Starts listening on an endpoint, which must have a numeric address.
@@ -74,25 +59,8 @@ With port 0 the operating system picks a free port.
 _Giving each integration test its own free port_
 
 ```kex
-let listener = TCP.listen(TCP.Endpoint.loopback(Port.from(0).try)).try
+let listener = TCP.bind(TCP.Endpoint.loopback(Port.from(0).try)).try
 let port = listener.localAddress.try.port
-```
-
-### `bind` (foul)
-
-```kex
-bind(address: String) -> Result<TCPListener, NetError>
-bind(address: String, block: (TCPListener -> A)) -> Result<A, NetError>
-```
-
-Starts listening on a `"host:port"` address.
-
-**Examples**
-
-_The socket for an echo server_
-
-```kex
-let listener = TCP.bind("127.0.0.1:12321").try
 ```
 
 ### `sendAll` (foul)
@@ -394,7 +362,7 @@ A buffer size of 0 leaves the size to the operating system. `noDelay?` turns off
 
 ## record `ListenOptions`
 
-Options for `TCP.listen`: the size of the queue of waiting connections, and socket settings that accepted connections inherit.
+Options for `TCP.bind`: the size of the queue of waiting connections, and socket settings that accepted connections inherit.
 
 `backlog` limits how many connections can wait for `accept`. A buffer size of 0 keeps the operating system's default.
 

@@ -36439,9 +36439,9 @@ Messaging, linking and monitoring a process. A value a process stands behind: a 
 The standard library's handles that are processes implement it. Each one's process belongs to the process that opened it: it is linked to its owner, and ends when the owner ends, closing what it holds, as an Erlang port does. A connection that `accept` returns belongs to the caller of `accept`.
 
 ```kex
-let listener = TCP.listen(endpoint).try
+let listener = TCP.bind(endpoint).try
 listener.alive?                        # => true
-Supervisor.worker { TCP.listen(endpoint).try.process }
+Supervisor.worker { TCP.bind(endpoint).try.process }
 ```
 
 Implemented by [`Process<X>`](#make-process), [`Server<X>`](#make-server), [`Net.HTTP.Server.Running`](net/http.md#make-net-http-server-running), [`Net.HTTP.WebSocket.Connection`](net/http/web_socket.md#make-net-http-websocket-connection), [`Net.Socket.TCP.TCPConnection`](net/socket/tcp.md#make-net-socket-tcp-tcpconnection), [`Net.Socket.TCP.TCPListener`](net/socket/tcp.md#make-net-socket-tcp-tcplistener), [`Net.Socket.TLS.TLSConnection`](net/socket/tls.md#make-net-socket-tls-tlsconnection), [`Net.Socket.UDP.Socket`](net/socket/udp.md#make-net-socket-udp-socket), [`Net.Socket.Unix.UnixConnection`](net/socket/unix.md#make-net-socket-unix-unixconnection), [`Net.Socket.Unix.UnixListener`](net/socket/unix.md#make-net-socket-unix-unixlistener).
@@ -51247,7 +51247,7 @@ Sockets work on BEAM only. On the tree-walking interpreter every operation retur
 using Net
 using Net.Socket
 
-let listener = TCP.listen(TCP.Endpoint.loopback(Port.from(0).try)).try
+let listener = TCP.bind(TCP.Endpoint.loopback(Port.from(0).try)).try
 let address = listener.localAddress.try
 let client = TCP.connect(address).try
 client.sendAll("ping".to(Binary).try).try
@@ -51584,7 +51584,7 @@ Every function that would open a connection or listener returns `failure` when i
 
 ```kex
 with Net.Socket.TCP = Mock.TCP {} do
-  TCP.connectTo("127.0.0.1:9")
+  TCP.connect("127.0.0.1:9")
 end
 ```
 
@@ -51599,25 +51599,13 @@ Implements `Net.Socket.TCP`.
 #### `connect` (foul)
 
 ```kex
-connect(endpoint, options)
-```
-
-#### `connectTo` (foul)
-
-```kex
-connectTo(address, block)
-```
-
-#### `listen` (foul)
-
-```kex
-listen(endpoint, options)
+connect(endpoint: Net.Socket.TCP.Endpoint, options: Net.Socket.TCP.ConnectOptions)
 ```
 
 #### `bind` (foul)
 
 ```kex
-bind(address, block)
+bind(endpoint: Net.Socket.TCP.Endpoint, options: Net.Socket.TCP.ListenOptions)
 ```
 
 #### `accept` (foul)
@@ -51722,7 +51710,7 @@ A stand-in for the `Net.Socket.UDP` capability. It fails the same way as `Mock.T
 
 ```kex
 with Net.Socket.UDP = Mock.UDP {} do
-  UDP.bindTo("127.0.0.1:0")
+  UDP.bind("127.0.0.1:0")
 end
 ```
 
@@ -51737,13 +51725,7 @@ Implements `Net.Socket.UDP`.
 #### `bind` (foul)
 
 ```kex
-bind(endpoint, options)
-```
-
-#### `bindTo` (foul)
-
-```kex
-bindTo(address, block)
+bind(endpoint: Net.Socket.UDP.Endpoint, options: Net.Socket.UDP.BindOptions)
 ```
 
 #### `sendTo` (foul)
@@ -51788,7 +51770,7 @@ A stand-in for the `Net.Socket.Unix` capability. It fails the same way as `Mock.
 
 ```kex
 with Net.Socket.Unix = Mock.Unix {} do
-  Unix.connectTo("/tmp/app.sock")
+  Unix.connect("/tmp/app.sock")
 end
 ```
 
@@ -51803,25 +51785,13 @@ Implements `Net.Socket.Unix`.
 #### `connect` (foul)
 
 ```kex
-connect(address, options)
-```
-
-#### `listen` (foul)
-
-```kex
-listen(address, options)
-```
-
-#### `connectTo` (foul)
-
-```kex
-connectTo(path, block)
+connect(address: Net.Socket.Unix.Address, options: Net.Socket.Unix.ConnectOptions)
 ```
 
 #### `bind` (foul)
 
 ```kex
-bind(path, block)
+bind(address: Net.Socket.Unix.Address, options: Net.Socket.Unix.ListenOptions)
 ```
 
 #### `accept` (foul)
@@ -52005,6 +51975,8 @@ entities:
 ```kex
 connect(endpoint: Endpoint) -> Result<TCPConnection, NetError>
 connect(endpoint: Endpoint, options: ConnectOptions) -> Result<TCPConnection, NetError>
+connect(endpoint: String) -> Result<TCPConnection, NetError>
+connect(endpoint: String, options: (TCPConnection -> A)) -> Result<A, NetError>
 ```
 
 Connects to a TCP endpoint.
@@ -52022,30 +51994,13 @@ let endpoint = TCP.Endpoint.host("127.0.0.1", Port.from(9000).try)
 let connection = TCP.connect(endpoint).try
 ```
 
-### `connectTo` (foul)
+### `bind` (foul)
 
 ```kex
-connectTo(address: String) -> Result<TCPConnection, NetError>
-connectTo(address: String, block: (TCPConnection -> A)) -> Result<A, NetError>
-```
-
-Connects to a `"host:port"` address with the default options.
-
-It has its own name, not a `connect` overload, because of kexhq/kex#619: mixing overloads by arity and by type breaks call resolution.
-
-**Examples**
-
-_Talking to a local echo server_
-
-```kex
-let connection = TCP.connectTo("127.0.0.1:12321").try
-```
-
-### `listen` (foul)
-
-```kex
-listen(endpoint: Endpoint) -> Result<TCPListener, NetError>
-listen(endpoint: Endpoint, options: ListenOptions) -> Result<TCPListener, NetError>
+bind(endpoint: Endpoint) -> Result<TCPListener, NetError>
+bind(endpoint: Endpoint, options: ListenOptions) -> Result<TCPListener, NetError>
+bind(endpoint: String) -> Result<TCPListener, NetError>
+bind(endpoint: String, options: (TCPListener -> A)) -> Result<A, NetError>
 ```
 
 Starts listening on an endpoint, which must have a numeric address.
@@ -52059,25 +52014,8 @@ With port 0 the operating system picks a free port.
 _Giving each integration test its own free port_
 
 ```kex
-let listener = TCP.listen(TCP.Endpoint.loopback(Port.from(0).try)).try
+let listener = TCP.bind(TCP.Endpoint.loopback(Port.from(0).try)).try
 let port = listener.localAddress.try.port
-```
-
-### `bind` (foul)
-
-```kex
-bind(address: String) -> Result<TCPListener, NetError>
-bind(address: String, block: (TCPListener -> A)) -> Result<A, NetError>
-```
-
-Starts listening on a `"host:port"` address.
-
-**Examples**
-
-_The socket for an echo server_
-
-```kex
-let listener = TCP.bind("127.0.0.1:12321").try
 ```
 
 ### `sendAll` (foul)
@@ -52379,7 +52317,7 @@ A buffer size of 0 leaves the size to the operating system. `noDelay?` turns off
 
 ## record `ListenOptions`
 
-Options for `TCP.listen`: the size of the queue of waiting connections, and socket settings that accepted connections inherit.
+Options for `TCP.bind`: the size of the queue of waiting connections, and socket settings that accepted connections inherit.
 
 `backlog` limits how many connections can wait for `accept`. A buffer size of 0 keeps the operating system's default.
 
@@ -52770,6 +52708,8 @@ entities:
 ```kex
 bind(endpoint: Endpoint) -> Result<Socket, NetError>
 bind(endpoint: Endpoint, options: BindOptions) -> Result<Socket, NetError>
+bind(endpoint: String) -> Result<Socket, NetError>
+bind(endpoint: String, options: (Socket -> A)) -> Result<A, NetError>
 ```
 
 Opens a datagram socket bound to an endpoint.
@@ -52783,25 +52723,6 @@ _A local UDP echo test_
 ```kex
 let socket = UDP.bind(UDP.Endpoint.loopback(Port.from(0).try)).try
 let endpoint = socket.localAddress.try
-```
-
-### `bindTo` (foul)
-
-```kex
-bindTo(address: String) -> Result<Socket, NetError>
-bindTo(address: String, block: (Socket -> A)) -> Result<A, NetError>
-```
-
-Opens a datagram socket bound to a `"host:port"` address.
-
-It has its own name, not a `bind` overload, because of kexhq/kex#619: mixing overloads by arity and by type breaks call resolution.
-
-**Examples**
-
-_Receiving on an ephemeral port_
-
-```kex
-let socket = UDP.bindTo("127.0.0.1:0").try
 ```
 
 ### `sendTo` (foul)
@@ -53080,6 +53001,8 @@ entities:
 ```kex
 connect(address: Address) -> Result<UnixConnection, NetError>
 connect(address: Address, options: ConnectOptions) -> Result<UnixConnection, NetError>
+connect(address: String) -> Result<UnixConnection, NetError>
+connect(address: String, options: (UnixConnection -> A)) -> Result<A, NetError>
 ```
 
 Connects to a Unix-domain listener.
@@ -53092,50 +53015,18 @@ A Unix socket needs no network port, which suits two processes on one machine, s
 let daemon = Unix.connect(Unix.Address.path("/tmp/my-app.sock").try).try
 ```
 
-### `listen` (foul)
+### `bind` (foul)
 
 ```kex
-listen(address: Address) -> Result<UnixListener, NetError>
-listen(address: Address, options: ListenOptions) -> Result<UnixListener, NetError>
+bind(address: Address) -> Result<UnixListener, NetError>
+bind(address: Address, options: ListenOptions) -> Result<UnixListener, NetError>
+bind(address: String) -> Result<UnixListener, NetError>
+bind(address: String, options: (UnixListener -> A)) -> Result<A, NetError>
 ```
 
 Starts listening at a path where nothing exists yet.
 
 Anything already at the path stays, and listening fails. That protects regular files and avoids taking over a socket a running service may still be using.
-
-### `connectTo` (foul)
-
-```kex
-connectTo(path: String) -> Result<UnixConnection, NetError>
-connectTo(path: String, block: (UnixConnection -> A)) -> Result<A, NetError>
-```
-
-Connects to the listener at `path` with the default options.
-
-**Examples**
-
-_Talking to a per-user background service_
-
-```kex
-let daemon = Unix.connectTo("/tmp/my-app.sock").try
-```
-
-### `bind` (foul)
-
-```kex
-bind(path: String) -> Result<UnixListener, NetError>
-bind(path: String, block: (UnixListener -> A)) -> Result<A, NetError>
-```
-
-Starts listening at `path`.
-
-**Examples**
-
-_A listener for local clients_
-
-```kex
-let listener = Unix.bind("/tmp/my-app.sock").try
-```
 
 ### `sendAll` (foul)
 
@@ -53320,7 +53211,7 @@ Unix-domain stream sockets, for talking to another process on the same machine. 
 
 ```kex
 let address = Unix.Address.path("/tmp/my-service.sock").try
-let listener = Unix.listen(address).try
+let listener = Unix.bind(address).try
 let client = Unix.connect(address).try
 listener.close
 ```
@@ -53360,7 +53251,7 @@ Options for `Unix.connect`: the connect and receive timeouts.
 
 ## record `ListenOptions`
 
-Options for `Unix.listen`: the queue size, whether to remove a leftover socket file, and the accept and receive timeouts.
+Options for `Unix.bind`: the queue size, whether to remove a leftover socket file, and the accept and receive timeouts.
 
 `removeStale?` removes only a socket file at the path, never a regular file or a directory.
 

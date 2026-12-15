@@ -20,6 +20,8 @@ entities:
 ```kex
 connect(address: Address) -> Result<UnixConnection, NetError>
 connect(address: Address, options: ConnectOptions) -> Result<UnixConnection, NetError>
+connect(address: String) -> Result<UnixConnection, NetError>
+connect(address: String, options: (UnixConnection -> A)) -> Result<A, NetError>
 ```
 
 Connects to a Unix-domain listener.
@@ -32,50 +34,18 @@ A Unix socket needs no network port, which suits two processes on one machine, s
 let daemon = Unix.connect(Unix.Address.path("/tmp/my-app.sock").try).try
 ```
 
-### `listen` (foul)
+### `bind` (foul)
 
 ```kex
-listen(address: Address) -> Result<UnixListener, NetError>
-listen(address: Address, options: ListenOptions) -> Result<UnixListener, NetError>
+bind(address: Address) -> Result<UnixListener, NetError>
+bind(address: Address, options: ListenOptions) -> Result<UnixListener, NetError>
+bind(address: String) -> Result<UnixListener, NetError>
+bind(address: String, options: (UnixListener -> A)) -> Result<A, NetError>
 ```
 
 Starts listening at a path where nothing exists yet.
 
 Anything already at the path stays, and listening fails. That protects regular files and avoids taking over a socket a running service may still be using.
-
-### `connectTo` (foul)
-
-```kex
-connectTo(path: String) -> Result<UnixConnection, NetError>
-connectTo(path: String, block: (UnixConnection -> A)) -> Result<A, NetError>
-```
-
-Connects to the listener at `path` with the default options.
-
-**Examples**
-
-_Talking to a per-user background service_
-
-```kex
-let daemon = Unix.connectTo("/tmp/my-app.sock").try
-```
-
-### `bind` (foul)
-
-```kex
-bind(path: String) -> Result<UnixListener, NetError>
-bind(path: String, block: (UnixListener -> A)) -> Result<A, NetError>
-```
-
-Starts listening at `path`.
-
-**Examples**
-
-_A listener for local clients_
-
-```kex
-let listener = Unix.bind("/tmp/my-app.sock").try
-```
 
 ### `sendAll` (foul)
 
@@ -260,7 +230,7 @@ Unix-domain stream sockets, for talking to another process on the same machine. 
 
 ```kex
 let address = Unix.Address.path("/tmp/my-service.sock").try
-let listener = Unix.listen(address).try
+let listener = Unix.bind(address).try
 let client = Unix.connect(address).try
 listener.close
 ```
@@ -300,7 +270,7 @@ Options for `Unix.connect`: the connect and receive timeouts.
 
 ## record `ListenOptions`
 
-Options for `Unix.listen`: the queue size, whether to remove a leftover socket file, and the accept and receive timeouts.
+Options for `Unix.bind`: the queue size, whether to remove a leftover socket file, and the accept and receive timeouts.
 
 `removeStale?` removes only a socket file at the path, never a regular file or a directory.
 

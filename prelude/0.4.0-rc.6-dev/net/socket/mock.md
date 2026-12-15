@@ -29,7 +29,7 @@ Every function that would open a connection or listener returns `failure` when i
 
 ```kex
 with Net.Socket.TCP = Mock.TCP {} do
-  TCP.connectTo("127.0.0.1:9")
+  TCP.connect("127.0.0.1:9")
 end
 ```
 
@@ -44,25 +44,13 @@ Implements `Net.Socket.TCP`.
 #### `connect` (foul)
 
 ```kex
-connect(endpoint, options)
-```
-
-#### `connectTo` (foul)
-
-```kex
-connectTo(address, block)
-```
-
-#### `listen` (foul)
-
-```kex
-listen(endpoint, options)
+connect(endpoint: Net.Socket.TCP.Endpoint, options: Net.Socket.TCP.ConnectOptions)
 ```
 
 #### `bind` (foul)
 
 ```kex
-bind(address, block)
+bind(endpoint: Net.Socket.TCP.Endpoint, options: Net.Socket.TCP.ListenOptions)
 ```
 
 #### `accept` (foul)
@@ -167,7 +155,7 @@ A stand-in for the `Net.Socket.UDP` capability. It fails the same way as `Mock.T
 
 ```kex
 with Net.Socket.UDP = Mock.UDP {} do
-  UDP.bindTo("127.0.0.1:0")
+  UDP.bind("127.0.0.1:0")
 end
 ```
 
@@ -182,13 +170,7 @@ Implements `Net.Socket.UDP`.
 #### `bind` (foul)
 
 ```kex
-bind(endpoint, options)
-```
-
-#### `bindTo` (foul)
-
-```kex
-bindTo(address, block)
+bind(endpoint: Net.Socket.UDP.Endpoint, options: Net.Socket.UDP.BindOptions)
 ```
 
 #### `sendTo` (foul)
@@ -233,7 +215,7 @@ A stand-in for the `Net.Socket.Unix` capability. It fails the same way as `Mock.
 
 ```kex
 with Net.Socket.Unix = Mock.Unix {} do
-  Unix.connectTo("/tmp/app.sock")
+  Unix.connect("/tmp/app.sock")
 end
 ```
 
@@ -248,25 +230,13 @@ Implements `Net.Socket.Unix`.
 #### `connect` (foul)
 
 ```kex
-connect(address, options)
-```
-
-#### `listen` (foul)
-
-```kex
-listen(address, options)
-```
-
-#### `connectTo` (foul)
-
-```kex
-connectTo(path, block)
+connect(address: Net.Socket.Unix.Address, options: Net.Socket.Unix.ConnectOptions)
 ```
 
 #### `bind` (foul)
 
 ```kex
-bind(path, block)
+bind(address: Net.Socket.Unix.Address, options: Net.Socket.Unix.ListenOptions)
 ```
 
 #### `accept` (foul)

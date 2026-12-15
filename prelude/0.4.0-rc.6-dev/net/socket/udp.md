@@ -20,6 +20,8 @@ entities:
 ```kex
 bind(endpoint: Endpoint) -> Result<Socket, NetError>
 bind(endpoint: Endpoint, options: BindOptions) -> Result<Socket, NetError>
+bind(endpoint: String) -> Result<Socket, NetError>
+bind(endpoint: String, options: (Socket -> A)) -> Result<A, NetError>
 ```
 
 Opens a datagram socket bound to an endpoint.
@@ -33,25 +35,6 @@ _A local UDP echo test_
 ```kex
 let socket = UDP.bind(UDP.Endpoint.loopback(Port.from(0).try)).try
 let endpoint = socket.localAddress.try
-```
-
-### `bindTo` (foul)
-
-```kex
-bindTo(address: String) -> Result<Socket, NetError>
-bindTo(address: String, block: (Socket -> A)) -> Result<A, NetError>
-```
-
-Opens a datagram socket bound to a `"host:port"` address.
-
-It has its own name, not a `bind` overload, because of kexhq/kex#619: mixing overloads by arity and by type breaks call resolution.
-
-**Examples**
-
-_Receiving on an ephemeral port_
-
-```kex
-let socket = UDP.bindTo("127.0.0.1:0").try
 ```
 
 ### `sendTo` (foul)

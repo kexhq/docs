@@ -21,7 +21,7 @@ Sockets work on BEAM only. On the tree-walking interpreter every operation retur
 using Net
 using Net.Socket
 
-let listener = TCP.listen(TCP.Endpoint.loopback(Port.from(0).try)).try
+let listener = TCP.bind(TCP.Endpoint.loopback(Port.from(0).try)).try
 let address = listener.localAddress.try
 let client = TCP.connect(address).try
 client.sendAll("ping".to(Binary).try).try
