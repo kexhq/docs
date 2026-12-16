@@ -55429,6 +55429,14 @@ buildSelected(packageName: String, workspace?: Bool, requestedJobs: String = …
 buildMember(member: Member) -> Integer
 ```
 
+### `buildProgramAt` (foul)
+
+```kex
+buildProgramAt(member: Member) -> Integer
+```
+
+Compiles the package into `ebin/`: its entrypoint and every module that reaches, or, for a library, each of its modules. Targets are not built.
+
 ### `testReportingFlags`
 
 ```kex
@@ -55482,10 +55490,12 @@ setupMergeDriver(remove?: Bool) -> Integer
 ### `new` (foul)
 
 ```kex
-new(directory: String, library: Bool, agentFiles: Bool) -> Integer
+new(name: String, directory: String, library: Bool, agentFiles: Bool) -> Integer
 ```
 
-`tey new <directory>`: creates the directory and a package in it, named after the directory's last component, so `tey new /tmp/ooo` makes `ooo`. Like `cargo new`, it makes the directory; `init` uses the current one.
+`tey new <name> [<directory>]`: creates the directory and a package in it. With one argument, that is the directory, and the package is named after its last component: `tey new /tmp/ooo` makes `ooo` in `/tmp/ooo`. With two, the first names the package and the second is where it goes: `tey new hello /tmp/hello-main`. Like `cargo new`, it makes the directory; `init` uses the current one.
+
+`name` is empty when only the directory was given.
 
 ### `init` (foul)
 
@@ -55496,6 +55506,14 @@ init(name: String, library: Bool, agentFiles: Bool) -> Integer
 `tey init [name]`: makes the current directory a package, such as an existing repository. Files already there are kept.
 
 The package is named after the directory unless `name` is given, for a checkout such as `greet-main` whose package is `greet`.
+
+### `buildStale?` (foul)
+
+```kex
+buildStale?(member: Member) -> Bool
+```
+
+Whether `ebin/` needs building again for `tey run`: its program missing, or older than something it is built from (a source file of the package or of a dependency, the manifest, the lock or the compiler). Times are to the whole second, so a change in the same second as the build counts as newer.
 
 ## record `WorkspaceRunState`
 
