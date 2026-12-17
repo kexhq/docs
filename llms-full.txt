@@ -25460,29 +25460,9 @@ let rules = FS.File.feed("rules.txt")
   .items
 ```
 
-#### `toStream` (foul)
+### Defined in other modules
 
-```kex
-toStream -> Stream<A>
-```
-
-Returns a `Stream` drawn from the feed.
-
-The stream keeps every element it reads, so it can be walked again. Use it only for a source small enough to hold. Like `items`, it consumes the feed: read the elements from the stream, not from the feed.
-
-`Stream` is outside the prelude, so call the stream's functions after a `using Stream`.
-
-**Returns**: the remaining elements, as a stream
-
-**Examples**
-
-```kex
-using Stream
-
-let lines = FS.File.feed("small.txt").or(Feed.empty).toStream
-lines.take(2)   # => ["one", "two"]
-lines.take(2)   # => ["one", "two"]
-```
+  - [Stream](stream.md#make-feed): [`toStream`](stream.md#feed-tostream)
 
 ## module `Feed`
 
@@ -35400,7 +35380,7 @@ The standard-library modules every Kex source file sees without a `using`. The s
 
 The prelude holds everyday values and operations (`List`, `Map`, `String`, `Math`, `IO`), the protocols the language itself relies on (`Enumerable`, `Comparable`, `Showable`), and core runtime services such as processes and timeouts. That is why `.map`, `<` and `inspect` work without importing the traits that define them.
 
-Every prelude name is in scope in every program, so a module belongs here only when most code needs it or the language depends on it. A module stays out of it when it grants a capability that should show up in a file's imports, or when most programs have no use for its names. The filesystem (`FS`), regular expressions (`Regex`), JSON, parser combinators (`Parsing`), bit operations (`Bits`), data structures such as `Data.Set`, hashing (`Digest`), command-line parsing (`OptionParser`), terminal styling (`Console`), lazy streams (`Stream`), the `Assert` helpers, tagged-literal validators (`TaggedValidation`), the sandboxed evaluator (`Evaluator`), the error-message trait (`Errorable`) and the calendar (`Date`, `Time`, `DateTime`, `Period`, `DateFormat`) are all outside the prelude.
+Every prelude name is in scope in every program, so a module belongs here only when most code needs it or the language depends on it. A module stays out of it when it grants a capability that should show up in a file's imports, or when most programs have no use for its names. The filesystem (`FS`), regular expressions (`Regex`), JSON, parser combinators (`Parsing`), bit operations (`Bits`), data structures such as `Data.Set`, hashing (`Digest`), command-line parsing (`OptionParser`), terminal styling (`Console`), lazy streams (`Stream`), the `Assert` helpers, tagged-literal validators (`TaggedValidation`), the sandboxed evaluator (`Evaluator`), the error-message trait (`Errorable`) and the calendar (`Date`, `Time`, `DateTime`, `DateFormat`) are all outside the prelude. The calendar span `Period` is in it, as `1.month` is.
 
 A module outside the prelude needs no import to be used by its qualified name: `FS.File.read`, `JSON.parse` and `Data.Set.from` work as written. A `using` brings its names in, to call them bare:
 
@@ -39852,6 +39832,32 @@ let total = Stream.from(1) { |n| n + 1 }
   .toFeed
   .take(1000000)
   .sum
+```
+
+## extends `Feed<A>`
+
+More functions for [`Feed`](feed.md#type-feed), added by this module.
+
+### `toStream` (foul)
+
+```kex
+toStream -> Stream<A>
+```
+
+Returns a `Stream` drawn from the feed.
+
+The stream keeps every element it reads, so it can be walked again. Use it only for a source small enough to hold. Like `items`, it consumes the feed: read the elements from the stream, not from the feed.
+
+**Returns**: the remaining elements, as a stream
+
+**Examples**
+
+```kex
+using Stream
+
+let lines = FS.File.feed("small.txt").or(Feed.empty).toStream
+lines.take(2)   # => ["one", "two"]
+lines.take(2)   # => ["one", "two"]
 ```
 
 

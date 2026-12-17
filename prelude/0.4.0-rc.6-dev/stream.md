@@ -262,3 +262,29 @@ let total = Stream.from(1) { |n| n + 1 }
   .take(1000000)
   .sum
 ```
+
+## extends `Feed<A>`
+
+More functions for [`Feed`](feed.md#type-feed), added by this module.
+
+### `toStream` (foul)
+
+```kex
+toStream -> Stream<A>
+```
+
+Returns a `Stream` drawn from the feed.
+
+The stream keeps every element it reads, so it can be walked again. Use it only for a source small enough to hold. Like `items`, it consumes the feed: read the elements from the stream, not from the feed.
+
+**Returns**: the remaining elements, as a stream
+
+**Examples**
+
+```kex
+using Stream
+
+let lines = FS.File.feed("small.txt").or(Feed.empty).toStream
+lines.take(2)   # => ["one", "two"]
+lines.take(2)   # => ["one", "two"]
+```
