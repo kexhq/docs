@@ -520,7 +520,6 @@ Expressions keep the syntax distinctions tools care about: a call with a receive
   - `InterpolatedString([String], [Expression])`
   - `LitBool(Bool)`
   - `LitAtom(String)`
-  - `LitNone`
   - `Identifier(String)`
   - `This`
   - `BinaryOp(Expression, String, Expression)`
