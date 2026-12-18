@@ -1536,13 +1536,13 @@ createTemporary(prefix: String) -> Result<FilePath, FileError>
 
 Creates a fresh, empty directory under `temporary` and returns its path.
 
-The name is `prefix`, a dash and a random suffix, so callers using the same prefix each get their own directory. Nothing removes it for you; call `deleteAll` when you are done.
+The name is `prefix`, a dash and a random suffix, so callers using the same prefix each get their own directory. Only its owner may use it, as with `mkdtemp`: other users share the temporary directory. It is always a new one, never one already there. Nothing removes it for you; call `deleteAll` when you are done.
 
 **Parameters**
 
-  - `prefix` — the start of the directory name, to say whose it is
+  - `prefix` — the start of the directory name, to say whose it is: a name, not a path, so no separator, and not `.` or `..`
 
-**Returns**: the new directory, or `CreateFailed`
+**Returns**: the new directory, or `CreateFailed`, with `Other` for a prefix that is a path
 
 **Examples**
 

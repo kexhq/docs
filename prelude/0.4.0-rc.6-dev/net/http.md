@@ -430,6 +430,7 @@ Server limits: concurrent handlers, the accept backlog, the default grace period
   - `backlog` : [Integer](../integer.md#make-integer) (optional)
   - `gracefulShutdown` : Duration (optional)
   - `maximumBodyBytes` : [Integer](../integer.md#make-integer) (optional)
+  - `headerTimeout` : Duration (optional)
 
 
 
