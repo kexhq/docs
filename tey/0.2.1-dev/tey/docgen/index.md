@@ -226,7 +226,7 @@ readVersionEntries(out: String) -> [VersionEntry]
 ### `parseVersionEntry`
 
 ```kex
-parseVersionEntry(value: Any) -> VersionEntry
+parseVersionEntry(value: JSON.Value) -> VersionEntry
 ```
 
 ### `jsonText`

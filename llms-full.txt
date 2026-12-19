@@ -29009,13 +29009,13 @@ entities:
 ### `parse`
 
 ```kex
-parse(text: String) -> Result<Any, JSONError>
-parse(text: String, options: {Atom: Bool}) -> Result<Any, JSONError>
+parse(text: String) -> Result<Value, JSONError>
+parse(text: String, options: {Atom: Bool}) -> Result<Value, JSONError>
 ```
 
 Parses a strict JSON document.
 
-The text must be one JSON value; anything after it is a `TrailingInput` error. Objects come back as maps with string keys, arrays as lists, and `null` as `None`.
+The text must be one JSON value; anything after it is a `TrailingInput` error. Objects come back as maps with string keys, arrays as lists, and `null` as `Null`.
 
 **Parameters**
 
@@ -29027,7 +29027,7 @@ The text must be one JSON value; anything after it is a `TrailingInput` error. O
 
 ```kex
 JSON.parse("{\"a\": 1, \"b\": [true, null, 2.5]}")
-# => Ok({ "a": 1, "b": [true, None, 2.5] })
+# => Ok({ "a": 1, "b": [true, Null, 2.5] })
 JSON.parse("[1, 2")   # => Error(UnexpectedEnd(5))
 ```
 
@@ -29043,12 +29043,12 @@ end
 ### `fields`
 
 ```kex
-fields(value: Any) -> {String: Any}?
+fields(value: Value) -> {String: Value}?
 ```
 
 Returns the fields of a parsed object, or `None` for any other value.
 
-`parse` returns `Any`; use this to read it as an object, and to tell an object from something else.
+Use this to read a parsed `Value` as an object, and to tell an object from something else.
 
 **Parameters**
 
@@ -29072,7 +29072,7 @@ let name = JSON.fields(value).into { |object| object["name"] }
 ### `items`
 
 ```kex
-items(value: Any) -> [Any]?
+items(value: Value) -> [Value]?
 ```
 
 Returns the elements of a parsed array, or `None` for any other value.
@@ -29098,7 +29098,7 @@ stringify(value: Any) -> String
 
 Renders a Kex value as strict JSON text.
 
-Maps become objects, lists arrays, `None` `null`, and strings are escaped. Atom keys become strings, so `{ name: "Ada" }` becomes `{"name":"Ada"}`. Object keys come out in the map's key order.
+Maps become objects, lists arrays, `JSON.Null` and `None` `null`, and strings are escaped. Atom keys become strings, so `{ name: "Ada" }` becomes `{"name":"Ada"}`. Object keys come out in the map's key order.
 
 Records become objects with their fields in declaration order, tuples become arrays, and atoms, characters and constructors without a payload (`Monday`) become strings. `Just(x)` renders as `x`. Any other constructor with a payload, such as `Ok(1)`, renders as `null`, as does anything else with no JSON form, so `stringify` never fails.
 
@@ -29169,6 +29169,48 @@ Returns the failure as a sentence for a person to read.
 ```kex
 JSON.parse("[1, 2").mapError(~message)   # => Error("unexpected end of input at 5")
 ```
+
+## type `Null`
+
+JSON's `null`: a value of its own, not `None`, so that a document's `null` and a field it lacks are told apart, and a parsed value is never confused with an optional.
+
+```kex
+JSON.parse("null")              # => Ok(Null)
+JSON.parse("[1, null]")         # => Ok([1, Null])
+JSON.stringify([1, JSON.Null])  # => "[1,null]"
+```
+
+**Variants**
+
+  - `Null`
+
+
+
+## type `Value`
+
+A parsed JSON value: a string, a number (an `Integer` or a `Float`, as written), a `Bool`, `Null`, an array of values or an object of them with string keys. A `match` with a type pattern per case reads one.
+
+```kex
+let describe(value: JSON.Value) -> String = match value do
+  text: String => "text"
+  number: Integer => "integer"
+  number: Float => "float"
+  flag: Bool => "bool"
+  JSON.Null => "null"
+  items: [JSON.Value] => "array"
+  fields: {String: JSON.Value} => "object"
+end
+```
+
+**Variants**
+
+  - `String`
+  - `Integer`
+  - `Float`
+  - `Bool`
+  - `Null`
+
+
 
 
 ---
@@ -59711,7 +59753,7 @@ readVersionEntries(out: String) -> [VersionEntry]
 ### `parseVersionEntry`
 
 ```kex
-parseVersionEntry(value: Any) -> VersionEntry
+parseVersionEntry(value: JSON.Value) -> VersionEntry
 ```
 
 ### `jsonText`
