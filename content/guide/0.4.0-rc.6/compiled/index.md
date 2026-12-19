@@ -436,7 +436,7 @@ The one way compile-time code reads a file is `Kex.embed`. A file it names is a 
 
 ```text filename="data/guests.txt"
 Ada
-Omar
+Grace
 Yuki
 ```
 
@@ -449,7 +449,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-["Ada", "Omar", "Yuki"]
+["Ada", "Grace", "Yuki"]
 3 guests invited
 ```
 
@@ -470,7 +470,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-["Ada", "Omar", "Yuki"]
+["Ada", "Grace", "Yuki"]
 3
 ```
 

@@ -10,7 +10,7 @@ Tuples are a quick way to group a few values, but their positions have no names.
 
 ## Declaring a record
 
-A tuple such as `("Arlo", 1, 100)` could describe a hero, but anyone reading it has to guess what `1` and `100` mean, and nothing stops you from swapping them by accident. A record gives every value a name:
+A tuple such as `("Beowulf", 1, 100)` could describe a hero, but anyone reading it has to guess what `1` and `100` mean, and nothing stops you from swapping them by accident. A record gives every value a name:
 
 ```kex filename="hero.kex"
 record Hero do
@@ -20,7 +20,7 @@ record Hero do
 end
 
 main do
-  let hero = Hero { name: "Arlo", level: 1, health: 100 }
+  let hero = Hero { name: "Beowulf", level: 1, health: 100 }
 
   IO.printLine(hero.name)
   IO.printLine(hero.level)
@@ -31,11 +31,11 @@ end
 ```
 
 ```output filename="OUTPUT"
-Arlo
+Beowulf
 1
-Arlo is level 1
-Hero { name: "Arlo", level: 1, health: 100 }
-Hero { name: "Arlo", level: 1, health: 100 } : Hero
+Beowulf is level 1
+Hero { name: "Beowulf", level: 1, health: 100 }
+Hero { name: "Beowulf", level: 1, health: 100 } : Hero
 ```
 
 The `record` keyword declares a new type called `Hero`. Each line between `do` and `end` declares a field with its type, using the same `name : Type` notation as [separate function declarations](../functions/#separate-declarations). Record names start with a capital letter, just like every other type.
@@ -60,22 +60,22 @@ record Hero do
 end
 
 main do
-  let arlo = Hero { name: "Arlo" }
+  let beowulf = Hero { name: "Beowulf" }
   let boss = Hero { name: "Grumpy Dragon", level: 40, health: 9000 }
 
-  IO.printLine(arlo)
+  IO.printLine(beowulf)
   IO.printLine(boss)
   IO.printLine(boss.alive?)
 end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Arlo", level: 1, health: 100, alive?: true }
+Hero { name: "Beowulf", level: 1, health: 100, alive?: true }
 Hero { name: "Grumpy Dragon", level: 40, health: 9000, alive?: true }
 true
 ```
 
-`arlo` only supplied a `name`, so the other fields took their defaults. `boss` overrode `level` and `health`, but kept the default for `alive?`. Fields without a default, like `name`, are mandatory.
+`beowulf` only supplied a `name`, so the other fields took their defaults. `boss` overrode `level` and `health`, but kept the default for `alive?`. Fields without a default, like `name`, are mandatory.
 
 Field names follow the same rules as [binding names](../syntax/#binding-names). Boolean fields usually end with `?`, just like predicate functions.
 
@@ -91,7 +91,7 @@ record Hero do
 end
 
 main do
-  let arlo = Hero { name: "Arlo" }
+  let beowulf = Hero { name: "Beowulf" }
   let boss = Hero { name: "Grumpy Dragon", level: 40, nickname: "Grumpy" }
   # ERROR: `Hero.nickname` expects String?, but got String
 end
@@ -107,18 +107,18 @@ record Hero do
 end
 
 main do
-  let arlo = Hero { name: "Arlo" }
+  let beowulf = Hero { name: "Beowulf" }
   let boss = Hero { name: "Grumpy Dragon", level: 40, nickname: Just("Grumpy") }
 
-  IO.printLine(arlo)
+  IO.printLine(beowulf)
   IO.printLine(boss)
   IO.printLine("Beware of ${boss.nickname.or("the nameless")}!")
-  IO.printLine("Beware of ${arlo.nickname.or("the nameless")}!")
+  IO.printLine("Beware of ${beowulf.nickname.or("the nameless")}!")
 end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Arlo", level: 1, nickname: None }
+Hero { name: "Beowulf", level: 1, nickname: None }
 Hero { name: "Grumpy Dragon", level: 40, nickname: Just("Grumpy") }
 Beware of Grumpy!
 Beware of the nameless!
@@ -138,17 +138,17 @@ end
 
 main do
   let nobody = Hero { level: 3 }              # ERROR: missing mandatory field `name` constructing `Hero`
-  let typo = Hero { name: "Arlo", levle: 2 } # ERROR: record `Hero` has no field `levle`. It has level, name
+  let typo = Hero { name: "Beowulf", levle: 2 } # ERROR: record `Hero` has no field `levle`. It has level, name
   let wrong = Hero { name: 42 }               # ERROR: `Hero.name` expects String, but got Integer
 
-  let hero = Hero { name: "Arlo" }
+  let hero = Hero { name: "Beowulf" }
   hero.level = 2                              # ERROR: cannot assign to immutable binding: hero
 end
 ```
 
 The last error is the same one you saw for [immutable bindings](../syntax/#binding-names). The [Updating records](#updating-records) section shows what to do instead.
 
-Watch out for the field syntax, too: record fields always use `:`, so writing `Hero { name = "Arlo" }` is a syntax error (`expected '}' to close record, got =`).
+Watch out for the field syntax, too: record fields always use `:`, so writing `Hero { name = "Beowulf" }` is a syntax error (`expected '}' to close record, got =`).
 
 ### Field shorthand
 
@@ -161,9 +161,9 @@ record Hero do
 end
 
 main do
-  let name = "Arlo"
+  let name = "Beowulf"
   let a = Hero { name }
-  let b = Hero { name: "Arlo" }
+  let b = Hero { name: "Beowulf" }
   let c = Hero { name, level: 9 }
 
   IO.printLine(a == b)
@@ -198,25 +198,25 @@ make Hero do
 end
 
 main do
-  let arlo = Hero { name: "Arlo" }
+  let beowulf = Hero { name: "Beowulf" }
 
-  IO.printLine(arlo.title)
-  IO.printLine(arlo.tough?)
-  IO.printLine(arlo.damageAfter(3))
-  IO.printLine(title(arlo))
+  IO.printLine(beowulf.title)
+  IO.printLine(beowulf.tough?)
+  IO.printLine(beowulf.damageAfter(3))
+  IO.printLine(title(beowulf))
 end
 ```
 
 ```output filename="OUTPUT"
-Arlo, level 1
+Beowulf, level 1
 false
 35
-Arlo, level 1
+Beowulf, level 1
 ```
 
 Inside a `make Hero` block every function receives an extra, invisible first parameter called `this`, which is the hero the function was called on. `this.name` reads its name. Since reading the receiver's fields is so common, `@name` is a shorthand for `this.name`.
 
-If you are coming from an object-oriented language, these may look like methods, but Kex has none. They are ordinary functions: the last line shows that `title(arlo)` and `arlo.title` are the same call, thanks to [UFCS](../functions/#uniform-function-call-syntax-and-chaining).
+If you are coming from an object-oriented language, these may look like methods, but Kex has none. They are ordinary functions: the last line shows that `title(beowulf)` and `beowulf.title` are the same call, thanks to [UFCS](../functions/#uniform-function-call-syntax-and-chaining).
 
 `@` also works for calling the other functions of the same `make` block. Inside the block you can even call them without any prefix:
 
@@ -234,15 +234,15 @@ make Hero do
 end
 
 main do
-  let hero = Hero { name: "Arlo", level: 11 }
+  let hero = Hero { name: "Beowulf", level: 11 }
   IO.printLine(hero.title)
   IO.printLine(hero.formalTitle)
 end
 ```
 
 ```output filename="OUTPUT"
-Knight Arlo
-Knight Arlo
+Knight Beowulf
+Knight Beowulf
 ```
 
 `rank`, `@rank` and `this.rank` all call the same function. Pick one style per block: the bare name is the shortest, while `@` makes it obvious that the value comes from the receiver.
@@ -265,16 +265,16 @@ make Hero do
 end
 
 main do
-  let arlo = Hero { name: "Arlo" }
+  let beowulf = Hero { name: "Beowulf" }
 
-  IO.printLine(arlo.cheer(0))
-  IO.printLine(arlo.cheer(3))
+  IO.printLine(beowulf.cheer(0))
+  IO.printLine(beowulf.cheer(3))
 end
 ```
 
 ```output filename="OUTPUT"
-Arlo stays silent.
-ARLO: Hurray! (x3)
+Beowulf stays silent.
+BEOWULF: Hurray! (x3)
 ```
 
 The type is declared once above the clauses, but with a different arrow: `:>` means the receiver is implicit, so `Integer -> String` only lists the parameters after `this`. You can read `cheer :> Integer -> String` as "called on a hero, `cheer` takes an `Integer` and returns a `String`". A single-clause function doesn't need a declaration, since its `let` line already carries the types.
@@ -296,16 +296,16 @@ make Hero do
 end
 
 main do
-  IO.printLine(Hero { name: "Arlo" }.status)
-  IO.printLine(Hero { name: "Omar", level: 9 }.status)
-  IO.printLine(Hero { name: "Yuki", health: 0 }.status)
+  IO.printLine(Hero { name: "Beowulf" }.status)
+  IO.printLine(Hero { name: "Gilgamesh", level: 9 }.status)
+  IO.printLine(Hero { name: "Mulan", health: 0 }.status)
 end
 ```
 
 ```output filename="OUTPUT"
-Arlo is new here.
-Omar is ready.
-Yuki has fallen.
+Beowulf is new here.
+Gilgamesh is ready.
+Mulan has fallen.
 ```
 
 `@Hero { name, health: 0 }` is the clause for fallen heroes, and it binds the hero's `name` on the way. The record patterns inside work exactly as in the [Pattern matching chapter](../patterns/#records), and `@` takes any other pattern too: in a `make` block for lists, `let secondItem(@[_, x | _]) = Just(x)` works on any list with at least two elements.
@@ -371,13 +371,13 @@ make Dragon do
 end
 
 main do
-  IO.printLine(Hero { name: "Arlo" }.introduce)
+  IO.printLine(Hero { name: "Beowulf" }.introduce)
   IO.printLine(Dragon { name: "Grumpy" }.introduce)
 end
 ```
 
 ```output filename="OUTPUT"
-I am Arlo, and I am here to help.
+I am Beowulf, and I am here to help.
 I am Grumpy. All 3 of me are hungry.
 ```
 
@@ -467,12 +467,12 @@ record Hero do
 end
 
 main do
-  let arlo = Hero { name: "Arlo" }
-  let veteran = Hero { ...arlo, level: 12 }
-  let renamed = Hero { ...veteran, name: "Sir Arlo" }
-  let confused = Hero { name: "first", ...arlo, name: "last" }
+  let beowulf = Hero { name: "Beowulf" }
+  let veteran = Hero { ...beowulf, level: 12 }
+  let renamed = Hero { ...veteran, name: "Sir Beowulf" }
+  let confused = Hero { name: "first", ...beowulf, name: "last" }
 
-  IO.printLine(arlo)
+  IO.printLine(beowulf)
   IO.printLine(veteran)
   IO.printLine(renamed)
   IO.printLine(confused.name)
@@ -480,13 +480,13 @@ end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Arlo", level: 1, health: 100 }
-Hero { name: "Arlo", level: 12, health: 100 }
-Hero { name: "Sir Arlo", level: 12, health: 100 }
+Hero { name: "Beowulf", level: 1, health: 100 }
+Hero { name: "Beowulf", level: 12, health: 100 }
+Hero { name: "Sir Beowulf", level: 12, health: 100 }
 last
 ```
 
-`arlo` is untouched: `veteran` and `renamed` are brand new values. Entries apply from left to right, so in `confused` the spread overwrote `"first"`, then `"last"` overwrote the spread.
+`beowulf` is untouched: `veteran` and `renamed` are brand new values. Entries apply from left to right, so in `confused` the spread overwrote `"first"`, then `"last"` overwrote the spread.
 
 ### `New` inside `make`
 
@@ -505,21 +505,21 @@ make Hero do
 end
 
 main do
-  let arlo = Hero { name: "Arlo", level: 4 }
+  let beowulf = Hero { name: "Beowulf", level: 4 }
 
-  IO.printLine(arlo.levelUp)
-  IO.printLine(arlo.levelUp.levelUp.level)
-  IO.printLine(arlo.level)
+  IO.printLine(beowulf.levelUp)
+  IO.printLine(beowulf.levelUp.levelUp.level)
+  IO.printLine(beowulf.level)
 end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Arlo", level: 5, health: 100, alive?: true }
+Hero { name: "Beowulf", level: 5, health: 100, alive?: true }
 6
 4
 ```
 
-Every call returns a new hero, so calls chain nicely, while `arlo` itself stays at level 4.
+Every call returns a new hero, so calls chain nicely, while `beowulf` itself stays at level 4.
 
 ### Several steps with `new`
 
@@ -547,21 +547,21 @@ make Hero do
 end
 
 main do
-  let arlo = Hero { name: "Arlo", level: 4 }
+  let beowulf = Hero { name: "Beowulf", level: 4 }
 
-  IO.printLine(arlo.hit(30))
-  IO.printLine(arlo.hit(30).hit(80))
-  IO.printLine(arlo)
+  IO.printLine(beowulf.hit(30))
+  IO.printLine(beowulf.hit(30).hit(80))
+  IO.printLine(beowulf)
 end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Arlo", level: 4, health: 70, alive?: true }
-Hero { name: "Arlo", level: 4, health: 0, alive?: false }
-Hero { name: "Arlo", level: 4, health: 100, alive?: true }
+Hero { name: "Beowulf", level: 4, health: 70, alive?: true }
+Hero { name: "Beowulf", level: 4, health: 0, alive?: false }
+Hero { name: "Beowulf", level: 4, health: 100, alive?: true }
 ```
 
-Each assignment builds a fresh record and rebinds `new` to it. Nothing is mutated: `@health` still reads the original receiver, and `arlo` is unchanged at the end. Don't forget to `return new`, otherwise your changes are thrown away.
+Each assignment builds a fresh record and rebinds `new` to it. Nothing is mutated: `@health` still reads the original receiver, and `beowulf` is unchanged at the end. Don't forget to `return new`, otherwise your changes are thrown away.
 
 ### Starting over with `This`
 
@@ -582,16 +582,16 @@ make Hero do
 end
 
 main do
-  let arlo = Hero { name: "Arlo", level: 4 }
-  IO.printLine(arlo.fall.reborn)
+  let beowulf = Hero { name: "Beowulf", level: 4 }
+  IO.printLine(beowulf.fall.reborn)
 end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Arlo", level: 1, health: 100, alive?: true }
+Hero { name: "Beowulf", level: 1, health: 100, alive?: true }
 ```
 
-Arlo came back to life, but lost all of his levels. Choose `New` to keep the receiver's fields and `This` to start from scratch.
+Beowulf came back to life, but lost all of his levels. Choose `New` to keep the receiver's fields and `This` to start from scratch.
 
 `New`, `This { ... }` and `new` only make sense where there is a receiver. Elsewhere they are errors:
 
@@ -626,7 +626,7 @@ make Hero do
 end
 
 main do
-  let original = Hero { name: "Arlo" }
+  let original = Hero { name: "Beowulf" }
 
   var hero = original
   hero.health = 40
@@ -642,8 +642,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Arlo", level: 2, health: 40 }
-Hero { name: "Arlo", level: 1, health: 100 }
+Hero { name: "Beowulf", level: 2, health: 40 }
+Hero { name: "Beowulf", level: 1, health: 100 }
 4
 ```
 
@@ -667,7 +667,7 @@ record Party do
 end
 
 main do
-  var party = Party { leader: Hero { name: "Arlo" } }
+  var party = Party { leader: Hero { name: "Beowulf" } }
   party.leader = Hero { ...party.leader, level: 5 }
   party.gold = 250
 
@@ -676,17 +676,17 @@ end
 ```
 
 ```output filename="OUTPUT"
-Party { leader: Hero { name: "Arlo", level: 5 }, gold: 250 }
+Party { leader: Hero { name: "Beowulf", level: 5 }, gold: 250 }
 ```
 
 ### Which spelling to use
 
 | Spelling | Where | Meaning |
 | --- | --- | --- |
-| `Hero { name: "Arlo" }` | anywhere | A new record from the given fields and the defaults |
+| `Hero { name: "Beowulf" }` | anywhere | A new record from the given fields and the defaults |
 | `Hero { ...hero, level: 2 }` | anywhere | A copy of `hero` with `level` replaced |
 | `New { level: 2 }` | `make` block | A copy of `this` with `level` replaced |
-| `This { name: "Arlo" }` | `make` block | A new record from the defaults, ignoring `this` |
+| `This { name: "Beowulf" }` | `make` block | A new record from the defaults, ignoring `this` |
 | `new.level = 2` | `make` block for a record | Rebinds the local copy `new`; return it at the end |
 | `hero.level = 2` | `var` binding | Rebinds `hero` to an updated copy |
 | `hero.levelUp!` | `var` binding | Short for `hero = hero.levelUp` |
@@ -719,15 +719,15 @@ end
 
 main do
   IO.printLine(Hero.Peasant.title)
-  IO.printLine(Hero.Named("Arlo").title)
-  IO.printLine(Hero.Veteran("Old Omar", 30).title)
+  IO.printLine(Hero.Named("Beowulf").title)
+  IO.printLine(Hero.Veteran("Old Gilgamesh", 30).title)
 end
 ```
 
 ```output filename="OUTPUT"
 Nameless peasant (level 1, 20 HP)
-Arlo (level 1, 100 HP)
-Old Omar (level 30, 400 HP)
+Beowulf (level 1, 100 HP)
+Old Gilgamesh (level 30, 400 HP)
 ```
 
 `Hero.Peasant` is a ready-made value, while `Hero.Named` and `Hero.Veteran` are functions that build one. By convention their names are capitalized, which makes them look like the constructors of a [sum type](../types/#sum-types).
@@ -746,11 +746,11 @@ module Hero do
 end
 
 main do
-  IO.printLine(Named("Arlo"))  # ERROR: undefined function: `Named`. `Hero.Named` is not imported here
+  IO.printLine(Named("Beowulf"))  # ERROR: undefined function: `Named`. `Hero.Named` is not imported here
 end
 ```
 
-Write `Hero.Named("Arlo")` instead. The qualified name tells the reader exactly which type is being built.
+Write `Hero.Named("Beowulf")` instead. The qualified name tells the reader exactly which type is being built.
 
 ## Generic records
 
@@ -800,14 +800,14 @@ let describeHero(hero: Hero) -> String do
 end
 
 main do
-  IO.printLine(describeHero(Hero { name: "Arlo" }))
-  IO.printLine(describeHero(Hero { name: "Omar", level: 9 }))
+  IO.printLine(describeHero(Hero { name: "Beowulf" }))
+  IO.printLine(describeHero(Hero { name: "Gilgamesh", level: 9 }))
 end
 ```
 
 ```output filename="OUTPUT"
-Arlo is a beginner
-Omar is level 9
+Beowulf is a beginner
+Gilgamesh is level 9
 ```
 
 The [Pattern matching chapter](../patterns/#records) showed the rest: fields you leave out, renaming a field, and taking a record apart in a `let`.

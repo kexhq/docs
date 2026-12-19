@@ -129,7 +129,7 @@ main do
   end
 
   printer.send(Print("Ada"))
-  printer.send(Print("Omar"))
+  printer.send(Print("Grace"))
   printer.send(SwitchOff)
   printer.send(Print("Zoë"))
 
@@ -140,7 +140,7 @@ end
 
 ```output filename="OUTPUT"
 Printing a ticket for Ada
-Printing a ticket for Omar
+Printing a ticket for Grace
 The printer is off
 false
 ```
