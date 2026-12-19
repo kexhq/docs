@@ -51,7 +51,7 @@ Check the current instructions for your system at [https://www.kex.run/install/.
 
 New to Kex? Start with the guide. If you already know what you are looking for, jump straight to the reference.
 
-- **[Guide](/guide/0.4.0-rc.5/)**: learn the language step by step, with examples.
+- **[Guide](/guide/0.4.0-rc.6/)**: learn the language step by step, with examples.
 - **Language reference**: the syntax and semantics of Kex in detail.
 - **[Standard library](/prelude/)**: the modules, types and functions that ship with Kex.
 - **[Tey](/tey/)**: the package manager and build tool, including its commands and options.
@@ -124,7 +124,7 @@ Welcome! This guide teaches you Kex, from your first `main` block to processes t
 >
 > **But, you can always try! Good luck! (^\_~)**
 
-This edition of the guide follows the **0.4.0-rc.5** pre-release. Every example was run with it. If an example doesn't work for you, check `kex --version` first.
+This edition of the guide follows the **0.4.0-rc.6** pre-release. Every example was run with it. If an example doesn't work for you, check `kex --version` first.
 
 ## Start here
 
@@ -291,14 +291,14 @@ main do
   choose(true, yes: { IO.printLine("Dinner is served!") }, no: { IO.printLine("Wait a bit") })
 
   choose(false, { IO.printLine("Dinner is served!") }) do
-    IO.printLine("The gulyás needs ten more minutes")
+    IO.printLine("The soup needs ten more minutes")
   end
 end
 ```
 
 ```output filename="OUTPUT"
 Dinner is served!
-The gulyás needs ten more minutes
+The soup needs ten more minutes
 ```
 
 A block parameter can also have a default, such as `style: String -> String = { |t| t }`, so callers may leave it out.
@@ -360,7 +360,7 @@ end
 `combine` hands two values to its block, so a block that only takes `|a|` does not fit.
 
 > [!NOTE]
-> Write `Block<A>` for a block without parameters. `() -> A` is not accepted as a type yet ([kexhq/kex#884](https://github.com/kexhq/kex/issues/884)).
+> `() -> A` is the function-type spelling of `Block<A>`, a function that takes no parameters. Use whichever reads better.
 
 ## `do ... end` versus `{ }`
 
@@ -393,14 +393,14 @@ With braces you always need the parentheses. Leave them out, and Kex doesn't rea
 let runTwiceFor(n: Integer, step: Integer -> Integer) -> Integer = step(step(n))
 
 main do
-  let quadrupled = runTwiceFor 5 { |x| x * 2 }  # ERROR: expected a new line after the
-  IO.printLine(quadrupled)                      # binding's value, got Integer [5]
+  let quadrupled = runTwiceFor 5 { |x| x * 2 }  # ERROR: a call's arguments go in parentheses, `runTwiceFor(...)`
+  IO.printLine(quadrupled)
 end
 ```
 
-The compiler sees `let quadrupled = runTwiceFor`, a perfectly good binding of the function itself, and then a stray `5` on the same line. A binding's value ends its line, so the `5` is a syntax error. Add the parentheses, `runTwiceFor(5) { |x| x * 2 }`, and it works.
+Without a `do` block, the compiler reads `runTwiceFor` as a call with no arguments, and the `5` that follows as the start of something else. A value can't follow a call like that, so it stops and points you at the parentheses. Add them, `runTwiceFor(5) { |x| x * 2 }`, and it works.
 
-Outside a `let` there is no such safety net. `IO.printLine "hello"` compiles, calls `printLine` with no arguments (which prints an empty line), and then evaluates `"hello"` for nothing.
+The same rule catches `IO.printLine "hello"`: the compiler asks for `printLine(...)` instead of quietly printing an empty line and dropping the text.
 
 When calls are nested, a `do` block belongs to the **outermost** call written without parentheses, just like in Ruby:
 
@@ -450,16 +450,16 @@ end
 
 main do
   let hello = makeGreeter("Hello")
-  let szia = makeGreeter("Szia")
+  let hola = makeGreeter("Hola")
 
   IO.printLine(hello("Ada"))
-  IO.printLine(szia("Béla"))
+  IO.printLine(hola("José"))
 end
 ```
 
 ```output filename="OUTPUT"
 Hello, Ada!
-Szia, Béla!
+Hola, José!
 ```
 
 `makeGreeter` returned long ago, but each block still remembers the `greeting` it was created with.
@@ -514,29 +514,41 @@ end
 2
 ```
 
-This works with the standard library's functions and with your own (`twice`) alike. A block stored in a binding first is a different story: it holds copies, so its reassignments are lost.
+This works with the standard library's functions and with your own (`twice`) alike. A block stored in a binding first is a different story: it works on copies, so its reassignments would be lost. Rather than let that happen quietly, the compiler refuses it:
 
 ```kex filename="lost_update.kex"
 main do
   var plates = 0
-  let addPlate = { plates += 1 }
+  let addPlate = { plates += 1 }  # ERROR: this assigns `plates`, a `var` from outside the block, and the change would be lost
   addPlate()
   addPlate()
   IO.printLine(plates)
 end
 ```
 
-```output filename="OUTPUT"
-0
+The full message also says what to do: have the block return the new value, and assign it where the `var` lives.
+
+```kex filename="plates.kex"
+main do
+  var plates = 0
+  let addPlate = { |n| n + 1 }
+  plates = addPlate(plates)
+  plates = addPlate(plates)
+  IO.printLine(plates)
+end
 ```
 
-For the same reason, a counter in the style of JavaScript doesn't count:
+```output filename="OUTPUT"
+2
+```
+
+For the same reason, a counter in the style of JavaScript doesn't compile:
 
 ```kex filename="counter.kex"
 let makeCounter -> Block<Integer> do
   var n = 0
   return do
-    n += 1
+    n += 1  # ERROR: this assigns `n`, a `var` from outside the block
     n
   end
 end
@@ -548,15 +560,7 @@ main do
 end
 ```
 
-```output filename="OUTPUT"
-1
-1
-```
-
-Every call starts again from the captured `n = 0`.
-
-> [!CAUTION]
-> The output above is what the default BEAM backend prints. The tree-walking interpreter (`kex -R`) currently shares the variable instead, and prints `2` for `lost_update.kex` and `1`, `2` for `counter.kex`. Don't write code that depends on either behavior.
+Each call would start again from the captured `n = 0` and return `1` forever, so Kex stops you before you rely on it.
 
 > [!TIP]
 > **Keep state where it is visible.** Accumulate with an inline block or, better, with `reduce`: `[1, 2, 3].reduce(0) { |sum, n| sum + n }`. When state really has to live between calls, give it its own process (see [Processes](../processes/)).
@@ -660,31 +664,31 @@ let greet(guest: Guest, greeting: String) -> String = "${greeting}, ${guest.name
 main do
   let guests = [
     Guest { name: "Ada", age: 36 },
-    Guest { name: "Béla", age: 17 },
-    Guest { name: "Cecília", age: 52 }
+    Guest { name: "José", age: 17 },
+    Guest { name: "Chloé", age: 52 }
   ]
 
   IO.printLine(guests.map(&.name))                  # { |g| g.name }
   IO.printLine(guests.sortBy(&.age).map(&.name))
   IO.printLine(guests.map(&.name.upperCase))        # chains work, too
-  IO.printLine(guests.map(&.greet("Szia")))         # and arguments
+  IO.printLine(guests.map(&.greet("Hello")))        # and arguments
   IO.printLine(guests.map(&.age).map(~(+)(1)))      # { |age| age + 1 }
   guests.map(&.name).each(~IO.printLine)            # { |name| IO.printLine(name) }
 end
 ```
 
 ```output filename="OUTPUT"
-["Ada", "Béla", "Cecília"]
-["Béla", "Ada", "Cecília"]
-["ADA", "BÉLA", "CECÍLIA"]
-["Szia, Ada!", "Szia, Béla!", "Szia, Cecília!"]
+["Ada", "José", "Chloé"]
+["José", "Ada", "Chloé"]
+["ADA", "JOSÉ", "CHLOÉ"]
+["Hello, Ada!", "Hello, José!", "Hello, Chloé!"]
 [37, 18, 53]
 Ada
-Béla
-Cecília
+José
+Chloé
 ```
 
-Thanks to UFCS, `&.greet("Szia")` works for your own functions exactly as `&.upperCase` does for the standard library's.
+Thanks to UFCS, `&.greet("Hello")` works for your own functions exactly as `&.upperCase` does for the standard library's.
 
 If you come from Ruby, your fingers will type some spellings that Kex rejects. The compiler tells you what to write instead:
 
@@ -710,14 +714,14 @@ let lastItem(items) = items()
 
 main do
   let list = shoppingList do
-    "túró"
+    "yogurt"
     "bread"
-    "pogácsa"
+    "scones"
   end
   IO.printLine(list)
 
   let single = lastItem do
-    "túró"
+    "yogurt"
     "bread"
   end
   IO.printLine(single)
@@ -725,7 +729,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-["túró", "bread", "pogácsa"]
+["yogurt", "bread", "scones"]
 bread
 ```
 
@@ -740,13 +744,13 @@ let shoppingList(items: Block<[String]>) -> [String] = items()
 
 main do
   let guestsComing = true
-  let snacks = ["chips", "pogácsa"]
+  let snacks = ["chips", "scones"]
 
   let list = shoppingList do
-    "túró"
+    "yogurt"
     "bread"
     ...snacks
-    "extra túró" if guestsComing
+    "extra yogurt" if guestsComing
     "salad" if false
   end
   IO.printLine(list)
@@ -758,11 +762,11 @@ end
 ```
 
 ```output filename="OUTPUT"
-["túró", "bread", "chips", "pogácsa", "extra túró"]
+["yogurt", "bread", "chips", "scones", "extra yogurt"]
 []
 ```
 
-`...snacks` inserted `"chips"` and `"pogácsa"` one by one. The guard on `"extra túró"` held, so it made the list, while the salad stayed at the shop (sorry). An empty block gives an empty list.
+`...snacks` inserted `"chips"` and `"scones"` one by one. The guard on `"extra yogurt"` held, so it made the list, while the salad stayed at the shop (sorry). An empty block gives an empty list.
 
 Since every line is an element, a `let` inside a collecting block is an element too, and a useless one. This example won't compile:
 
@@ -789,14 +793,14 @@ main do
   let list = shoppingList do
     "bread"
     "${guests} eggs"
-    "${guests * 100} g túró"
+    "${guests * 100} g flour"
   end
   IO.printLine(list)
 end
 ```
 
 ```output filename="OUTPUT"
-["bread", "6 eggs", "600 g túró"]
+["bread", "6 eggs", "600 g flour"]
 ```
 
 ### Builder blocks
@@ -827,10 +831,10 @@ main do
   let vegetarian = false
 
   let dinner = menu "Ada" do |m|
-    m.starter("lángos")
-    m.mainCourse("gulyás") if !vegetarian
-    m.mainCourse("lecsó") if vegetarian
-    m.dessert("somlói galuska")
+    m.starter("bruschetta")
+    m.mainCourse("lasagne") if !vegetarian
+    m.mainCourse("risotto") if vegetarian
+    m.dessert("tiramisu")
   end
 
   dinner.each do |dish|
@@ -840,9 +844,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-starter: lángos
-main course: gulyás
-dessert: somlói galuska
+starter: bruschetta
+main course: lasagne
+dessert: tiramisu
 ```
 
 Guards and spreads work exactly as before. Notice also that `menu "Ada" do |m| ... end` left out the parentheses, which is where paren-less calls shine.
@@ -868,7 +872,7 @@ It opens the file, runs the block with the handle, closes the handle and returns
 main do
   let written = FS.File.open("guests.txt", FS.Write) do |file|
     file.printLine("Ada")
-    file.printLine("Béla")
+    file.printLine("José")
     "two guests written"
   end
   IO.printLine(written)
@@ -953,7 +957,7 @@ The pages below take one language at a time. The Haskell, Ruby and Elixir pages 
 - [Kex vs Elixir](../kex-vs-elixir/): the same VM, the same processes and atoms, but with static types, typed messages, no rebinding of `let`, and `serving` instead of hand-written GenServer callbacks.
 - [Kex vs TypeScript](../kex-vs-typescript/): a small delivery tracker ported step by step, showing nominal records, optionals instead of `undefined`, exhaustive sum types, immutable lists and errors as values.
 
-All examples use Kex 0.4.0-rc.5. The snippets in the other languages show the equivalent idea, while the Kex snippets are programs that you can run. On the TypeScript page, a step may reuse types and functions from the steps before it. When a comparison touches something new, it links to the chapter of the guide that explains it properly, so you can read the comparison first and dive deeper later.
+All examples use Kex 0.4.0-rc.6. The snippets in the other languages show the equivalent idea, while the Kex snippets are programs that you can run. On the TypeScript page, a step may reuse types and functions from the steps before it. When a comparison touches something new, it links to the chapter of the guide that explains it properly, so you can read the comparison first and dive deeper later.
 
 ---
 
@@ -1000,25 +1004,25 @@ end
 
 compiled do
   let MENU = [
-    Dish { name: "lángos", price: 1500 },
-    Dish { name: "gulyás", price: 3200 }
+    Dish { name: "ramen", price: 1200 },
+    Dish { name: "gyoza", price: 600 }
   ]
   let TOTAL = MENU.map(&.price).sum
-  let EXTRAS = { bread: 300, salad: 900 }
+  let EXTRAS = { edamame: 400, rice: 200 }
 end
 
 main do
-  MENU.each { |dish| IO.printLine("${dish.name}: ${dish.price} Ft") }
-  IO.printLine("Total: ${TOTAL} Ft")
+  MENU.each { |dish| IO.printLine("${dish.name}: ${dish.price} yen") }
+  IO.printLine("Total: ${TOTAL} yen")
   IO.printLine(EXTRAS)
 end
 ```
 
 ```output filename="OUTPUT"
-lángos: 1500 Ft
-gulyás: 3200 Ft
-Total: 4700 Ft
-{ bread: 300, salad: 900 }
+ramen: 1200 yen
+gyoza: 600 yen
+Total: 1800 yen
+{ edamame: 400, rice: 200 }
 ```
 
 > [!NOTE]
@@ -1072,28 +1076,6 @@ end
 ```
 
 The [Fibonacci](https://en.wikipedia.org/wiki/Fibonacci_sequence) numbers are computed with the slow, doubly recursive definition, but only once, on your machine, while compiling. The program that ships is a list literal.
-
-### Baked in at build time
-
-A compile-time value is fixed when the program is built. That's usually what you want, but keep it in mind for anything that changes over time:
-
-```kex filename="built_on.kex"
-compiled do
-  let BUILT_ON = Date.today
-end
-
-main do
-  IO.printLine("This program was built on ${BUILT_ON}.")
-  IO.printLine("Today is ${Date.today}.")
-end
-```
-
-```output filename="EXAMPLE OUTPUT"
-This program was built on 2026-11-27.
-Today is 2026-11-27.
-```
-
-When you run the file with `kex built_on.kex`, it is compiled and run right away, so the two lines agree. Compile it once with `kex -c`, which builds the program without running it, then run the result next week, and only the second line moves on.
 
 ### When compile-time code fails
 
@@ -1335,11 +1317,23 @@ This is how a small DSL (see [Blocks and small DSLs](../blocks/)) can cost nothi
 
 ## Keep compile-time code pure
 
-Compile-time code runs in the compiler, once, before your program exists. Effects there don't do what they look like they do:
+Compile-time code runs in the compiler, once, before your program exists. Anything there that reaches outside the program wouldn't do what it looks like it does. A line printed while compiling would show up in the build, not when the program runs, and a date read while compiling would be frozen into the program forever. So the compiler refuses it:
+
+```kex filename="built_on.kex"
+compiled do
+  let BUILT_ON = Date.today  # ERROR: this call reaches outside the program (through `Time.nowNanos`), and compile-time code must be pure
+end
+
+main do
+  IO.printLine("This program was built on ${BUILT_ON}.")
+end
+```
+
+The error names the call deep down that touches the outside world, here the clock behind `Date.today`. The same goes for printing, reading files or the environment, processes and the network, whether you call them in the block itself or in a function the block calls. You can't `rescue` your way around it either:
 
 ```kex filename="noisy.kex"
 compiled do
-  IO.printLine("compiling...")
+  IO.printLine("compiling...")  # ERROR: this call reaches outside the program (through `IO.printLine`), and compile-time code must be pure
   let ANSWER = 42
 end
 
@@ -1348,66 +1342,59 @@ main do
 end
 ```
 
-Build it with `kex -c`, then run the result. `-o` picks the directory the files go to, `-q` keeps the compiler quiet, and the main module is written as `kex_<file name>.beam`:
+The fix is to do it at runtime, in `main` or a `foul` function, where effects belong. Because of this rule, the same source and the same compiler always build the same program, and the compiler can keep the results of a `compiled` block between builds instead of running it again.
 
-```sh
-kex -c -q -o build noisy.kex
-kex build/kex_noisy.beam
-```
+## Build settings
 
-```output filename="OUTPUT"
-compiling...
-42
-```
-
-`compiling...` was printed by the `kex -c` step. Running the built program only prints `42`. The current compiler does not reject this, but treat everything inside `compiled do` as pure code with two deliberate exceptions: `ENV.get` and `Kex.embed`.
-
-## Reading the build environment
-
-The first exception is `ENV.get`, whose value is baked into the program:
+Sometimes you do want a build to differ: a community and an enterprise edition, a build tag, a feature switch. The build gets those as explicit settings instead of reading them from somewhere. Each one is given on the command line with `--define KEY=VALUE` (or `-D`, as often as you need), and compile-time code reads them from `Kex.BUILD_ARGS`, a `Map<String, String>`:
 
 ```kex filename="edition.kex"
 compiled do
-  let EDITION = ENV.get("APP_EDITION", "community")
+  let EDITION = Kex.BUILD_ARGS.get("edition", "community")
   let BANNER = "Photo share (${EDITION} edition)"
 end
 
 main do
   IO.printLine(BANNER)
-  IO.printLine(ENV.get("APP_EDITION", "not set at runtime"))
 end
 ```
 
 ```output filename="OUTPUT"
 Photo share (community edition)
-not set at runtime
 ```
 
-The difference shows when you build and run separately:
+Nothing was defined, so `get` fell back to `"community"`. Now build it with a setting, then run the result. `kex -c` builds the program without running it, `-o` picks the directory the files go to, `-q` keeps the compiler quiet, and the main module is written as `kex_<file name>.beam`:
 
 ```sh
-APP_EDITION=enterprise kex -c -q -o build edition.kex
+kex -c -q -o build --define edition=enterprise edition.kex
 kex build/kex_edition.beam
 ```
 
 ```output filename="OUTPUT"
 Photo share (enterprise edition)
-not set at runtime
 ```
 
-The variable was set while compiling, so the banner says "enterprise". It was not set while running, so the runtime `ENV.get` falls back to its default.
+The setting existed only while compiling. Its value was baked into `BANNER`, and the built program doesn't need, or see, any `--define`. That's also why reading `Kex.BUILD_ARGS` anywhere outside a `compiled` block is an error:
+
+```kex filename="runtime_args.kex"
+main do
+  IO.printLine(Kex.BUILD_ARGS.get("edition", "community"))  # ERROR: `Kex.BUILD_ARGS` holds the build's settings, which exist only while the program is built
+end
+```
+
+The settings are always strings. Convert one in the block, as in `Kex.BUILD_ARGS.get("port", "8080").to(Integer)`, so the program gets a value of the right type. When the same key is defined twice, the later `--define` wins.
 
 > [!CAUTION]
-> A value read at compile time is part of the built program, so anyone with the program can read it. Never bake passwords, tokens or connection strings in this way, and remember that a different build environment gives a different program. Read real configuration at runtime.
+> A value read at compile time is part of the built program, so anyone with the program can read it. Never bake passwords, tokens or connection strings in this way, and remember that different settings give a different program. Read real configuration at runtime.
 
 ## Embedding files
 
-The second exception is `Kex.embed`. It reads a file while compiling and puts its contents into the program as a `String`, and it doesn't need a `compiled` block:
+The one way compile-time code reads a file is `Kex.embed`. A file it names is a declared input of the build, just like the source itself. It reads a file while compiling and puts its contents into the program as a `String`, and it doesn't need a `compiled` block:
 
 ```text filename="data/guests.txt"
 Ada
-Béla
-Cecília
+Grace
+Yuki
 ```
 
 ```kex filename="invitations.kex"
@@ -1419,7 +1406,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-["Ada", "Béla", "Cecília"]
+["Ada", "Grace", "Yuki"]
 3 guests invited
 ```
 
@@ -1440,7 +1427,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-["Ada", "Béla", "Cecília"]
+["Ada", "Grace", "Yuki"]
 3
 ```
 
@@ -1534,6 +1521,7 @@ A call is an effect when it can observe or change the world outside the function
 | Randomness | `Random.integer`, `Random.shuffle` |
 | Network | HTTP clients, sockets |
 | Concurrency | `Task.start`, `Process.spawn`, sending messages |
+| Other programs | `System.run`, `System.exit` |
 
 Purity is decided per function, not per module. A module can mix pure helpers with foul functions, and a `let` function is pure wherever it appears. There is no `foul module` and no `foul` block: one look at a definition tells you whether it has effects.
 
@@ -2142,8 +2130,7 @@ where is the 'd'?
 
 `describeRoll` returns a plain `String`. That is allowed now, because the `rescue` has a value for every failure the `.try` can produce. The arms work exactly like `match` arms: they match the error's constructors, they can take the data out of them (`t`, `n`), and they can have `when` guards. The first arm that matches wins, so the more specific `TooManyDice` arm comes first.
 
-> [!CAUTION]
-> The compiler does not check yet that the arms cover every error. An error which none of the arms match stops the program at runtime. List every constructor, or end the arms with a `_ => ...` catch-all.
+The compiler checks that the arms cover every error, just as it does for a `match`. Leave out the `MissingD` arm, and it says ``this `.try` can fail with MissingD (DiceError), which no arm of the `rescue` takes: add an arm for each, or a catch-all `_ => ...` ``.
 
 ### Catch-all rescue and fallback values
 
@@ -2372,7 +2359,7 @@ Most of these work on optionals too: `map`, `into` and `or`, with `set?` and `no
 ```kex filename="transform.kex"
 main do
   IO.printLine(Integer.parse("4").map { |n| n * 2 })
-  IO.printLine(Integer.parse("-4").into { |n| n > 0 then Ok(n) else Error("must be positive") })
+  IO.printLine(Integer.parse("-4").mapError(~message).into { |n| n > 0 then Ok(n) else Error("must be positive") })
   IO.printLine(Integer.parse("x").mapError(~message))
   IO.printLine(Integer.parse("x").or(0))
   IO.inspect(Integer.parse("x").to(Optional))
@@ -2387,7 +2374,7 @@ Error("expected a digit at 0")
 None : Optional
 ```
 
-`map` only runs its block on a success. `into` is for a block which can fail itself: with `map` we would get a `Result` wrapped inside another `Result`. `~message` passes the `message` function of the parse error as the block (see [partial application](../functions/#currying-and-partial-application)).
+`map` only runs its block on a success. `into` is for a block which can fail itself: with `map` we would get a `Result` wrapped inside another `Result`. The block has to fail with the same error type as the value it started from, so the second line turns the parse error into a `String` first. `~message` passes the `message` function of the parse error as the block (see [partial application](../functions/#currying-and-partial-application)).
 
 > [!IMPORTANT]
 > **The argument of `.or` is always evaluated**, even when the value is present, because it is an ordinary argument. `.or(0)` costs nothing, but avoid putting expensive or effectful calls there. Use `match` or `if let` for those.
@@ -2642,12 +2629,12 @@ bottlesOf : Integer -> String -> String
 let bottlesOf(nr, something) = "${nr} bottles of ${something} on the wall"
 
 main do
-  IO.printLine(bottlesOf(99, "pálinka"))
+  IO.printLine(bottlesOf(99, "lemonade"))
 end
 ```
 
 ```output filename="OUTPUT"
-99 bottles of pálinka on the wall
+99 bottles of lemonade on the wall
 ```
 
 The function's last parameters can define default arguments:
@@ -2657,13 +2644,13 @@ bottlesOf : Integer -> String -> String
 let bottlesOf(nr, something = "beer") = "${nr} bottles of ${something} on the wall"
 
 main do
-  IO.printLine(bottlesOf(99, "pálinka"))
+  IO.printLine(bottlesOf(99, "lemonade"))
   IO.printLine(bottlesOf(99))
 end
 ```
 
 ```output filename="OUTPUT"
-99 bottles of pálinka on the wall
+99 bottles of lemonade on the wall
 99 bottles of beer on the wall
 ```
 
@@ -2961,7 +2948,7 @@ end
 20
 ```
 
-Of course you can pass named functions just as easily:
+Of course you can pass named functions just as easily. Put a `~` in front of the name:
 
 ```kex
 let runTwiceFor(n: Number, fn: (Number -> Number)) do
@@ -2971,13 +2958,29 @@ end
 let double(n) = n * 2
 
 main do
-  IO.printLine(runTwiceFor(3, double))
+  IO.printLine(runTwiceFor(3, ~double))
 end
 ```
 
 ```output filename="OUTPUT"
 12
 ```
+
+The `~` is needed because a bare name is a call in Kex: `double` alone would mean calling `double` with no arguments. Since `double` takes one, the compiler stops you:
+
+```kex
+let runTwiceFor(n: Number, fn: (Number -> Number)) do
+  fn(fn(n))
+end
+
+let double(n) = n * 2
+
+main do
+  IO.printLine(runTwiceFor(3, double)) # ERROR: `double` takes 1 parameter, and a bare name is a call: write `~double` for the function itself, or `double(...)` to call it
+end
+```
+
+We will see more of `~` in [Currying and partial application](#currying-and-partial-application).
 
 ## Uniform Function Call Syntax and chaining
 
@@ -3194,11 +3197,11 @@ The `kex` command on your `PATH` is a small dispatcher: it runs whichever compil
 | `tey kex use 0.4.0` | Make `kex` run that version |
 | `tey kex which` | Print the path of the compiler `kex` currently runs |
 
-This guide is written for Kex 0.4.0-rc.5, so select it:
+This guide is written for Kex 0.4.0-rc.6, so select it:
 
 ```sh
-tey kex install 0.4.0-rc.5
-tey kex use 0.4.0-rc.5
+tey kex install 0.4.0-rc.6
+tey kex use 0.4.0-rc.6
 kex --version
 ```
 
@@ -3433,7 +3436,7 @@ For the examples in this chapter, create a small shopping list called `groceries
 ```text filename="groceries.txt"
 bread
 cheese
-túró
+yogurt
 ```
 
 The filesystem lives in the `FS` module, and reading a whole file is a single call to `FS.File.read`:
@@ -3451,9 +3454,9 @@ end
 ```output filename="OUTPUT"
 bread
 cheese
-túró
+yogurt
 
-Ok("bread\ncheese\ntúró\n") : Result<String, ?>
+Ok("bread\ncheese\nyogurt\n") : Result<String, ?>
 ```
 
 `printLine` showed the text, but `inspect` reveals what we really got back: not a `String`, but a `String` wrapped in `Ok`. Reading a file can fail, so `FS.File.read` returns a [`Result`](../types/result/):
@@ -3506,8 +3509,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-Ok(["bread", "cheese", "túró"]) : Result<[String], ?>
-["BREAD", "CHEESE", "TÚRÓ"]
+Ok(["bread", "cheese", "yogurt"]) : Result<[String], ?>
+["BREAD", "CHEESE", "YOGURT"]
 ```
 
 Shouting your shopping list is optional.
@@ -3627,7 +3630,7 @@ using FS
 
 main do
   FS.File.write("shopping.txt", "bread\ncheese\n")
-  FS.File.append("shopping.txt", "túró\n")
+  FS.File.append("shopping.txt", "yogurt\n")
 
   IO.printLine(FS.File.read("shopping.txt"))
   IO.printLine(FS.File.exists?("shopping.txt"))
@@ -3640,7 +3643,7 @@ end
 ```output filename="OUTPUT"
 bread
 cheese
-túró
+yogurt
 
 true
 false
@@ -3691,7 +3694,7 @@ Ok(Just("bread")) : Result<Optional<String>, ?>
 Ok(Just("cheese")) : Result<Optional<String>, ?>
 ```
 
-Each `readLine` reads the next line and moves forward in the file, so we never got to the túró. The result is wrapped twice, and both wrappers mean something. You get `Ok(Just(line))` for a line, `Ok(None)` once the file has run out, and an `Error` if reading itself failed, for example because the bytes aren't valid UTF-8.
+Each `readLine` reads the next line and moves forward in the file, so we never got to the yogurt. The result is wrapped twice, and both wrappers mean something. You get `Ok(Just(line))` for a line, `Ok(None)` once the file has run out, and an `Error` if reading itself failed, for example because the bytes aren't valid UTF-8.
 
 > [!CAUTION]
 > An open handle holds on to an operating system resource, so it has to be closed with `close`. If you open one by hand, every way out of your code has to close it, including early `return`s and failures. That is easy to get wrong, so prefer the block form below.
@@ -3773,7 +3776,7 @@ using FS
 
 main do
   FS.File.open("groceries.txt", FS.Read) do |file|
-    file.printLine("more túró")  # ERROR: `printLine` expects argument 1 to be
+    file.printLine("more yogurt")  # ERROR: `printLine` expects argument 1 to be
                                  # FileHandle<A, CanWrite>, but got
                                  # FileHandle<CanRead, CannotWrite>
   end
@@ -3796,7 +3799,7 @@ foul report(out, items) do
 end
 
 main do
-  let items = ["bread", "cheese", "túró"]
+  let items = ["bread", "cheese", "yogurt"]
   report(IO.out, items)
 
   FS.File.open("list.txt", FS.Write) do |file|
@@ -3811,7 +3814,7 @@ end
 Shopping list:
 - bread
 - cheese
-- túró
+- yogurt
 4
 ```
 
@@ -3916,13 +3919,13 @@ None : Optional
 
 ## JSON
 
-[JSON](https://en.wikipedia.org/wiki/JSON) is the lingua franca of configuration files and web services. The `JSON` module parses it into ordinary Kex values: an object becomes a `Map` with string keys, an array becomes a list, and `null` becomes `None`:
+[JSON](https://en.wikipedia.org/wiki/JSON) is the lingua franca of configuration files and web services. The `JSON` module parses it into ordinary Kex values: an object becomes a `Map` with string keys, an array becomes a list, and `null` becomes `Null`:
 
 ```kex filename="json.kex"
 using JSON
 
 main do
-  let text = `{"name": "túró", "tags": ["dairy", "fresh"], "quantity": 2, "brand": null}`
+  let text = `{"name": "yogurt", "tags": ["dairy", "fresh"], "quantity": 2, "brand": null}`
   match JSON.parse(text) do
     Ok(value) => IO.inspect(value)
     Error(e)  => IO.printLine("not JSON: ${e}")
@@ -3934,33 +3937,36 @@ end
 ```
 
 ```output filename="OUTPUT"
-{ "brand": None, "name": "túró", "quantity": 2, "tags": ["dairy", "fresh"] } : Map
+{ "brand": Null, "name": "yogurt", "quantity": 2, "tags": ["dairy", "fresh"] } : Map
 Error(UnexpectedCharacter("expected object key", 1)) : Result<?, JSONError>
 Error(UnexpectedEnd(5)) : Result<?, JSONError>
 ```
 
-Notice that the keys came back sorted: a `Map` doesn't remember the order they were written in. Broken input gives a `JSONError` with the position where the parser gave up. The backticks are handy here, since JSON is full of `"` characters which would need escaping otherwise.
+Notice that the keys came back sorted: a `Map` doesn't remember the order they were written in. And `null` is not `None`: `JSON.Null` is a value of its own, so a field set to `null` and a field that is missing stay different things. Broken input gives a `JSONError` with the position where the parser gave up. The backticks are handy here, since JSON is full of `"` characters which would need escaping otherwise.
 
-### Narrowing `Any`
+### Narrowing a `JSON.Value`
 
-The compiler cannot know what shape a JSON document will have before it reads it, so `parse` has to return the most general type there is:
+The compiler cannot know what shape a JSON document will have before it reads it, so `parse` returns a `JSON.Value`, a union of everything a JSON document can hold:
 
 ```kex filename="stdlib"
 # Under JSON:
-parse : String -> Result<Any, JSONError>
+type Value = String | Integer | Float | Bool | Null | [Value] | {String: Value}
+
+parse : String -> Result<Value, JSONError>
 ```
 
-You can print and compare an `Any`, but not much else: `value.get("name")` won't compile, since not every value is a map. To use it, first narrow it with a type pattern in a `match`, where `f: {String: Any}` only matches if the value is really a map (`{String: Any}` is the short way to write `Map<String, Any>`):
+You can print and compare a `Value`, but not much else: `value.get("name")` won't compile, since not every value is a map. To use it, first narrow it with a type pattern in a `match`, where `f: {String: Value}` only matches if the value is really a map (`{String: Value}` is the short way to write `Map<String, Value>`):
 
 ```kex filename="narrow.kex"
 using JSON
 
-describeValue : Any -> String
+describeValue : Value -> String
 let describeValue(value) = match value do
-  text: String     => "the text '${text}'"
-  n: Integer       => "the number ${n}"
-  f: {String: Any} => "an object with ${f.count} fields"
-  _                => "something else"
+  text: String       => "the text '${text}'"
+  n: Integer         => "the number ${n}"
+  f: {String: Value} => "an object with ${f.count} fields"
+  Null               => "nothing at all"
+  _                  => "something else"
 end
 
 foul show(text: String) do
@@ -3968,19 +3974,21 @@ foul show(text: String) do
 end
 
 main do
-  show(`"túró"`)
+  show(`"yogurt"`)
   show(`42`)
   show(`{"a": 1, "b": 2}`)
   show(`[1, 2]`)
+  show(`null`)
   show(`{broken`)
 end
 ```
 
 ```output filename="OUTPUT"
-the text 'túró'
+the text 'yogurt'
 the number 42
 an object with 2 fields
 something else
+nothing at all
 not JSON at all
 ```
 
@@ -3988,7 +3996,7 @@ The arms are tried from top to bottom, and the first type that fits wins. Inside
 
 ### From JSON to records
 
-Valid JSON can still have the wrong fields, or a `"lots"` where a number should be. The safest approach is to check everything once, at the edge of the program, and turn the document into a [record](../records/). From then on the rest of the code works with an `Item`, not with an `Any`:
+Valid JSON can still have the wrong fields, or a `"lots"` where a number should be. The safest approach is to check everything once, at the edge of the program, and turn the document into a [record](../records/). From then on the rest of the code works with an `Item`, not with a `Value`:
 
 ```kex filename="items.kex"
 using JSON
@@ -4003,7 +4011,7 @@ type ItemProblem = NotJSON(JSONError)
                  | MissingField(String)
                  | WrongType(String)
 
-textField : Map<String, Any> -> String -> Result<String, ItemProblem>
+textField : Map<String, Value> -> String -> Result<String, ItemProblem>
 let textField(fields, key) do
   match fields.get(key) do
     None        => Error(MissingField(key))
@@ -4014,7 +4022,7 @@ let textField(fields, key) do
   end
 end
 
-numberField : Map<String, Any> -> String -> Result<Integer, ItemProblem>
+numberField : Map<String, Value> -> String -> Result<Integer, ItemProblem>
 let numberField(fields, key) do
   match fields.get(key) do
     None        => Error(MissingField(key))
@@ -4029,8 +4037,8 @@ parseItem : String -> Result<Item, ItemProblem>
 let parseItem(text) do
   let value = JSON.parse(text).mapError { |e| NotJSON(e) }.try
   let fields = match value do
-    f: {String: Any} => f
-    _                => return Error(NotAnObject)
+    f: {String: Value} => f
+    _                  => return Error(NotAnObject)
   end
 
   Ok(Item {
@@ -4040,16 +4048,16 @@ let parseItem(text) do
 end
 
 main do
-  IO.inspect(parseItem(`{"name": "túró", "quantity": 2}`))
-  IO.inspect(parseItem(`{"name": "túró", "quantity": "lots"}`))
-  IO.inspect(parseItem(`{"name": "túró"}`))
-  IO.inspect(parseItem(`["túró", 2]`))
+  IO.inspect(parseItem(`{"name": "yogurt", "quantity": 2}`))
+  IO.inspect(parseItem(`{"name": "yogurt", "quantity": "lots"}`))
+  IO.inspect(parseItem(`{"name": "yogurt"}`))
+  IO.inspect(parseItem(`["yogurt", 2]`))
   IO.inspect(parseItem(`{"name": `))
 end
 ```
 
 ```output filename="OUTPUT"
-Ok(Item { name: "túró", quantity: 2 }) : Result<Item, ?>
+Ok(Item { name: "yogurt", quantity: 2 }) : Result<Item, ?>
 Error(WrongType("quantity")) : Result<?, ItemProblem>
 Error(MissingField("quantity")) : Result<?, ItemProblem>
 Error(NotAnObject) : Result<?, ItemProblem>
@@ -4073,7 +4081,7 @@ end
 main do
   let basket = [
     Item { name: "bread", quantity: 1 },
-    Item { name: "túró", quantity: 2 }
+    Item { name: "yogurt", quantity: 2 }
   ]
   IO.printLine(JSON.stringify(basket))
   IO.printLine(JSON.stringify({ shop: "corner", open: true, owner: None }))
@@ -4081,7 +4089,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-[{"name":"bread","quantity":1},{"name":"túró","quantity":2}]
+[{"name":"bread","quantity":1},{"name":"yogurt","quantity":2}]
 {"open":true,"owner":null,"shop":"corner"}
 ```
 
@@ -4100,7 +4108,7 @@ Continue with [Streams and feeds](../streams/).
 
 Where the two differ is mostly in what the compiler knows. Kex is statically typed, so a message, a result or a struct field has a declared shape that is checked before the program runs. Kex also separates pure functions from effectful ones, and a GenServer's protocol is declared instead of being a convention between `handle_call` clauses and wrapper functions. This page goes topic by topic: the Elixir version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0-rc.5 and Elixir 1.19.
+The comparison targets Kex 0.4.0-rc.6 and Elixir 1.19.
 
 ## At a glance
 
@@ -4602,7 +4610,7 @@ If you have written [Haskell](https://en.wikipedia.org/wiki/Haskell), a lot of K
 
 The surface, though, looks more like Ruby than Haskell, and a few decisions go the other way on purpose. Ordinary evaluation is eager, function application needs parentheses, and effects are marked with a keyword instead of being encoded in the type of every action. This page walks through the topics one by one: first the Haskell version, then the Kex equivalent, and then what is the same, what differs and why.
 
-The comparison targets Kex 0.4.0-rc.5 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
+The comparison targets Kex 0.4.0-rc.6 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
 
 ## At a glance
 
@@ -5124,7 +5132,7 @@ If you know [Ruby](https://en.wikipedia.org/wiki/Ruby_(programming_language)), K
 
 Underneath, however, Kex is a statically typed functional language. There are no objects or classes, values never change, there is no `nil`, and functions which print to the screen have to say so. Code that looks the same as it would in Ruby can be semantically completely different, so this page goes through the places where your Ruby instincts will help you and where they will lead you astray. Each section shows the Ruby version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0-rc.5 and plain Ruby 3, without Rails, the Sorbet type checker or RBS signatures (a signature format, checked by tools like Steep).
+The comparison targets Kex 0.4.0-rc.6 and plain Ruby 3, without Rails, the Sorbet type checker or RBS signatures (a signature format, checked by tools like Steep).
 
 ## At a glance
 
@@ -5549,7 +5557,7 @@ Continue with [Syntax and control flow](../syntax/), [Functions and blocks](../f
 
 Instead of a list of features, let's port something: a tiny delivery tracker. It has parcels, a recipient who may be missing, a status that changes as the parcel moves, and some code that prints what is going on. Each step starts with TypeScript, then shows the Kex version and what changes in meaning. You can read the page in order or jump to the topic you need.
 
-The comparison targets Kex 0.4.0-rc.5 and TypeScript 5 with `strict` enabled.
+The comparison targets Kex 0.4.0-rc.6 and TypeScript 5 with `strict` enabled.
 
 ## At a glance
 
@@ -6553,7 +6561,7 @@ main do
   let url = URL.build("https", "orchard.example", ["shop", "plum jam"], query).try
   IO.printLine(url)
 
-  let form = URI.Form.from([("name", "Ada Lovelace"), ("fruit", "körte")])
+  let form = URI.Form.from([("name", "Ada Lovelace"), ("fruit", "açaí")])
   IO.printLine(form.encode)
 end
 ```
@@ -6561,7 +6569,7 @@ end
 ```output filename="OUTPUT"
 fruit=plum%20%26%20pear&ripe
 https://orchard.example/shop/plum%20jam?fruit=plum%20%26%20pear&ripe
-name=Ada+Lovelace&fruit=k%C3%B6rte
+name=Ada+Lovelace&fruit=a%C3%A7a%C3%AD
 ```
 
 A query entry's value is an `Optional`, since `?ripe` is a key without any value. HTML forms use a slightly different encoding, where a space becomes `+` instead of `%20`, so they have their own `URI.Form` type.
@@ -6633,7 +6641,7 @@ The kinds you will meet most are `Parse`, `Connect`, `Timeout`, `Limit` and `Clo
 using Net.HTTP
 
 foul hello(request: Request<Binary>, context: Context) -> Response<Binary> do
-  Response.text(200, "Jó napot!")
+  Response.text(200, "Good day!")
 end
 
 main do
@@ -6662,7 +6670,7 @@ end
 ```output filename="OUTPUT"
 200
 text/plain; charset=utf-8
-Jó napot!
+Good day!
 404 success? false
 ```
 
@@ -6856,8 +6864,8 @@ main do
     customer.close
   end
 
-  let answer = TCP.connectTo("${address}") do |conn|
-    conn.printLine("Dóra")
+  let answer = TCP.connect("${address}") do |conn|
+    conn.printLine("Yuki")
     conn.readLine
   end
 
@@ -6873,13 +6881,13 @@ end
 ```
 
 ```output filename="OUTPUT"
-Clerk heard: Dóra
-Customer heard: One ticket for Dóra, enjoy the show!
+Clerk heard: Yuki
+Customer heard: One ticket for Yuki, enjoy the show!
 ```
 
-`TCP.bind` starts listening, and `accept` waits for the next connection, here for at most two seconds. `TCP.connectTo` with a block connects, runs the block with the connection, closes it, and returns the block's value in an `Ok`. On both sides, `printLine` sends one line of text and `readLine` receives one, just like on the console.
+`TCP.bind` starts listening, and `accept` waits for the next connection, here for at most two seconds. `TCP.connect` with a block connects, runs the block with the connection, closes it, and returns the block's value in an `Ok`. On both sides, `printLine` sends one line of text and `readLine` receives one, just like on the console.
 
-Reading can fail, so `readLine` returns a `Result`. Inside it is an `Optional`, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connectTo`, the customer ends up with three layers, and the `match` takes them apart in one go. The clerk is less careful: `.try` gives up on a broken connection, and `or` writes the ticket for `nobody` when the customer hung up.
+Reading can fail, so `readLine` returns a `Result`. Inside it is an `Optional`, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connect`, the customer ends up with three layers, and the `match` takes them apart in one go. The clerk is less careful: `.try` gives up on a broken connection, and `or` writes the ticket for `nobody` when the customer hung up.
 
 When nobody shows up or nobody listens, you get the usual `NetError`:
 
@@ -6894,7 +6902,7 @@ main do
   end
   listener.close
 
-  match TCP.connectTo("127.0.0.1:1") do
+  match TCP.connect("127.0.0.1:1") do
     Ok(_)        => IO.printLine("Connected?!")
     Error(error) => IO.printLine("connect: ${error.kind}")
   end
@@ -6924,7 +6932,7 @@ main do
     peer.close
   end
 
-  let conn = TCP.connectTo("${address}").try
+  let conn = TCP.connect("${address}").try
   IO.inspect(conn.receiveLine(64, 1.second).map { |b| b.to(String) })
   IO.inspect(conn.receiveLine(10, 1.second).map { |b| b.to(String) })
   IO.inspect(conn.receiveExactly(4, 1.second).map { |b| b.to(String) })
@@ -6961,11 +6969,11 @@ Each `receive` function also takes a timeout as its last argument. Without one, 
 using Net.Socket
 
 main do
-  let socket = UDP.bindTo("127.0.0.1:0").try
+  let socket = UDP.bind("127.0.0.1:0").try
   let here = socket.localAddress.try
 
   UDP.sendTo(socket, here, "hello".to(Binary).try).try
-  UDP.sendTo(socket, here, "jó szórakozást".to(Binary).try).try
+  UDP.sendTo(socket, here, "enjoy the show".to(Binary).try).try
 
   let first = UDP.receiveFrom(socket, 64).try
   IO.printLine(first.data.to(String).or("?"))
@@ -7021,8 +7029,8 @@ using Net.HTTP, except: [ClientOptions]
 
 foul echoBack(socket: Connection) -> Void do
   match socket.receiveMessage do
-    Ok(Text(text)) => do
-      socket.send(Text("You said: ${text}"))
+    Ok(TextMessage(text)) => do
+      socket.send(TextMessage("You said: ${text}"))
       echoBack(socket)
     end
     _ => socket.close
@@ -7035,9 +7043,9 @@ end
 
 foul hear(socket: Connection) do
   match socket.receiveMessage(timeout: Just(300.millisecond)) do
-    Ok(Text(text)) => IO.printLine(text)
-    Ok(_)          => IO.printLine("Something that isn't text")
-    Error(error)   => IO.printLine("${error.kind}: ${error.message}")
+    Ok(TextMessage(text)) => IO.printLine(text)
+    Ok(_)                 => IO.printLine("Something that isn't text")
+    Error(error)          => IO.printLine("${error.kind}: ${error.message}")
   end
 end
 
@@ -7047,9 +7055,9 @@ main do
   let url = "ws://${server.localAddress}/socket"
 
   let socket = WebSocket.connect(url).try
-  socket.send(Text("Szia!")).try
+  socket.send(TextMessage("Hello!")).try
   hear(socket)
-  socket.send(Text("Hány jegy maradt?")).try
+  socket.send(TextMessage("How many tickets are left?")).try
   hear(socket)
   hear(socket)
 
@@ -7059,8 +7067,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-You said: Szia!
-You said: Hány jegy maradt?
+You said: Hello!
+You said: How many tickets are left?
 Timeout: WebSocket operation timed out
 ```
 
@@ -7070,6 +7078,7 @@ A few details are worth knowing:
 
 - `WebSocket.upgrade` hands the block the client's `handshake`, so you can look at the subprotocols it offers before you decide. `Accept` takes the connection handler, extra response headers, and the subprotocol to agree on (`None` here).
 - The function is called `receiveMessage`, since `receive` is the keyword for a process's mailbox.
+- A message is a `TextMessage`, a `BinaryMessage` or a `CloseMessage`, which carries the peer's status code and reason.
 - Without a timeout, `receiveMessage` waits as long as the connection stays open. A quiet WebSocket is normal, and not an error. A `Timeout` means that nothing arrived in time, while `Closed` means that the connection is gone.
 - `Net.HTTP` and `Net.HTTP.WebSocket` both have a `ClientOptions` record. Importing both needs `except:` to keep the name unambiguous.
 - `Reject(response)` instead of `Accept` turns the handshake down, for example when the client asks for a subprotocol you don't support.
@@ -7117,7 +7126,7 @@ Continue with [Compile-time programming](../compiled/).
 
 Kex is a functional programming language that looks a lot like Ruby, but is statically typed, keeps its values immutable and clearly separates code that has side effects from code that has none. Programs run on the [Erlang BEAM](https://en.wikipedia.org/wiki/BEAM_(Erlang_virtual_machine)) virtual machine or on Kex's own interpreter.
 
-This chapter is a quick tour. Each idea gets a short example and a link to the chapter that explains it properly, so don't worry if not everything sticks the first time. To keep things tasty, we'll build a tiny [lángos](https://en.wikipedia.org/wiki/L%C3%A1ngos) stand along the way.
+This chapter is a quick tour. Each idea gets a short example and a link to the chapter that explains it properly, so don't worry if not everything sticks the first time. To keep things tasty, we'll build a tiny [crêpe](https://en.wikipedia.org/wiki/Cr%C3%AApe) stand along the way.
 
 ## How to read this guide
 
@@ -7126,12 +7135,12 @@ The chapters build on each other, so reading them in order works best. A few con
 - A code block with a `main` is a complete program. Its output follows in a block titled **OUTPUT**.
 - `# ERROR:` comments mark lines the compiler rejects, with the message it prints. These examples are meant to fail, and a fixed version usually follows.
 - Blocks titled **stdlib** are excerpts from the standard library, shown so you can see a type or a signature.
-- Hungarian food appears more often than strictly necessary.
+- Food appears more often than strictly necessary.
 
 Coming from Ruby, Elixir, Haskell or TypeScript? [Kex vs X](../comparisons/) sums up what is familiar and what is different, and you can read it before or after the guide.
 
 > [!NOTE]
-> Kex is still before version 1.0, and the language changes between releases without deprecation cycles. This guide follows 0.4.0-rc.5, a pre-release of 0.4.0.
+> Kex is still before version 1.0, and the language changes between releases without deprecation cycles. This guide follows 0.4.0-rc.6, a pre-release of 0.4.0.
 
 ## Hello, Kex
 
@@ -7139,12 +7148,12 @@ Every program starts at its `main` block:
 
 ```kex filename="hello.kex"
 main do
-  IO.printLine("Szia, Kex!")
+  IO.printLine("Hello, Kex!")
 end
 ```
 
 ```output filename="OUTPUT"
-Szia, Kex!
+Hello, Kex!
 ```
 
 `do ... end` will look familiar if you have written Ruby or Elixir. `IO.printLine` prints a line of text, and `main` is the place where the program is allowed to do it. More on that in a moment.
@@ -7157,21 +7166,21 @@ Bindings created with `let` never change:
 
 ```kex filename="immutable.kex"
 main do
-  let price = 900
-  price = 1200      # ERROR: cannot assign to immutable binding: price
+  let price = 500
+  price = 600       # ERROR: cannot assign to immutable binding: price
 end
 ```
 
-The compiler refuses to run this program. When you read `let price = 900`, you can be sure `price` is `900` everywhere below it, no matter what other code runs in between. When an algorithm really needs a binding that changes, `var` creates one. Even then only the binding changes: lists, maps and records are never modified in place. A function that "adds" an element gives you a new list and leaves the original alone.
+The compiler refuses to run this program. When you read `let price = 500`, you can be sure `price` is `500` everywhere below it, no matter what other code runs in between. When an algorithm really needs a binding that changes, `var` creates one. Even then only the binding changes: lists, maps and records are never modified in place. A function that "adds" an element gives you a new list and leaves the original alone.
 
 [Syntax and control flow](../syntax/) covers bindings, `var` and the rest of the basic syntax.
 
 ## Pure functions and foul ones
 
-Our stand sells plain lángos for 900 forints and every topping costs 250 more. That's a function:
+Our stand sells plain crêpes for 500 yen and every topping costs 150 more. That's a function:
 
 ```kex filename="price.kex"
-let priceOf(toppings: Integer) -> Integer = 900 + toppings * 250
+let priceOf(toppings: Integer) -> Integer = 500 + toppings * 150
 
 main do
   IO.printLine(priceOf(0))
@@ -7180,8 +7189,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-900
-1400
+500
+800
 ```
 
 `priceOf` is a [pure function](https://en.wikipedia.org/wiki/Pure_function): it takes a number and gives back a number, and the same input always gives the same output. It can't print, read files or talk to the network. If you try, the program won't compile:
@@ -7190,17 +7199,17 @@ end
 let priceOf(toppings: Integer) -> Integer do
   IO.printLine("Calculating...")  # ERROR: cannot call foul function 'IO.printLine'
                                   # from pure context
-  900 + toppings * 250
+  500 + toppings * 150
 end
 ```
 
 Functions that are allowed to have side effects are declared with `foul` instead of `let`. A `foul` function can call pure functions too:
 
 ```kex filename="receipt.kex"
-let priceOf(toppings: Integer) -> Integer = 900 + toppings * 250
+let priceOf(toppings: Integer) -> Integer = 500 + toppings * 150
 
 foul printReceipt(toppings: Integer) do
-  IO.printLine("Lángos with ${toppings} toppings: ${priceOf(toppings)} HUF")
+  IO.printLine("Crêpe with ${toppings} toppings: ${priceOf(toppings)} yen")
 end
 
 main do
@@ -7210,8 +7219,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-Lángos with 0 toppings: 900 HUF
-Lángos with 3 toppings: 1650 HUF
+Crêpe with 0 toppings: 500 yen
+Crêpe with 3 toppings: 950 yen
 ```
 
 `main` is foul as well, which is why it could print in the first example.
@@ -7226,25 +7235,25 @@ This split shapes how Kex programs are usually built: a pure core that calculate
 Any function can be called with its first argument in front of a dot. `priceOf(2)` and `2.priceOf` are the same call:
 
 ```kex filename="ufcs.kex"
-let priceOf(toppings: Integer) -> Integer = 900 + toppings * 250
+let priceOf(toppings: Integer) -> Integer = 500 + toppings * 150
 
 main do
   IO.printLine(priceOf(2))
   IO.printLine(2.priceOf)
 
   let orders = [0, 2, 1, 3]
-  let total = orders.map(~priceOf).filter { |p| p > 1000 }.sum
+  let total = orders.map(~priceOf).filter { |p| p > 700 }.sum
   IO.printLine(total)
 end
 ```
 
 ```output filename="OUTPUT"
-1400
-1400
-4200
+800
+800
+1750
 ```
 
-This is called [Uniform Function Call Syntax](https://en.wikipedia.org/wiki/Uniform_function_call_syntax), or UFCS. It lets you write a chain that reads in the order things happen: take the orders, price each one (`~priceOf` passes the function itself to `map`), keep the ones over 1000 forints, then add them up.
+This is called [Uniform Function Call Syntax](https://en.wikipedia.org/wiki/Uniform_function_call_syntax), or UFCS. It lets you write a chain that reads in the order things happen: take the orders, price each one (`~priceOf` passes the function itself to `map`), keep the ones over 700 yen, then add them up.
 
 In Ruby, `orders.map` would call a method of the list object. Kex has no objects or classes. `map`, `filter` and `sum` are ordinary functions that take a list as their first argument, and the dot is just a more readable way to call them.
 
@@ -7256,29 +7265,29 @@ Kex checks the types of the whole program before it runs, but you rarely have to
 
 ```kex filename="inference.kex"
 main do
-  let price = 900
-  let name = "lángos"
-  let toppings = ["sour cream", "cheese"]
-  let menu = { "classic": 900, "cheesy": 1200 }
+  let price = 500
+  let name = "crêpe"
+  let toppings = ["chocolate", "banana"]
+  let menu = { "classic": 500, "chocolate": 650 }
 
   IO.inspect(price)
   IO.inspect(name)
   IO.inspect(toppings)
-  IO.inspect(menu.get("cheesy"))
+  IO.inspect(menu.get("chocolate"))
 end
 ```
 
 ```output filename="OUTPUT"
-900 : Integer
-"lángos" : String
-["sour cream", "cheese"] : [String]
-Just(1200) : Optional<Integer>
+500 : Integer
+"crêpe" : String
+["chocolate", "banana"] : [String]
+Just(650) : Optional<Integer>
 ```
 
 Calling a function with the wrong kind of value is caught before anything runs:
 
 ```kex filename="wrong_type.kex"
-let priceOf(toppings: Integer) -> Integer = 900 + toppings * 250
+let priceOf(toppings: Integer) -> Integer = 500 + toppings * 150
 
 main do
   IO.printLine(priceOf("two"))  # ERROR: `priceOf` expects argument 1 to be
@@ -7291,34 +7300,34 @@ end
 Counting toppings is a bit simplistic. Our toppings deserve a type of their own, one that lists every possible kind:
 
 ```kex filename="toppings.kex"
-type Topping = SourCream | Cheese | Garlic | Extra(String)
+type Topping = Chocolate | Banana | Cheese | Extra(String)
 
 priceOf : Topping -> Integer
-let priceOf(SourCream) = 250
-let priceOf(Cheese)    = 300
-let priceOf(Garlic)    = 100
-let priceOf(Extra(_))  = 400
+let priceOf(Chocolate) = 150
+let priceOf(Banana)    = 100
+let priceOf(Cheese)    = 200
+let priceOf(Extra(_))  = 250
 
 let toppingName(topping: Topping) -> String do
   match topping do
-    SourCream    => "sour cream"
+    Chocolate    => "chocolate"
+    Banana       => "banana"
     Cheese       => "cheese"
-    Garlic       => "garlic"
     Extra(thing) => "extra ${thing}"
   end
 end
 
 main do
-  let order = [SourCream, Cheese, Extra("kolbász")]
+  let order = [Chocolate, Banana, Extra("whipped cream")]
 
   IO.printLine(order.map(~toppingName).join(", "))
-  IO.printLine(900 + order.map(~priceOf).sum)
+  IO.printLine(500 + order.map(~priceOf).sum)
 end
 ```
 
 ```output filename="OUTPUT"
-sour cream, cheese, extra kolbász
-1850
+chocolate, banana, extra whipped cream
+1000
 ```
 
 A `Topping` is exactly one of the four alternatives, and `Extra` carries a `String` describing the extra. `priceOf` has one clause per alternative, and `toppingName` does the same with `match` arms. Both pick the alternative that fits the value. `Extra(thing)` also takes the string out of an `Extra`, so the arm can use it.
@@ -7328,9 +7337,9 @@ The compiler knows every alternative, so it notices when one is forgotten:
 ```kex filename="forgotten.kex"
 let toppingName(topping: Topping) -> String do
   match topping do  # ERROR: non-exhaustive match on Topping:
-                    # missing case(s) Garlic, Extra
-    SourCream => "sour cream"
-    Cheese    => "cheese"
+                    # missing case(s) Cheese, Extra
+    Chocolate => "chocolate"
+    Banana    => "banana"
   end
 end
 ```
@@ -7343,21 +7352,21 @@ Kex has no `null` or `nil`. A value that might be missing has an optional type, 
 
 ```kex filename="menu.kex"
 main do
-  let menu = { "classic": 900, "cheesy": 1200, "garlic": 1000 }
+  let menu = { "classic": 500, "chocolate": 650, "banana": 600 }
 
-  IO.printLine(menu.get("cheesy").or(0))
+  IO.printLine(menu.get("chocolate").or(0))
   IO.printLine(menu.get("pizza").or(0))
 
-  if let Just(price) = menu.get("garlic")
-    IO.printLine("Garlic lángos costs ${price} HUF")
+  if let Just(price) = menu.get("banana")
+    IO.printLine("A banana crêpe costs ${price} yen")
   end
 end
 ```
 
 ```output filename="OUTPUT"
-1200
+650
 0
-Garlic lángos costs 1000 HUF
+A banana crêpe costs 600 yen
 ```
 
 There is no pizza on the menu, so `menu.get("pizza")` is `None`, and `or(0)` provides a fallback. You can't accidentally use a missing price as a number: the compiler insists that you handle `None` first. The [Optional chapter](../types/optional/) explains the ways to do that.
@@ -7369,7 +7378,7 @@ There are no exceptions either. An operation that can fail returns a `Result`, w
 ```kex filename="order.kex"
 foul order(input: String) do
   match Integer.parse(input) do
-    Ok(n)    => IO.printLine("Frying ${n} lángos")
+    Ok(n)    => IO.printLine("Making ${n} crêpes")
     Error(_) => IO.printLine("'${input}' is not a number")
   end
 end
@@ -7381,7 +7390,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-Frying 3 lángos
+Making 3 crêpes
 'three' is not a number
 ```
 
@@ -7399,13 +7408,13 @@ record Order do
 end
 
 make Order do
-  let price = 900 + @toppings.count * 250
-  let summary = "${@customer}: ${@toppings.count} toppings, ${price} HUF"
+  let price = 500 + @toppings.count * 150
+  let summary = "${@customer}: ${@toppings.count} toppings, ${price} yen"
   let pay -> This = New { paid?: true }
 end
 
 main do
-  let order = Order { customer: "Ada", toppings: ["sour cream", "cheese"] }
+  let order = Order { customer: "Ada", toppings: ["chocolate", "banana"] }
   let paid = order.pay
 
   IO.printLine(order.summary)
@@ -7415,7 +7424,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-Ada: 2 toppings, 1400 HUF
+Ada: 2 toppings, 800 yen
 false
 true
 ```
@@ -7429,21 +7438,21 @@ A `make` block is not a class. `order.summary` is the function `summary` called 
 Because Kex runs on the BEAM, it inherits Erlang's [actor](https://en.wikipedia.org/wiki/Actor_model)-style concurrency: lightweight processes that share nothing and talk through messages. The simplest way to use it is a `Task`, which runs a piece of work in another process and gives you the result later:
 
 ```kex filename="kitchen.kex"
-let fry(toppings: Integer) -> Integer = 900 + toppings * 250
+let cook(toppings: Integer) -> Integer = 500 + toppings * 150
 
 main do
-  let first  = Task.start do fry(1) end
-  let second = Task.start do fry(3) end
+  let first  = Task.start do cook(1) end
+  let second = Task.start do cook(3) end
 
   IO.printLine(first.await.or(0) + second.await.or(0))
 end
 ```
 
 ```output filename="OUTPUT"
-2800
+1600
 ```
 
-Both lángos are fried at the same time. `await` waits for a task and returns a `Result`, because the work in the other process might fail. [Processes and tasks](../processes/) and [Typed servers](../servers/) cover concurrency, but they build on everything before them, so read the earlier chapters first.
+Both crêpes are made at the same time. `await` waits for a task and returns a `Result`, because the work in the other process might fail. [Processes and tasks](../processes/) and [Typed servers](../servers/) cover concurrency, but they build on everything before them, so read the earlier chapters first.
 
 Kex can also run your program with its built-in interpreter (`kex -R`). [Getting started](../getting-started/) shows both ways.
 
@@ -7548,7 +7557,7 @@ let list = [[1], original, [4, 5]]  # [[1], [2, 3], [4, 5]]
 A tuple can hold values of different types. You can take it apart with a pattern similar to a list pattern:
 
 ```kex
-let location = ("Budapest", 47.5, 19.04)  # (String, Float, Float)
+let location = ("Lisbon", 38.72, -9.14)  # (String, Float, Float)
 
 let (city, lat, lon) = location
 ```
@@ -7556,7 +7565,7 @@ let (city, lat, lon) = location
 Use `_` for a value you do not need:
 
 ```kex
-let location = ("Budapest", 47.5, 19.04)  # (String, Float, Float)
+let location = ("Lisbon", 38.72, -9.14)  # (String, Float, Float)
 
 let (_, lat, lon) = location
 ```
@@ -7726,6 +7735,8 @@ Hello from shop!
 
 There are two kinds of packages. An **application** has an entry point and can be run, while a **library** only has modules for other packages to use. Pass `--app` or `--lib` to say which one you want; without either, `tey new` asks. To turn a directory you already have into a package, use `tey init` (or `tey init --lib`) inside it.
 
+The directory is named after the package. To put it somewhere else, give the directory after the name: `tey new shop ~/src/shop-main --app` creates the package `shop` in `~/src/shop-main`.
+
 ## The manifest
 
 `package.kex` describes the package. It is written in Kex, so it can have comments:
@@ -7739,9 +7750,7 @@ package "shop" do
   # Project commands, run as "tey NAME" and listed by "tey help":
   # command("bench", run: "script/bench.kex", description: "Run the benchmarks")
 
-  entrypoint("src/main.kex")
-
-  target("shop", entrypoint: "src/main.kex")
+  target("shop", entrypoint: "src/main.kex", default: true)
 end
 ```
 
@@ -7751,12 +7760,11 @@ end
 | `description("...")` | One line about what the package is for |
 | `kex(">= 0.3.0")` | The Kex versions the package works with |
 | `license("MIT")` | The license it is released under |
-| `entrypoint("src/main.kex")` | What `tey run` runs. Libraries have none |
-| `target("shop", entrypoint: ...)` | A program `tey build` produces |
+| `target("shop", entrypoint: ...)` | A program `tey build` produces, and the file it starts from. Libraries have none |
 | `command(...)` | A command of your own, see [below](#project-commands) |
 | `tey("name", git: ...)` | A dependency, see [below](#dependencies) |
 
-`entrypoint` is what `tey run` starts during development, while each `target` is a program `tey build` produces. A fresh application uses the same file for both.
+Each `target` is a program, named after its first argument, that starts from its `entrypoint`. A package can have several, say the shop itself and an admin tool. `tey run` builds the targets when something changed and runs the one marked `default: true`, or the only one there is.
 
 Set `kex(...)` to the oldest version you have actually tested with. Tey refuses to resolve dependencies (`tey add`, `tey update`, or `tey install` without a lockfile) with a compiler that doesn't satisfy it.
 
@@ -7793,7 +7801,7 @@ totalOf : [Item] -> Integer
 let totalOf(items) = items.reduce(0) { |sum, i| sum + i.price }
 
 receipt : [Item] -> String
-let receipt(items) = "${items.count} items, ${totalOf(items)} HUF"
+let receipt(items) = "${items.count} items, ${totalOf(items)} yen"
 ```
 
 The entry point turns each argument into an item, and prints the receipt:
@@ -7813,10 +7821,10 @@ tey run notebook notebook pen
 ```
 
 ```output filename="OUTPUT"
-3 items, 2250 HUF
+3 items, 2250 yen
 ```
 
-Two notebooks and a pen, that's 2250 forints. Don't panic, a forint is not much money.
+Two notebooks and a pen, that's 2250 yen. The yen has no cents, so whole numbers are enough for every price.
 
 ## Tests
 
@@ -7866,7 +7874,7 @@ tey build
 ```
 
 ```output filename="OUTPUT"
-1 items, 450 HUF
+1 items, 450 yen
 ```
 
 Yes, "1 items". Fixing the plural is left as an exercise to the reader. (Write the spec first!)
@@ -7883,7 +7891,7 @@ Let's say a friend wrote a library called `thanks`, which knows how to say thank
 module Thanks
 
 thankYou : String -> String
-let thankYou("hu") = "Köszönjük!"
+let thankYou("es") = "¡Gracias!"
 let thankYou("de") = "Danke!"
 let thankYou(_)    = "Thank you!"
 ```
@@ -7923,7 +7931,7 @@ using Thanks
 
 main(args) do
   IO.printLine(receipt(args.map(~item)))
-  IO.printLine(Thanks.thankYou("hu"))
+  IO.printLine(Thanks.thankYou("es"))
 end
 ```
 
@@ -7932,8 +7940,8 @@ tey run notebook pen
 ```
 
 ```output filename="OUTPUT"
-2 items, 1350 HUF
-Köszönjük!
+2 items, 1350 yen
+¡Gracias!
 ```
 
 With `using Thanks`, `thankYou` would work on its own too. Writing `Thanks.` makes it clear where it comes from.
@@ -7995,7 +8003,7 @@ using Shop.Cart
 
 main(args) do
   ["notebook", "pen", "stapler"].each do |product|
-    IO.printLine("${product}: ${priceOf(product)} HUF")
+    IO.printLine("${product}: ${priceOf(product)} yen")
   end
 end
 ```
@@ -8005,9 +8013,9 @@ tey prices
 ```
 
 ```output filename="OUTPUT"
-notebook: 900 HUF
-pen: 450 HUF
-stapler: 1000 HUF
+notebook: 900 yen
+pen: 450 yen
+stapler: 1000 yen
 ```
 
 Anything else, like `pwd` above, is a shell command line, run from the package root. Extra arguments after the command name, as in `tey prices a b`, are passed on. `tey help` lists the package's commands at the end of its output:
@@ -9005,9 +9013,9 @@ main do
   end
 
   printer.send(Print("Ada"))
-  printer.send(Print("Béla"))
+  printer.send(Print("Grace"))
   printer.send(SwitchOff)
-  printer.send(Print("Cecília"))
+  printer.send(Print("Zoë"))
 
   Task.sleep(100.millisecond)
   IO.printLine(printer.alive?)
@@ -9016,12 +9024,12 @@ end
 
 ```output filename="OUTPUT"
 Printing a ticket for Ada
-Printing a ticket for Béla
+Printing a ticket for Grace
 The printer is off
 false
 ```
 
-The printer keeps receiving in a `loop` until `SwitchOff` arrives, then `break`s out and finishes. Messages from one sender arrive in the order they were sent, so both tickets are printed before the printer goes off. Cecília's ticket is sent to a process that no longer exists, and silently goes nowhere. `alive?` confirms that the printer has finished.
+The printer keeps receiving in a `loop` until `SwitchOff` arrives, then `break`s out and finishes. Messages from one sender arrive in the order they were sent, so both tickets are printed before the printer goes off. Zoë's ticket is sent to a process that no longer exists, and silently goes nowhere. `alive?` confirms that the printer has finished.
 
 ### Getting an answer
 
@@ -9057,7 +9065,7 @@ Sending yourself along with a message is so common that `sendFrom` does it for y
 main do
   let clerk = spawn do
     receive do |customer|
-      "standing" => customer.send("Here you go, jó szórakozást!")
+      "standing" => customer.send("Here you go, enjoy the show!")
       other      => customer.send("Sorry, no ${other} tickets left")
     end
   end
@@ -9071,7 +9079,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-Here you go, jó szórakozást!
+Here you go, enjoy the show!
 ```
 
 ### Waiting with a timeout
@@ -9246,13 +9254,13 @@ Names become really useful with supervisors (see below), which may replace a cra
 
 Processes crash. A bug, a missing file, or a lost connection can end one at any moment. Erlang's famous motto is "let it crash": instead of guarding every line against every possible error, let the failing process die, and let another process notice and deal with it.
 
-`Process.exit(pid, reason)` ends a process with a reason, so it is a handy way to simulate a crash. A process can ask to be told when another one ends by **monitoring** it:
+`pid.kill(reason)` ends a process with a reason, so `Process.self.kill(...)` is a handy way to simulate a crash. A process can ask to be told when another one ends by **monitoring** it:
 
 ```kex filename="monitor.kex"
 main do
   let worker = spawn do
     receive do
-      :boom => Process.exit(Process.self, :paper_jam)
+      :boom => Process.self.kill(:paper_jam)
     end
   end
 
@@ -9284,7 +9292,7 @@ main do
   let middle = spawn do
     let worker = spawn do
       receive do
-        :boom => Process.exit(Process.self, :paper_jam)
+        :boom => Process.self.kill(:paper_jam)
       end
     end
 
@@ -9324,7 +9332,7 @@ Here is everything you can do with a process handle so far:
 | `pid.link` | Exit together with the process if either crashes |
 | `pid.unlink` | Remove the link |
 | `Process.self` | The current process |
-| `Process.exit(pid, reason)` | End a process with `reason` |
+| `pid.kill(reason)` | End a process with `reason` |
 | `Process.register(pid, :name)` | Give a process a name |
 | `Process.whereIs(:name)` | Find a named process, as an `Optional` |
 
@@ -9335,7 +9343,7 @@ Often you don't need a long-running process at all. You just want to compute som
 ```kex filename="tasks.kex"
 main do
   let sum = Task.start { (1..10).sum }
-  let shout = Task.start { "Cecília".upperCase }
+  let shout = Task.start { "Zoë".upperCase }
 
   IO.inspect(sum.await)
   IO.inspect(shout.await)
@@ -9344,7 +9352,7 @@ end
 
 ```output filename="OUTPUT"
 Ok(55) : Result<Integer, ?>
-Ok("CECÍLIA") : Result<String, ?>
+Ok("ZOË") : Result<String, ?>
 ```
 
 `await` returns a [`Result`](../types/result/), since the work might fail in the other process. No `spawn`, `send` or `receive` was needed. `Task` is an ordinary library built on top of them.
@@ -9401,7 +9409,7 @@ A task that crashes doesn't take the caller down. Its `await` returns an `Error`
 
 ```kex filename="task_failure.kex"
 foul harvest(fruit: String) -> String do
-  Process.exit(Process.self, :no_such_tree) if fruit == "banana"
+  Process.self.kill(:no_such_tree) if fruit == "banana"
   "a crate of ${fruit}s"
 end
 
@@ -9465,7 +9473,7 @@ foul office(tickets: Integer) do
       sender.send(tickets)
       office(tickets)
     end
-    PowerCut => Process.exit(Process.self, :power_cut)
+    PowerCut => Process.self.kill(:power_cut)
   end
 end
 
@@ -9537,7 +9545,7 @@ When one child crashes, the strategy decides which of its siblings restart with 
 ```kex filename="venue.kex"
 foul staff do
   receive do
-    :crash => Process.exit(Process.self, :crash)
+    :crash => Process.self.kill(:crash)
   end
 end
 
@@ -9636,7 +9644,7 @@ Tuples are a quick way to group a few values, but their positions have no names.
 
 ## Declaring a record
 
-A tuple such as `("Mirkó", 1, 100)` could describe a hero, but anyone reading it has to guess what `1` and `100` mean, and nothing stops you from swapping them by accident. A record gives every value a name:
+A tuple such as `("Beowulf", 1, 100)` could describe a hero, but anyone reading it has to guess what `1` and `100` mean, and nothing stops you from swapping them by accident. A record gives every value a name:
 
 ```kex filename="hero.kex"
 record Hero do
@@ -9646,7 +9654,7 @@ record Hero do
 end
 
 main do
-  let hero = Hero { name: "Mirkó", level: 1, health: 100 }
+  let hero = Hero { name: "Beowulf", level: 1, health: 100 }
 
   IO.printLine(hero.name)
   IO.printLine(hero.level)
@@ -9657,11 +9665,11 @@ end
 ```
 
 ```output filename="OUTPUT"
-Mirkó
+Beowulf
 1
-Mirkó is level 1
-Hero { name: "Mirkó", level: 1, health: 100 }
-Hero { name: "Mirkó", level: 1, health: 100 } : Hero
+Beowulf is level 1
+Hero { name: "Beowulf", level: 1, health: 100 }
+Hero { name: "Beowulf", level: 1, health: 100 } : Hero
 ```
 
 The `record` keyword declares a new type called `Hero`. Each line between `do` and `end` declares a field with its type, using the same `name : Type` notation as [separate function declarations](../functions/#separate-declarations). Record names start with a capital letter, just like every other type.
@@ -9686,22 +9694,22 @@ record Hero do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó" }
+  let beowulf = Hero { name: "Beowulf" }
   let boss = Hero { name: "Grumpy Dragon", level: 40, health: 9000 }
 
-  IO.printLine(mirko)
+  IO.printLine(beowulf)
   IO.printLine(boss)
   IO.printLine(boss.alive?)
 end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Mirkó", level: 1, health: 100, alive?: true }
+Hero { name: "Beowulf", level: 1, health: 100, alive?: true }
 Hero { name: "Grumpy Dragon", level: 40, health: 9000, alive?: true }
 true
 ```
 
-`mirko` only supplied a `name`, so the other fields took their defaults. `boss` overrode `level` and `health`, but kept the default for `alive?`. Fields without a default, like `name`, are mandatory.
+`beowulf` only supplied a `name`, so the other fields took their defaults. `boss` overrode `level` and `health`, but kept the default for `alive?`. Fields without a default, like `name`, are mandatory.
 
 Field names follow the same rules as [binding names](../syntax/#binding-names). Boolean fields usually end with `?`, just like predicate functions.
 
@@ -9717,7 +9725,7 @@ record Hero do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó" }
+  let beowulf = Hero { name: "Beowulf" }
   let boss = Hero { name: "Grumpy Dragon", level: 40, nickname: "Grumpy" }
   # ERROR: `Hero.nickname` expects String?, but got String
 end
@@ -9733,18 +9741,18 @@ record Hero do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó" }
+  let beowulf = Hero { name: "Beowulf" }
   let boss = Hero { name: "Grumpy Dragon", level: 40, nickname: Just("Grumpy") }
 
-  IO.printLine(mirko)
+  IO.printLine(beowulf)
   IO.printLine(boss)
   IO.printLine("Beware of ${boss.nickname.or("the nameless")}!")
-  IO.printLine("Beware of ${mirko.nickname.or("the nameless")}!")
+  IO.printLine("Beware of ${beowulf.nickname.or("the nameless")}!")
 end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Mirkó", level: 1, nickname: None }
+Hero { name: "Beowulf", level: 1, nickname: None }
 Hero { name: "Grumpy Dragon", level: 40, nickname: Just("Grumpy") }
 Beware of Grumpy!
 Beware of the nameless!
@@ -9764,17 +9772,17 @@ end
 
 main do
   let nobody = Hero { level: 3 }              # ERROR: missing mandatory field `name` constructing `Hero`
-  let typo = Hero { name: "Mirkó", levle: 2 } # ERROR: record `Hero` has no field `levle`. It has level, name
+  let typo = Hero { name: "Beowulf", levle: 2 } # ERROR: record `Hero` has no field `levle`. It has level, name
   let wrong = Hero { name: 42 }               # ERROR: `Hero.name` expects String, but got Integer
 
-  let hero = Hero { name: "Mirkó" }
+  let hero = Hero { name: "Beowulf" }
   hero.level = 2                              # ERROR: cannot assign to immutable binding: hero
 end
 ```
 
 The last error is the same one you saw for [immutable bindings](../syntax/#binding-names). The [Updating records](#updating-records) section shows what to do instead.
 
-Watch out for the field syntax, too: record fields always use `:`, so writing `Hero { name = "Mirkó" }` is a syntax error (`expected '}' to close record, got =`).
+Watch out for the field syntax, too: record fields always use `:`, so writing `Hero { name = "Beowulf" }` is a syntax error (`expected '}' to close record, got =`).
 
 ### Field shorthand
 
@@ -9787,9 +9795,9 @@ record Hero do
 end
 
 main do
-  let name = "Mirkó"
+  let name = "Beowulf"
   let a = Hero { name }
-  let b = Hero { name: "Mirkó" }
+  let b = Hero { name: "Beowulf" }
   let c = Hero { name, level: 9 }
 
   IO.printLine(a == b)
@@ -9824,25 +9832,25 @@ make Hero do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó" }
+  let beowulf = Hero { name: "Beowulf" }
 
-  IO.printLine(mirko.title)
-  IO.printLine(mirko.tough?)
-  IO.printLine(mirko.damageAfter(3))
-  IO.printLine(title(mirko))
+  IO.printLine(beowulf.title)
+  IO.printLine(beowulf.tough?)
+  IO.printLine(beowulf.damageAfter(3))
+  IO.printLine(title(beowulf))
 end
 ```
 
 ```output filename="OUTPUT"
-Mirkó, level 1
+Beowulf, level 1
 false
 35
-Mirkó, level 1
+Beowulf, level 1
 ```
 
 Inside a `make Hero` block every function receives an extra, invisible first parameter called `this`, which is the hero the function was called on. `this.name` reads its name. Since reading the receiver's fields is so common, `@name` is a shorthand for `this.name`.
 
-If you are coming from an object-oriented language, these may look like methods, but Kex has none. They are ordinary functions: the last line shows that `title(mirko)` and `mirko.title` are the same call, thanks to [UFCS](../functions/#uniform-function-call-syntax-and-chaining).
+If you are coming from an object-oriented language, these may look like methods, but Kex has none. They are ordinary functions: the last line shows that `title(beowulf)` and `beowulf.title` are the same call, thanks to [UFCS](../functions/#uniform-function-call-syntax-and-chaining).
 
 `@` also works for calling the other functions of the same `make` block. Inside the block you can even call them without any prefix:
 
@@ -9860,15 +9868,15 @@ make Hero do
 end
 
 main do
-  let hero = Hero { name: "Mirkó", level: 11 }
+  let hero = Hero { name: "Beowulf", level: 11 }
   IO.printLine(hero.title)
   IO.printLine(hero.formalTitle)
 end
 ```
 
 ```output filename="OUTPUT"
-Knight Mirkó
-Knight Mirkó
+Knight Beowulf
+Knight Beowulf
 ```
 
 `rank`, `@rank` and `this.rank` all call the same function. Pick one style per block: the bare name is the shortest, while `@` makes it obvious that the value comes from the receiver.
@@ -9891,16 +9899,16 @@ make Hero do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó" }
+  let beowulf = Hero { name: "Beowulf" }
 
-  IO.printLine(mirko.cheer(0))
-  IO.printLine(mirko.cheer(3))
+  IO.printLine(beowulf.cheer(0))
+  IO.printLine(beowulf.cheer(3))
 end
 ```
 
 ```output filename="OUTPUT"
-Mirkó stays silent.
-MIRKÓ: Hurray! (x3)
+Beowulf stays silent.
+BEOWULF: Hurray! (x3)
 ```
 
 The type is declared once above the clauses, but with a different arrow: `:>` means the receiver is implicit, so `Integer -> String` only lists the parameters after `this`. You can read `cheer :> Integer -> String` as "called on a hero, `cheer` takes an `Integer` and returns a `String`". A single-clause function doesn't need a declaration, since its `let` line already carries the types.
@@ -9922,16 +9930,16 @@ make Hero do
 end
 
 main do
-  IO.printLine(Hero { name: "Mirkó" }.status)
-  IO.printLine(Hero { name: "Bálint", level: 9 }.status)
-  IO.printLine(Hero { name: "Zsófi", health: 0 }.status)
+  IO.printLine(Hero { name: "Beowulf" }.status)
+  IO.printLine(Hero { name: "Gilgamesh", level: 9 }.status)
+  IO.printLine(Hero { name: "Mulan", health: 0 }.status)
 end
 ```
 
 ```output filename="OUTPUT"
-Mirkó is new here.
-Bálint is ready.
-Zsófi has fallen.
+Beowulf is new here.
+Gilgamesh is ready.
+Mulan has fallen.
 ```
 
 `@Hero { name, health: 0 }` is the clause for fallen heroes, and it binds the hero's `name` on the way. The record patterns inside work exactly as in the [Pattern matching chapter](../patterns/#records), and `@` takes any other pattern too: in a `make` block for lists, `let secondItem(@[_, x | _]) = Just(x)` works on any list with at least two elements.
@@ -9997,13 +10005,13 @@ make Dragon do
 end
 
 main do
-  IO.printLine(Hero { name: "Mirkó" }.introduce)
+  IO.printLine(Hero { name: "Beowulf" }.introduce)
   IO.printLine(Dragon { name: "Grumpy" }.introduce)
 end
 ```
 
 ```output filename="OUTPUT"
-I am Mirkó, and I am here to help.
+I am Beowulf, and I am here to help.
 I am Grumpy. All 3 of me are hungry.
 ```
 
@@ -10093,12 +10101,12 @@ record Hero do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó" }
-  let veteran = Hero { ...mirko, level: 12 }
-  let renamed = Hero { ...veteran, name: "Sir Mirkó" }
-  let confused = Hero { name: "first", ...mirko, name: "last" }
+  let beowulf = Hero { name: "Beowulf" }
+  let veteran = Hero { ...beowulf, level: 12 }
+  let renamed = Hero { ...veteran, name: "Sir Beowulf" }
+  let confused = Hero { name: "first", ...beowulf, name: "last" }
 
-  IO.printLine(mirko)
+  IO.printLine(beowulf)
   IO.printLine(veteran)
   IO.printLine(renamed)
   IO.printLine(confused.name)
@@ -10106,13 +10114,13 @@ end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Mirkó", level: 1, health: 100 }
-Hero { name: "Mirkó", level: 12, health: 100 }
-Hero { name: "Sir Mirkó", level: 12, health: 100 }
+Hero { name: "Beowulf", level: 1, health: 100 }
+Hero { name: "Beowulf", level: 12, health: 100 }
+Hero { name: "Sir Beowulf", level: 12, health: 100 }
 last
 ```
 
-`mirko` is untouched: `veteran` and `renamed` are brand new values. Entries apply from left to right, so in `confused` the spread overwrote `"first"`, then `"last"` overwrote the spread.
+`beowulf` is untouched: `veteran` and `renamed` are brand new values. Entries apply from left to right, so in `confused` the spread overwrote `"first"`, then `"last"` overwrote the spread.
 
 ### `New` inside `make`
 
@@ -10131,21 +10139,21 @@ make Hero do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó", level: 4 }
+  let beowulf = Hero { name: "Beowulf", level: 4 }
 
-  IO.printLine(mirko.levelUp)
-  IO.printLine(mirko.levelUp.levelUp.level)
-  IO.printLine(mirko.level)
+  IO.printLine(beowulf.levelUp)
+  IO.printLine(beowulf.levelUp.levelUp.level)
+  IO.printLine(beowulf.level)
 end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Mirkó", level: 5, health: 100, alive?: true }
+Hero { name: "Beowulf", level: 5, health: 100, alive?: true }
 6
 4
 ```
 
-Every call returns a new hero, so calls chain nicely, while `mirko` itself stays at level 4.
+Every call returns a new hero, so calls chain nicely, while `beowulf` itself stays at level 4.
 
 ### Several steps with `new`
 
@@ -10173,21 +10181,21 @@ make Hero do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó", level: 4 }
+  let beowulf = Hero { name: "Beowulf", level: 4 }
 
-  IO.printLine(mirko.hit(30))
-  IO.printLine(mirko.hit(30).hit(80))
-  IO.printLine(mirko)
+  IO.printLine(beowulf.hit(30))
+  IO.printLine(beowulf.hit(30).hit(80))
+  IO.printLine(beowulf)
 end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Mirkó", level: 4, health: 70, alive?: true }
-Hero { name: "Mirkó", level: 4, health: 0, alive?: false }
-Hero { name: "Mirkó", level: 4, health: 100, alive?: true }
+Hero { name: "Beowulf", level: 4, health: 70, alive?: true }
+Hero { name: "Beowulf", level: 4, health: 0, alive?: false }
+Hero { name: "Beowulf", level: 4, health: 100, alive?: true }
 ```
 
-Each assignment builds a fresh record and rebinds `new` to it. Nothing is mutated: `@health` still reads the original receiver, and `mirko` is unchanged at the end. Don't forget to `return new`, otherwise your changes are thrown away.
+Each assignment builds a fresh record and rebinds `new` to it. Nothing is mutated: `@health` still reads the original receiver, and `beowulf` is unchanged at the end. Don't forget to `return new`, otherwise your changes are thrown away.
 
 ### Starting over with `This`
 
@@ -10208,16 +10216,16 @@ make Hero do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó", level: 4 }
-  IO.printLine(mirko.fall.reborn)
+  let beowulf = Hero { name: "Beowulf", level: 4 }
+  IO.printLine(beowulf.fall.reborn)
 end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Mirkó", level: 1, health: 100, alive?: true }
+Hero { name: "Beowulf", level: 1, health: 100, alive?: true }
 ```
 
-Mirkó came back to life, but lost all of his levels. Choose `New` to keep the receiver's fields and `This` to start from scratch.
+Beowulf came back to life, but lost all of his levels. Choose `New` to keep the receiver's fields and `This` to start from scratch.
 
 `New`, `This { ... }` and `new` only make sense where there is a receiver. Elsewhere they are errors:
 
@@ -10252,7 +10260,7 @@ make Hero do
 end
 
 main do
-  let original = Hero { name: "Mirkó" }
+  let original = Hero { name: "Beowulf" }
 
   var hero = original
   hero.health = 40
@@ -10268,8 +10276,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-Hero { name: "Mirkó", level: 2, health: 40 }
-Hero { name: "Mirkó", level: 1, health: 100 }
+Hero { name: "Beowulf", level: 2, health: 40 }
+Hero { name: "Beowulf", level: 1, health: 100 }
 4
 ```
 
@@ -10293,7 +10301,7 @@ record Party do
 end
 
 main do
-  var party = Party { leader: Hero { name: "Mirkó" } }
+  var party = Party { leader: Hero { name: "Beowulf" } }
   party.leader = Hero { ...party.leader, level: 5 }
   party.gold = 250
 
@@ -10302,17 +10310,17 @@ end
 ```
 
 ```output filename="OUTPUT"
-Party { leader: Hero { name: "Mirkó", level: 5 }, gold: 250 }
+Party { leader: Hero { name: "Beowulf", level: 5 }, gold: 250 }
 ```
 
 ### Which spelling to use
 
 | Spelling | Where | Meaning |
 | --- | --- | --- |
-| `Hero { name: "Mirkó" }` | anywhere | A new record from the given fields and the defaults |
+| `Hero { name: "Beowulf" }` | anywhere | A new record from the given fields and the defaults |
 | `Hero { ...hero, level: 2 }` | anywhere | A copy of `hero` with `level` replaced |
 | `New { level: 2 }` | `make` block | A copy of `this` with `level` replaced |
-| `This { name: "Mirkó" }` | `make` block | A new record from the defaults, ignoring `this` |
+| `This { name: "Beowulf" }` | `make` block | A new record from the defaults, ignoring `this` |
 | `new.level = 2` | `make` block for a record | Rebinds the local copy `new`; return it at the end |
 | `hero.level = 2` | `var` binding | Rebinds `hero` to an updated copy |
 | `hero.levelUp!` | `var` binding | Short for `hero = hero.levelUp` |
@@ -10345,15 +10353,15 @@ end
 
 main do
   IO.printLine(Hero.Peasant.title)
-  IO.printLine(Hero.Named("Mirkó").title)
-  IO.printLine(Hero.Veteran("Old Bálint", 30).title)
+  IO.printLine(Hero.Named("Beowulf").title)
+  IO.printLine(Hero.Veteran("Old Gilgamesh", 30).title)
 end
 ```
 
 ```output filename="OUTPUT"
 Nameless peasant (level 1, 20 HP)
-Mirkó (level 1, 100 HP)
-Old Bálint (level 30, 400 HP)
+Beowulf (level 1, 100 HP)
+Old Gilgamesh (level 30, 400 HP)
 ```
 
 `Hero.Peasant` is a ready-made value, while `Hero.Named` and `Hero.Veteran` are functions that build one. By convention their names are capitalized, which makes them look like the constructors of a [sum type](../types/#sum-types).
@@ -10372,11 +10380,11 @@ module Hero do
 end
 
 main do
-  IO.printLine(Named("Mirkó"))  # ERROR: undefined function: `Named`. `Hero.Named` is not imported here
+  IO.printLine(Named("Beowulf"))  # ERROR: undefined function: `Named`. `Hero.Named` is not imported here
 end
 ```
 
-Write `Hero.Named("Mirkó")` instead. The qualified name tells the reader exactly which type is being built.
+Write `Hero.Named("Beowulf")` instead. The qualified name tells the reader exactly which type is being built.
 
 ## Generic records
 
@@ -10394,7 +10402,7 @@ end
 
 main do
   let numbers = Pair { left: 1, right: 2 }
-  let cities = Pair { left: "Budapest", right: "Vienna" }
+  let cities = Pair { left: "Lisbon", right: "Osaka" }
 
   IO.printLine(numbers.swapped)
   IO.printLine(cities.swapped)
@@ -10403,7 +10411,7 @@ end
 
 ```output filename="OUTPUT"
 Pair { left: 2, right: 1 }
-Pair { left: "Vienna", right: "Budapest" }
+Pair { left: "Osaka", right: "Lisbon" }
 ```
 
 You don't have to write `Pair<Integer>` when creating one: the compiler infers `A` from the field values.
@@ -10426,14 +10434,14 @@ let describeHero(hero: Hero) -> String do
 end
 
 main do
-  IO.printLine(describeHero(Hero { name: "Mirkó" }))
-  IO.printLine(describeHero(Hero { name: "Bálint", level: 9 }))
+  IO.printLine(describeHero(Hero { name: "Beowulf" }))
+  IO.printLine(describeHero(Hero { name: "Gilgamesh", level: 9 }))
 end
 ```
 
 ```output filename="OUTPUT"
-Mirkó is a beginner
-Bálint is level 9
+Beowulf is a beginner
+Gilgamesh is level 9
 ```
 
 The [Pattern matching chapter](../patterns/#records) showed the rest: fields you leave out, renaming a field, and taking a record apart in a `let`.
@@ -11293,18 +11301,18 @@ end
 ```
 
 ```sh filename="Terminal"
-curl http://127.0.0.1:48213/hello/J%C3%B3zsef
+curl http://127.0.0.1:48213/hello/Zo%C3%AB
 curl http://127.0.0.1:48213/files/posters/summer.pdf
-curl -d 'Jó szórakozást!' 'http://127.0.0.1:48213/echo?seats=2'
+curl -d 'Enjoy the show!' 'http://127.0.0.1:48213/echo?seats=2'
 ```
 
 ```output filename="OUTPUT"
-Hello, József!
+Hello, Zoë!
 You asked for posters/summer.pdf
-POST /echo?seats=2: Jó szórakozást!
+POST /echo?seats=2: Enjoy the show!
 ```
 
-Captured parameters arrive already decoded, so `J%C3%B3zsef` became `József`. `parameter` returns a `Result`, because a handler can ask for a name that its route doesn't have.
+Captured parameters arrive already decoded, so `Zo%C3%AB` became `Zoë`. `parameter` returns a `Result`, because a handler can ask for a name that its route doesn't have.
 
 The request body is `Binary`, raw bytes, since a client can send anything: text, an image, or garbage. `to(String)` decodes it as UTF-8 and returns an `Optional`, which is `None` if the bytes aren't valid text.
 
@@ -11651,7 +11659,7 @@ firstOf : (Integer, Integer) -> Integer
 let firstOf((a, _)) = a
 
 main do
-  let fibs = Stream.from((0, 1), nextPair).map(firstOf)
+  let fibs = Stream.from((0, 1), ~nextPair).map(~firstOf)
 
   IO.printLine(fibs.take(12))
   IO.printLine(fibs.filter(&.even?).take(5))
@@ -11665,7 +11673,7 @@ end
 [354224848179261915075]
 ```
 
-The stream walks the pairs `(0, 1)`, `(1, 1)`, `(1, 2)`, `(2, 3)` and so on, and `map(firstOf)` keeps the first number of each pair. Since we pass named functions, no block is needed at all. Thanks to [arbitrary-precision](../values/#numbers) integers, the 101st Fibonacci number is no problem either, even though it's far too big for a 64-bit integer.
+The stream walks the pairs `(0, 1)`, `(1, 1)`, `(1, 2)`, `(2, 3)` and so on, and `map(~firstOf)` keeps the first number of each pair. Since we pass named functions, captured with `~`, no block is needed at all. Thanks to [arbitrary-precision](../values/#numbers) integers, the 101st Fibonacci number is no problem either, even though it's far too big for a 64-bit integer.
 
 Filtering an infinite stream is also fine. Here are the [prime numbers](https://en.wikipedia.org/wiki/Prime_number), all of them:
 
@@ -11674,7 +11682,7 @@ prime? : Integer -> Bool
 let prime?(n) = n > 1 && (2..n).filter { |d| d * d <= n }.none? { |d| n % d == 0 }
 
 main do
-  let primes = Stream.from(2) { |n| n + 1 }.filter(prime?)
+  let primes = Stream.from(2) { |n| n + 1 }.filter(~prime?)
 
   IO.printLine(primes.take(10))
   IO.printLine(primes.drop(999).take(1))  # the 1000th prime
@@ -11728,7 +11736,7 @@ A stream can be read over and over. A file, a network connection or a keyboard c
 
 ```kex filename="queue.kex"
 main do
-  let queue = Feed.Elements(["Ada", "Béla", "Cecil", "Dóra", "Elek"])
+  let queue = Feed.Elements(["Ada", "Ben", "Cecil", "Dana", "Eve"])
 
   IO.printLine(queue.take(2))
   IO.printLine(queue.take(2))
@@ -11739,9 +11747,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-["Ada", "Béla"]
-["Cecil", "Dóra"]
-Just("Elek") : Optional<String>
+["Ada", "Ben"]
+["Cecil", "Dana"]
+Just("Eve") : Optional<String>
 None : Optional
 true
 ```
@@ -11887,7 +11895,7 @@ end
 ["a", "b", "c"]
 ```
 
-Notice the `using Stream` at the top. A stream made by `Stream.from` finds `take` on its own, but `toStream` is a `Feed` function, and for the stream it returns, the compiler only looks for `take` in `Stream` after a `using Stream`. If the compiler says a stream function is undefined, add that line.
+Notice the `using Stream` at the top. `toFeed` comes with every stream, but `toStream` belongs to the `Stream` module, so a feed only has it after a `using Stream`. Without that line the compiler says so: ``undefined function `toStream` for `Feed<String>`. `Stream` adds it``.
 
 `toFeed` turns a stream into a one-pass cursor, the way to walk a very long stream without holding on to its beginning: the third `printLine` sums a million sheep and forgets each one after adding it. `toStream` goes the other way and lets you read a feed's elements again, but to do that it has to keep everything it has read. Only use it on small feeds.
 
@@ -11924,6 +11932,8 @@ main do
   IO.printLine(coffee.byteSize)  # bytes
   IO.printLine(coffee.chars)
   IO.printLine(coffee.bytes)
+  IO.printLine("コーヒー".count)
+  IO.printLine("コーヒー".byteSize)
 end
 ```
 
@@ -11932,15 +11942,17 @@ end
 6
 ['k', 'á', 'v', 'é']
 [107, 195, 161, 118, 195, 169]
+4
+12
 ```
 
-`kávé` has four characters, but `á` and `é` need two bytes each in UTF-8 (`195, 161` and `195, 169`), so the string takes six bytes. `count` (and its alias `length`) always counts characters. You only need `byteSize` when something outside your program measures in bytes, like a network protocol or a database column.
+`kávé`, Hungarian for coffee, has four characters, but `á` and `é` need two bytes each in UTF-8 (`195, 161` and `195, 169`), so the string takes six bytes. The Japanese `コーヒー` has four characters too, at three bytes each. `count` (and its alias `length`) always counts characters. You only need `byteSize` when something outside your program measures in bytes, like a network protocol or a database column.
 
 What a person sees as one character might still be several Unicode characters, though. Flags and accented letters can be built from multiple [code points](https://en.wikipedia.org/wiki/Code_point):
 
 ```kex filename="graphemes.kex"
 main do
-  let flag = "🇭🇺"          # two "regional indicator" characters
+  let flag = "🇧🇷"          # two "regional indicator" characters
   let accent = "e\u{301}"   # an "e" followed by a combining accent
 
   IO.printLine(flag.count)
@@ -11970,9 +11982,9 @@ The simplest questions about text are yes-or-no questions. As usual in Kex, func
 
 ```kex filename="order.kex"
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
 
-  IO.printLine(order.contains?("kávé"))
+  IO.printLine(order.contains?("café"))
   IO.printLine(order.startsWith?("3"))
   IO.printLine(order.endsWith?("cake"))
   IO.printLine(order.occurrences("bags"))
@@ -11994,7 +12006,7 @@ Finding where something is might fail, since the thing might not be there at all
 
 ```kex filename="order.kex"
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
 
   IO.inspect(order.indexOf("bags"))
   IO.inspect(order.indexOf("cake"))
@@ -12044,7 +12056,7 @@ A
 
 ```kex filename="cut.kex"
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
 
   IO.printLine(order.take(6))
   IO.printLine(order.drop(10))
@@ -12057,35 +12069,35 @@ end
 
 ```output filename="OUTPUT"
 3 bags
-kávé, 12 bags of tea
-kávé
-kávé
+café, 12 bags of tea
+café
+café
 tea
- bags of kávé, 12 bags of tea
+ bags of café, 12 bags of tea
 ```
 
-All of these count characters, so `á` never gets cut in half. None of them fail either: taking 100 characters of a short string just returns the whole string.
+All of these count characters, so `é` never gets cut in half. None of them fail either: taking 100 characters of a short string just returns the whole string.
 
 Strings also work with the same [higher-order functions](../functions/#higher-order-functions) as lists. They call the block with one `Char` at a time:
 
 ```kex filename="chars.kex"
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
 
   IO.printLine(order.takeWhile(&.digit?))  # leading digits
   IO.printLine(order.filter(&.digit?))     # every digit
   IO.printLine(order.reject(&.space?))     # everything but whitespace
-  IO.printLine("kávé".mapChars(&.upperCase))
-  IO.printLine("kávé".map(&.upperCase))
+  IO.printLine("café".mapChars(&.upperCase))
+  IO.printLine("café".map(&.upperCase))
 end
 ```
 
 ```output filename="OUTPUT"
 3
 312
-3bagsofkávé,12bagsoftea
-KÁVÉ
-['K', 'Á', 'V', 'É']
+3bagsofcafé,12bagsoftea
+CAFÉ
+['C', 'A', 'F', 'É']
 ```
 
 Notice the difference between the last two lines. `mapChars` puts the characters back into a `String`, while the general `map` builds a `[Char]` list, the same way it does for any collection. Use `mapChars` when you want text back.
@@ -12098,7 +12110,7 @@ Text typed by people (or exported by spreadsheets) is rarely tidy. Extra spaces 
 
 ```kex filename="clean.kex"
 main do
-  let raw = "   etióp YIRGACHEFFE kávé   "
+  let raw = "   éthiopie YIRGACHEFFE café   "
 
   IO.printLine("[${raw.trim}]")
   IO.printLine("[${raw.trimStart}]")
@@ -12112,12 +12124,12 @@ end
 ```
 
 ```output filename="OUTPUT"
-[etióp YIRGACHEFFE kávé]
-[etióp YIRGACHEFFE kávé   ]
-[   etióp YIRGACHEFFE kávé]
-ETIÓP YIRGACHEFFE KÁVÉ
-etióp yirgacheffe kávé
-Etióp yirgacheffe kávé
+[éthiopie YIRGACHEFFE café]
+[éthiopie YIRGACHEFFE café   ]
+[   éthiopie YIRGACHEFFE café]
+ÉTHIOPIE YIRGACHEFFE CAFÉ
+éthiopie yirgacheffe café
+Éthiopie yirgacheffe café
 ```
 
 The square brackets only make the spaces visible. Case conversion understands accented letters, so `é` becomes `É`, not something broken. `capitalize` upper-cases the first character and lower-cases all the others.
@@ -12129,8 +12141,8 @@ main do
   IO.printLine("v1.2.3".removePrefix("v"))
   IO.printLine("report.txt".removeSuffix(".txt"))
   IO.printLine("report.txt".removeSuffix(".csv"))  # unchanged
-  IO.printLine("kávé".enclose("*"))
-  IO.printLine("kávé".enclose("(", ")"))
+  IO.printLine("café".enclose("*"))
+  IO.printLine("café".enclose("(", ")"))
   IO.printLine("ab".repeat(3))
 end
 ```
@@ -12139,8 +12151,8 @@ end
 1.2.3
 report
 report.txt
-*kávé*
-(kávé)
+*café*
+(café)
 ababab
 ```
 
@@ -12161,7 +12173,7 @@ Now we can start working on the shop's orders. Each order line holds a product, 
 
 ```kex filename="split.kex"
 main do
-  let orders = "Etióp kávé,2,4900\nKenyai kávé,1,5500\r\nBrazil kávé,3,3900"
+  let orders = "Ethiopia Guji,2,4900\nKenya Nyeri,1,5500\r\nBrasil Cerrado,3,3900"
 
   IO.printLine(orders.lines)
   IO.printLine(orders.lines.count)
@@ -12170,9 +12182,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-["Etióp kávé,2,4900", "Kenyai kávé,1,5500", "Brazil kávé,3,3900"]
+["Ethiopia Guji,2,4900", "Kenya Nyeri,1,5500", "Brasil Cerrado,3,3900"]
 3
-[["Etióp kávé", "2", "4900"], ["Kenyai kávé", "1", "5500"], ["Brazil kávé", "3", "3900"]]
+[["Ethiopia Guji", "2", "4900"], ["Kenya Nyeri", "1", "5500"], ["Brasil Cerrado", "3", "3900"]]
 ```
 
 The second line ended with `\r\n` ([Windows-style](https://en.wikipedia.org/wiki/Newline#Representation)), but `lines` removes the `\r` for you, so files from any operating system split the same way.
@@ -12183,7 +12195,7 @@ The second line ended with `\r\n` ([Windows-style](https://en.wikipedia.org/wiki
 
 ```kex filename="join.kex"
 main do
-  let origins = ["etióp", "kenyai", "brazil"]
+  let origins = ["ethiopia", "kenya", "brasil"]
 
   IO.printLine(origins.join(", "))
   IO.printLine(origins.join)
@@ -12192,8 +12204,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-etióp, kenyai, brazil
-etiópkenyaibrazil
+ethiopia, kenya, brasil
+ethiopiakenyabrasil
 hi
 ```
 
@@ -12277,13 +12289,13 @@ let parseOrder(line) do
 end
 
 main do
-  IO.inspect(parseOrder("Etióp kávé, 2, 4900"))
-  IO.inspect(parseOrder("Kenyai kávé, lots, 5500"))
+  IO.inspect(parseOrder("Ethiopia Guji, 2, 4900"))
+  IO.inspect(parseOrder("Kenya Nyeri, lots, 5500"))
 end
 ```
 
 ```output filename="OUTPUT"
-Just(("Etióp kávé", 2, 4900)) : Optional<Tuple>
+Just(("Ethiopia Guji", 2, 4900)) : Optional<Tuple>
 None : Optional
 ```
 
@@ -12295,25 +12307,25 @@ Receipts and reports are usually laid out in columns. The padding functions fill
 
 ```kex filename="pad.kex"
 main do
-  IO.printLine("kávé".padLeft(10) + "|")
-  IO.printLine("kávé".padRight(10) + "|")
-  IO.printLine("kávé".center(12, "*"))
+  IO.printLine("café".padLeft(10) + "|")
+  IO.printLine("café".padRight(10) + "|")
+  IO.printLine("café".center(12, "*"))
   IO.printLine("42".padLeft(6, "0"))
   IO.printLine("too long for this".padLeft(4))  # never cut
 end
 ```
 
 ```output filename="OUTPUT"
-      kávé|
-kávé      |
-****kávé****
+      café|
+café      |
+****café****
 000042
 too long for this
 ```
 
-Since widths are counted in characters, `kávé` lines up with plain ASCII words.
+Since widths are counted in characters, `café` lines up with plain ASCII words.
 
-For numbers, `Number.format` builds a format from a digit pattern: `0` is a digit that is always written, `#` is one that is only written when needed, and `.` starts the decimals:
+For numbers, `Number.format` builds a format from a digit pattern: `0` is a digit that is always written, `#` is one that is only written when needed, `,` separates groups of thousands, and `.` starts the decimals:
 
 ```kex filename="number_format.kex"
 main do
@@ -12323,6 +12335,7 @@ main do
   IO.printLine(average.to(String, Number.format`#.00`))
   IO.printLine(2.0.to(String, Number.format`#.##`))
   IO.printLine(7.to(String, Number.format`000`))
+  IO.printLine(1234567.to(String, Number.format`#,##0`))
 end
 ```
 
@@ -12331,14 +12344,15 @@ end
 642.86
 2
 007
+1,234,567
 ```
 
-`` Number.format`...` `` is a [tagged literal](#tagged-literals), so the pattern is checked while the program compiles. This won't compile, because thousands separators are not supported by the pattern:
+`` Number.format`...` `` is a [tagged literal](#tagged-literals), so the pattern is checked while the program compiles. This won't compile, because a required decimal can't follow an optional one:
 
 ```kex filename="bad_format.kex"
 main do
-  IO.printLine(1234.5.to(String, Number.format`#,##0.00`))
-  # ERROR: `,` is not part of a number format: `0` is a required digit, `#` an optional one, and `.` the decimal point
+  IO.printLine(1234.5.to(String, Number.format`#.#0`))
+  # ERROR: a required decimal cannot follow an optional one; write `.0#`
 end
 ```
 
@@ -12364,14 +12378,14 @@ receiptLine : (String, Integer, Integer) -> String
 let receiptLine(order) do
   let (product, amount, _) = order
   let left = "${amount} x ${product}".padRight(22, ".")
-  let right = "${lineTotal(order)} HUF".padLeft(11, ".")
+  let right = "${lineTotal(order)} JPY".padLeft(11, ".")
   left + right
 end
 
 main do
-  let orders = "Etióp kávé, 2, 4900\nKenyai kávé, 1, 5500\nZöld tea, lots, 2900\nBrazil kávé, 3, 3900"
-  let parsed = orders.lines.map(parseOrder)
-  let total = parsed.map { |o| o.map(lineTotal).or(0) }.sum
+  let orders = "Ethiopia Guji, 2, 4900\nKenya Nyeri, 1, 5500\nMatcha, lots, 2900\nBrasil Cerrado, 3, 3900"
+  let parsed = orders.lines.map(~parseOrder)
+  let total = parsed.map { |o| o.map(~lineTotal).or(0) }.sum
 
   IO.printLine("RECEIPT".padLeft(20))
   parsed.each do |order|
@@ -12380,20 +12394,20 @@ main do
     end
   end
   IO.printLine("-".repeat(33))
-  IO.printLine("Total:" + "${total} HUF".padLeft(27))
+  IO.printLine("Total:" + "${total} JPY".padLeft(27))
 end
 ```
 
 ```output filename="OUTPUT"
              RECEIPT
-2 x Etióp kávé...........9800 HUF
-1 x Kenyai kávé..........5500 HUF
-3 x Brazil kávé.........11700 HUF
+2 x Ethiopia Guji........9800 JPY
+1 x Kenya Nyeri..........5500 JPY
+3 x Brasil Cerrado......11700 JPY
 ---------------------------------
-Total:                  27000 HUF
+Total:                  27000 JPY
 ```
 
-`parsed` is a list of optionals: one `Just` for every line we could read and a `None` for the tea. `if let` prints only the readable ones, while `o.map(lineTotal).or(0)` counts the unreadable line as zero.
+`parsed` is a list of optionals: one `Just` for every line we could read and a `None` for the tea. `if let` prints only the readable ones, while `o.map(~lineTotal).or(0)` counts the unreadable line as zero.
 
 ## Regular expressions
 
@@ -12415,7 +12429,7 @@ With `using Regex` at the top of the file everything works:
 using Regex
 
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
   let number = regex`\d+`
 
   IO.printLine(order.matches?(number))
@@ -12442,7 +12456,7 @@ Each match is a `Match` value. Group `0` is the whole match, `1`, `2` and so on 
 using Regex
 
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
   let item = regex`(?<amount>\d+) bags of (?<product>\w+)`
 
   if let Just(m) = order.matches(item)
@@ -12458,14 +12472,14 @@ end
 ```
 
 ```output filename="OUTPUT"
-3 bags of kávé
+3 bags of café
 3
-kávé
-kávé: 3
+café
+café: 3
 tea: 12
 ```
 
-`matches` (without the `?`) returns the first match as a `Match?`, so it has to be unwrapped. `get` with a default returns a plain `String`; without one it returns a `String?`, because a group might not take part in a match at all. Also notice that `\w` matched `á`: patterns understand Unicode.
+`matches` (without the `?`) returns the first match as a `Match?`, so it has to be unwrapped. `get` with a default returns a plain `String`; without one it returns a `String?`, because a group might not take part in a match at all. Also notice that `\w` matched `é`: patterns understand Unicode.
 
 ### Replacing and splitting with patterns
 
@@ -12475,7 +12489,7 @@ tea: 12
 using Regex
 
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
   let number = regex`\d+`
 
   IO.printLine(order.replace(number, "N"))
@@ -12488,9 +12502,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-N bags of kávé, N bags of tea
-N bags of kávé, 12 bags of tea
-6 bags of kávé, 24 bags of tea
+N bags of café, N bags of tea
+N bags of café, 12 bags of tea
+6 bags of café, 24 bags of tea
 ["a", "b", "c"]
 ["a", "b,c"]
 ```
@@ -12602,7 +12616,7 @@ main do
 end
 ```
 
-This is how `regex` reports broken patterns and how `Number.format` refused the `,` earlier. `TaggedValidation.warn` reports a problem without stopping the build.
+This is how `regex` reports broken patterns and how `Number.format` refused `#.#0` earlier. `TaggedValidation.warn` reports a problem without stopping the build.
 
 With a `$` in front of the backtick, the tag also receives the interpolated values, in their original types. The tag decides what to do with them: escape them, bind them as SQL parameters, or reject them. This one upper-cases only the inserted values:
 
@@ -12620,14 +12634,14 @@ let loud(parts, values) do
 end
 
 main do
-  let product = "kávé"
+  let product = "café"
   let n = 3
   IO.printLine(loud$`${n} bags of ${product}, please`)
 end
 ```
 
 ```output filename="OUTPUT"
-3 bags of KÁVÉ, please
+3 bags of CAFÉ, please
 ```
 
 `parts` holds one more piece than `values`: the text before, between and after the holes.
@@ -12655,7 +12669,7 @@ Thank you, <%= customer %>!
 - <%= item %>
 <% end %>
 
-Total: <%= total %> HUF
+Total: <%= total %> JPY
 <% if total > 10000 %>
 Free shipping included.
 <% end %>
@@ -12666,17 +12680,17 @@ Free shipping included.
 ```kex filename="receipt_template.kex"
 main do
   let receipt = Template.text(Kex.embed("templates/receipt.txt.ket"))
-  IO.printLine(receipt("Ada", ["Etióp kávé", "Kenyai kávé"], 12500))
+  IO.printLine(receipt("Ada", ["Ethiopia Guji", "Kenya Nyeri"], 12500))
 end
 ```
 
 ```output filename="OUTPUT"
 Thank you, Ada!
 
-- Etióp kávé
-- Kenyai kávé
+- Ethiopia Guji
+- Kenya Nyeri
 
-Total: 12500 HUF
+Total: 12500 JPY
 Free shipping included.
 ```
 
@@ -12690,13 +12704,13 @@ When the template itself only arrives while the program runs, `Template.render` 
 ```kex filename="render.kex"
 main do
   let page = "Hello, <%= name %>! Your <%= item %> has shipped."
-  IO.printLine(Template.render(page, { "name": "Ada", "item": "<kávé>" }))
+  IO.printLine(Template.render(page, { "name": "Ada", "item": "<café>" }))
   IO.inspect(Template.render(page, {}))
 end
 ```
 
 ```output filename="OUTPUT"
-Hello, Ada! Your &lt;kávé&gt; has shipped.
+Hello, Ada! Your &lt;café&gt; has shipped.
 Error(UndefinedVariable("name")) : Result<?, TemplateError>
 ```
 
@@ -12708,7 +12722,7 @@ Not every sequence of bytes is text. Files, network messages, images and hashes 
 
 ```kex filename="binary_data.kex"
 main do
-  let data = "kávé".to(Binary).or(Binary.empty)
+  let data = "café".to(Binary).or(Binary.empty)
 
   IO.printLine(data)
   IO.printLine(data.length)
@@ -12722,11 +12736,11 @@ end
 ```
 
 ```output filename="OUTPUT"
-#Binary<6 bytes>
-6
-6bc3a176c3a9
-a8OhdsOp
-kávé
+#Binary<5 bytes>
+5
+636166c3a9
+Y2Fmw6k=
+café
 <not text>
 ```
 
@@ -14243,7 +14257,7 @@ main do
   IO.printLine(1500.megabyte)
   IO.printLine(1500000000.byte.to(String, in: GB).or(""))
   IO.printLine(1.gibibyte.convertTo(MiB))
-  IO.printLine("rétes".byteSize.byte)
+  IO.printLine("crème".byteSize.byte)
 end
 ```
 
@@ -14295,13 +14309,13 @@ foul announce(someone: Introducing) do
 end
 
 main do
-  announce(Hero { name: "Mirkó" })
+  announce(Hero { name: "Beowulf" })
   announce(Dragon { name: "Grumpy" })
 end
 ```
 
 ```output filename="OUTPUT"
-The herald says: I am Mirkó, and I am here to help.
+The herald says: I am Beowulf, and I am here to help.
 The herald says: I am Grumpy. All 3 of me are hungry.
 ```
 
@@ -14342,9 +14356,9 @@ end
 
 main do
   let crowd : [Introducing] = [
-    Hero { name: "Bálint" },
+    Hero { name: "Gilgamesh" },
     Dragon { name: "Smoky", heads: 1 },
-    Hero { name: "Zsófi" }
+    Hero { name: "Mulan" }
   ]
 
   crowd.each do |someone|
@@ -14354,9 +14368,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-I am Bálint, and I am here to help.
+I am Gilgamesh, and I am here to help.
 I am Smoky. All 1 of me are hungry.
-I am Zsófi, and I am here to help.
+I am Mulan, and I am here to help.
 ```
 
 Each `introduce` call runs the function of the value's own type. Smoky's grammar is not great, but dragons rarely care.
@@ -14437,19 +14451,19 @@ make Dragon, implement: Introducing do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó" }
+  let beowulf = Hero { name: "Beowulf" }
   let grumpy = Dragon { name: "Grumpy" }
 
-  IO.printLine(mirko.bow)
+  IO.printLine(beowulf.bow)
   IO.printLine(grumpy.bow)
-  IO.printLine(mirko.introduceTwice)
+  IO.printLine(beowulf.introduceTwice)
 end
 ```
 
 ```output filename="OUTPUT"
-I am Mirkó. *bows deeply*
+I am Beowulf. *bows deeply*
 Grumpy does not bow to anyone.
-I am Mirkó. I am Mirkó.
+I am Beowulf. I am Beowulf.
 ```
 
 Inside a trait, `this` is whichever value the function was called on, so `this.introduce` (or `@introduce`) calls the implementing type's own `introduce`. `Hero` only wrote `introduce` and got `bow` and `introduceTwice` with it. `Dragon` wrote its own `bow`, which replaces the default.
@@ -14487,17 +14501,17 @@ make Hero, implement: Introducing, Fighting do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó", level: 4 }
+  let beowulf = Hero { name: "Beowulf", level: 4 }
 
-  IO.printLine(mirko.introduce)
-  IO.printLine(mirko.attack)
-  IO.printLine(mirko.dangerous?)
-  IO.printLine(mirko.levelUp.levelUp.dangerous?)
+  IO.printLine(beowulf.introduce)
+  IO.printLine(beowulf.attack)
+  IO.printLine(beowulf.dangerous?)
+  IO.printLine(beowulf.levelUp.levelUp.dangerous?)
 end
 ```
 
 ```output filename="OUTPUT"
-I am Mirkó.
+I am Beowulf.
 40
 false
 true
@@ -14521,7 +14535,7 @@ The standard library is built on the same mechanism. Numbers, strings, lists and
 
 ### Showable
 
-The [Records chapter](../records/) printed heroes as `Hero { name: "Mirkó", level: 1, health: 100 }`. That is handy for debugging, but a game would rather show something friendlier. Implementing `Showable` changes how a value is printed and interpolated:
+The [Records chapter](../records/) printed heroes as `Hero { name: "Beowulf", level: 1, health: 100 }`. That is handy for debugging, but a game would rather show something friendlier. Implementing `Showable` changes how a value is printed and interpolated:
 
 ```kex filename="showable.kex"
 record Hero do
@@ -14539,18 +14553,18 @@ make Hero, implement: Showable do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó", level: 4 }
+  let beowulf = Hero { name: "Beowulf", level: 4 }
 
-  IO.printLine(mirko)
-  IO.printLine("Look, it is ${mirko.levelUp.levelUp}!")
-  IO.inspect(mirko)
+  IO.printLine(beowulf)
+  IO.printLine("Look, it is ${beowulf.levelUp.levelUp}!")
+  IO.inspect(beowulf)
 end
 ```
 
 ```output filename="OUTPUT"
-Mirkó (level 4, 100 HP)
-Look, it is Mirkó (level 6, 100 HP)!
-Hero { name: "Mirkó", level: 4, health: 100 } : Hero
+Beowulf (level 4, 100 HP)
+Look, it is Beowulf (level 6, 100 HP)!
+Hero { name: "Beowulf", level: 4, health: 100 } : Hero
 ```
 
 `IO.inspect` still shows the structure. It uses a separate trait, `Inspectable`, because debugging output should show what a value is made of, not what it would like to be called.
@@ -14616,15 +14630,15 @@ make Hero, implement: Comparable do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó", level: 4 }
-  let balint = Hero { name: "Bálint", level: 30 }
+  let beowulf = Hero { name: "Beowulf", level: 4 }
+  let gilgamesh = Hero { name: "Gilgamesh", level: 30 }
   let anna = Hero { name: "Anna", level: 4 }
 
-  IO.printLine(mirko.compare(balint))
-  IO.printLine(mirko < balint)
-  IO.printLine(anna < mirko)
-  IO.printLine(mirko.max(balint).name)
-  IO.printLine([mirko, balint, anna].sort.map(&.name))
+  IO.printLine(beowulf.compare(gilgamesh))
+  IO.printLine(beowulf < gilgamesh)
+  IO.printLine(anna < beowulf)
+  IO.printLine(beowulf.max(gilgamesh).name)
+  IO.printLine([beowulf, gilgamesh, anna].sort.map(&.name))
 end
 ```
 
@@ -14632,11 +14646,11 @@ end
 Less
 true
 true
-Bálint
-["Anna", "Mirkó", "Bálint"]
+Gilgamesh
+["Anna", "Beowulf", "Gilgamesh"]
 ```
 
-`compare` returns `Less`, `Equal` or `Greater` instead of a `Bool`. A single "less than" boolean could not tell equal heroes apart from greater ones, and you would need a second function for that. Numbers and strings already implement `Comparable`, so `@level.compare(other.level)` does the heavy lifting. `thenBy` only runs its block when the first comparison was `Equal`, which is how Anna ends up before Mirkó.
+`compare` returns `Less`, `Equal` or `Greater` instead of a `Bool`. A single "less than" boolean could not tell equal heroes apart from greater ones, and you would need a second function for that. Numbers and strings already implement `Comparable`, so `@level.compare(other.level)` does the heavy lifting. `thenBy` only runs its block when the first comparison was `Equal`, which is how Anna ends up before Beowulf.
 
 Once `compare` exists, `<`, `max` and `sort` all work on heroes, without writing any of them.
 
@@ -14822,14 +14836,14 @@ foul celebrate(herald: Herald) do
 end
 
 main do
-  let heralds : [Herald] = [LoudHerald { name: "Bence" }, QuietHerald { name: "Zsófi" }]
+  let heralds : [Herald] = [LoudHerald { name: "Odysseus" }, QuietHerald { name: "Mulan" }]
   heralds.each { |herald| celebrate(herald) }
 end
 ```
 
 ```output filename="OUTPUT"
-BENCE SHOUTS: THE DRAGON IS GONE!
-Zsófi whispers: the dragon is gone
+ODYSSEUS SHOUTS: THE DRAGON IS GONE!
+Mulan whispers: the dragon is gone
 ```
 
 The `foul` marker is part of the contract in both directions. This example won't compile:
@@ -14885,7 +14899,7 @@ Sooner or later every program refuses to compile, or compiles and does something
 
 A few checks save a lot of time:
 
-1. **Check the version.** `kex --version` prints something like `kex 0.4.0-rc.5`. This guide follows the 0.4.0-rc.5 pre-release, and the language still changes between releases. An older or newer toolchain may reject a valid example.
+1. **Check the version.** `kex --version` prints something like `kex 0.4.0-rc.6`. This guide follows the 0.4.0-rc.6 pre-release, and the language still changes between releases. An older or newer toolchain may reject a valid example.
 2. **Read the first error first.** One mistake can cause several follow-up errors. Fix the first one and compile again.
 3. **Type-check without running.** `kex -C file.kex` runs the checks only and prints `No errors found.` when it is happy.
 4. **Look things up.** `kex -s List` lists everything a module offers, `kex -s List.find` explains a single function with examples, and `kex -s find` searches every module for a name.
@@ -14939,7 +14953,7 @@ end
 
 ```kex filename="optional_call.kex"
 main do
-  let guests = ["Ada", "Béla"]
+  let guests = ["Ada", "Ben"]
   IO.printLine(guests.first.upperCase)
   # ERROR: `upperCase` expects argument 1 to be Char, but got String?
 end
@@ -14954,7 +14968,7 @@ main do
   let n = "42".to(Integer).or(0)
   IO.printLine(n + 1)
 
-  let guests = ["Ada", "Béla"]
+  let guests = ["Ada", "Ben"]
   IO.printLine(guests.first.or("nobody").upperCase)
 end
 ```
@@ -15038,7 +15052,7 @@ end
 
 main do
   let ada = Guest { name: "Ada" }   # correct
-  let bela = Guest.new(name: "Béla")  # ERROR: undefined function `new` for `Guest`
+  let ben = Guest.new(name: "Ben")  # ERROR: undefined function `new` for `Guest`
   IO.printLine(ada.name)
 end
 ```
@@ -15082,25 +15096,25 @@ end
 ```kex filename="bang.kex"
 main do
   let guests = ["Ada"]
-  guests.push!("Béla")  # ERROR: cannot use '!' on immutable binding: guests
+  guests.push!("Ben")  # ERROR: cannot use '!' on immutable binding: guests
 end
 ```
 
 **Why:** a function call ending in `!` replaces the receiver with the result, which means reassigning it. A `let` can't be reassigned.
 
-**Fix:** declare it with `var guests = ["Ada"]`, or keep the `let` and use the non-mutating version: `let more = guests.push("Béla")`.
+**Fix:** declare it with `var guests = ["Ada"]`, or keep the `let` and use the non-mutating version: `let more = guests.push("Ben")`.
 
 ### Calls without parentheses
 
-Without parentheses, a function name followed by an argument is *not* a call with that argument. At best it compiles and silently does nothing. This prints an empty line instead of the greeting:
+Without parentheses, a function name followed by an argument is *not* a call with that argument:
 
 ```kex filename="silent.kex"
 main do
-  IO.printLine "Hello, world!"
+  IO.printLine "Hello, world!"  # ERROR: a call's arguments go in parentheses, `printLine(...)`
 end
 ```
 
-`IO.printLine` and `"Hello, world!"` are read as two separate expressions: a call without arguments, and a string that nobody uses. A brace block doesn't help either: `let r = runTwiceFor 5 { |x| x * 2 }` doesn't even parse, because the compiler expects the line to end after `runTwiceFor`.
+**Why:** without parentheses, `IO.printLine` is a call with no arguments, and `"Hello, world!"` would start a separate expression that nobody uses. Rather than print an empty line and drop the text, the compiler stops. A brace block doesn't help either: `let r = runTwiceFor 5 { |x| x * 2 }` gets the same message.
 
 **Fix:** always use parentheses, `IO.printLine("Hello, world!")`. The only call that may leave them out is one followed by a `do ... end` block, as explained in [Blocks and small DSLs](../blocks/).
 
@@ -15125,28 +15139,21 @@ end
 
 ## Blocks and closures
 
-### A block's changes are lost
+### "this assigns ..., a `var` from outside the block, and the change would be lost"
 
 ```kex filename="lost_update.kex"
 main do
   var clicks = 0
-  let click = { clicks += 1 }
+  let click = { clicks += 1 }  # ERROR: this assigns `clicks`, a `var` from outside the block, and the change would be lost
   click()
   click()
   IO.printLine(clicks)
 end
 ```
 
-```output filename="OUTPUT"
-0
-```
+**Why:** a block captures the *values* of the variables around it. Only a block passed straight to a call by a statement of its own, like `[1, 2].each { |n| total += n }`, can update the caller's variables. A block that was stored in a binding first would work on its copies, so the compiler refuses the assignment instead of losing it.
 
-**Why:** a block captures the *values* of the variables around it. Only a block written directly as an argument of a call, like `[1, 2].each { |n| total += n }`, can update the caller's variables. A block that was stored in a binding first works on its copies.
-
-**Fix:** write the block inline, or better, compute the value with `reduce`, `count` or `sum` instead of a counter. For state that must survive between calls, use a process (see [Processes and tasks](../processes/)).
-
-> [!CAUTION]
-> The interpreter (`kex -R`) currently shares the variable and prints `2` for this program. If a program behaves differently with `kex` and `kex -R`, suspect a block that reassigns a captured variable.
+**Fix:** write the block inline, have the block return the new value (`let click = { |n| n + 1 }`, then `clicks = click(clicks)`), or better, compute the value with `reduce`, `count` or `sum` instead of a counter. For state that must survive between calls, use a process (see [Processes and tasks](../processes/)).
 
 ### "'break' cannot be used inside a closure"
 
@@ -15198,20 +15205,6 @@ end
 ["bread", "milk"]
 ```
 
-### "expected Void -> Integer, got () -> Integer"
-
-```kex filename="unit_arrow.kex"
-main do
-  let thunk: () -> Integer = { 42 }  # ERROR: type mismatch: expected Void -> Integer,
-                                     # got () -> Integer
-  IO.printLine(thunk())              # ERROR: `thunk` expects 1 argument(s), got 0
-end
-```
-
-**Why:** the current compiler reads `() -> Integer` as a function taking one `Void` argument, not as "a function without parameters", even though it prints block types that way ([kexhq/kex#884](https://github.com/kexhq/kex/issues/884)).
-
-**Fix:** write `Block<Integer>`, which means the same thing and works.
-
 ## Names
 
 ### Your function takes over a standard-library name
@@ -15220,7 +15213,7 @@ end
 let first(guests: [String]) -> String = "the host"
 
 main do
-  let guests = ["Ada", "Béla"]
+  let guests = ["Ada", "Ben"]
   IO.inspect(guests.first)
 end
 ```
@@ -15337,7 +15330,7 @@ See [Streams and feeds](../streams/) for more.
 
 **Why:** the compiler copies the compiled standard library it ships with into the output directory, and it couldn't find it. The `-o` directory is not the cause: `kex -c -o build` creates `build` when it doesn't exist yet. The install is broken or incomplete.
 
-**Fix:** reinstall the compiler, for example with `tey kex install 0.4.0-rc.5`, and check that `tey kex which` points to it.
+**Fix:** reinstall the compiler, for example with `tey kex install 0.4.0-rc.6`, and check that `tey kex which` points to it.
 
 ### Don't silence the checker
 
@@ -15947,7 +15940,7 @@ Updating account id-a12b
 
 There is syntactic sugar for `Either` which simplifies working with them, through `or` between the types:
 
-```kex
+```kex check="skip"
 oldOrNewId : Account -> Integer or String # same as above
 
 doOperation : Integer or String -> Void
@@ -15972,7 +15965,7 @@ Thus, Kex has no such value. Unfortunately, showing that a value is missing is s
 
 It is defined by the standard library in this way:
 
-```kex
+```kex check="skip"
 type Optional<T> = Just(T) | None
 ```
 
@@ -16249,7 +16242,7 @@ Continue with [Result](../result/).
 
 Within the standard library, `Result` is defined like this:
 
-```kex
+```kex check="skip"
 # In the prelude:
 type Result<T, E> = Ok(T) | Error(E)
 ```
@@ -16703,9 +16696,9 @@ main do
   IO.printLine("hello".reverse)
 
   let ch = "hello"[1]  # Just('e') : Char?
-  let olla = "ollá"    # String
-  let ah = olla.get(3) # Just('á') : Char?
-  IO.printLine(ah)
+  let cafe = "café"    # String
+  let e = cafe.get(3)  # Just('é') : Char?
+  IO.printLine(e)
 end
 ```
 
@@ -16713,7 +16706,7 @@ end
 Hello, world!
 You have 2 messages.
 olleh
-á
+é
 ```
 
 The standard library contains many string manipulation functions; some of them will be demonstrated in detail later.
