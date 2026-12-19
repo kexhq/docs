@@ -169,7 +169,7 @@ firstOf : (Integer, Integer) -> Integer
 let firstOf((a, _)) = a
 
 main do
-  let fibs = Stream.from((0, 1), nextPair).map(firstOf)
+  let fibs = Stream.from((0, 1), ~nextPair).map(~firstOf)
 
   IO.printLine(fibs.take(12))
   IO.printLine(fibs.filter(&.even?).take(5))
@@ -183,7 +183,7 @@ end
 [354224848179261915075]
 ```
 
-The stream walks the pairs `(0, 1)`, `(1, 1)`, `(1, 2)`, `(2, 3)` and so on, and `map(firstOf)` keeps the first number of each pair. Since we pass named functions, no block is needed at all. Thanks to [arbitrary-precision](../values/#numbers) integers, the 101st Fibonacci number is no problem either, even though it's far too big for a 64-bit integer.
+The stream walks the pairs `(0, 1)`, `(1, 1)`, `(1, 2)`, `(2, 3)` and so on, and `map(~firstOf)` keeps the first number of each pair. Since we pass named functions, captured with `~`, no block is needed at all. Thanks to [arbitrary-precision](../values/#numbers) integers, the 101st Fibonacci number is no problem either, even though it's far too big for a 64-bit integer.
 
 Filtering an infinite stream is also fine. Here are the [prime numbers](https://en.wikipedia.org/wiki/Prime_number), all of them:
 
@@ -192,7 +192,7 @@ prime? : Integer -> Bool
 let prime?(n) = n > 1 && (2..n).filter { |d| d * d <= n }.none? { |d| n % d == 0 }
 
 main do
-  let primes = Stream.from(2) { |n| n + 1 }.filter(prime?)
+  let primes = Stream.from(2) { |n| n + 1 }.filter(~prime?)
 
   IO.printLine(primes.take(10))
   IO.printLine(primes.drop(999).take(1))  # the 1000th prime
@@ -246,7 +246,7 @@ A stream can be read over and over. A file, a network connection or a keyboard c
 
 ```kex filename="queue.kex"
 main do
-  let queue = Feed.Elements(["Ada", "Béla", "Cecil", "Dóra", "Elek"])
+  let queue = Feed.Elements(["Ada", "Ben", "Cecil", "Dana", "Eve"])
 
   IO.printLine(queue.take(2))
   IO.printLine(queue.take(2))
@@ -257,9 +257,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-["Ada", "Béla"]
-["Cecil", "Dóra"]
-Just("Elek") : Optional<String>
+["Ada", "Ben"]
+["Cecil", "Dana"]
+Just("Eve") : Optional<String>
 None : Optional
 true
 ```
@@ -405,7 +405,7 @@ end
 ["a", "b", "c"]
 ```
 
-Notice the `using Stream` at the top. A stream made by `Stream.from` finds `take` on its own, but `toStream` is a `Feed` function, and for the stream it returns, the compiler only looks for `take` in `Stream` after a `using Stream`. If the compiler says a stream function is undefined, add that line.
+Notice the `using Stream` at the top. `toFeed` comes with every stream, but `toStream` belongs to the `Stream` module, so a feed only has it after a `using Stream`. Without that line the compiler says so: ``undefined function `toStream` for `Feed<String>`. `Stream` adds it``.
 
 `toFeed` turns a stream into a one-pass cursor, the way to walk a very long stream without holding on to its beginning: the third `printLine` sums a million sheep and forgets each one after adding it. `toStream` goes the other way and lets you read a feed's elements again, but to do that it has to keep everything it has read. Only use it on small feeds.
 

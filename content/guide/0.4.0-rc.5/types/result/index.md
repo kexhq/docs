@@ -12,7 +12,7 @@ template: "page"
 
 Within the standard library, `Result` is defined like this:
 
-```kex
+```kex check="skip"
 # In the prelude:
 type Result<T, E> = Ok(T) | Error(E)
 ```

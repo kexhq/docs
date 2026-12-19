@@ -856,18 +856,18 @@ end
 ```
 
 ```sh filename="Terminal"
-curl http://127.0.0.1:48213/hello/J%C3%B3zsef
+curl http://127.0.0.1:48213/hello/Zo%C3%AB
 curl http://127.0.0.1:48213/files/posters/summer.pdf
-curl -d 'Jó szórakozást!' 'http://127.0.0.1:48213/echo?seats=2'
+curl -d 'Enjoy the show!' 'http://127.0.0.1:48213/echo?seats=2'
 ```
 
 ```output filename="OUTPUT"
-Hello, József!
+Hello, Zoë!
 You asked for posters/summer.pdf
-POST /echo?seats=2: Jó szórakozást!
+POST /echo?seats=2: Enjoy the show!
 ```
 
-Captured parameters arrive already decoded, so `J%C3%B3zsef` became `József`. `parameter` returns a `Result`, because a handler can ask for a name that its route doesn't have.
+Captured parameters arrive already decoded, so `Zo%C3%AB` became `Zoë`. `parameter` returns a `Result`, because a handler can ask for a name that its route doesn't have.
 
 The request body is `Binary`, raw bytes, since a client can send anything: text, an image, or garbage. `to(String)` decodes it as UTF-8 and returns an `Optional`, which is `None` if the bytes aren't valid text.
 

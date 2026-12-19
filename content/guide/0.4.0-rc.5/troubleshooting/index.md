@@ -66,7 +66,7 @@ end
 
 ```kex filename="optional_call.kex"
 main do
-  let guests = ["Ada", "Béla"]
+  let guests = ["Ada", "Ben"]
   IO.printLine(guests.first.upperCase)
   # ERROR: `upperCase` expects argument 1 to be Char, but got String?
 end
@@ -81,7 +81,7 @@ main do
   let n = "42".to(Integer).or(0)
   IO.printLine(n + 1)
 
-  let guests = ["Ada", "Béla"]
+  let guests = ["Ada", "Ben"]
   IO.printLine(guests.first.or("nobody").upperCase)
 end
 ```
@@ -165,7 +165,7 @@ end
 
 main do
   let ada = Guest { name: "Ada" }   # correct
-  let bela = Guest.new(name: "Béla")  # ERROR: undefined function `new` for `Guest`
+  let ben = Guest.new(name: "Ben")  # ERROR: undefined function `new` for `Guest`
   IO.printLine(ada.name)
 end
 ```
@@ -209,25 +209,25 @@ end
 ```kex filename="bang.kex"
 main do
   let guests = ["Ada"]
-  guests.push!("Béla")  # ERROR: cannot use '!' on immutable binding: guests
+  guests.push!("Ben")  # ERROR: cannot use '!' on immutable binding: guests
 end
 ```
 
 **Why:** a function call ending in `!` replaces the receiver with the result, which means reassigning it. A `let` can't be reassigned.
 
-**Fix:** declare it with `var guests = ["Ada"]`, or keep the `let` and use the non-mutating version: `let more = guests.push("Béla")`.
+**Fix:** declare it with `var guests = ["Ada"]`, or keep the `let` and use the non-mutating version: `let more = guests.push("Ben")`.
 
 ### Calls without parentheses
 
-Without parentheses, a function name followed by an argument is *not* a call with that argument. At best it compiles and silently does nothing. This prints an empty line instead of the greeting:
+Without parentheses, a function name followed by an argument is *not* a call with that argument:
 
 ```kex filename="silent.kex"
 main do
-  IO.printLine "Hello, world!"
+  IO.printLine "Hello, world!"  # ERROR: a call's arguments go in parentheses, `printLine(...)`
 end
 ```
 
-`IO.printLine` and `"Hello, world!"` are read as two separate expressions: a call without arguments, and a string that nobody uses. A brace block doesn't help either: `let r = runTwiceFor 5 { |x| x * 2 }` doesn't even parse, because the compiler expects the line to end after `runTwiceFor`.
+**Why:** without parentheses, `IO.printLine` is a call with no arguments, and `"Hello, world!"` would start a separate expression that nobody uses. Rather than print an empty line and drop the text, the compiler stops. A brace block doesn't help either: `let r = runTwiceFor 5 { |x| x * 2 }` gets the same message.
 
 **Fix:** always use parentheses, `IO.printLine("Hello, world!")`. The only call that may leave them out is one followed by a `do ... end` block, as explained in [Blocks and small DSLs](../blocks/).
 
@@ -252,28 +252,21 @@ end
 
 ## Blocks and closures
 
-### A block's changes are lost
+### "this assigns ..., a `var` from outside the block, and the change would be lost"
 
 ```kex filename="lost_update.kex"
 main do
   var clicks = 0
-  let click = { clicks += 1 }
+  let click = { clicks += 1 }  # ERROR: this assigns `clicks`, a `var` from outside the block, and the change would be lost
   click()
   click()
   IO.printLine(clicks)
 end
 ```
 
-```output filename="OUTPUT"
-0
-```
+**Why:** a block captures the *values* of the variables around it. Only a block passed straight to a call by a statement of its own, like `[1, 2].each { |n| total += n }`, can update the caller's variables. A block that was stored in a binding first would work on its copies, so the compiler refuses the assignment instead of losing it.
 
-**Why:** a block captures the *values* of the variables around it. Only a block written directly as an argument of a call, like `[1, 2].each { |n| total += n }`, can update the caller's variables. A block that was stored in a binding first works on its copies.
-
-**Fix:** write the block inline, or better, compute the value with `reduce`, `count` or `sum` instead of a counter. For state that must survive between calls, use a process (see [Processes and tasks](../processes/)).
-
-> [!CAUTION]
-> The interpreter (`kex -R`) currently shares the variable and prints `2` for this program. If a program behaves differently with `kex` and `kex -R`, suspect a block that reassigns a captured variable.
+**Fix:** write the block inline, have the block return the new value (`let click = { |n| n + 1 }`, then `clicks = click(clicks)`), or better, compute the value with `reduce`, `count` or `sum` instead of a counter. For state that must survive between calls, use a process (see [Processes and tasks](../processes/)).
 
 ### "'break' cannot be used inside a closure"
 
@@ -325,20 +318,6 @@ end
 ["bread", "milk"]
 ```
 
-### "expected Void -> Integer, got () -> Integer"
-
-```kex filename="unit_arrow.kex"
-main do
-  let thunk: () -> Integer = { 42 }  # ERROR: type mismatch: expected Void -> Integer,
-                                     # got () -> Integer
-  IO.printLine(thunk())              # ERROR: `thunk` expects 1 argument(s), got 0
-end
-```
-
-**Why:** the current compiler reads `() -> Integer` as a function taking one `Void` argument, not as "a function without parameters", even though it prints block types that way ([kexhq/kex#884](https://github.com/kexhq/kex/issues/884)).
-
-**Fix:** write `Block<Integer>`, which means the same thing and works.
-
 ## Names
 
 ### Your function takes over a standard-library name
@@ -347,7 +326,7 @@ end
 let first(guests: [String]) -> String = "the host"
 
 main do
-  let guests = ["Ada", "Béla"]
+  let guests = ["Ada", "Ben"]
   IO.inspect(guests.first)
 end
 ```

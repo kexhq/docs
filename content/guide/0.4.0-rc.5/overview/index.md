@@ -8,7 +8,7 @@ template: "page"
 ---
 Kex is a functional programming language that looks a lot like Ruby, but is statically typed, keeps its values immutable and clearly separates code that has side effects from code that has none. Programs run on the [Erlang BEAM](https://en.wikipedia.org/wiki/BEAM_(Erlang_virtual_machine)) virtual machine or on Kex's own interpreter.
 
-This chapter is a quick tour. Each idea gets a short example and a link to the chapter that explains it properly, so don't worry if not everything sticks the first time. To keep things tasty, we'll build a tiny [lángos](https://en.wikipedia.org/wiki/L%C3%A1ngos) stand along the way.
+This chapter is a quick tour. Each idea gets a short example and a link to the chapter that explains it properly, so don't worry if not everything sticks the first time. To keep things tasty, we'll build a tiny [crêpe](https://en.wikipedia.org/wiki/Cr%C3%AApe) stand along the way.
 
 ## How to read this guide
 
@@ -17,7 +17,7 @@ The chapters build on each other, so reading them in order works best. A few con
 - A code block with a `main` is a complete program. Its output follows in a block titled **OUTPUT**.
 - `# ERROR:` comments mark lines the compiler rejects, with the message it prints. These examples are meant to fail, and a fixed version usually follows.
 - Blocks titled **stdlib** are excerpts from the standard library, shown so you can see a type or a signature.
-- Hungarian food appears more often than strictly necessary.
+- Food appears more often than strictly necessary.
 
 Coming from Ruby, Elixir, Haskell or TypeScript? [Kex vs X](../comparisons/) sums up what is familiar and what is different, and you can read it before or after the guide.
 
@@ -30,12 +30,12 @@ Every program starts at its `main` block:
 
 ```kex filename="hello.kex"
 main do
-  IO.printLine("Szia, Kex!")
+  IO.printLine("Hello, Kex!")
 end
 ```
 
 ```output filename="OUTPUT"
-Szia, Kex!
+Hello, Kex!
 ```
 
 `do ... end` will look familiar if you have written Ruby or Elixir. `IO.printLine` prints a line of text, and `main` is the place where the program is allowed to do it. More on that in a moment.
@@ -48,21 +48,21 @@ Bindings created with `let` never change:
 
 ```kex filename="immutable.kex"
 main do
-  let price = 900
-  price = 1200      # ERROR: cannot assign to immutable binding: price
+  let price = 500
+  price = 600       # ERROR: cannot assign to immutable binding: price
 end
 ```
 
-The compiler refuses to run this program. When you read `let price = 900`, you can be sure `price` is `900` everywhere below it, no matter what other code runs in between. When an algorithm really needs a binding that changes, `var` creates one. Even then only the binding changes: lists, maps and records are never modified in place. A function that "adds" an element gives you a new list and leaves the original alone.
+The compiler refuses to run this program. When you read `let price = 500`, you can be sure `price` is `500` everywhere below it, no matter what other code runs in between. When an algorithm really needs a binding that changes, `var` creates one. Even then only the binding changes: lists, maps and records are never modified in place. A function that "adds" an element gives you a new list and leaves the original alone.
 
 [Syntax and control flow](../syntax/) covers bindings, `var` and the rest of the basic syntax.
 
 ## Pure functions and foul ones
 
-Our stand sells plain lángos for 900 forints and every topping costs 250 more. That's a function:
+Our stand sells plain crêpes for 500 yen and every topping costs 150 more. That's a function:
 
 ```kex filename="price.kex"
-let priceOf(toppings: Integer) -> Integer = 900 + toppings * 250
+let priceOf(toppings: Integer) -> Integer = 500 + toppings * 150
 
 main do
   IO.printLine(priceOf(0))
@@ -71,8 +71,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-900
-1400
+500
+800
 ```
 
 `priceOf` is a [pure function](https://en.wikipedia.org/wiki/Pure_function): it takes a number and gives back a number, and the same input always gives the same output. It can't print, read files or talk to the network. If you try, the program won't compile:
@@ -81,17 +81,17 @@ end
 let priceOf(toppings: Integer) -> Integer do
   IO.printLine("Calculating...")  # ERROR: cannot call foul function 'IO.printLine'
                                   # from pure context
-  900 + toppings * 250
+  500 + toppings * 150
 end
 ```
 
 Functions that are allowed to have side effects are declared with `foul` instead of `let`. A `foul` function can call pure functions too:
 
 ```kex filename="receipt.kex"
-let priceOf(toppings: Integer) -> Integer = 900 + toppings * 250
+let priceOf(toppings: Integer) -> Integer = 500 + toppings * 150
 
 foul printReceipt(toppings: Integer) do
-  IO.printLine("Lángos with ${toppings} toppings: ${priceOf(toppings)} HUF")
+  IO.printLine("Crêpe with ${toppings} toppings: ${priceOf(toppings)} yen")
 end
 
 main do
@@ -101,8 +101,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-Lángos with 0 toppings: 900 HUF
-Lángos with 3 toppings: 1650 HUF
+Crêpe with 0 toppings: 500 yen
+Crêpe with 3 toppings: 950 yen
 ```
 
 `main` is foul as well, which is why it could print in the first example.
@@ -117,25 +117,25 @@ This split shapes how Kex programs are usually built: a pure core that calculate
 Any function can be called with its first argument in front of a dot. `priceOf(2)` and `2.priceOf` are the same call:
 
 ```kex filename="ufcs.kex"
-let priceOf(toppings: Integer) -> Integer = 900 + toppings * 250
+let priceOf(toppings: Integer) -> Integer = 500 + toppings * 150
 
 main do
   IO.printLine(priceOf(2))
   IO.printLine(2.priceOf)
 
   let orders = [0, 2, 1, 3]
-  let total = orders.map(~priceOf).filter { |p| p > 1000 }.sum
+  let total = orders.map(~priceOf).filter { |p| p > 700 }.sum
   IO.printLine(total)
 end
 ```
 
 ```output filename="OUTPUT"
-1400
-1400
-4200
+800
+800
+1750
 ```
 
-This is called [Uniform Function Call Syntax](https://en.wikipedia.org/wiki/Uniform_function_call_syntax), or UFCS. It lets you write a chain that reads in the order things happen: take the orders, price each one (`~priceOf` passes the function itself to `map`), keep the ones over 1000 forints, then add them up.
+This is called [Uniform Function Call Syntax](https://en.wikipedia.org/wiki/Uniform_function_call_syntax), or UFCS. It lets you write a chain that reads in the order things happen: take the orders, price each one (`~priceOf` passes the function itself to `map`), keep the ones over 700 yen, then add them up.
 
 In Ruby, `orders.map` would call a method of the list object. Kex has no objects or classes. `map`, `filter` and `sum` are ordinary functions that take a list as their first argument, and the dot is just a more readable way to call them.
 
@@ -147,29 +147,29 @@ Kex checks the types of the whole program before it runs, but you rarely have to
 
 ```kex filename="inference.kex"
 main do
-  let price = 900
-  let name = "lángos"
-  let toppings = ["sour cream", "cheese"]
-  let menu = { "classic": 900, "cheesy": 1200 }
+  let price = 500
+  let name = "crêpe"
+  let toppings = ["chocolate", "banana"]
+  let menu = { "classic": 500, "chocolate": 650 }
 
   IO.inspect(price)
   IO.inspect(name)
   IO.inspect(toppings)
-  IO.inspect(menu.get("cheesy"))
+  IO.inspect(menu.get("chocolate"))
 end
 ```
 
 ```output filename="OUTPUT"
-900 : Integer
-"lángos" : String
-["sour cream", "cheese"] : [String]
-Just(1200) : Optional<Integer>
+500 : Integer
+"crêpe" : String
+["chocolate", "banana"] : [String]
+Just(650) : Optional<Integer>
 ```
 
 Calling a function with the wrong kind of value is caught before anything runs:
 
 ```kex filename="wrong_type.kex"
-let priceOf(toppings: Integer) -> Integer = 900 + toppings * 250
+let priceOf(toppings: Integer) -> Integer = 500 + toppings * 150
 
 main do
   IO.printLine(priceOf("two"))  # ERROR: `priceOf` expects argument 1 to be
@@ -182,34 +182,34 @@ end
 Counting toppings is a bit simplistic. Our toppings deserve a type of their own, one that lists every possible kind:
 
 ```kex filename="toppings.kex"
-type Topping = SourCream | Cheese | Garlic | Extra(String)
+type Topping = Chocolate | Banana | Cheese | Extra(String)
 
 priceOf : Topping -> Integer
-let priceOf(SourCream) = 250
-let priceOf(Cheese)    = 300
-let priceOf(Garlic)    = 100
-let priceOf(Extra(_))  = 400
+let priceOf(Chocolate) = 150
+let priceOf(Banana)    = 100
+let priceOf(Cheese)    = 200
+let priceOf(Extra(_))  = 250
 
 let toppingName(topping: Topping) -> String do
   match topping do
-    SourCream    => "sour cream"
+    Chocolate    => "chocolate"
+    Banana       => "banana"
     Cheese       => "cheese"
-    Garlic       => "garlic"
     Extra(thing) => "extra ${thing}"
   end
 end
 
 main do
-  let order = [SourCream, Cheese, Extra("kolbász")]
+  let order = [Chocolate, Banana, Extra("whipped cream")]
 
   IO.printLine(order.map(~toppingName).join(", "))
-  IO.printLine(900 + order.map(~priceOf).sum)
+  IO.printLine(500 + order.map(~priceOf).sum)
 end
 ```
 
 ```output filename="OUTPUT"
-sour cream, cheese, extra kolbász
-1850
+chocolate, banana, extra whipped cream
+1000
 ```
 
 A `Topping` is exactly one of the four alternatives, and `Extra` carries a `String` describing the extra. `priceOf` has one clause per alternative, and `toppingName` does the same with `match` arms. Both pick the alternative that fits the value. `Extra(thing)` also takes the string out of an `Extra`, so the arm can use it.
@@ -219,9 +219,9 @@ The compiler knows every alternative, so it notices when one is forgotten:
 ```kex filename="forgotten.kex"
 let toppingName(topping: Topping) -> String do
   match topping do  # ERROR: non-exhaustive match on Topping:
-                    # missing case(s) Garlic, Extra
-    SourCream => "sour cream"
-    Cheese    => "cheese"
+                    # missing case(s) Cheese, Extra
+    Chocolate => "chocolate"
+    Banana    => "banana"
   end
 end
 ```
@@ -234,21 +234,21 @@ Kex has no `null` or `nil`. A value that might be missing has an optional type, 
 
 ```kex filename="menu.kex"
 main do
-  let menu = { "classic": 900, "cheesy": 1200, "garlic": 1000 }
+  let menu = { "classic": 500, "chocolate": 650, "banana": 600 }
 
-  IO.printLine(menu.get("cheesy").or(0))
+  IO.printLine(menu.get("chocolate").or(0))
   IO.printLine(menu.get("pizza").or(0))
 
-  if let Just(price) = menu.get("garlic")
-    IO.printLine("Garlic lángos costs ${price} HUF")
+  if let Just(price) = menu.get("banana")
+    IO.printLine("A banana crêpe costs ${price} yen")
   end
 end
 ```
 
 ```output filename="OUTPUT"
-1200
+650
 0
-Garlic lángos costs 1000 HUF
+A banana crêpe costs 600 yen
 ```
 
 There is no pizza on the menu, so `menu.get("pizza")` is `None`, and `or(0)` provides a fallback. You can't accidentally use a missing price as a number: the compiler insists that you handle `None` first. The [Optional chapter](../types/optional/) explains the ways to do that.
@@ -260,7 +260,7 @@ There are no exceptions either. An operation that can fail returns a `Result`, w
 ```kex filename="order.kex"
 foul order(input: String) do
   match Integer.parse(input) do
-    Ok(n)    => IO.printLine("Frying ${n} lángos")
+    Ok(n)    => IO.printLine("Making ${n} crêpes")
     Error(_) => IO.printLine("'${input}' is not a number")
   end
 end
@@ -272,7 +272,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-Frying 3 lángos
+Making 3 crêpes
 'three' is not a number
 ```
 
@@ -290,13 +290,13 @@ record Order do
 end
 
 make Order do
-  let price = 900 + @toppings.count * 250
-  let summary = "${@customer}: ${@toppings.count} toppings, ${price} HUF"
+  let price = 500 + @toppings.count * 150
+  let summary = "${@customer}: ${@toppings.count} toppings, ${price} yen"
   let pay -> This = New { paid?: true }
 end
 
 main do
-  let order = Order { customer: "Ada", toppings: ["sour cream", "cheese"] }
+  let order = Order { customer: "Ada", toppings: ["chocolate", "banana"] }
   let paid = order.pay
 
   IO.printLine(order.summary)
@@ -306,7 +306,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-Ada: 2 toppings, 1400 HUF
+Ada: 2 toppings, 800 yen
 false
 true
 ```
@@ -320,21 +320,21 @@ A `make` block is not a class. `order.summary` is the function `summary` called 
 Because Kex runs on the BEAM, it inherits Erlang's [actor](https://en.wikipedia.org/wiki/Actor_model)-style concurrency: lightweight processes that share nothing and talk through messages. The simplest way to use it is a `Task`, which runs a piece of work in another process and gives you the result later:
 
 ```kex filename="kitchen.kex"
-let fry(toppings: Integer) -> Integer = 900 + toppings * 250
+let cook(toppings: Integer) -> Integer = 500 + toppings * 150
 
 main do
-  let first  = Task.start do fry(1) end
-  let second = Task.start do fry(3) end
+  let first  = Task.start do cook(1) end
+  let second = Task.start do cook(3) end
 
   IO.printLine(first.await.or(0) + second.await.or(0))
 end
 ```
 
 ```output filename="OUTPUT"
-2800
+1600
 ```
 
-Both lángos are fried at the same time. `await` waits for a task and returns a `Result`, because the work in the other process might fail. [Processes and tasks](../processes/) and [Typed servers](../servers/) cover concurrency, but they build on everything before them, so read the earlier chapters first.
+Both crêpes are made at the same time. `await` waits for a task and returns a `Result`, because the work in the other process might fail. [Processes and tasks](../processes/) and [Typed servers](../servers/) cover concurrency, but they build on everything before them, so read the earlier chapters first.
 
 Kex can also run your program with its built-in interpreter (`kex -R`). [Getting started](../getting-started/) shows both ways.
 

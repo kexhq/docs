@@ -561,7 +561,7 @@ main do
   IO.printLine(1500.megabyte)
   IO.printLine(1500000000.byte.to(String, in: GB).or(""))
   IO.printLine(1.gibibyte.convertTo(MiB))
-  IO.printLine("rétes".byteSize.byte)
+  IO.printLine("crème".byteSize.byte)
 end
 ```
 

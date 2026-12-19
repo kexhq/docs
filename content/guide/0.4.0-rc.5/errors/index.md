@@ -262,8 +262,7 @@ where is the 'd'?
 
 `describeRoll` returns a plain `String`. That is allowed now, because the `rescue` has a value for every failure the `.try` can produce. The arms work exactly like `match` arms: they match the error's constructors, they can take the data out of them (`t`, `n`), and they can have `when` guards. The first arm that matches wins, so the more specific `TooManyDice` arm comes first.
 
-> [!CAUTION]
-> The compiler does not check yet that the arms cover every error. An error which none of the arms match stops the program at runtime. List every constructor, or end the arms with a `_ => ...` catch-all.
+The compiler checks that the arms cover every error, just as it does for a `match`. Leave out the `MissingD` arm, and it says ``this `.try` can fail with MissingD (DiceError), which no arm of the `rescue` takes: add an arm for each, or a catch-all `_ => ...` ``.
 
 ### Catch-all rescue and fallback values
 
@@ -492,7 +491,7 @@ Most of these work on optionals too: `map`, `into` and `or`, with `set?` and `no
 ```kex filename="transform.kex"
 main do
   IO.printLine(Integer.parse("4").map { |n| n * 2 })
-  IO.printLine(Integer.parse("-4").into { |n| n > 0 then Ok(n) else Error("must be positive") })
+  IO.printLine(Integer.parse("-4").mapError(~message).into { |n| n > 0 then Ok(n) else Error("must be positive") })
   IO.printLine(Integer.parse("x").mapError(~message))
   IO.printLine(Integer.parse("x").or(0))
   IO.inspect(Integer.parse("x").to(Optional))
@@ -507,7 +506,7 @@ Error("expected a digit at 0")
 None : Optional
 ```
 
-`map` only runs its block on a success. `into` is for a block which can fail itself: with `map` we would get a `Result` wrapped inside another `Result`. `~message` passes the `message` function of the parse error as the block (see [partial application](../functions/#currying-and-partial-application)).
+`map` only runs its block on a success. `into` is for a block which can fail itself: with `map` we would get a `Result` wrapped inside another `Result`. The block has to fail with the same error type as the value it started from, so the second line turns the parse error into a `String` first. `~message` passes the `message` function of the parse error as the block (see [partial application](../functions/#currying-and-partial-application)).
 
 > [!IMPORTANT]
 > **The argument of `.or` is always evaluated**, even when the value is present, because it is an ordinary argument. `.or(0)` costs nothing, but avoid putting expensive or effectful calls there. Use `match` or `if let` for those.

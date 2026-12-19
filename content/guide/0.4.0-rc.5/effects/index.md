@@ -73,6 +73,7 @@ A call is an effect when it can observe or change the world outside the function
 | Randomness | `Random.integer`, `Random.shuffle` |
 | Network | HTTP clients, sockets |
 | Concurrency | `Task.start`, `Process.spawn`, sending messages |
+| Other programs | `System.run`, `System.exit` |
 
 Purity is decided per function, not per module. A module can mix pure helpers with foul functions, and a `let` function is pure wherever it appears. There is no `foul module` and no `foul` block: one look at a definition tells you whether it has effects.
 

@@ -47,25 +47,25 @@ end
 
 compiled do
   let MENU = [
-    Dish { name: "lángos", price: 1500 },
-    Dish { name: "gulyás", price: 3200 }
+    Dish { name: "ramen", price: 1200 },
+    Dish { name: "gyoza", price: 600 }
   ]
   let TOTAL = MENU.map(&.price).sum
-  let EXTRAS = { bread: 300, salad: 900 }
+  let EXTRAS = { edamame: 400, rice: 200 }
 end
 
 main do
-  MENU.each { |dish| IO.printLine("${dish.name}: ${dish.price} Ft") }
-  IO.printLine("Total: ${TOTAL} Ft")
+  MENU.each { |dish| IO.printLine("${dish.name}: ${dish.price} yen") }
+  IO.printLine("Total: ${TOTAL} yen")
   IO.printLine(EXTRAS)
 end
 ```
 
 ```output filename="OUTPUT"
-lángos: 1500 Ft
-gulyás: 3200 Ft
-Total: 4700 Ft
-{ bread: 300, salad: 900 }
+ramen: 1200 yen
+gyoza: 600 yen
+Total: 1800 yen
+{ edamame: 400, rice: 200 }
 ```
 
 > [!NOTE]
@@ -119,28 +119,6 @@ end
 ```
 
 The [Fibonacci](https://en.wikipedia.org/wiki/Fibonacci_sequence) numbers are computed with the slow, doubly recursive definition, but only once, on your machine, while compiling. The program that ships is a list literal.
-
-### Baked in at build time
-
-A compile-time value is fixed when the program is built. That's usually what you want, but keep it in mind for anything that changes over time:
-
-```kex filename="built_on.kex"
-compiled do
-  let BUILT_ON = Date.today
-end
-
-main do
-  IO.printLine("This program was built on ${BUILT_ON}.")
-  IO.printLine("Today is ${Date.today}.")
-end
-```
-
-```output filename="EXAMPLE OUTPUT"
-This program was built on 2026-11-27.
-Today is 2026-11-27.
-```
-
-When you run the file with `kex built_on.kex`, it is compiled and run right away, so the two lines agree. Compile it once with `kex -c`, which builds the program without running it, then run the result next week, and only the second line moves on.
 
 ### When compile-time code fails
 
@@ -382,11 +360,23 @@ This is how a small DSL (see [Blocks and small DSLs](../blocks/)) can cost nothi
 
 ## Keep compile-time code pure
 
-Compile-time code runs in the compiler, once, before your program exists. Effects there don't do what they look like they do:
+Compile-time code runs in the compiler, once, before your program exists. Anything there that reaches outside the program wouldn't do what it looks like it does. A line printed while compiling would show up in the build, not when the program runs, and a date read while compiling would be frozen into the program forever. So the compiler refuses it:
+
+```kex filename="built_on.kex"
+compiled do
+  let BUILT_ON = Date.today  # ERROR: this call reaches outside the program (through `Time.nowNanos`), and compile-time code must be pure
+end
+
+main do
+  IO.printLine("This program was built on ${BUILT_ON}.")
+end
+```
+
+The error names the call deep down that touches the outside world, here the clock behind `Date.today`. The same goes for printing, reading files or the environment, processes and the network, whether you call them in the block itself or in a function the block calls. You can't `rescue` your way around it either:
 
 ```kex filename="noisy.kex"
 compiled do
-  IO.printLine("compiling...")
+  IO.printLine("compiling...")  # ERROR: this call reaches outside the program (through `IO.printLine`), and compile-time code must be pure
   let ANSWER = 42
 end
 
@@ -395,66 +385,59 @@ main do
 end
 ```
 
-Build it with `kex -c`, then run the result. `-o` picks the directory the files go to, `-q` keeps the compiler quiet, and the main module is written as `kex_<file name>.beam`:
+The fix is to do it at runtime, in `main` or a `foul` function, where effects belong. Because of this rule, the same source and the same compiler always build the same program, and the compiler can keep the results of a `compiled` block between builds instead of running it again.
 
-```sh
-kex -c -q -o build noisy.kex
-kex build/kex_noisy.beam
-```
+## Build settings
 
-```output filename="OUTPUT"
-compiling...
-42
-```
-
-`compiling...` was printed by the `kex -c` step. Running the built program only prints `42`. The current compiler does not reject this, but treat everything inside `compiled do` as pure code with two deliberate exceptions: `ENV.get` and `Kex.embed`.
-
-## Reading the build environment
-
-The first exception is `ENV.get`, whose value is baked into the program:
+Sometimes you do want a build to differ: a community and an enterprise edition, a build tag, a feature switch. The build gets those as explicit settings instead of reading them from somewhere. Each one is given on the command line with `--define KEY=VALUE` (or `-D`, as often as you need), and compile-time code reads them from `Kex.BUILD_ARGS`, a `Map<String, String>`:
 
 ```kex filename="edition.kex"
 compiled do
-  let EDITION = ENV.get("APP_EDITION", "community")
+  let EDITION = Kex.BUILD_ARGS.get("edition", "community")
   let BANNER = "Photo share (${EDITION} edition)"
 end
 
 main do
   IO.printLine(BANNER)
-  IO.printLine(ENV.get("APP_EDITION", "not set at runtime"))
 end
 ```
 
 ```output filename="OUTPUT"
 Photo share (community edition)
-not set at runtime
 ```
 
-The difference shows when you build and run separately:
+Nothing was defined, so `get` fell back to `"community"`. Now build it with a setting, then run the result. `kex -c` builds the program without running it, `-o` picks the directory the files go to, `-q` keeps the compiler quiet, and the main module is written as `kex_<file name>.beam`:
 
 ```sh
-APP_EDITION=enterprise kex -c -q -o build edition.kex
+kex -c -q -o build --define edition=enterprise edition.kex
 kex build/kex_edition.beam
 ```
 
 ```output filename="OUTPUT"
 Photo share (enterprise edition)
-not set at runtime
 ```
 
-The variable was set while compiling, so the banner says "enterprise". It was not set while running, so the runtime `ENV.get` falls back to its default.
+The setting existed only while compiling. Its value was baked into `BANNER`, and the built program doesn't need, or see, any `--define`. That's also why reading `Kex.BUILD_ARGS` anywhere outside a `compiled` block is an error:
+
+```kex filename="runtime_args.kex"
+main do
+  IO.printLine(Kex.BUILD_ARGS.get("edition", "community"))  # ERROR: `Kex.BUILD_ARGS` holds the build's settings, which exist only while the program is built
+end
+```
+
+The settings are always strings. Convert one in the block, as in `Kex.BUILD_ARGS.get("port", "8080").to(Integer)`, so the program gets a value of the right type. When the same key is defined twice, the later `--define` wins.
 
 > [!CAUTION]
-> A value read at compile time is part of the built program, so anyone with the program can read it. Never bake passwords, tokens or connection strings in this way, and remember that a different build environment gives a different program. Read real configuration at runtime.
+> A value read at compile time is part of the built program, so anyone with the program can read it. Never bake passwords, tokens or connection strings in this way, and remember that different settings give a different program. Read real configuration at runtime.
 
 ## Embedding files
 
-The second exception is `Kex.embed`. It reads a file while compiling and puts its contents into the program as a `String`, and it doesn't need a `compiled` block:
+The one way compile-time code reads a file is `Kex.embed`. A file it names is a declared input of the build, just like the source itself. It reads a file while compiling and puts its contents into the program as a `String`, and it doesn't need a `compiled` block:
 
 ```text filename="data/guests.txt"
 Ada
-Béla
-Cecília
+Omar
+Yuki
 ```
 
 ```kex filename="invitations.kex"
@@ -466,7 +449,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-["Ada", "Béla", "Cecília"]
+["Ada", "Omar", "Yuki"]
 3 guests invited
 ```
 
@@ -487,7 +470,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-["Ada", "Béla", "Cecília"]
+["Ada", "Omar", "Yuki"]
 3
 ```
 

@@ -22,6 +22,8 @@ main do
   IO.printLine(coffee.byteSize)  # bytes
   IO.printLine(coffee.chars)
   IO.printLine(coffee.bytes)
+  IO.printLine("コーヒー".count)
+  IO.printLine("コーヒー".byteSize)
 end
 ```
 
@@ -30,15 +32,17 @@ end
 6
 ['k', 'á', 'v', 'é']
 [107, 195, 161, 118, 195, 169]
+4
+12
 ```
 
-`kávé` has four characters, but `á` and `é` need two bytes each in UTF-8 (`195, 161` and `195, 169`), so the string takes six bytes. `count` (and its alias `length`) always counts characters. You only need `byteSize` when something outside your program measures in bytes, like a network protocol or a database column.
+`kávé`, Hungarian for coffee, has four characters, but `á` and `é` need two bytes each in UTF-8 (`195, 161` and `195, 169`), so the string takes six bytes. The Japanese `コーヒー` has four characters too, at three bytes each. `count` (and its alias `length`) always counts characters. You only need `byteSize` when something outside your program measures in bytes, like a network protocol or a database column.
 
 What a person sees as one character might still be several Unicode characters, though. Flags and accented letters can be built from multiple [code points](https://en.wikipedia.org/wiki/Code_point):
 
 ```kex filename="graphemes.kex"
 main do
-  let flag = "🇭🇺"          # two "regional indicator" characters
+  let flag = "🇧🇷"          # two "regional indicator" characters
   let accent = "e\u{301}"   # an "e" followed by a combining accent
 
   IO.printLine(flag.count)
@@ -68,9 +72,9 @@ The simplest questions about text are yes-or-no questions. As usual in Kex, func
 
 ```kex filename="order.kex"
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
 
-  IO.printLine(order.contains?("kávé"))
+  IO.printLine(order.contains?("café"))
   IO.printLine(order.startsWith?("3"))
   IO.printLine(order.endsWith?("cake"))
   IO.printLine(order.occurrences("bags"))
@@ -92,7 +96,7 @@ Finding where something is might fail, since the thing might not be there at all
 
 ```kex filename="order.kex"
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
 
   IO.inspect(order.indexOf("bags"))
   IO.inspect(order.indexOf("cake"))
@@ -142,7 +146,7 @@ A
 
 ```kex filename="cut.kex"
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
 
   IO.printLine(order.take(6))
   IO.printLine(order.drop(10))
@@ -155,35 +159,35 @@ end
 
 ```output filename="OUTPUT"
 3 bags
-kávé, 12 bags of tea
-kávé
-kávé
+café, 12 bags of tea
+café
+café
 tea
- bags of kávé, 12 bags of tea
+ bags of café, 12 bags of tea
 ```
 
-All of these count characters, so `á` never gets cut in half. None of them fail either: taking 100 characters of a short string just returns the whole string.
+All of these count characters, so `é` never gets cut in half. None of them fail either: taking 100 characters of a short string just returns the whole string.
 
 Strings also work with the same [higher-order functions](../functions/#higher-order-functions) as lists. They call the block with one `Char` at a time:
 
 ```kex filename="chars.kex"
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
 
   IO.printLine(order.takeWhile(&.digit?))  # leading digits
   IO.printLine(order.filter(&.digit?))     # every digit
   IO.printLine(order.reject(&.space?))     # everything but whitespace
-  IO.printLine("kávé".mapChars(&.upperCase))
-  IO.printLine("kávé".map(&.upperCase))
+  IO.printLine("café".mapChars(&.upperCase))
+  IO.printLine("café".map(&.upperCase))
 end
 ```
 
 ```output filename="OUTPUT"
 3
 312
-3bagsofkávé,12bagsoftea
-KÁVÉ
-['K', 'Á', 'V', 'É']
+3bagsofcafé,12bagsoftea
+CAFÉ
+['C', 'A', 'F', 'É']
 ```
 
 Notice the difference between the last two lines. `mapChars` puts the characters back into a `String`, while the general `map` builds a `[Char]` list, the same way it does for any collection. Use `mapChars` when you want text back.
@@ -196,7 +200,7 @@ Text typed by people (or exported by spreadsheets) is rarely tidy. Extra spaces 
 
 ```kex filename="clean.kex"
 main do
-  let raw = "   etióp YIRGACHEFFE kávé   "
+  let raw = "   éthiopie YIRGACHEFFE café   "
 
   IO.printLine("[${raw.trim}]")
   IO.printLine("[${raw.trimStart}]")
@@ -210,12 +214,12 @@ end
 ```
 
 ```output filename="OUTPUT"
-[etióp YIRGACHEFFE kávé]
-[etióp YIRGACHEFFE kávé   ]
-[   etióp YIRGACHEFFE kávé]
-ETIÓP YIRGACHEFFE KÁVÉ
-etióp yirgacheffe kávé
-Etióp yirgacheffe kávé
+[éthiopie YIRGACHEFFE café]
+[éthiopie YIRGACHEFFE café   ]
+[   éthiopie YIRGACHEFFE café]
+ÉTHIOPIE YIRGACHEFFE CAFÉ
+éthiopie yirgacheffe café
+Éthiopie yirgacheffe café
 ```
 
 The square brackets only make the spaces visible. Case conversion understands accented letters, so `é` becomes `É`, not something broken. `capitalize` upper-cases the first character and lower-cases all the others.
@@ -227,8 +231,8 @@ main do
   IO.printLine("v1.2.3".removePrefix("v"))
   IO.printLine("report.txt".removeSuffix(".txt"))
   IO.printLine("report.txt".removeSuffix(".csv"))  # unchanged
-  IO.printLine("kávé".enclose("*"))
-  IO.printLine("kávé".enclose("(", ")"))
+  IO.printLine("café".enclose("*"))
+  IO.printLine("café".enclose("(", ")"))
   IO.printLine("ab".repeat(3))
 end
 ```
@@ -237,8 +241,8 @@ end
 1.2.3
 report
 report.txt
-*kávé*
-(kávé)
+*café*
+(café)
 ababab
 ```
 
@@ -259,7 +263,7 @@ Now we can start working on the shop's orders. Each order line holds a product, 
 
 ```kex filename="split.kex"
 main do
-  let orders = "Etióp kávé,2,4900\nKenyai kávé,1,5500\r\nBrazil kávé,3,3900"
+  let orders = "Ethiopia Guji,2,4900\nKenya Nyeri,1,5500\r\nBrasil Cerrado,3,3900"
 
   IO.printLine(orders.lines)
   IO.printLine(orders.lines.count)
@@ -268,9 +272,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-["Etióp kávé,2,4900", "Kenyai kávé,1,5500", "Brazil kávé,3,3900"]
+["Ethiopia Guji,2,4900", "Kenya Nyeri,1,5500", "Brasil Cerrado,3,3900"]
 3
-[["Etióp kávé", "2", "4900"], ["Kenyai kávé", "1", "5500"], ["Brazil kávé", "3", "3900"]]
+[["Ethiopia Guji", "2", "4900"], ["Kenya Nyeri", "1", "5500"], ["Brasil Cerrado", "3", "3900"]]
 ```
 
 The second line ended with `\r\n` ([Windows-style](https://en.wikipedia.org/wiki/Newline#Representation)), but `lines` removes the `\r` for you, so files from any operating system split the same way.
@@ -281,7 +285,7 @@ The second line ended with `\r\n` ([Windows-style](https://en.wikipedia.org/wiki
 
 ```kex filename="join.kex"
 main do
-  let origins = ["etióp", "kenyai", "brazil"]
+  let origins = ["ethiopia", "kenya", "brasil"]
 
   IO.printLine(origins.join(", "))
   IO.printLine(origins.join)
@@ -290,8 +294,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-etióp, kenyai, brazil
-etiópkenyaibrazil
+ethiopia, kenya, brasil
+ethiopiakenyabrasil
 hi
 ```
 
@@ -375,13 +379,13 @@ let parseOrder(line) do
 end
 
 main do
-  IO.inspect(parseOrder("Etióp kávé, 2, 4900"))
-  IO.inspect(parseOrder("Kenyai kávé, lots, 5500"))
+  IO.inspect(parseOrder("Ethiopia Guji, 2, 4900"))
+  IO.inspect(parseOrder("Kenya Nyeri, lots, 5500"))
 end
 ```
 
 ```output filename="OUTPUT"
-Just(("Etióp kávé", 2, 4900)) : Optional<Tuple>
+Just(("Ethiopia Guji", 2, 4900)) : Optional<Tuple>
 None : Optional
 ```
 
@@ -393,25 +397,25 @@ Receipts and reports are usually laid out in columns. The padding functions fill
 
 ```kex filename="pad.kex"
 main do
-  IO.printLine("kávé".padLeft(10) + "|")
-  IO.printLine("kávé".padRight(10) + "|")
-  IO.printLine("kávé".center(12, "*"))
+  IO.printLine("café".padLeft(10) + "|")
+  IO.printLine("café".padRight(10) + "|")
+  IO.printLine("café".center(12, "*"))
   IO.printLine("42".padLeft(6, "0"))
   IO.printLine("too long for this".padLeft(4))  # never cut
 end
 ```
 
 ```output filename="OUTPUT"
-      kávé|
-kávé      |
-****kávé****
+      café|
+café      |
+****café****
 000042
 too long for this
 ```
 
-Since widths are counted in characters, `kávé` lines up with plain ASCII words.
+Since widths are counted in characters, `café` lines up with plain ASCII words.
 
-For numbers, `Number.format` builds a format from a digit pattern: `0` is a digit that is always written, `#` is one that is only written when needed, and `.` starts the decimals:
+For numbers, `Number.format` builds a format from a digit pattern: `0` is a digit that is always written, `#` is one that is only written when needed, `,` separates groups of thousands, and `.` starts the decimals:
 
 ```kex filename="number_format.kex"
 main do
@@ -421,6 +425,7 @@ main do
   IO.printLine(average.to(String, Number.format`#.00`))
   IO.printLine(2.0.to(String, Number.format`#.##`))
   IO.printLine(7.to(String, Number.format`000`))
+  IO.printLine(1234567.to(String, Number.format`#,##0`))
 end
 ```
 
@@ -429,14 +434,15 @@ end
 642.86
 2
 007
+1,234,567
 ```
 
-`` Number.format`...` `` is a [tagged literal](#tagged-literals), so the pattern is checked while the program compiles. This won't compile, because thousands separators are not supported by the pattern:
+`` Number.format`...` `` is a [tagged literal](#tagged-literals), so the pattern is checked while the program compiles. This won't compile, because a required decimal can't follow an optional one:
 
 ```kex filename="bad_format.kex"
 main do
-  IO.printLine(1234.5.to(String, Number.format`#,##0.00`))
-  # ERROR: `,` is not part of a number format: `0` is a required digit, `#` an optional one, and `.` the decimal point
+  IO.printLine(1234.5.to(String, Number.format`#.#0`))
+  # ERROR: a required decimal cannot follow an optional one; write `.0#`
 end
 ```
 
@@ -462,14 +468,14 @@ receiptLine : (String, Integer, Integer) -> String
 let receiptLine(order) do
   let (product, amount, _) = order
   let left = "${amount} x ${product}".padRight(22, ".")
-  let right = "${lineTotal(order)} HUF".padLeft(11, ".")
+  let right = "${lineTotal(order)} JPY".padLeft(11, ".")
   left + right
 end
 
 main do
-  let orders = "Etióp kávé, 2, 4900\nKenyai kávé, 1, 5500\nZöld tea, lots, 2900\nBrazil kávé, 3, 3900"
-  let parsed = orders.lines.map(parseOrder)
-  let total = parsed.map { |o| o.map(lineTotal).or(0) }.sum
+  let orders = "Ethiopia Guji, 2, 4900\nKenya Nyeri, 1, 5500\nMatcha, lots, 2900\nBrasil Cerrado, 3, 3900"
+  let parsed = orders.lines.map(~parseOrder)
+  let total = parsed.map { |o| o.map(~lineTotal).or(0) }.sum
 
   IO.printLine("RECEIPT".padLeft(20))
   parsed.each do |order|
@@ -478,20 +484,20 @@ main do
     end
   end
   IO.printLine("-".repeat(33))
-  IO.printLine("Total:" + "${total} HUF".padLeft(27))
+  IO.printLine("Total:" + "${total} JPY".padLeft(27))
 end
 ```
 
 ```output filename="OUTPUT"
              RECEIPT
-2 x Etióp kávé...........9800 HUF
-1 x Kenyai kávé..........5500 HUF
-3 x Brazil kávé.........11700 HUF
+2 x Ethiopia Guji........9800 JPY
+1 x Kenya Nyeri..........5500 JPY
+3 x Brasil Cerrado......11700 JPY
 ---------------------------------
-Total:                  27000 HUF
+Total:                  27000 JPY
 ```
 
-`parsed` is a list of optionals: one `Just` for every line we could read and a `None` for the tea. `if let` prints only the readable ones, while `o.map(lineTotal).or(0)` counts the unreadable line as zero.
+`parsed` is a list of optionals: one `Just` for every line we could read and a `None` for the tea. `if let` prints only the readable ones, while `o.map(~lineTotal).or(0)` counts the unreadable line as zero.
 
 ## Regular expressions
 
@@ -513,7 +519,7 @@ With `using Regex` at the top of the file everything works:
 using Regex
 
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
   let number = regex`\d+`
 
   IO.printLine(order.matches?(number))
@@ -540,7 +546,7 @@ Each match is a `Match` value. Group `0` is the whole match, `1`, `2` and so on 
 using Regex
 
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
   let item = regex`(?<amount>\d+) bags of (?<product>\w+)`
 
   if let Just(m) = order.matches(item)
@@ -556,14 +562,14 @@ end
 ```
 
 ```output filename="OUTPUT"
-3 bags of kávé
+3 bags of café
 3
-kávé
-kávé: 3
+café
+café: 3
 tea: 12
 ```
 
-`matches` (without the `?`) returns the first match as a `Match?`, so it has to be unwrapped. `get` with a default returns a plain `String`; without one it returns a `String?`, because a group might not take part in a match at all. Also notice that `\w` matched `á`: patterns understand Unicode.
+`matches` (without the `?`) returns the first match as a `Match?`, so it has to be unwrapped. `get` with a default returns a plain `String`; without one it returns a `String?`, because a group might not take part in a match at all. Also notice that `\w` matched `é`: patterns understand Unicode.
 
 ### Replacing and splitting with patterns
 
@@ -573,7 +579,7 @@ tea: 12
 using Regex
 
 main do
-  let order = "3 bags of kávé, 12 bags of tea"
+  let order = "3 bags of café, 12 bags of tea"
   let number = regex`\d+`
 
   IO.printLine(order.replace(number, "N"))
@@ -586,9 +592,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-N bags of kávé, N bags of tea
-N bags of kávé, 12 bags of tea
-6 bags of kávé, 24 bags of tea
+N bags of café, N bags of tea
+N bags of café, 12 bags of tea
+6 bags of café, 24 bags of tea
 ["a", "b", "c"]
 ["a", "b,c"]
 ```
@@ -700,7 +706,7 @@ main do
 end
 ```
 
-This is how `regex` reports broken patterns and how `Number.format` refused the `,` earlier. `TaggedValidation.warn` reports a problem without stopping the build.
+This is how `regex` reports broken patterns and how `Number.format` refused `#.#0` earlier. `TaggedValidation.warn` reports a problem without stopping the build.
 
 With a `$` in front of the backtick, the tag also receives the interpolated values, in their original types. The tag decides what to do with them: escape them, bind them as SQL parameters, or reject them. This one upper-cases only the inserted values:
 
@@ -718,14 +724,14 @@ let loud(parts, values) do
 end
 
 main do
-  let product = "kávé"
+  let product = "café"
   let n = 3
   IO.printLine(loud$`${n} bags of ${product}, please`)
 end
 ```
 
 ```output filename="OUTPUT"
-3 bags of KÁVÉ, please
+3 bags of CAFÉ, please
 ```
 
 `parts` holds one more piece than `values`: the text before, between and after the holes.
@@ -753,7 +759,7 @@ Thank you, <%= customer %>!
 - <%= item %>
 <% end %>
 
-Total: <%= total %> HUF
+Total: <%= total %> JPY
 <% if total > 10000 %>
 Free shipping included.
 <% end %>
@@ -764,17 +770,17 @@ Free shipping included.
 ```kex filename="receipt_template.kex"
 main do
   let receipt = Template.text(Kex.embed("templates/receipt.txt.ket"))
-  IO.printLine(receipt("Ada", ["Etióp kávé", "Kenyai kávé"], 12500))
+  IO.printLine(receipt("Ada", ["Ethiopia Guji", "Kenya Nyeri"], 12500))
 end
 ```
 
 ```output filename="OUTPUT"
 Thank you, Ada!
 
-- Etióp kávé
-- Kenyai kávé
+- Ethiopia Guji
+- Kenya Nyeri
 
-Total: 12500 HUF
+Total: 12500 JPY
 Free shipping included.
 ```
 
@@ -788,13 +794,13 @@ When the template itself only arrives while the program runs, `Template.render` 
 ```kex filename="render.kex"
 main do
   let page = "Hello, <%= name %>! Your <%= item %> has shipped."
-  IO.printLine(Template.render(page, { "name": "Ada", "item": "<kávé>" }))
+  IO.printLine(Template.render(page, { "name": "Ada", "item": "<café>" }))
   IO.inspect(Template.render(page, {}))
 end
 ```
 
 ```output filename="OUTPUT"
-Hello, Ada! Your &lt;kávé&gt; has shipped.
+Hello, Ada! Your &lt;café&gt; has shipped.
 Error(UndefinedVariable("name")) : Result<?, TemplateError>
 ```
 
@@ -806,7 +812,7 @@ Not every sequence of bytes is text. Files, network messages, images and hashes 
 
 ```kex filename="binary_data.kex"
 main do
-  let data = "kávé".to(Binary).or(Binary.empty)
+  let data = "café".to(Binary).or(Binary.empty)
 
   IO.printLine(data)
   IO.printLine(data.length)
@@ -820,11 +826,11 @@ end
 ```
 
 ```output filename="OUTPUT"
-#Binary<6 bytes>
-6
-6bc3a176c3a9
-a8OhdsOp
-kávé
+#Binary<5 bytes>
+5
+636166c3a9
+Y2Fmw6k=
+café
 <not text>
 ```
 

@@ -101,7 +101,7 @@ let list = [[1], original, [4, 5]]  # [[1], [2, 3], [4, 5]]
 A tuple can hold values of different types. You can take it apart with a pattern similar to a list pattern:
 
 ```kex
-let location = ("Budapest", 47.5, 19.04)  # (String, Float, Float)
+let location = ("Lisbon", 38.72, -9.14)  # (String, Float, Float)
 
 let (city, lat, lon) = location
 ```
@@ -109,7 +109,7 @@ let (city, lat, lon) = location
 Use `_` for a value you do not need:
 
 ```kex
-let location = ("Budapest", 47.5, 19.04)  # (String, Float, Float)
+let location = ("Lisbon", 38.72, -9.14)  # (String, Float, Float)
 
 let (_, lat, lon) = location
 ```

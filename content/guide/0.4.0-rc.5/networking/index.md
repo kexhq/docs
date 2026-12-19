@@ -143,7 +143,7 @@ main do
   let url = URL.build("https", "orchard.example", ["shop", "plum jam"], query).try
   IO.printLine(url)
 
-  let form = URI.Form.from([("name", "Ada Lovelace"), ("fruit", "körte")])
+  let form = URI.Form.from([("name", "Ada Lovelace"), ("fruit", "açaí")])
   IO.printLine(form.encode)
 end
 ```
@@ -151,7 +151,7 @@ end
 ```output filename="OUTPUT"
 fruit=plum%20%26%20pear&ripe
 https://orchard.example/shop/plum%20jam?fruit=plum%20%26%20pear&ripe
-name=Ada+Lovelace&fruit=k%C3%B6rte
+name=Ada+Lovelace&fruit=a%C3%A7a%C3%AD
 ```
 
 A query entry's value is an `Optional`, since `?ripe` is a key without any value. HTML forms use a slightly different encoding, where a space becomes `+` instead of `%20`, so they have their own `URI.Form` type.
@@ -223,7 +223,7 @@ The kinds you will meet most are `Parse`, `Connect`, `Timeout`, `Limit` and `Clo
 using Net.HTTP
 
 foul hello(request: Request<Binary>, context: Context) -> Response<Binary> do
-  Response.text(200, "Jó napot!")
+  Response.text(200, "Good day!")
 end
 
 main do
@@ -252,7 +252,7 @@ end
 ```output filename="OUTPUT"
 200
 text/plain; charset=utf-8
-Jó napot!
+Good day!
 404 success? false
 ```
 
@@ -446,8 +446,8 @@ main do
     customer.close
   end
 
-  let answer = TCP.connectTo("${address}") do |conn|
-    conn.printLine("Dóra")
+  let answer = TCP.connect("${address}") do |conn|
+    conn.printLine("Yuki")
     conn.readLine
   end
 
@@ -463,13 +463,13 @@ end
 ```
 
 ```output filename="OUTPUT"
-Clerk heard: Dóra
-Customer heard: One ticket for Dóra, enjoy the show!
+Clerk heard: Yuki
+Customer heard: One ticket for Yuki, enjoy the show!
 ```
 
-`TCP.bind` starts listening, and `accept` waits for the next connection, here for at most two seconds. `TCP.connectTo` with a block connects, runs the block with the connection, closes it, and returns the block's value in an `Ok`. On both sides, `printLine` sends one line of text and `readLine` receives one, just like on the console.
+`TCP.bind` starts listening, and `accept` waits for the next connection, here for at most two seconds. `TCP.connect` with a block connects, runs the block with the connection, closes it, and returns the block's value in an `Ok`. On both sides, `printLine` sends one line of text and `readLine` receives one, just like on the console.
 
-Reading can fail, so `readLine` returns a `Result`. Inside it is an `Optional`, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connectTo`, the customer ends up with three layers, and the `match` takes them apart in one go. The clerk is less careful: `.try` gives up on a broken connection, and `or` writes the ticket for `nobody` when the customer hung up.
+Reading can fail, so `readLine` returns a `Result`. Inside it is an `Optional`, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connect`, the customer ends up with three layers, and the `match` takes them apart in one go. The clerk is less careful: `.try` gives up on a broken connection, and `or` writes the ticket for `nobody` when the customer hung up.
 
 When nobody shows up or nobody listens, you get the usual `NetError`:
 
@@ -484,7 +484,7 @@ main do
   end
   listener.close
 
-  match TCP.connectTo("127.0.0.1:1") do
+  match TCP.connect("127.0.0.1:1") do
     Ok(_)        => IO.printLine("Connected?!")
     Error(error) => IO.printLine("connect: ${error.kind}")
   end
@@ -514,7 +514,7 @@ main do
     peer.close
   end
 
-  let conn = TCP.connectTo("${address}").try
+  let conn = TCP.connect("${address}").try
   IO.inspect(conn.receiveLine(64, 1.second).map { |b| b.to(String) })
   IO.inspect(conn.receiveLine(10, 1.second).map { |b| b.to(String) })
   IO.inspect(conn.receiveExactly(4, 1.second).map { |b| b.to(String) })
@@ -551,11 +551,11 @@ Each `receive` function also takes a timeout as its last argument. Without one, 
 using Net.Socket
 
 main do
-  let socket = UDP.bindTo("127.0.0.1:0").try
+  let socket = UDP.bind("127.0.0.1:0").try
   let here = socket.localAddress.try
 
   UDP.sendTo(socket, here, "hello".to(Binary).try).try
-  UDP.sendTo(socket, here, "jó szórakozást".to(Binary).try).try
+  UDP.sendTo(socket, here, "enjoy the show".to(Binary).try).try
 
   let first = UDP.receiveFrom(socket, 64).try
   IO.printLine(first.data.to(String).or("?"))
@@ -611,8 +611,8 @@ using Net.HTTP, except: [ClientOptions]
 
 foul echoBack(socket: Connection) -> Void do
   match socket.receiveMessage do
-    Ok(Text(text)) => do
-      socket.send(Text("You said: ${text}"))
+    Ok(TextMessage(text)) => do
+      socket.send(TextMessage("You said: ${text}"))
       echoBack(socket)
     end
     _ => socket.close
@@ -625,9 +625,9 @@ end
 
 foul hear(socket: Connection) do
   match socket.receiveMessage(timeout: Just(300.millisecond)) do
-    Ok(Text(text)) => IO.printLine(text)
-    Ok(_)          => IO.printLine("Something that isn't text")
-    Error(error)   => IO.printLine("${error.kind}: ${error.message}")
+    Ok(TextMessage(text)) => IO.printLine(text)
+    Ok(_)                 => IO.printLine("Something that isn't text")
+    Error(error)          => IO.printLine("${error.kind}: ${error.message}")
   end
 end
 
@@ -637,9 +637,9 @@ main do
   let url = "ws://${server.localAddress}/socket"
 
   let socket = WebSocket.connect(url).try
-  socket.send(Text("Szia!")).try
+  socket.send(TextMessage("Hello!")).try
   hear(socket)
-  socket.send(Text("Hány jegy maradt?")).try
+  socket.send(TextMessage("How many tickets are left?")).try
   hear(socket)
   hear(socket)
 
@@ -649,8 +649,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-You said: Szia!
-You said: Hány jegy maradt?
+You said: Hello!
+You said: How many tickets are left?
 Timeout: WebSocket operation timed out
 ```
 
@@ -660,6 +660,7 @@ A few details are worth knowing:
 
 - `WebSocket.upgrade` hands the block the client's `handshake`, so you can look at the subprotocols it offers before you decide. `Accept` takes the connection handler, extra response headers, and the subprotocol to agree on (`None` here).
 - The function is called `receiveMessage`, since `receive` is the keyword for a process's mailbox.
+- A message is a `TextMessage`, a `BinaryMessage` or a `CloseMessage`, which carries the peer's status code and reason.
 - Without a timeout, `receiveMessage` waits as long as the connection stays open. A quiet WebSocket is normal, and not an error. A `Timeout` means that nothing arrived in time, while `Closed` means that the connection is gone.
 - `Net.HTTP` and `Net.HTTP.WebSocket` both have a `ClientOptions` record. Importing both needs `except:` to keep the name unambiguous.
 - `Reject(response)` instead of `Accept` turns the handshake down, for example when the client asks for a subprotocol you don't support.

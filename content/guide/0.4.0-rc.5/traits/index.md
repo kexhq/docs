@@ -39,13 +39,13 @@ foul announce(someone: Introducing) do
 end
 
 main do
-  announce(Hero { name: "Mirkó" })
+  announce(Hero { name: "Arlo" })
   announce(Dragon { name: "Grumpy" })
 end
 ```
 
 ```output filename="OUTPUT"
-The herald says: I am Mirkó, and I am here to help.
+The herald says: I am Arlo, and I am here to help.
 The herald says: I am Grumpy. All 3 of me are hungry.
 ```
 
@@ -86,9 +86,9 @@ end
 
 main do
   let crowd : [Introducing] = [
-    Hero { name: "Bálint" },
+    Hero { name: "Omar" },
     Dragon { name: "Smoky", heads: 1 },
-    Hero { name: "Zsófi" }
+    Hero { name: "Yuki" }
   ]
 
   crowd.each do |someone|
@@ -98,9 +98,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-I am Bálint, and I am here to help.
+I am Omar, and I am here to help.
 I am Smoky. All 1 of me are hungry.
-I am Zsófi, and I am here to help.
+I am Yuki, and I am here to help.
 ```
 
 Each `introduce` call runs the function of the value's own type. Smoky's grammar is not great, but dragons rarely care.
@@ -181,19 +181,19 @@ make Dragon, implement: Introducing do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó" }
+  let arlo = Hero { name: "Arlo" }
   let grumpy = Dragon { name: "Grumpy" }
 
-  IO.printLine(mirko.bow)
+  IO.printLine(arlo.bow)
   IO.printLine(grumpy.bow)
-  IO.printLine(mirko.introduceTwice)
+  IO.printLine(arlo.introduceTwice)
 end
 ```
 
 ```output filename="OUTPUT"
-I am Mirkó. *bows deeply*
+I am Arlo. *bows deeply*
 Grumpy does not bow to anyone.
-I am Mirkó. I am Mirkó.
+I am Arlo. I am Arlo.
 ```
 
 Inside a trait, `this` is whichever value the function was called on, so `this.introduce` (or `@introduce`) calls the implementing type's own `introduce`. `Hero` only wrote `introduce` and got `bow` and `introduceTwice` with it. `Dragon` wrote its own `bow`, which replaces the default.
@@ -231,17 +231,17 @@ make Hero, implement: Introducing, Fighting do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó", level: 4 }
+  let arlo = Hero { name: "Arlo", level: 4 }
 
-  IO.printLine(mirko.introduce)
-  IO.printLine(mirko.attack)
-  IO.printLine(mirko.dangerous?)
-  IO.printLine(mirko.levelUp.levelUp.dangerous?)
+  IO.printLine(arlo.introduce)
+  IO.printLine(arlo.attack)
+  IO.printLine(arlo.dangerous?)
+  IO.printLine(arlo.levelUp.levelUp.dangerous?)
 end
 ```
 
 ```output filename="OUTPUT"
-I am Mirkó.
+I am Arlo.
 40
 false
 true
@@ -265,7 +265,7 @@ The standard library is built on the same mechanism. Numbers, strings, lists and
 
 ### Showable
 
-The [Records chapter](../records/) printed heroes as `Hero { name: "Mirkó", level: 1, health: 100 }`. That is handy for debugging, but a game would rather show something friendlier. Implementing `Showable` changes how a value is printed and interpolated:
+The [Records chapter](../records/) printed heroes as `Hero { name: "Arlo", level: 1, health: 100 }`. That is handy for debugging, but a game would rather show something friendlier. Implementing `Showable` changes how a value is printed and interpolated:
 
 ```kex filename="showable.kex"
 record Hero do
@@ -283,18 +283,18 @@ make Hero, implement: Showable do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó", level: 4 }
+  let arlo = Hero { name: "Arlo", level: 4 }
 
-  IO.printLine(mirko)
-  IO.printLine("Look, it is ${mirko.levelUp.levelUp}!")
-  IO.inspect(mirko)
+  IO.printLine(arlo)
+  IO.printLine("Look, it is ${arlo.levelUp.levelUp}!")
+  IO.inspect(arlo)
 end
 ```
 
 ```output filename="OUTPUT"
-Mirkó (level 4, 100 HP)
-Look, it is Mirkó (level 6, 100 HP)!
-Hero { name: "Mirkó", level: 4, health: 100 } : Hero
+Arlo (level 4, 100 HP)
+Look, it is Arlo (level 6, 100 HP)!
+Hero { name: "Arlo", level: 4, health: 100 } : Hero
 ```
 
 `IO.inspect` still shows the structure. It uses a separate trait, `Inspectable`, because debugging output should show what a value is made of, not what it would like to be called.
@@ -360,15 +360,15 @@ make Hero, implement: Comparable do
 end
 
 main do
-  let mirko = Hero { name: "Mirkó", level: 4 }
-  let balint = Hero { name: "Bálint", level: 30 }
+  let arlo = Hero { name: "Arlo", level: 4 }
+  let omar = Hero { name: "Omar", level: 30 }
   let anna = Hero { name: "Anna", level: 4 }
 
-  IO.printLine(mirko.compare(balint))
-  IO.printLine(mirko < balint)
-  IO.printLine(anna < mirko)
-  IO.printLine(mirko.max(balint).name)
-  IO.printLine([mirko, balint, anna].sort.map(&.name))
+  IO.printLine(arlo.compare(omar))
+  IO.printLine(arlo < omar)
+  IO.printLine(anna < arlo)
+  IO.printLine(arlo.max(omar).name)
+  IO.printLine([arlo, omar, anna].sort.map(&.name))
 end
 ```
 
@@ -376,11 +376,11 @@ end
 Less
 true
 true
-Bálint
-["Anna", "Mirkó", "Bálint"]
+Omar
+["Anna", "Arlo", "Omar"]
 ```
 
-`compare` returns `Less`, `Equal` or `Greater` instead of a `Bool`. A single "less than" boolean could not tell equal heroes apart from greater ones, and you would need a second function for that. Numbers and strings already implement `Comparable`, so `@level.compare(other.level)` does the heavy lifting. `thenBy` only runs its block when the first comparison was `Equal`, which is how Anna ends up before Mirkó.
+`compare` returns `Less`, `Equal` or `Greater` instead of a `Bool`. A single "less than" boolean could not tell equal heroes apart from greater ones, and you would need a second function for that. Numbers and strings already implement `Comparable`, so `@level.compare(other.level)` does the heavy lifting. `thenBy` only runs its block when the first comparison was `Equal`, which is how Anna ends up before Arlo.
 
 Once `compare` exists, `<`, `max` and `sort` all work on heroes, without writing any of them.
 
@@ -566,14 +566,14 @@ foul celebrate(herald: Herald) do
 end
 
 main do
-  let heralds : [Herald] = [LoudHerald { name: "Bence" }, QuietHerald { name: "Zsófi" }]
+  let heralds : [Herald] = [LoudHerald { name: "Theo" }, QuietHerald { name: "Yuki" }]
   heralds.each { |herald| celebrate(herald) }
 end
 ```
 
 ```output filename="OUTPUT"
-BENCE SHOUTS: THE DRAGON IS GONE!
-Zsófi whispers: the dragon is gone
+THEO SHOUTS: THE DRAGON IS GONE!
+Yuki whispers: the dragon is gone
 ```
 
 The `foul` marker is part of the contract in both directions. This example won't compile:

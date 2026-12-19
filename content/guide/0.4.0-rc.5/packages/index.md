@@ -66,6 +66,8 @@ Hello from shop!
 
 There are two kinds of packages. An **application** has an entry point and can be run, while a **library** only has modules for other packages to use. Pass `--app` or `--lib` to say which one you want; without either, `tey new` asks. To turn a directory you already have into a package, use `tey init` (or `tey init --lib`) inside it.
 
+The directory is named after the package. To put it somewhere else, give the directory after the name: `tey new shop ~/src/shop-main --app` creates the package `shop` in `~/src/shop-main`.
+
 ## The manifest
 
 `package.kex` describes the package. It is written in Kex, so it can have comments:
@@ -79,9 +81,7 @@ package "shop" do
   # Project commands, run as "tey NAME" and listed by "tey help":
   # command("bench", run: "script/bench.kex", description: "Run the benchmarks")
 
-  entrypoint("src/main.kex")
-
-  target("shop", entrypoint: "src/main.kex")
+  target("shop", entrypoint: "src/main.kex", default: true)
 end
 ```
 
@@ -91,12 +91,11 @@ end
 | `description("...")` | One line about what the package is for |
 | `kex(">= 0.3.0")` | The Kex versions the package works with |
 | `license("MIT")` | The license it is released under |
-| `entrypoint("src/main.kex")` | What `tey run` runs. Libraries have none |
-| `target("shop", entrypoint: ...)` | A program `tey build` produces |
+| `target("shop", entrypoint: ...)` | A program `tey build` produces, and the file it starts from. Libraries have none |
 | `command(...)` | A command of your own, see [below](#project-commands) |
 | `tey("name", git: ...)` | A dependency, see [below](#dependencies) |
 
-`entrypoint` is what `tey run` starts during development, while each `target` is a program `tey build` produces. A fresh application uses the same file for both.
+Each `target` is a program, named after its first argument, that starts from its `entrypoint`. A package can have several, say the shop itself and an admin tool. `tey run` builds the targets when something changed and runs the one marked `default: true`, or the only one there is.
 
 Set `kex(...)` to the oldest version you have actually tested with. Tey refuses to resolve dependencies (`tey add`, `tey update`, or `tey install` without a lockfile) with a compiler that doesn't satisfy it.
 
@@ -133,7 +132,7 @@ totalOf : [Item] -> Integer
 let totalOf(items) = items.reduce(0) { |sum, i| sum + i.price }
 
 receipt : [Item] -> String
-let receipt(items) = "${items.count} items, ${totalOf(items)} HUF"
+let receipt(items) = "${items.count} items, ${totalOf(items)} yen"
 ```
 
 The entry point turns each argument into an item, and prints the receipt:
@@ -153,10 +152,10 @@ tey run notebook notebook pen
 ```
 
 ```output filename="OUTPUT"
-3 items, 2250 HUF
+3 items, 2250 yen
 ```
 
-Two notebooks and a pen, that's 2250 forints. Don't panic, a forint is not much money.
+Two notebooks and a pen, that's 2250 yen. The yen has no cents, so whole numbers are enough for every price.
 
 ## Tests
 
@@ -206,7 +205,7 @@ tey build
 ```
 
 ```output filename="OUTPUT"
-1 items, 450 HUF
+1 items, 450 yen
 ```
 
 Yes, "1 items". Fixing the plural is left as an exercise to the reader. (Write the spec first!)
@@ -223,7 +222,7 @@ Let's say a friend wrote a library called `thanks`, which knows how to say thank
 module Thanks
 
 thankYou : String -> String
-let thankYou("hu") = "Köszönjük!"
+let thankYou("es") = "¡Gracias!"
 let thankYou("de") = "Danke!"
 let thankYou(_)    = "Thank you!"
 ```
@@ -263,7 +262,7 @@ using Thanks
 
 main(args) do
   IO.printLine(receipt(args.map(~item)))
-  IO.printLine(Thanks.thankYou("hu"))
+  IO.printLine(Thanks.thankYou("es"))
 end
 ```
 
@@ -272,8 +271,8 @@ tey run notebook pen
 ```
 
 ```output filename="OUTPUT"
-2 items, 1350 HUF
-Köszönjük!
+2 items, 1350 yen
+¡Gracias!
 ```
 
 With `using Thanks`, `thankYou` would work on its own too. Writing `Thanks.` makes it clear where it comes from.
@@ -335,7 +334,7 @@ using Shop.Cart
 
 main(args) do
   ["notebook", "pen", "stapler"].each do |product|
-    IO.printLine("${product}: ${priceOf(product)} HUF")
+    IO.printLine("${product}: ${priceOf(product)} yen")
   end
 end
 ```
@@ -345,9 +344,9 @@ tey prices
 ```
 
 ```output filename="OUTPUT"
-notebook: 900 HUF
-pen: 450 HUF
-stapler: 1000 HUF
+notebook: 900 yen
+pen: 450 yen
+stapler: 1000 yen
 ```
 
 Anything else, like `pwd` above, is a shell command line, run from the package root. Extra arguments after the command name, as in `tey prices a b`, are passed on. `tey help` lists the package's commands at the end of its output:

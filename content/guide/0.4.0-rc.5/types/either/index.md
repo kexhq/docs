@@ -61,7 +61,7 @@ Updating account id-a12b
 
 There is syntactic sugar for `Either` which simplifies working with them, through `or` between the types:
 
-```kex
+```kex check="skip"
 oldOrNewId : Account -> Integer or String # same as above
 
 doOperation : Integer or String -> Void

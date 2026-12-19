@@ -117,14 +117,14 @@ main do
   choose(true, yes: { IO.printLine("Dinner is served!") }, no: { IO.printLine("Wait a bit") })
 
   choose(false, { IO.printLine("Dinner is served!") }) do
-    IO.printLine("The gulyás needs ten more minutes")
+    IO.printLine("The soup needs ten more minutes")
   end
 end
 ```
 
 ```output filename="OUTPUT"
 Dinner is served!
-The gulyás needs ten more minutes
+The soup needs ten more minutes
 ```
 
 A block parameter can also have a default, such as `style: String -> String = { |t| t }`, so callers may leave it out.
@@ -186,7 +186,7 @@ end
 `combine` hands two values to its block, so a block that only takes `|a|` does not fit.
 
 > [!NOTE]
-> Write `Block<A>` for a block without parameters. `() -> A` is not accepted as a type yet ([kexhq/kex#884](https://github.com/kexhq/kex/issues/884)).
+> `() -> A` is the function-type spelling of `Block<A>`, a function that takes no parameters. Use whichever reads better.
 
 ## `do ... end` versus `{ }`
 
@@ -219,14 +219,14 @@ With braces you always need the parentheses. Leave them out, and Kex doesn't rea
 let runTwiceFor(n: Integer, step: Integer -> Integer) -> Integer = step(step(n))
 
 main do
-  let quadrupled = runTwiceFor 5 { |x| x * 2 }  # ERROR: expected a new line after the
-  IO.printLine(quadrupled)                      # binding's value, got Integer [5]
+  let quadrupled = runTwiceFor 5 { |x| x * 2 }  # ERROR: a call's arguments go in parentheses, `runTwiceFor(...)`
+  IO.printLine(quadrupled)
 end
 ```
 
-The compiler sees `let quadrupled = runTwiceFor`, a perfectly good binding of the function itself, and then a stray `5` on the same line. A binding's value ends its line, so the `5` is a syntax error. Add the parentheses, `runTwiceFor(5) { |x| x * 2 }`, and it works.
+Without a `do` block, the compiler reads `runTwiceFor` as a call with no arguments, and the `5` that follows as the start of something else. A value can't follow a call like that, so it stops and points you at the parentheses. Add them, `runTwiceFor(5) { |x| x * 2 }`, and it works.
 
-Outside a `let` there is no such safety net. `IO.printLine "hello"` compiles, calls `printLine` with no arguments (which prints an empty line), and then evaluates `"hello"` for nothing.
+The same rule catches `IO.printLine "hello"`: the compiler asks for `printLine(...)` instead of quietly printing an empty line and dropping the text.
 
 When calls are nested, a `do` block belongs to the **outermost** call written without parentheses, just like in Ruby:
 
@@ -276,16 +276,16 @@ end
 
 main do
   let hello = makeGreeter("Hello")
-  let szia = makeGreeter("Szia")
+  let hola = makeGreeter("Hola")
 
   IO.printLine(hello("Ada"))
-  IO.printLine(szia("Béla"))
+  IO.printLine(hola("José"))
 end
 ```
 
 ```output filename="OUTPUT"
 Hello, Ada!
-Szia, Béla!
+Hola, José!
 ```
 
 `makeGreeter` returned long ago, but each block still remembers the `greeting` it was created with.
@@ -340,29 +340,41 @@ end
 2
 ```
 
-This works with the standard library's functions and with your own (`twice`) alike. A block stored in a binding first is a different story: it holds copies, so its reassignments are lost.
+This works with the standard library's functions and with your own (`twice`) alike. A block stored in a binding first is a different story: it works on copies, so its reassignments would be lost. Rather than let that happen quietly, the compiler refuses it:
 
 ```kex filename="lost_update.kex"
 main do
   var plates = 0
-  let addPlate = { plates += 1 }
+  let addPlate = { plates += 1 }  # ERROR: this assigns `plates`, a `var` from outside the block, and the change would be lost
   addPlate()
   addPlate()
   IO.printLine(plates)
 end
 ```
 
-```output filename="OUTPUT"
-0
+The full message also says what to do: have the block return the new value, and assign it where the `var` lives.
+
+```kex filename="plates.kex"
+main do
+  var plates = 0
+  let addPlate = { |n| n + 1 }
+  plates = addPlate(plates)
+  plates = addPlate(plates)
+  IO.printLine(plates)
+end
 ```
 
-For the same reason, a counter in the style of JavaScript doesn't count:
+```output filename="OUTPUT"
+2
+```
+
+For the same reason, a counter in the style of JavaScript doesn't compile:
 
 ```kex filename="counter.kex"
 let makeCounter -> Block<Integer> do
   var n = 0
   return do
-    n += 1
+    n += 1  # ERROR: this assigns `n`, a `var` from outside the block
     n
   end
 end
@@ -374,15 +386,7 @@ main do
 end
 ```
 
-```output filename="OUTPUT"
-1
-1
-```
-
-Every call starts again from the captured `n = 0`.
-
-> [!CAUTION]
-> The output above is what the default BEAM backend prints. The tree-walking interpreter (`kex -R`) currently shares the variable instead, and prints `2` for `lost_update.kex` and `1`, `2` for `counter.kex`. Don't write code that depends on either behavior.
+Each call would start again from the captured `n = 0` and return `1` forever, so Kex stops you before you rely on it.
 
 > [!TIP]
 > **Keep state where it is visible.** Accumulate with an inline block or, better, with `reduce`: `[1, 2, 3].reduce(0) { |sum, n| sum + n }`. When state really has to live between calls, give it its own process (see [Processes](../processes/)).
@@ -486,31 +490,31 @@ let greet(guest: Guest, greeting: String) -> String = "${greeting}, ${guest.name
 main do
   let guests = [
     Guest { name: "Ada", age: 36 },
-    Guest { name: "Béla", age: 17 },
-    Guest { name: "Cecília", age: 52 }
+    Guest { name: "José", age: 17 },
+    Guest { name: "Chloé", age: 52 }
   ]
 
   IO.printLine(guests.map(&.name))                  # { |g| g.name }
   IO.printLine(guests.sortBy(&.age).map(&.name))
   IO.printLine(guests.map(&.name.upperCase))        # chains work, too
-  IO.printLine(guests.map(&.greet("Szia")))         # and arguments
+  IO.printLine(guests.map(&.greet("Hello")))        # and arguments
   IO.printLine(guests.map(&.age).map(~(+)(1)))      # { |age| age + 1 }
   guests.map(&.name).each(~IO.printLine)            # { |name| IO.printLine(name) }
 end
 ```
 
 ```output filename="OUTPUT"
-["Ada", "Béla", "Cecília"]
-["Béla", "Ada", "Cecília"]
-["ADA", "BÉLA", "CECÍLIA"]
-["Szia, Ada!", "Szia, Béla!", "Szia, Cecília!"]
+["Ada", "José", "Chloé"]
+["José", "Ada", "Chloé"]
+["ADA", "JOSÉ", "CHLOÉ"]
+["Hello, Ada!", "Hello, José!", "Hello, Chloé!"]
 [37, 18, 53]
 Ada
-Béla
-Cecília
+José
+Chloé
 ```
 
-Thanks to UFCS, `&.greet("Szia")` works for your own functions exactly as `&.upperCase` does for the standard library's.
+Thanks to UFCS, `&.greet("Hello")` works for your own functions exactly as `&.upperCase` does for the standard library's.
 
 If you come from Ruby, your fingers will type some spellings that Kex rejects. The compiler tells you what to write instead:
 
@@ -536,14 +540,14 @@ let lastItem(items) = items()
 
 main do
   let list = shoppingList do
-    "túró"
+    "yogurt"
     "bread"
-    "pogácsa"
+    "scones"
   end
   IO.printLine(list)
 
   let single = lastItem do
-    "túró"
+    "yogurt"
     "bread"
   end
   IO.printLine(single)
@@ -551,7 +555,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-["túró", "bread", "pogácsa"]
+["yogurt", "bread", "scones"]
 bread
 ```
 
@@ -566,13 +570,13 @@ let shoppingList(items: Block<[String]>) -> [String] = items()
 
 main do
   let guestsComing = true
-  let snacks = ["chips", "pogácsa"]
+  let snacks = ["chips", "scones"]
 
   let list = shoppingList do
-    "túró"
+    "yogurt"
     "bread"
     ...snacks
-    "extra túró" if guestsComing
+    "extra yogurt" if guestsComing
     "salad" if false
   end
   IO.printLine(list)
@@ -584,11 +588,11 @@ end
 ```
 
 ```output filename="OUTPUT"
-["túró", "bread", "chips", "pogácsa", "extra túró"]
+["yogurt", "bread", "chips", "scones", "extra yogurt"]
 []
 ```
 
-`...snacks` inserted `"chips"` and `"pogácsa"` one by one. The guard on `"extra túró"` held, so it made the list, while the salad stayed at the shop (sorry). An empty block gives an empty list.
+`...snacks` inserted `"chips"` and `"scones"` one by one. The guard on `"extra yogurt"` held, so it made the list, while the salad stayed at the shop (sorry). An empty block gives an empty list.
 
 Since every line is an element, a `let` inside a collecting block is an element too, and a useless one. This example won't compile:
 
@@ -615,14 +619,14 @@ main do
   let list = shoppingList do
     "bread"
     "${guests} eggs"
-    "${guests * 100} g túró"
+    "${guests * 100} g flour"
   end
   IO.printLine(list)
 end
 ```
 
 ```output filename="OUTPUT"
-["bread", "6 eggs", "600 g túró"]
+["bread", "6 eggs", "600 g flour"]
 ```
 
 ### Builder blocks
@@ -653,10 +657,10 @@ main do
   let vegetarian = false
 
   let dinner = menu "Ada" do |m|
-    m.starter("lángos")
-    m.mainCourse("gulyás") if !vegetarian
-    m.mainCourse("lecsó") if vegetarian
-    m.dessert("somlói galuska")
+    m.starter("bruschetta")
+    m.mainCourse("lasagne") if !vegetarian
+    m.mainCourse("risotto") if vegetarian
+    m.dessert("tiramisu")
   end
 
   dinner.each do |dish|
@@ -666,9 +670,9 @@ end
 ```
 
 ```output filename="OUTPUT"
-starter: lángos
-main course: gulyás
-dessert: somlói galuska
+starter: bruschetta
+main course: lasagne
+dessert: tiramisu
 ```
 
 Guards and spreads work exactly as before. Notice also that `menu "Ada" do |m| ... end` left out the parentheses, which is where paren-less calls shine.
@@ -694,7 +698,7 @@ It opens the file, runs the block with the handle, closes the handle and returns
 main do
   let written = FS.File.open("guests.txt", FS.Write) do |file|
     file.printLine("Ada")
-    file.printLine("Béla")
+    file.printLine("José")
     "two guests written"
   end
   IO.printLine(written)

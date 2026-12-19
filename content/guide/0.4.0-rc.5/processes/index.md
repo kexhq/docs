@@ -129,9 +129,9 @@ main do
   end
 
   printer.send(Print("Ada"))
-  printer.send(Print("Béla"))
+  printer.send(Print("Omar"))
   printer.send(SwitchOff)
-  printer.send(Print("Cecília"))
+  printer.send(Print("Zoë"))
 
   Task.sleep(100.millisecond)
   IO.printLine(printer.alive?)
@@ -140,12 +140,12 @@ end
 
 ```output filename="OUTPUT"
 Printing a ticket for Ada
-Printing a ticket for Béla
+Printing a ticket for Omar
 The printer is off
 false
 ```
 
-The printer keeps receiving in a `loop` until `SwitchOff` arrives, then `break`s out and finishes. Messages from one sender arrive in the order they were sent, so both tickets are printed before the printer goes off. Cecília's ticket is sent to a process that no longer exists, and silently goes nowhere. `alive?` confirms that the printer has finished.
+The printer keeps receiving in a `loop` until `SwitchOff` arrives, then `break`s out and finishes. Messages from one sender arrive in the order they were sent, so both tickets are printed before the printer goes off. Zoë's ticket is sent to a process that no longer exists, and silently goes nowhere. `alive?` confirms that the printer has finished.
 
 ### Getting an answer
 
@@ -181,7 +181,7 @@ Sending yourself along with a message is so common that `sendFrom` does it for y
 main do
   let clerk = spawn do
     receive do |customer|
-      "standing" => customer.send("Here you go, jó szórakozást!")
+      "standing" => customer.send("Here you go, enjoy the show!")
       other      => customer.send("Sorry, no ${other} tickets left")
     end
   end
@@ -195,7 +195,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-Here you go, jó szórakozást!
+Here you go, enjoy the show!
 ```
 
 ### Waiting with a timeout
@@ -370,13 +370,13 @@ Names become really useful with supervisors (see below), which may replace a cra
 
 Processes crash. A bug, a missing file, or a lost connection can end one at any moment. Erlang's famous motto is "let it crash": instead of guarding every line against every possible error, let the failing process die, and let another process notice and deal with it.
 
-`Process.exit(pid, reason)` ends a process with a reason, so it is a handy way to simulate a crash. A process can ask to be told when another one ends by **monitoring** it:
+`pid.kill(reason)` ends a process with a reason, so `Process.self.kill(...)` is a handy way to simulate a crash. A process can ask to be told when another one ends by **monitoring** it:
 
 ```kex filename="monitor.kex"
 main do
   let worker = spawn do
     receive do
-      :boom => Process.exit(Process.self, :paper_jam)
+      :boom => Process.self.kill(:paper_jam)
     end
   end
 
@@ -408,7 +408,7 @@ main do
   let middle = spawn do
     let worker = spawn do
       receive do
-        :boom => Process.exit(Process.self, :paper_jam)
+        :boom => Process.self.kill(:paper_jam)
       end
     end
 
@@ -448,7 +448,7 @@ Here is everything you can do with a process handle so far:
 | `pid.link` | Exit together with the process if either crashes |
 | `pid.unlink` | Remove the link |
 | `Process.self` | The current process |
-| `Process.exit(pid, reason)` | End a process with `reason` |
+| `pid.kill(reason)` | End a process with `reason` |
 | `Process.register(pid, :name)` | Give a process a name |
 | `Process.whereIs(:name)` | Find a named process, as an `Optional` |
 
@@ -459,7 +459,7 @@ Often you don't need a long-running process at all. You just want to compute som
 ```kex filename="tasks.kex"
 main do
   let sum = Task.start { (1..10).sum }
-  let shout = Task.start { "Cecília".upperCase }
+  let shout = Task.start { "Zoë".upperCase }
 
   IO.inspect(sum.await)
   IO.inspect(shout.await)
@@ -468,7 +468,7 @@ end
 
 ```output filename="OUTPUT"
 Ok(55) : Result<Integer, ?>
-Ok("CECÍLIA") : Result<String, ?>
+Ok("ZOË") : Result<String, ?>
 ```
 
 `await` returns a [`Result`](../types/result/), since the work might fail in the other process. No `spawn`, `send` or `receive` was needed. `Task` is an ordinary library built on top of them.
@@ -525,7 +525,7 @@ A task that crashes doesn't take the caller down. Its `await` returns an `Error`
 
 ```kex filename="task_failure.kex"
 foul harvest(fruit: String) -> String do
-  Process.exit(Process.self, :no_such_tree) if fruit == "banana"
+  Process.self.kill(:no_such_tree) if fruit == "banana"
   "a crate of ${fruit}s"
 end
 
@@ -589,7 +589,7 @@ foul office(tickets: Integer) do
       sender.send(tickets)
       office(tickets)
     end
-    PowerCut => Process.exit(Process.self, :power_cut)
+    PowerCut => Process.self.kill(:power_cut)
   end
 end
 
@@ -661,7 +661,7 @@ When one child crashes, the strategy decides which of its siblings restart with 
 ```kex filename="venue.kex"
 foul staff do
   receive do
-    :crash => Process.exit(Process.self, :crash)
+    :crash => Process.self.kill(:crash)
   end
 end
 

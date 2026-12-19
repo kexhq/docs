@@ -14,7 +14,7 @@ Thus, Kex has no such value. Unfortunately, showing that a value is missing is s
 
 It is defined by the standard library in this way:
 
-```kex
+```kex check="skip"
 type Optional<T> = Just(T) | None
 ```
 

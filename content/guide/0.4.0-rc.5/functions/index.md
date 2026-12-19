@@ -102,12 +102,12 @@ bottlesOf : Integer -> String -> String
 let bottlesOf(nr, something) = "${nr} bottles of ${something} on the wall"
 
 main do
-  IO.printLine(bottlesOf(99, "pálinka"))
+  IO.printLine(bottlesOf(99, "lemonade"))
 end
 ```
 
 ```output filename="OUTPUT"
-99 bottles of pálinka on the wall
+99 bottles of lemonade on the wall
 ```
 
 The function's last parameters can define default arguments:
@@ -117,13 +117,13 @@ bottlesOf : Integer -> String -> String
 let bottlesOf(nr, something = "beer") = "${nr} bottles of ${something} on the wall"
 
 main do
-  IO.printLine(bottlesOf(99, "pálinka"))
+  IO.printLine(bottlesOf(99, "lemonade"))
   IO.printLine(bottlesOf(99))
 end
 ```
 
 ```output filename="OUTPUT"
-99 bottles of pálinka on the wall
+99 bottles of lemonade on the wall
 99 bottles of beer on the wall
 ```
 
@@ -421,7 +421,7 @@ end
 20
 ```
 
-Of course you can pass named functions just as easily:
+Of course you can pass named functions just as easily. Put a `~` in front of the name:
 
 ```kex
 let runTwiceFor(n: Number, fn: (Number -> Number)) do
@@ -431,13 +431,29 @@ end
 let double(n) = n * 2
 
 main do
-  IO.printLine(runTwiceFor(3, double))
+  IO.printLine(runTwiceFor(3, ~double))
 end
 ```
 
 ```output filename="OUTPUT"
 12
 ```
+
+The `~` is needed because a bare name is a call in Kex: `double` alone would mean calling `double` with no arguments. Since `double` takes one, the compiler stops you:
+
+```kex
+let runTwiceFor(n: Number, fn: (Number -> Number)) do
+  fn(fn(n))
+end
+
+let double(n) = n * 2
+
+main do
+  IO.printLine(runTwiceFor(3, double)) # ERROR: `double` takes 1 parameter, and a bare name is a call: write `~double` for the function itself, or `double(...)` to call it
+end
+```
+
+We will see more of `~` in [Currying and partial application](#currying-and-partial-application).
 
 ## Uniform Function Call Syntax and chaining
 

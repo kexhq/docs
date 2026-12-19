@@ -17,7 +17,7 @@ For the examples in this chapter, create a small shopping list called `groceries
 ```text filename="groceries.txt"
 bread
 cheese
-túró
+yogurt
 ```
 
 The filesystem lives in the `FS` module, and reading a whole file is a single call to `FS.File.read`:
@@ -35,9 +35,9 @@ end
 ```output filename="OUTPUT"
 bread
 cheese
-túró
+yogurt
 
-Ok("bread\ncheese\ntúró\n") : Result<String, ?>
+Ok("bread\ncheese\nyogurt\n") : Result<String, ?>
 ```
 
 `printLine` showed the text, but `inspect` reveals what we really got back: not a `String`, but a `String` wrapped in `Ok`. Reading a file can fail, so `FS.File.read` returns a [`Result`](../types/result/):
@@ -90,8 +90,8 @@ end
 ```
 
 ```output filename="OUTPUT"
-Ok(["bread", "cheese", "túró"]) : Result<[String], ?>
-["BREAD", "CHEESE", "TÚRÓ"]
+Ok(["bread", "cheese", "yogurt"]) : Result<[String], ?>
+["BREAD", "CHEESE", "YOGURT"]
 ```
 
 Shouting your shopping list is optional.
@@ -211,7 +211,7 @@ using FS
 
 main do
   FS.File.write("shopping.txt", "bread\ncheese\n")
-  FS.File.append("shopping.txt", "túró\n")
+  FS.File.append("shopping.txt", "yogurt\n")
 
   IO.printLine(FS.File.read("shopping.txt"))
   IO.printLine(FS.File.exists?("shopping.txt"))
@@ -224,7 +224,7 @@ end
 ```output filename="OUTPUT"
 bread
 cheese
-túró
+yogurt
 
 true
 false
@@ -275,7 +275,7 @@ Ok(Just("bread")) : Result<Optional<String>, ?>
 Ok(Just("cheese")) : Result<Optional<String>, ?>
 ```
 
-Each `readLine` reads the next line and moves forward in the file, so we never got to the túró. The result is wrapped twice, and both wrappers mean something. You get `Ok(Just(line))` for a line, `Ok(None)` once the file has run out, and an `Error` if reading itself failed, for example because the bytes aren't valid UTF-8.
+Each `readLine` reads the next line and moves forward in the file, so we never got to the yogurt. The result is wrapped twice, and both wrappers mean something. You get `Ok(Just(line))` for a line, `Ok(None)` once the file has run out, and an `Error` if reading itself failed, for example because the bytes aren't valid UTF-8.
 
 > [!CAUTION]
 > An open handle holds on to an operating system resource, so it has to be closed with `close`. If you open one by hand, every way out of your code has to close it, including early `return`s and failures. That is easy to get wrong, so prefer the block form below.
@@ -357,7 +357,7 @@ using FS
 
 main do
   FS.File.open("groceries.txt", FS.Read) do |file|
-    file.printLine("more túró")  # ERROR: `printLine` expects argument 1 to be
+    file.printLine("more yogurt")  # ERROR: `printLine` expects argument 1 to be
                                  # FileHandle<A, CanWrite>, but got
                                  # FileHandle<CanRead, CannotWrite>
   end
@@ -380,7 +380,7 @@ foul report(out, items) do
 end
 
 main do
-  let items = ["bread", "cheese", "túró"]
+  let items = ["bread", "cheese", "yogurt"]
   report(IO.out, items)
 
   FS.File.open("list.txt", FS.Write) do |file|
@@ -395,7 +395,7 @@ end
 Shopping list:
 - bread
 - cheese
-- túró
+- yogurt
 4
 ```
 
@@ -500,13 +500,13 @@ None : Optional
 
 ## JSON
 
-[JSON](https://en.wikipedia.org/wiki/JSON) is the lingua franca of configuration files and web services. The `JSON` module parses it into ordinary Kex values: an object becomes a `Map` with string keys, an array becomes a list, and `null` becomes `None`:
+[JSON](https://en.wikipedia.org/wiki/JSON) is the lingua franca of configuration files and web services. The `JSON` module parses it into ordinary Kex values: an object becomes a `Map` with string keys, an array becomes a list, and `null` becomes `Null`:
 
 ```kex filename="json.kex"
 using JSON
 
 main do
-  let text = `{"name": "túró", "tags": ["dairy", "fresh"], "quantity": 2, "brand": null}`
+  let text = `{"name": "yogurt", "tags": ["dairy", "fresh"], "quantity": 2, "brand": null}`
   match JSON.parse(text) do
     Ok(value) => IO.inspect(value)
     Error(e)  => IO.printLine("not JSON: ${e}")
@@ -518,33 +518,36 @@ end
 ```
 
 ```output filename="OUTPUT"
-{ "brand": None, "name": "túró", "quantity": 2, "tags": ["dairy", "fresh"] } : Map
+{ "brand": Null, "name": "yogurt", "quantity": 2, "tags": ["dairy", "fresh"] } : Map
 Error(UnexpectedCharacter("expected object key", 1)) : Result<?, JSONError>
 Error(UnexpectedEnd(5)) : Result<?, JSONError>
 ```
 
-Notice that the keys came back sorted: a `Map` doesn't remember the order they were written in. Broken input gives a `JSONError` with the position where the parser gave up. The backticks are handy here, since JSON is full of `"` characters which would need escaping otherwise.
+Notice that the keys came back sorted: a `Map` doesn't remember the order they were written in. And `null` is not `None`: `JSON.Null` is a value of its own, so a field set to `null` and a field that is missing stay different things. Broken input gives a `JSONError` with the position where the parser gave up. The backticks are handy here, since JSON is full of `"` characters which would need escaping otherwise.
 
-### Narrowing `Any`
+### Narrowing a `JSON.Value`
 
-The compiler cannot know what shape a JSON document will have before it reads it, so `parse` has to return the most general type there is:
+The compiler cannot know what shape a JSON document will have before it reads it, so `parse` returns a `JSON.Value`, a union of everything a JSON document can hold:
 
 ```kex filename="stdlib"
 # Under JSON:
-parse : String -> Result<Any, JSONError>
+type Value = String | Integer | Float | Bool | Null | [Value] | {String: Value}
+
+parse : String -> Result<Value, JSONError>
 ```
 
-You can print and compare an `Any`, but not much else: `value.get("name")` won't compile, since not every value is a map. To use it, first narrow it with a type pattern in a `match`, where `f: {String: Any}` only matches if the value is really a map (`{String: Any}` is the short way to write `Map<String, Any>`):
+You can print and compare a `Value`, but not much else: `value.get("name")` won't compile, since not every value is a map. To use it, first narrow it with a type pattern in a `match`, where `f: {String: Value}` only matches if the value is really a map (`{String: Value}` is the short way to write `Map<String, Value>`):
 
 ```kex filename="narrow.kex"
 using JSON
 
-describeValue : Any -> String
+describeValue : Value -> String
 let describeValue(value) = match value do
-  text: String     => "the text '${text}'"
-  n: Integer       => "the number ${n}"
-  f: {String: Any} => "an object with ${f.count} fields"
-  _                => "something else"
+  text: String       => "the text '${text}'"
+  n: Integer         => "the number ${n}"
+  f: {String: Value} => "an object with ${f.count} fields"
+  Null               => "nothing at all"
+  _                  => "something else"
 end
 
 foul show(text: String) do
@@ -552,19 +555,21 @@ foul show(text: String) do
 end
 
 main do
-  show(`"túró"`)
+  show(`"yogurt"`)
   show(`42`)
   show(`{"a": 1, "b": 2}`)
   show(`[1, 2]`)
+  show(`null`)
   show(`{broken`)
 end
 ```
 
 ```output filename="OUTPUT"
-the text 'túró'
+the text 'yogurt'
 the number 42
 an object with 2 fields
 something else
+nothing at all
 not JSON at all
 ```
 
@@ -572,7 +577,7 @@ The arms are tried from top to bottom, and the first type that fits wins. Inside
 
 ### From JSON to records
 
-Valid JSON can still have the wrong fields, or a `"lots"` where a number should be. The safest approach is to check everything once, at the edge of the program, and turn the document into a [record](../records/). From then on the rest of the code works with an `Item`, not with an `Any`:
+Valid JSON can still have the wrong fields, or a `"lots"` where a number should be. The safest approach is to check everything once, at the edge of the program, and turn the document into a [record](../records/). From then on the rest of the code works with an `Item`, not with a `Value`:
 
 ```kex filename="items.kex"
 using JSON
@@ -587,7 +592,7 @@ type ItemProblem = NotJSON(JSONError)
                  | MissingField(String)
                  | WrongType(String)
 
-textField : Map<String, Any> -> String -> Result<String, ItemProblem>
+textField : Map<String, Value> -> String -> Result<String, ItemProblem>
 let textField(fields, key) do
   match fields.get(key) do
     None        => Error(MissingField(key))
@@ -598,7 +603,7 @@ let textField(fields, key) do
   end
 end
 
-numberField : Map<String, Any> -> String -> Result<Integer, ItemProblem>
+numberField : Map<String, Value> -> String -> Result<Integer, ItemProblem>
 let numberField(fields, key) do
   match fields.get(key) do
     None        => Error(MissingField(key))
@@ -613,8 +618,8 @@ parseItem : String -> Result<Item, ItemProblem>
 let parseItem(text) do
   let value = JSON.parse(text).mapError { |e| NotJSON(e) }.try
   let fields = match value do
-    f: {String: Any} => f
-    _                => return Error(NotAnObject)
+    f: {String: Value} => f
+    _                  => return Error(NotAnObject)
   end
 
   Ok(Item {
@@ -624,16 +629,16 @@ let parseItem(text) do
 end
 
 main do
-  IO.inspect(parseItem(`{"name": "túró", "quantity": 2}`))
-  IO.inspect(parseItem(`{"name": "túró", "quantity": "lots"}`))
-  IO.inspect(parseItem(`{"name": "túró"}`))
-  IO.inspect(parseItem(`["túró", 2]`))
+  IO.inspect(parseItem(`{"name": "yogurt", "quantity": 2}`))
+  IO.inspect(parseItem(`{"name": "yogurt", "quantity": "lots"}`))
+  IO.inspect(parseItem(`{"name": "yogurt"}`))
+  IO.inspect(parseItem(`["yogurt", 2]`))
   IO.inspect(parseItem(`{"name": `))
 end
 ```
 
 ```output filename="OUTPUT"
-Ok(Item { name: "túró", quantity: 2 }) : Result<Item, ?>
+Ok(Item { name: "yogurt", quantity: 2 }) : Result<Item, ?>
 Error(WrongType("quantity")) : Result<?, ItemProblem>
 Error(MissingField("quantity")) : Result<?, ItemProblem>
 Error(NotAnObject) : Result<?, ItemProblem>
@@ -657,7 +662,7 @@ end
 main do
   let basket = [
     Item { name: "bread", quantity: 1 },
-    Item { name: "túró", quantity: 2 }
+    Item { name: "yogurt", quantity: 2 }
   ]
   IO.printLine(JSON.stringify(basket))
   IO.printLine(JSON.stringify({ shop: "corner", open: true, owner: None }))
@@ -665,7 +670,7 @@ end
 ```
 
 ```output filename="OUTPUT"
-[{"name":"bread","quantity":1},{"name":"túró","quantity":2}]
+[{"name":"bread","quantity":1},{"name":"yogurt","quantity":2}]
 {"open":true,"owner":null,"shop":"corner"}
 ```
 

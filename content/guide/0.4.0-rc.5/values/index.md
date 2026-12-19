@@ -346,9 +346,9 @@ main do
   IO.printLine("hello".reverse)
 
   let ch = "hello"[1]  # Just('e') : Char?
-  let olla = "ollá"    # String
-  let ah = olla.get(3) # Just('á') : Char?
-  IO.printLine(ah)
+  let cafe = "café"    # String
+  let e = cafe.get(3)  # Just('é') : Char?
+  IO.printLine(e)
 end
 ```
 
@@ -356,7 +356,7 @@ end
 Hello, world!
 You have 2 messages.
 olleh
-á
+é
 ```
 
 The standard library contains many string manipulation functions; some of them will be demonstrated in detail later.
