@@ -14,7 +14,7 @@ entities:
 ### `execute` (foul)
 
 ```kex
-execute(args: [String]) -> Result<ProcessResult, String>
+execute(args: [String]) -> Result<RunResult, String>
 ```
 
 ### `pinRef` (foul)

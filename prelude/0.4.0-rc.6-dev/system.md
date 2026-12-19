@@ -5,6 +5,7 @@ source: system.kex
 title: System
 entities:
   - { kind: module, name: "System" }
+  - { kind: record, name: "RunResult" }
   - { kind: function, name: "die" }
 ---
 
@@ -12,12 +13,13 @@ entities:
 
 ## module `System`
 
-Exiting the program, and finding out what platform it runs on.
+Exiting the program, finding out what platform it runs on, and running other programs.
 
 ```kex
 System.OS          # => :macos
 System.posix?      # => true
 System.exit(1)     # ends the program with status 1
+System.run("git", ["rev-parse", "HEAD"])   # => Ok(RunResult { exitCode: 0, ... })
 ```
 
 ### `exit` (foul)
@@ -26,9 +28,9 @@ System.exit(1)     # ends the program with status 1
 exit(code: Integer) -> Void
 ```
 
-Ends the process at once with exit status `code`.
+Ends the program at once with exit status `code`.
 
-The status goes to whatever started the program: 0 means success, and anything else means failure. Nothing after the call runs, and nothing is cleaned up, so close what needs closing first.
+The status goes to whatever started the program: 0 means success, and anything else means failure. Nothing after the call runs, and nothing is cleaned up, so close what needs closing first, or use `stop`.
 
 **Parameters**
 
@@ -47,6 +49,27 @@ _Reporting a test run's result_
 
 ```kex
 System.exit(failures.empty? then 0 else 1)
+```
+
+### `stop` (foul)
+
+```kex
+stop(code: Integer) -> Void
+```
+
+Ends the program in order with exit status `code`: on BEAM every server and supervisor is stopped, children first, open files and sockets are closed and output is flushed, and then the program exits. `exit` ends it at once instead. Nothing after the call runs. The tree-walker has no supervision tree to take down, and there the two are the same.
+
+**Parameters**
+
+  - `code` — the exit status
+
+**Examples**
+
+_Shutting a service down cleanly_
+
+```kex
+IO.printLine("shutting down")
+System.stop(0)
 ```
 
 ### `OS` (constant)
@@ -170,6 +193,116 @@ end
 
 
 
+### `run` (foul)
+
+```kex
+run(command: String, args: [String]) -> Result<RunResult, String>
+run(command: String, args: [String], timeout: Duration) -> Result<RunResult, String>
+run(command: String, args: [String], timeout: Integer) -> Result<RunResult, String>
+```
+
+Runs an executable with a list of arguments and captures its output.
+
+No shell is involved: nothing is glob-expanded or split on spaces, and an argument containing spaces needs no quoting. Output is read as UTF-8.
+
+A non-zero exit status is still `Ok`; check `exitCode` on the result. `Error` means the program could not be started at all.
+
+**Parameters**
+
+  - `command` — the executable to run
+  - `args` — its arguments, one per element
+
+**Returns**: the captured result, or why it could not start
+
+**Examples**
+
+```kex
+match System.run("echo", ["hello"]) do
+  Ok(r)    => IO.printLine(r.stdout.trim)   # prints: hello
+  Error(e) => IO.printError(e)
+end
+```
+
+_A non-zero status is still Ok_
+
+```kex
+System.run("false", [])   # => Ok(RunResult { exitCode: 1, ... })
+```
+
+_A command that does not exist is an Error_
+
+```kex
+System.run("no-such-command", [])   # => Error("executable not found: no-such-command")
+```
+
+_Reading a command's output as data_
+
+```kex
+System.run("git", ["rev-parse", "HEAD"])
+  .map { |r| r.stdout.trim }
+  .or("unknown")
+```
+
+### `stream` (foul)
+
+```kex
+stream(command: String, args: [String]) -> Result<Integer, String>
+```
+
+Runs an executable connected to the caller's stdin, stdout and stderr, and returns its exit code.
+
+Output appears as the program writes it, and a program that reads the terminal (a REPL, a password prompt) can. Nothing is captured; use `run` when you need the output as a string.
+
+**Parameters**
+
+  - `command` — the executable to run
+  - `args` — its arguments, one per element
+
+**Returns**: the exit code, or why it could not start
+
+**Examples**
+
+_Watching a build as it runs_
+
+```kex
+match System.stream("make", ["-j8"]) do
+  Ok(0)    => IO.printLine("build succeeded")
+  Ok(code) => IO.printError("build failed with ${code}")
+  Error(e) => IO.printError(e)
+end
+```
+
+### `exec` (foul)
+
+```kex
+exec(command: String, args: [String]) -> Integer
+```
+
+Runs an executable and returns its exit code, discarding its output.
+
+A command that could not be started gives `127`, the shell's code for "command not found". Use `run` when you need the output or must tell a failed start from a failed run.
+
+**Parameters**
+
+  - `command` — the executable to run
+  - `args` — its arguments, one per element
+
+**Returns**: the exit code, or `127` if it could not start
+
+**Examples**
+
+```kex
+System.exec("true", [])              # => 0
+System.exec("false", [])             # => 1
+System.exec("no-such-command", [])   # => 127
+```
+
+_Testing for a tool's presence_
+
+```kex
+let haveGit = System.exec("git", ["--version"]) == 0
+```
+
 ## type `OperatingSystem`
 
 The operating system families a program can run on.
@@ -187,6 +320,20 @@ match System.OS do
   _        => "/"
 end
 ```
+
+
+
+## record `RunResult`
+
+The exit status and output of an external command.
+
+`System.run` returns it inside `Ok` whatever the exit status.
+
+**Fields**
+
+  - `exitCode` : [Integer](integer.md#make-integer)
+  - `stdout` : [String](string.md#make-string)
+  - `stderr` : [String](string.md#make-string)
 
 
 

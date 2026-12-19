@@ -619,7 +619,7 @@ _Writing a script and running it_
 ```kex
 FS.File.write(script, "#!/bin/sh\necho hello\n")
 FS.File.changePermission(script, [FS.Permission.Readable, FS.Permission.Writable, FS.Permission.Executable])
-Process.run(script, [])
+System.run(script, [])
 ```
 
 ### `changeMode` (foul)

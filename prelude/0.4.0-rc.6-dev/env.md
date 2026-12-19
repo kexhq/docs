@@ -195,7 +195,7 @@ set(name: String, value: String) -> Void
 
 Sets an environment variable for this process and every child it starts.
 
-A later `ENV.get` returns the new value, and a program started with `Process.run` afterwards sees it. For instance, `Kex.AST` runs the compiler named by `$KEX`, so a tool can choose that compiler by setting `KEX`.
+A later `ENV.get` returns the new value, and a program started with `System.run` afterwards sees it. For instance, `Kex.AST` runs the compiler named by `$KEX`, so a tool can choose that compiler by setting `KEX`.
 
 **Parameters**
 

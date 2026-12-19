@@ -25,7 +25,6 @@ entities:
   - { kind: record, name: "Delayed" }
   - { kind: record, name: "Server" }
   - { kind: module, name: "Process" }
-  - { kind: record, name: "ProcessResult" }
   - { kind: trait, name: "Linkable" }
   - { kind: make, name: "Process<X>" }
   - { kind: make, name: "Server<X>" }
@@ -62,11 +61,7 @@ let api = Process.spawn(RateLimiter { remaining: 2 })
 api.allowed?   # => Ok(true)
 ```
 
-`Process.run` and `Process.stream` run an external program:
-
-```kex
-Process.run("git", ["rev-parse", "HEAD"])
-```
+An external program is no Kex process: `System.run` and `System.stream` run one.
 
 ## type `Reference`
 
@@ -209,6 +204,26 @@ The process may exit right after you ask. Monitor it when you need to know when 
 
 ```kex
 Process.self.alive?   # => true
+```
+
+#### `kill` (foul)
+
+```kex
+kill(reason: A) -> Void
+```
+
+Sends the process an exit signal carrying `reason`, as Erlang's `exit/2` does. It ends that process (unless it traps exits), not the program: `System.exit` ends the program.
+
+`:normal` is the usual shutdown reason; `:kill` cannot be trapped.
+
+**Parameters**
+
+  - `reason` — the exit reason
+
+**Examples**
+
+```kex
+worker.kill(:shutdown)
 ```
 
 ## type `ProcessExitReason`
@@ -542,16 +557,17 @@ process -> Process<Any>
 #### `within`
 
 ```kex
-within(timeout: Duration | Integer) -> Server<X>
+within(timeout: Duration) -> Server<X>
+within(timeout: Integer) -> Server<X>
 ```
 
-Returns a handle on the same server with a different call timeout: a Duration, or Integer milliseconds. The handle keeps it as milliseconds (`timeout`), a Duration rounded up to the next whole one and a negative timeout as zero.
+Returns a handle on the same server with a different call timeout. The handle keeps it as milliseconds (`timeout`), rounded up to the next whole one, and a negative timeout as zero.
 
 The server and other handles on it are unchanged, so one slow call can be given longer without affecting anyone else.
 
 **Parameters**
 
-  - `timeout` — the call timeout: a Duration, or Integer milliseconds
+  - `timeout` — the call timeout
 
 **Returns**: a view of the server with that timeout
 
@@ -560,7 +576,7 @@ The server and other handles on it are unchanged, so one slow call can be given 
 _Giving one call longer to answer_
 
 ```kex
-api.within(30000).rebuildIndex()     # or api.within(30.second)
+api.within(30.second).rebuildIndex()
 ```
 
 #### `link`
@@ -614,14 +630,15 @@ api.alive?   # => true
 #### `after`
 
 ```kex
-after(delay: Duration | Integer) -> Delayed<X>
+after(delay: Duration) -> Delayed<X>
+after(delay: Integer) -> Delayed<X>
 ```
 
 Returns a view of the server that sends its `async slot` messages after `delay`: `self.after(1.second).refill` sends `refill` in a second, and returns the `Timer`. Building the view sends nothing.
 
 **Parameters**
 
-  - `delay` — how long each message waits, a Duration or Integer milliseconds
+  - `delay` — how long each message waits, rounded up to a whole millisecond
 
 **Returns**: the delayed view
 
@@ -694,115 +711,6 @@ api.allowed?()   # => Ok(false)
 api.stop()
 ```
 
-### `run` (foul)
-
-```kex
-run(command: String, args: [String]) -> Result<ProcessResult, String>
-run(command: String, args: [String], timeout: Duration | Integer) -> Result<ProcessResult, String>
-```
-
-Runs an executable with a list of arguments and captures its output.
-
-No shell is involved: nothing is glob-expanded or split on spaces, and an argument containing spaces needs no quoting. Output is read as UTF-8.
-
-A non-zero exit status is still `Ok`; check `exitCode` on the result. `Error` means the program could not be started at all.
-
-**Parameters**
-
-  - `command` — the executable to run
-  - `args` — its arguments, one per element
-
-**Returns**: the captured result, or why it could not start
-
-**Examples**
-
-```kex
-match Process.run("echo", ["hello"]) do
-  Ok(r)    => IO.printLine(r.stdout.trim)   # prints: hello
-  Error(e) => IO.printError(e)
-end
-```
-
-_A non-zero status is still Ok_
-
-```kex
-Process.run("false", [])   # => Ok(ProcessResult { exitCode: 1, ... })
-```
-
-_A command that does not exist is an Error_
-
-```kex
-Process.run("no-such-command", [])   # => Error("executable not found: no-such-command")
-```
-
-_Reading a command's output as data_
-
-```kex
-Process.run("git", ["rev-parse", "HEAD"])
-  .map { |r| r.stdout.trim }
-  .or("unknown")
-```
-
-### `stream` (foul)
-
-```kex
-stream(command: String, args: [String]) -> Result<Integer, String>
-```
-
-Runs an executable connected to the caller's stdin, stdout and stderr, and returns its exit code.
-
-Output appears as the program writes it, and a program that reads the terminal (a REPL, a password prompt) can. Nothing is captured; use `run` when you need the output as a string.
-
-**Parameters**
-
-  - `command` — the executable to run
-  - `args` — its arguments, one per element
-
-**Returns**: the exit code, or why it could not start
-
-**Examples**
-
-_Watching a build as it runs_
-
-```kex
-match Process.stream("make", ["-j8"]) do
-  Ok(0)    => IO.printLine("build succeeded")
-  Ok(code) => IO.printError("build failed with ${code}")
-  Error(e) => IO.printError(e)
-end
-```
-
-### `exec` (foul)
-
-```kex
-exec(command: String, args: [String]) -> Integer
-```
-
-Runs an executable and returns its exit code, discarding its output.
-
-A command that could not be started gives `127`, the shell's code for "command not found". Use `run` when you need the output or must tell a failed start from a failed run.
-
-**Parameters**
-
-  - `command` — the executable to run
-  - `args` — its arguments, one per element
-
-**Returns**: the exit code, or `127` if it could not start
-
-**Examples**
-
-```kex
-Process.exec("true", [])              # => 0
-Process.exec("false", [])             # => 1
-Process.exec("no-such-command", [])   # => 127
-```
-
-_Testing for a tool's presence_
-
-```kex
-let haveGit = Process.exec("git", ["--version"]) == 0
-```
-
 ### `self` (foul)
 
 ```kex
@@ -819,27 +727,6 @@ _Telling another process where to answer_
 
 ```kex
 worker.send((Process.self, :ping))
-```
-
-### `exit` (foul)
-
-```kex
-exit(pid: Process<A>, reason: X) -> Void
-```
-
-Sends an exit signal carrying `reason` to `pid`.
-
-`:normal` is the usual shutdown reason; `:kill` cannot be trapped.
-
-**Parameters**
-
-  - `pid` — the process to signal
-  - `reason` — the exit reason
-
-**Examples**
-
-```kex
-Process.exit(worker, :shutdown)
 ```
 
 ### `register` (foul)
@@ -995,20 +882,6 @@ Returns the handle on the slot called `name`. Nothing is stored or read until `p
   - `name` — the slot's name
 
 **Returns**: a handle on the slot
-
-## record `ProcessResult`
-
-The exit status and output of an external command.
-
-`Process.run` returns it inside `Ok` whatever the exit status.
-
-**Fields**
-
-  - `exitCode` : [Integer](integer.md#make-integer)
-  - `stdout` : [String](string.md#make-string)
-  - `stderr` : [String](string.md#make-string)
-
-
 
 ## trait `Linkable`
 

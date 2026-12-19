@@ -149,7 +149,7 @@ let stamp = Kex.hash(paths.map { |path| (path, FS.File.info(path).try) })
 
 The backend running the program: the tree-walking `Interpreter` or the `Beam` virtual machine.
 
-It names the backend. To ask whether something works here, ask the module: `FS.module.supported?`, `Process.module.supports?(:run)`.
+It names the backend. To ask whether something works here, ask the module: `FS.module.supported?`, `System.module.supports?(:run)`.
 
 **Variants**
 
@@ -234,7 +234,7 @@ A module, as the compiler describes it. Every module has one, the program's own 
 Net.Socket.TLS.module.name                  # => "Net.Socket.TLS"
 Net.Socket.TLS.module.supported?            # => false under `kex -R`
 Net.Socket.TLS.module.supports?(:connect)  # => true on BEAM with ssl
-Process.module.supports?(:run)             # => true, except in a browser
+System.module.supports?(:run)             # => true, except in a browser
 ```
 
 `whyNot` says why, for the first function that cannot run: on BEAM without `ssl`, `Just("the ssl application is not available")`.
