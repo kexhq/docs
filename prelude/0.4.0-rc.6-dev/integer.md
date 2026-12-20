@@ -231,6 +231,7 @@ port.in?(1..65535)
 ```kex
 times(block: (Integer -> Void)) -> Void
 times(block: Block<Void>) -> Void
+times -> Range<Integer>
 ```
 
 Calls `f` exactly `this` times, passing the 0-based iteration index.
