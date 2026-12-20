@@ -33938,13 +33938,14 @@ Parses `args` against a list of option and command specs.
 
 The kind of value an option takes.
 
-`StringValue` takes any text, `IntegerValue` takes a whole number, and `FlagValue` takes no value and reads as `"true"` when given.
+`StringValue` takes any text, `IntegerValue` takes a whole number, and `FlagValue` takes no value and reads as `"true"` when given. `RepeatedValue` takes text and may be given more than once: every value is kept, in order (`ParsedOptions.list`).
 
 **Variants**
 
   - `StringValue`
   - `IntegerValue`
   - `FlagValue`
+  - `RepeatedValue`
 
 
 
@@ -34082,6 +34083,28 @@ It is `"false"` unless given, then `"true"`; read it with `ParsedOptions.flagEna
 config
   .flag("verbose", Just('v'), "print more detail")
   .flag("help", Just('h'), "show this help")
+```
+
+#### `repeated`
+
+```kex
+repeated(long: String, short: Char?, description: String) -> OptionConfig
+```
+
+Declares an option that takes text and may be given more than once, as in `-D a=1 -D b=2`. Every value is kept, in order; read them with `ParsedOptions.list`.
+
+**Parameters**
+
+  - `long` — the long spelling, without dashes
+  - `short` — an optional one-character spelling
+  - `description` — the help-text description
+
+**Returns**: the config, with the option added
+
+**Examples**
+
+```kex
+config.repeated("define", Just('D'), "set a build setting, KEY=VALUE")
 ```
 
 #### `command`
@@ -34239,6 +34262,7 @@ The result of a successful parse: the option values, and the words that were not
 
   - `values` : {[String](string.md#make-string): [String](string.md#make-string)}
   - `arguments` : [[String](string.md#make-string)]
+  - `lists` : {[String](string.md#make-string): [[String](string.md#make-string)]} (optional)
 
 ### Functions
 
@@ -34305,6 +34329,27 @@ An option declared with `integer` is checked during parsing, so for one of those
 
 ```kex
 let times = options.integerValue("times").or(1)
+```
+
+#### `list`
+
+```kex
+list(name: String) -> [String]
+```
+
+Returns every value given for the repeatable option named `name`, in the order given, or `[]` when it was not given.
+
+**Parameters**
+
+  - `name` — the option's long name, without dashes
+
+**Returns**: the values
+
+**Examples**
+
+```kex
+# demo -D tag=1 -D trace=on
+options.list("define")   # => ["tag=1", "trace=on"]
 ```
 
 ## type `OptionParseError`
@@ -55422,10 +55467,62 @@ Returns the backend flags for `tey run` and `tey test`: none, so they compile an
 
 Processes, `BEAM.*` interop and the String and Char representation differ between the two backends, so a passing interpreter run says little about the built package. `--interpret` is for working around a backend gap or for debugging.
 
+### `resolvedSettings` (foul)
+
+```kex
+resolvedSettings(package: ManifestPackage) -> Result<ManifestPackage, String>
+```
+
+Returns `package` with each build setting given its value for this build: a `-D` override (already applied, `withOverrides`), else its `env:` variable when that is set, else its `default:`. A setting with none of them is an error naming the variable, so a release build cannot quietly bake in an empty value.
+
+The variables are read here, when the package is built, and not when the manifest is read: `tey list` or `tey add` do not depend on the shell.
+
+### `defineFlags`
+
+```kex
+defineFlags(package: ManifestPackage) -> [String]
+```
+
+Returns the compiler flags for a package whose settings are resolved (`resolvedSettings`): one `--define NAME=VALUE` each. Compile-time code reads them as `Kex.BUILD_ARGS`.
+
+### `settingFlags` (foul)
+
+```kex
+settingFlags(package: ManifestPackage) -> Result<[String], String>
+```
+
+The flags for `package`'s settings, resolved for this build.
+
+### `builtSettings` (constant)
+
+```kex
+builtSettings : String
+```
+
+Where `ebin/` records the settings it was built with, one `NAME=VALUE` a line, so that `tey run` builds again when they change: a new `-D` or environment variable, or the same build without one, is a different program.
+
+
+
+### `settingsText`
+
+```kex
+settingsText(package: ManifestPackage) -> String
+```
+
+The record of a package whose settings are resolved (`resolvedSettings`).
+
+### `withOverrides`
+
+```kex
+withOverrides(members: [Member], overrides: [String]) -> Result<[Member], String>
+```
+
+Returns `members` with `overrides` (`tey build -D`) applied to each one's build settings, or the first override that is not `KEY=VALUE`.
+
 ### `runPackage` (foul)
 
 ```kex
-runPackage(extra: [String], interpret?: Bool, packageName: String = …) -> Integer
+runPackage(extra: [String], interpret?: Bool, packageName: String = …, overrides: [String] = …) -> Integer
 ```
 
 ### `runCommand` (foul)
@@ -55481,7 +55578,7 @@ build -> Integer
 ### `buildSelected` (foul)
 
 ```kex
-buildSelected(packageName: String, workspace?: Bool, requestedJobs: String = …) -> Integer
+buildSelected(packageName: String, workspace?: Bool, requestedJobs: String = …, overrides: [String] = …) -> Integer
 ```
 
 ### `buildMember` (foul)
@@ -55527,14 +55624,16 @@ test(requested: [String], interpret?: Bool, json?: Bool, list?: Bool, only: Stri
 ### `testSelected` (foul)
 
 ```kex
-testSelected(requested: [String], packageName: String, workspace?: Bool, interpret?: Bool, json?: Bool, list?: Bool, only: String, requestedJobs: String = …) -> Integer
+testSelected(requested: [String], packageName: String, workspace?: Bool, interpret?: Bool, json?: Bool, list?: Bool, only: String, requestedJobs: String = …, overrides: [String] = …) -> Integer
 ```
 
 ### `testAt` (foul)
 
 ```kex
-testAt(packageRoot: String, requested: [String], interpret?: Bool, json?: Bool, list?: Bool, only: String) -> Integer
+testAt(packageRoot: String, requested: [String], interpret?: Bool, json?: Bool, list?: Bool, only: String, defines: [String] = …) -> Integer
 ```
+
+`defines` are the package's build settings as compiler flags (`defineFlags`): a spec is compiled the way the package is.
 
 ### `clean` (foul)
 
@@ -55574,7 +55673,7 @@ The package is named after the directory unless `name` is given, for a checkout 
 buildStale?(member: Member) -> Bool
 ```
 
-Whether `ebin/` needs building again for `tey run`: its program missing, or older than something it is built from (a source file of the package or of a dependency, the manifest, the lock or the compiler). Times are to the whole second, so a change in the same second as the build counts as newer.
+Whether `ebin/` needs building again for `tey run`: its program missing, or older than something it is built from (a source file of the package or of a dependency, the manifest, the lock or the compiler). Times are to the whole second, so a change in the same second as the build counts as newer. A build made with other settings (`define`, `-D`) is stale too.
 
 ## record `WorkspaceRunState`
 
@@ -55928,6 +56027,40 @@ entities:
 
 ## module `Tey.Manifest`
 
+### `settingName?`
+
+```kex
+settingName?(name: String) -> Bool
+```
+
+Returns `true` when `name` can name a build setting: what the compiler's `--define KEY=VALUE` takes as a key, so not empty, and no `=` or space.
+
+### `defineUsage` (constant)
+
+```kex
+defineUsage : String
+```
+
+What a `define(...)` that cannot be read is told.
+
+
+
+### `settingFrom`
+
+```kex
+settingFrom(text: String) -> Result<BuildSetting, String>
+```
+
+Reads `KEY=VALUE`, as `tey build -D` takes it, into a `BuildSetting`.
+
+### `withSettings`
+
+```kex
+withSettings(package: ManifestPackage, overrides: [BuildSetting]) -> ManifestPackage
+```
+
+Returns `package` with `overrides` applied to its build settings: one with a name the package defines replaces that value, and any other is added.
+
 ### `sourceFolder?`
 
 ```kex
@@ -56089,6 +56222,28 @@ Fields are prefixed, as in `Command`, because a bare `compiler` would be read as
 
 
 
+## record `BuildSetting`
+
+A build setting, from `package.kex`:
+
+```kex
+define("build_tag", default: "dev")
+define("api_url", env: "SHOP_API_URL", default: "http://localhost:4000")
+define("release", env: "SHOP_RELEASE")
+```
+
+Compile-time code reads it as `Kex.BUILD_ARGS.get("api_url", ...)`, because Tey passes each one to the compiler as `--define api_url=...`. Its value is `-D api_url=...` on `tey build`, `run` or `test` when given, else the `env:` variable when it is set, else `default:`; one with none of them fails the build. `Tey.Commands.resolvedSettings` decides, when the package is built, so reading a manifest never depends on the shell.
+
+Fields are prefixed, as in `Command`.
+
+**Fields**
+
+  - `settingName` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `settingValue` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)? (optional)
+  - `settingEnv` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)? (optional)
+
+
+
 ## record `ManifestPackage`
 
 **Fields**
@@ -56107,6 +56262,7 @@ Fields are prefixed, as in `Command`, because a bare `compiler` would be read as
   - `manifestToolchain` : Toolchain? (optional)
   - `manifestWorkspace` : [ManifestWorkspace](#record-tey-manifest-manifestworkspace)? (optional)
   - `plugins` : [[Plugin](#record-tey-manifest-plugin)] (optional)
+  - `buildSettings` : [[BuildSetting](#record-tey-manifest-buildsetting)] (optional)
 
 
 

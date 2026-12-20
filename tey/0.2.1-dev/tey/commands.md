@@ -315,10 +315,62 @@ Returns the backend flags for `tey run` and `tey test`: none, so they compile an
 
 Processes, `BEAM.*` interop and the String and Char representation differ between the two backends, so a passing interpreter run says little about the built package. `--interpret` is for working around a backend gap or for debugging.
 
+### `resolvedSettings` (foul)
+
+```kex
+resolvedSettings(package: ManifestPackage) -> Result<ManifestPackage, String>
+```
+
+Returns `package` with each build setting given its value for this build: a `-D` override (already applied, `withOverrides`), else its `env:` variable when that is set, else its `default:`. A setting with none of them is an error naming the variable, so a release build cannot quietly bake in an empty value.
+
+The variables are read here, when the package is built, and not when the manifest is read: `tey list` or `tey add` do not depend on the shell.
+
+### `defineFlags`
+
+```kex
+defineFlags(package: ManifestPackage) -> [String]
+```
+
+Returns the compiler flags for a package whose settings are resolved (`resolvedSettings`): one `--define NAME=VALUE` each. Compile-time code reads them as `Kex.BUILD_ARGS`.
+
+### `settingFlags` (foul)
+
+```kex
+settingFlags(package: ManifestPackage) -> Result<[String], String>
+```
+
+The flags for `package`'s settings, resolved for this build.
+
+### `builtSettings` (constant)
+
+```kex
+builtSettings : String
+```
+
+Where `ebin/` records the settings it was built with, one `NAME=VALUE` a line, so that `tey run` builds again when they change: a new `-D` or environment variable, or the same build without one, is a different program.
+
+
+
+### `settingsText`
+
+```kex
+settingsText(package: ManifestPackage) -> String
+```
+
+The record of a package whose settings are resolved (`resolvedSettings`).
+
+### `withOverrides`
+
+```kex
+withOverrides(members: [Member], overrides: [String]) -> Result<[Member], String>
+```
+
+Returns `members` with `overrides` (`tey build -D`) applied to each one's build settings, or the first override that is not `KEY=VALUE`.
+
 ### `runPackage` (foul)
 
 ```kex
-runPackage(extra: [String], interpret?: Bool, packageName: String = …) -> Integer
+runPackage(extra: [String], interpret?: Bool, packageName: String = …, overrides: [String] = …) -> Integer
 ```
 
 ### `runCommand` (foul)
@@ -374,7 +426,7 @@ build -> Integer
 ### `buildSelected` (foul)
 
 ```kex
-buildSelected(packageName: String, workspace?: Bool, requestedJobs: String = …) -> Integer
+buildSelected(packageName: String, workspace?: Bool, requestedJobs: String = …, overrides: [String] = …) -> Integer
 ```
 
 ### `buildMember` (foul)
@@ -420,14 +472,16 @@ test(requested: [String], interpret?: Bool, json?: Bool, list?: Bool, only: Stri
 ### `testSelected` (foul)
 
 ```kex
-testSelected(requested: [String], packageName: String, workspace?: Bool, interpret?: Bool, json?: Bool, list?: Bool, only: String, requestedJobs: String = …) -> Integer
+testSelected(requested: [String], packageName: String, workspace?: Bool, interpret?: Bool, json?: Bool, list?: Bool, only: String, requestedJobs: String = …, overrides: [String] = …) -> Integer
 ```
 
 ### `testAt` (foul)
 
 ```kex
-testAt(packageRoot: String, requested: [String], interpret?: Bool, json?: Bool, list?: Bool, only: String) -> Integer
+testAt(packageRoot: String, requested: [String], interpret?: Bool, json?: Bool, list?: Bool, only: String, defines: [String] = …) -> Integer
 ```
+
+`defines` are the package's build settings as compiler flags (`defineFlags`): a spec is compiled the way the package is.
 
 ### `clean` (foul)
 
@@ -467,7 +521,7 @@ The package is named after the directory unless `name` is given, for a checkout 
 buildStale?(member: Member) -> Bool
 ```
 
-Whether `ebin/` needs building again for `tey run`: its program missing, or older than something it is built from (a source file of the package or of a dependency, the manifest, the lock or the compiler). Times are to the whole second, so a change in the same second as the build counts as newer.
+Whether `ebin/` needs building again for `tey run`: its program missing, or older than something it is built from (a source file of the package or of a dependency, the manifest, the lock or the compiler). Times are to the whole second, so a change in the same second as the build counts as newer. A build made with other settings (`define`, `-D`) is stale too.
 
 ## record `WorkspaceRunState`
 

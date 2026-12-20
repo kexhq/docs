@@ -11,6 +11,40 @@ entities:
 
 ## module `Tey.Manifest`
 
+### `settingName?`
+
+```kex
+settingName?(name: String) -> Bool
+```
+
+Returns `true` when `name` can name a build setting: what the compiler's `--define KEY=VALUE` takes as a key, so not empty, and no `=` or space.
+
+### `defineUsage` (constant)
+
+```kex
+defineUsage : String
+```
+
+What a `define(...)` that cannot be read is told.
+
+
+
+### `settingFrom`
+
+```kex
+settingFrom(text: String) -> Result<BuildSetting, String>
+```
+
+Reads `KEY=VALUE`, as `tey build -D` takes it, into a `BuildSetting`.
+
+### `withSettings`
+
+```kex
+withSettings(package: ManifestPackage, overrides: [BuildSetting]) -> ManifestPackage
+```
+
+Returns `package` with `overrides` applied to its build settings: one with a name the package defines replaces that value, and any other is added.
+
 ### `sourceFolder?`
 
 ```kex
@@ -172,6 +206,28 @@ Fields are prefixed, as in `Command`, because a bare `compiler` would be read as
 
 
 
+## record `BuildSetting`
+
+A build setting, from `package.kex`:
+
+```kex
+define("build_tag", default: "dev")
+define("api_url", env: "SHOP_API_URL", default: "http://localhost:4000")
+define("release", env: "SHOP_RELEASE")
+```
+
+Compile-time code reads it as `Kex.BUILD_ARGS.get("api_url", ...)`, because Tey passes each one to the compiler as `--define api_url=...`. Its value is `-D api_url=...` on `tey build`, `run` or `test` when given, else the `env:` variable when it is set, else `default:`; one with none of them fails the build. `Tey.Commands.resolvedSettings` decides, when the package is built, so reading a manifest never depends on the shell.
+
+Fields are prefixed, as in `Command`.
+
+**Fields**
+
+  - `settingName` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `settingValue` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)? (optional)
+  - `settingEnv` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)? (optional)
+
+
+
 ## record `ManifestPackage`
 
 **Fields**
@@ -190,5 +246,6 @@ Fields are prefixed, as in `Command`, because a bare `compiler` would be read as
   - `manifestToolchain` : Toolchain? (optional)
   - `manifestWorkspace` : [ManifestWorkspace](#record-tey-manifest-manifestworkspace)? (optional)
   - `plugins` : [[Plugin](#record-tey-manifest-plugin)] (optional)
+  - `buildSettings` : [[BuildSetting](#record-tey-manifest-buildsetting)] (optional)
 
 

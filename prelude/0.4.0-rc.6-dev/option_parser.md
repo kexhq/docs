@@ -178,13 +178,14 @@ Parses `args` against a list of option and command specs.
 
 The kind of value an option takes.
 
-`StringValue` takes any text, `IntegerValue` takes a whole number, and `FlagValue` takes no value and reads as `"true"` when given.
+`StringValue` takes any text, `IntegerValue` takes a whole number, and `FlagValue` takes no value and reads as `"true"` when given. `RepeatedValue` takes text and may be given more than once: every value is kept, in order (`ParsedOptions.list`).
 
 **Variants**
 
   - `StringValue`
   - `IntegerValue`
   - `FlagValue`
+  - `RepeatedValue`
 
 
 
@@ -322,6 +323,28 @@ It is `"false"` unless given, then `"true"`; read it with `ParsedOptions.flagEna
 config
   .flag("verbose", Just('v'), "print more detail")
   .flag("help", Just('h'), "show this help")
+```
+
+#### `repeated`
+
+```kex
+repeated(long: String, short: Char?, description: String) -> OptionConfig
+```
+
+Declares an option that takes text and may be given more than once, as in `-D a=1 -D b=2`. Every value is kept, in order; read them with `ParsedOptions.list`.
+
+**Parameters**
+
+  - `long` — the long spelling, without dashes
+  - `short` — an optional one-character spelling
+  - `description` — the help-text description
+
+**Returns**: the config, with the option added
+
+**Examples**
+
+```kex
+config.repeated("define", Just('D'), "set a build setting, KEY=VALUE")
 ```
 
 #### `command`
@@ -479,6 +502,7 @@ The result of a successful parse: the option values, and the words that were not
 
   - `values` : {[String](string.md#make-string): [String](string.md#make-string)}
   - `arguments` : [[String](string.md#make-string)]
+  - `lists` : {[String](string.md#make-string): [[String](string.md#make-string)]} (optional)
 
 ### Functions
 
@@ -545,6 +569,27 @@ An option declared with `integer` is checked during parsing, so for one of those
 
 ```kex
 let times = options.integerValue("times").or(1)
+```
+
+#### `list`
+
+```kex
+list(name: String) -> [String]
+```
+
+Returns every value given for the repeatable option named `name`, in the order given, or `[]` when it was not given.
+
+**Parameters**
+
+  - `name` — the option's long name, without dashes
+
+**Returns**: the values
+
+**Examples**
+
+```kex
+# demo -D tag=1 -D trace=on
+options.list("define")   # => ["tag=1", "trace=on"]
 ```
 
 ## type `OptionParseError`
