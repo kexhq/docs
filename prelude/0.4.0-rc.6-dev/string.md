@@ -12,7 +12,7 @@ entities:
 
 ## type `String`
 
-Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Comparable`](comparable.md#trait-comparable), [`Enumerable<Char>`](enumerable.md#trait-enumerable).
+Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Comparable`](comparable.md#trait-comparable), [`Showable`](showable.md#trait-showable), [`Enumerable<Char>`](enumerable.md#trait-enumerable).
 
 Text. A `String` is an immutable sequence of Unicode characters; functions that transform text return a new string.
 
@@ -1502,6 +1502,10 @@ paths.filter { |p| p.endsWith?(".kex") }
   - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
   - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
 
+### From [`Showable`](showable.md#trait-showable)
+
+  - [`to`](showable.md#showable-to) — 
+
 ### From [`Enumerable`](enumerable.md#trait-enumerable)
 
   - [`eachIndexed`](enumerable.md#enumerable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
@@ -1529,6 +1533,7 @@ paths.filter { |p| p.endsWith?(".kex") }
   - [Blankable](blankable.md#make-string): [`blank?`](blankable.md#string-blank?)
   - [Comparable](comparable.md#make-string): [`compare`](comparable.md#string-compare)
   - [Regex](regex.md#make-string): [`scan`](regex.md#string-scan), [`split`](regex.md#string-split)
+  - [Showable](showable.md#make-string): [`showValue`](showable.md#string-showvalue)
 
 ## module `String`
 

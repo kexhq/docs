@@ -8,6 +8,7 @@ entities:
   - { kind: trait, name: "Showable" }
   - { kind: make, name: "Inspectable" }
   - { kind: make, name: "Showable" }
+  - { kind: make, name: "String" }
   - { kind: make, name: "Optional<Showable>" }
   - { kind: make, name: "Result<X, E>" }
   - { kind: function, name: "inspected" }
@@ -70,7 +71,7 @@ Error("no").showValue        # => "Error(\"no\")"
 ["a", "b"].showValue         # => "[\"a\", \"b\"]"
 ```
 
-Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Port`](net.md#make-port), [`Period`](period.md#make-period), [`Crash`](process.md#make-crash), [`Rational`](rational.md#make-rational), [`Regex`](regex.md#make-regex), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`Stack<A>`](data/stack.md#make-stack), [`UnorderedSet<A>`](data/unordered_set.md#make-unorderedset), [`Headers`](net/http.md#make-headers), [`Net.Socket.TCP.Endpoint`](net/socket/tcp.md#make-net-socket-tcp-endpoint), [`Net.Socket.UDP.Endpoint`](net/socket/udp.md#make-net-socket-udp-endpoint).
+Implemented by [`Binary`](binary.md#make-binary), [`Complex`](complex.md#make-complex), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Port`](net.md#make-port), [`Period`](period.md#make-period), [`Crash`](process.md#make-crash), [`Rational`](rational.md#make-rational), [`Regex`](regex.md#make-regex), [`String`](#make-string), [`Optional<Showable>`](#make-optional-showable), [`Result<X, E>`](#make-result), [`Time`](time.md#make-time), [`TimeError`](time.md#make-timeerror), [`Measure<D>`](units.md#make-measure), [`URI`](uri.md#make-uri), [`URL`](uri.md#make-url), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`Stack<A>`](data/stack.md#make-stack), [`UnorderedSet<A>`](data/unordered_set.md#make-unorderedset), [`Headers`](net/http.md#make-headers), [`Net.Socket.TCP.Endpoint`](net/socket/tcp.md#make-net-socket-tcp-endpoint), [`Net.Socket.UDP.Endpoint`](net/socket/udp.md#make-net-socket-udp-endpoint).
 
 ### Provided functions
 
@@ -93,6 +94,20 @@ to(String) -> String?
 ```
 
 
+
+## extends `String`
+
+More functions for [`String`](string.md#make-string), added by this module.
+
+Implements [`Showable`](#trait-showable).
+
+A String is its own text. It is valid UTF-8 wherever it came from: files, sockets and the rest check as they read. The default above checked again on every show, as long as the String.
+
+### `showValue` (from Showable)
+
+```kex
+showValue -> String
+```
 
 ## extends `Optional<Showable>`
 
