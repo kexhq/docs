@@ -18,6 +18,7 @@ A digit pattern such as `"#,##0.00"` for `to(String, format)`; the patterns are 
 **Fields**
 
   - `pattern` : [String](string.md#make-string)
+  - `parsed` : [NumberFormat.Layout](#record-numberformat-layout)? (optional)
 
 
 
@@ -40,8 +41,48 @@ Checks a digit pattern known only at run time and returns it as a `NumberFormat`
 **Examples**
 
 ```kex
-NumberFormat.parse("#.00")   # => Ok(NumberFormat { pattern: "#.00" })
+NumberFormat.parse("#.00").map(&.pattern)   # => Ok("#.00")
 NumberFormat.parse("#.#0")   # => Error(Format.PatternError { position: 3, message: "..." })
+```
+
+### `prepare`
+
+```kex
+prepare(pattern: String) -> NumberFormat
+```
+
+Returns `pattern` as a `NumberFormat`, read now so it is not read again each time it writes a number. A pattern that is not valid makes a format that writes nothing: `to(String, format)` answers `None`.
+
+**Parameters**
+
+  - `pattern` — the pattern
+
+**Returns**: the format
+
+**Examples**
+
+```kex
+1.5.to(String, NumberFormat.prepare("#.00"))   # => Just("1.50")
+```
+
+### `layoutOf`
+
+```kex
+layoutOf(format: NumberFormat) -> Result<NumberFormat.Layout, Format.PatternError>
+```
+
+The layout `format` writes by: the one it keeps, else its pattern read now.
+
+**Parameters**
+
+  - `format` — the format
+
+**Returns**: the layout, or where the pattern goes wrong
+
+**Examples**
+
+```kex
+NumberFormat.layoutOf(NumberFormat.prepare("#,##0")).map(&.groupSize)   # => Ok(Just(3))
 ```
 
 ### `layout`

@@ -38,8 +38,28 @@ Checks a pattern known only at run time and returns it as a `DateFormat`. `Date.
 **Examples**
 
 ```kex
-DateFormat.parse("yyyy-MM-dd")   # => Ok(DateFormat { pattern: "yyyy-MM-dd" })
+DateFormat.parse("yyyy-MM-dd").map(&.pattern)   # => Ok("yyyy-MM-dd")
 DateFormat.parse("yyyy-QQ")      # => Error(Format.PatternError { position: 5, message: "..." })
+```
+
+### `prepare`
+
+```kex
+prepare(pattern: String) -> DateFormat
+```
+
+Returns `pattern` as a `DateFormat`, read now so it is not read again each time it writes a value. A pattern that is not valid makes a format that writes nothing: `to(String, format)` answers `None`.
+
+**Parameters**
+
+  - `pattern` — the pattern
+
+**Returns**: the format
+
+**Examples**
+
+```kex
+Date.of(2026, 11, 7).try.to(String, DateFormat.prepare("d MMM"))   # => Just("7 Nov")
 ```
 
 ### `renderParts`
@@ -69,6 +89,18 @@ A CLDR pattern such as `"yyyy-MM-dd HH:mm"` for `to(String, format)` on a date, 
 **Fields**
 
   - `pattern` : [String](string.md#make-string)
+  - `parsed` : [[Piece](#type-dateformat-piece)]? (optional)
+
+
+
+## type `Piece`
+
+One piece of a pattern: a field letter written `width` times, or text written as it stands.
+
+**Variants**
+
+  - `PatternField(Char, Integer)`
+  - `PatternText(String)`
 
 
 
