@@ -696,14 +696,6 @@ Returns `true` when exactly one entry satisfies `pred`.
 { a: 1, b: 2 }.one? { |k, v| v > 1 }   # => true
 ```
 
-#### `matching`
-
-```kex
-matching(pred: (K -> V -> Bool)) -> [(K, V)]
-```
-
-The entries `pred` holds for, as (key, value) pairs.
-
 #### `blank?` (from Blankable)
 
 ```kex

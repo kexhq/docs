@@ -968,6 +968,22 @@ Elements need not be strings. Each is rendered the way string interpolation rend
 [1, 2, 3].join(" + ")                 # => "1 + 2 + 3"
 ```
 
+#### `indexFrom`
+
+```kex
+indexFrom(pred: (X -> Bool), at: Integer) -> Integer?
+```
+
+The index of the first item `pred` holds for, counting from `at`.
+
+#### `windowsFrom`
+
+```kex
+windowsFrom(n: Integer, left: Integer) -> [[X]]
+```
+
+The windows of `n` items, stepping down the list once; `left` is how many items are left, so no window is counted again.
+
 #### `min`
 
 ```kex

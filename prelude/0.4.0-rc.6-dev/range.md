@@ -318,6 +318,26 @@ Returns `true` when the range has no elements.
 (1..3).empty?   # => false
 ```
 
+#### `find` (from Enumerable)
+
+```kex
+find(pred: (A -> Bool)) -> A?
+```
+
+The first value `pred` holds for. A range of Integers is walked without being listed, and only up to that value: `(1..1_000_000_000).find { |n| n > 3 }` looks at four.
+
+#### `any?` (from Enumerable)
+
+```kex
+any?(pred: (A -> Bool)) -> Bool
+```
+
+#### `all?` (from Enumerable)
+
+```kex
+all?(pred: (A -> Bool)) -> Bool
+```
+
 #### `reverse`
 
 ```kex
@@ -553,13 +573,19 @@ foldBy(at: Integer, last: Integer, step: Integer, acc, f)
 
 `acc` folded through `f` with each integer from `at` towards `last` by `step`.
 
+#### `findBy`
+
+```kex
+findBy(at: Integer, last: Integer, step: Integer, pred)
+```
+
+The list of `f` applied to each integer from `at` towards `last` by `step`, in order.
+
 #### `mapBy`
 
 ```kex
 mapBy(at: Integer, last: Integer, step: Integer, f)
 ```
-
-The list of `f` applied to each integer from `at` towards `last` by `step`, in order.
 
 #### `integerIndex`
 
@@ -580,6 +606,8 @@ sum -> Integer
 ```
 
 Returns the sum of the range's elements.
+
+`count` terms from the first, `step` apart: no term is added up.
 
 **Returns**: the sum
 
@@ -609,11 +637,8 @@ Returns the product of the range's elements.
 ### From [`Enumerable`](enumerable.md#trait-enumerable)
 
   - [`eachIndexed`](enumerable.md#enumerable-eachindexed) — Calls `f` with each item and its 0-based position, for its side effects.
-  - [`all?`](enumerable.md#enumerable-all?) — Returns `true` when every item satisfies `pred`, and `true` for an empty collection.
-  - [`any?`](enumerable.md#enumerable-any?) — Returns `true` when at least one item satisfies `pred`, and `false` for an empty collection.
   - [`none?`](enumerable.md#enumerable-none?) — Returns `true` when no item satisfies `pred`, the opposite of `any?`.
   - [`one?`](enumerable.md#enumerable-one?) — Returns `true` when exactly one item satisfies `pred`.
-  - [`find`](enumerable.md#enumerable-find) — Returns the first item satisfying `pred`, or `None` when nothing does.
   - [`mapIndexed`](enumerable.md#enumerable-mapindexed) — Applies `f` to each item and its 0-based position, and returns the results as a list.
   - [`filter`](enumerable.md#enumerable-filter) — Returns the items for which `pred` returns `true`.
   - [`into`](enumerable.md#enumerable-into) — Applies `f`, which returns a list, to each item and concatenates the results.
