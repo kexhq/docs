@@ -1220,6 +1220,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <div class="param"><dt><a class="xref" href="#function-io-inspect"><code>inspect</code></a></dt><dd>Writes a colored rendering of <code>val</code> and its type to stderr, and returns <code>val</code> unchanged.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-io-readline"><code>readLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads one line from stdin, without its line ending.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-io-readchar"><code>readChar</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Reads one character from stdin, as a one-character <code>String</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-io-prompt"><code>prompt</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Writes <code>text</code> and reads the line typed after it, without its line ending.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-io-printerror"><code>printError</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Writes <code>msg</code> to stderr followed by a newline.</dd></div>
 <div class="param"><dt><a class="xref" href="#constant-io-out"><code>out</code></a></dt><dd>Standard output, as a handle.</dd></div>
 <div class="param"><dt><a class="xref" href="#constant-io-error"><code>error</code></a></dt><dd>Standard error, as a handle: where <code>IO.printError</code> writes.</dd></div>
@@ -1331,6 +1332,26 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
 <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">you pressed </span><span class="tok-string">${</span>key<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
+<div class="fn" id="function-io-prompt">
+<div class="fn-head">
+<h3><a class="self" href="#function-io-prompt"><code>prompt</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-io-prompt" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">prompt</span><span class="tok-punct">(</span>text<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> completions<span class="tok-op">:</span> <span class="tok-punct">[</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">]</span> <span class="tok-op">=</span> …<span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">String?</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/file_handle/#type-readerror"><span class="tok-type">ReadError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Writes <code>text</code> and reads the line typed after it, without its line ending.</p>
+<p>On BEAM, when stdin and stdout are a terminal, the line can be edited as it is typed: arrow keys, Home and End, the history of earlier answers (up and down, Ctrl-R to search), and Tab completing the word before the cursor from <code>completions</code>. There Ctrl-D deletes forward rather than ending the input, so a program that prompts in a loop should offer its own way out. Elsewhere, and in the interpreter, it is <code>IO.print</code> then <code>IO.readLine</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>text</code></dt><dd>the prompt, written without a newline</dd></div>
+<div class="param"><dt><code>completions</code></dt><dd>the words Tab completes to</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the line, <code>Ok(None)</code> at end of input, or why it could not be read</p>
+<h5>Examples</h5>
+<p class="caption"><em>A question with a default answer</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> name <span class="tok-op">=</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">prompt</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">name? </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">world</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Completing commands</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> command <span class="tok-op">=</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">prompt</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&gt; </span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> completions<span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">help</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">list</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">quit</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
 <div class="fn" id="function-io-printerror">
 <div class="fn-head">
 <h3><a class="self" href="#function-io-printerror"><code>printError</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-io-printerror" title="Copy link" aria-label="Copy link">#</a></h3>
@@ -1402,7 +1423,7 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
         </article>
       </main>
       <aside class="toc" aria-label="On this page">
-        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-io">IO</a></li><li class="toc-member"><a href="#function-io-printline">printLine</a></li><li class="toc-member"><a href="#function-io-print">print</a></li><li class="toc-member"><a href="#function-io-inspect">inspect</a></li><li class="toc-member"><a href="#function-io-readline">readLine</a></li><li class="toc-member"><a href="#function-io-readchar">readChar</a></li><li class="toc-member"><a href="#function-io-printerror">printError</a></li><li class="toc-member"><a href="#constant-io-out">out</a></li><li class="toc-member"><a href="#constant-io-error">error</a></li><li class="toc-member"><a href="#constant-io-in">in</a></li></ul></nav>
+        <nav><p class="toc-heading">On this page</p><ul><li><a href="#module-io">IO</a></li><li class="toc-member"><a href="#function-io-printline">printLine</a></li><li class="toc-member"><a href="#function-io-print">print</a></li><li class="toc-member"><a href="#function-io-inspect">inspect</a></li><li class="toc-member"><a href="#function-io-readline">readLine</a></li><li class="toc-member"><a href="#function-io-readchar">readChar</a></li><li class="toc-member"><a href="#function-io-prompt">prompt</a></li><li class="toc-member"><a href="#function-io-printerror">printError</a></li><li class="toc-member"><a href="#constant-io-out">out</a></li><li class="toc-member"><a href="#constant-io-error">error</a></li><li class="toc-member"><a href="#constant-io-in">in</a></li></ul></nav>
       </aside>
     </div>
     <footer class="foot">
