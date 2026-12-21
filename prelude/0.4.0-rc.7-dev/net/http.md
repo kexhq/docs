@@ -304,6 +304,12 @@ A route handler: a `foul` function from a `Request<Binary>` and its `Context` to
 
 
 
+## type `StreamingHandler`
+
+A route handler that reads the request body as it arrives: a `foul` function from a `Request<Feed<Binary>>` and its `Context` to a `Response<Binary>`. Each element of the feed is the next chunk of the body, in order; the feed ends after the last byte the request declared. A route declared with `streaming: true` takes one (`Router.post` and the rest).
+
+
+
 ## record `Route`
 
 One declared route.
@@ -314,6 +320,8 @@ One declared route.
   - `path` : [String](../string.md#make-string)
   - `handler` : [Handler](#type-net-http-handler)
   - `maximumBodyBytes` : [Integer](../integer.md#make-integer)? (optional)
+  - `streamingHandler` : [StreamingHandler](#type-net-http-streaminghandler)? (optional)
+  - `streaming` : [Bool](../bool.md#make-bool) (optional)
 
 
 
@@ -330,7 +338,7 @@ An HTTP router. The first declared route that matches a request handles it.
 #### `route`
 
 ```kex
-route(method: String, path: String, handler: Handler, maximumBodyBytes: Integer) -> Router
+route(method: String, path: String, handler: StreamingHandler, streaming: Bool, maximumBodyBytes: Integer) -> Router
 ```
 
 Adds a route for any HTTP method. Routes declared earlier win.
@@ -372,7 +380,7 @@ Adds an OPTIONS route, used in place of the generated OPTIONS answer.
 #### `post`
 
 ```kex
-post(path: String, handler: Handler, maximumBodyBytes: Integer) -> Router
+post(path: String, handler: StreamingHandler, streaming: Bool, maximumBodyBytes: Integer) -> Router
 ```
 
 Adds a POST route.
@@ -380,7 +388,7 @@ Adds a POST route.
 #### `put`
 
 ```kex
-put(path: String, handler: Handler, maximumBodyBytes: Integer) -> Router
+put(path: String, handler: StreamingHandler, streaming: Bool, maximumBodyBytes: Integer) -> Router
 ```
 
 Adds a PUT route.
@@ -388,7 +396,7 @@ Adds a PUT route.
 #### `patch`
 
 ```kex
-patch(path: String, handler: Handler, maximumBodyBytes: Integer) -> Router
+patch(path: String, handler: StreamingHandler, streaming: Bool, maximumBodyBytes: Integer) -> Router
 ```
 
 Adds a PATCH route.
@@ -406,6 +414,14 @@ Adds a DELETE route.
 ```kex
 limited(method: String, path: String, handler: Handler, maximumBodyBytes: Integer?) -> Router
 ```
+
+#### `streamed`
+
+```kex
+streamed(method: String, path: String, handler: StreamingHandler, streaming: Bool, maximumBodyBytes: Integer?) -> Router
+```
+
+A streaming route's `handler` is never called: the server calls its `streamingHandler`.
 
 ## record `ShutdownReport`
 
