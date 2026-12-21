@@ -38,17 +38,19 @@ localOverride(name: String, path: String, remove?: Bool, list?: Bool) -> Integer
 ### `install` (foul)
 
 ```kex
-install(without: String, packageName: String = …) -> Integer
+install(without: String, packageName: String = …, workspace?: Bool = …) -> Integer
 ```
 
 `tey install` in a package: installs its dependencies, then its targets.
 
 `--without dev` skips fetching a group's dependencies. The lockfile still lists them, so dropping the flag later needs no new resolve.
 
+At a workspace root the targets are the root package's own; the members' are installed with `--workspace` (or one member's with `--package`), while the dependencies fetched are always the whole workspace's.
+
 ### `installWorkspace` (foul)
 
 ```kex
-installWorkspace(without: String, packageName: String, force?: Bool, approveAll?: Bool) -> Integer
+installWorkspace(without: String, packageName: String, workspace?: Bool, force?: Bool, approveAll?: Bool) -> Integer
 ```
 
 Does what `install` does. `force?` lets targets replace programs Tey does not own (see `Tey.Programs.refusal`), and `approveAll?` approves every plugin without asking.
@@ -194,8 +196,12 @@ updateScopeMembers(context: Context) -> [Member]
 ### `installTargetsSelected` (foul)
 
 ```kex
-installTargetsSelected(context: Context, packageName: String, force?: Bool = …) -> Integer
+installTargetsSelected(context: Context, packageName: String, workspace?: Bool = …, force?: Bool = …) -> Integer
 ```
+
+Installs the targets of the package `tey install` runs in, of `--package`'s member, or of every member with `--workspace`.
+
+Unlike `tey build`, a bare `tey install` at a workspace root does not reach into the members: there it means "fetch the dependencies", and a member's programs (an example's, say) go onto PATH only when asked for.
 
 ### `installMemberTargets` (foul)
 
