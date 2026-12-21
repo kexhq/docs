@@ -4,15 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Template | Standard Library 0.4.0-rc.6-dev | kex docs</title>
-    <meta name="description" content="ERB-style templates: scanning template text into nodes, and filling simple templates at run time.">
+    <meta name="description" content="ERB-style templates: scanning template text into nodes, compiling templates into functions, and rendering templates chosen at run time.">
     <link rel="canonical" href="https://docs.kex.run/prelude/0.4.0-rc.6-dev/template/">
     <meta property="og:url" content="https://docs.kex.run/prelude/0.4.0-rc.6-dev/template/">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="kex docs">
     <meta property="og:title" content="Template">
     <meta name="twitter:title" content="Template">
-    <meta property="og:description" content="ERB-style templates: scanning template text into nodes, and filling simple templates at run time.">
-    <meta name="twitter:description" content="ERB-style templates: scanning template text into nodes, and filling simple templates at run time.">
+    <meta property="og:description" content="ERB-style templates: scanning template text into nodes, compiling templates into functions, and rendering templates chosen at run time.">
+    <meta name="twitter:description" content="ERB-style templates: scanning template text into nodes, compiling templates into functions, and rendering templates chosen at run time.">
     <meta property="og:image" content="https://docs.kex.run/social.png">
     <meta name="twitter:image" content="https://docs.kex.run/social.png">
     <meta name="twitter:card" content="summary_large_image">
@@ -1206,9 +1206,10 @@ body:has(#marq-chrome) .side nav { top: calc(48px + 5rem); }
           <h1>Template</h1>
           <section class="entity" id="module-template">
 <h2><span class="kind kind-module">module</span> <code>Template</code> <a class="permalink" href="#module-template" title="Copy link" aria-label="Copy link">#</a></h2>
-<p>ERB-style templates: scanning template text into nodes, and filling simple templates at run time.</p>
+<p>ERB-style templates: scanning template text into nodes, compiling templates into functions, and rendering templates chosen at run time.</p>
 <p>Nothing here is in scope until <code>using Template</code>.</p>
-<p><code>Template.scan</code> turns template text into its frontmatter and a flat list of +Node+s: plain text and the four kinds of <code>&lt;% %&gt;</code> region. It does not run anything or parse Kex; the text inside a tag is kept as written. <code>Template.render</code> fills a template that only substitutes values, from a map. A template with Kex control flow is compiled instead, with <code>Template.html(Kex.embed(path))</code> or <code>Template.text(Kex.embed(path))</code>.</p>
+<p><code>Template.scan</code> turns template text into its frontmatter and a flat list of +Node+s: plain text and the four kinds of <code>&lt;% %&gt;</code> region. It does not run anything or parse Kex; the text inside a tag is kept as written.</p>
+<p>A template known while compiling is compiled into a function, with <code>Template.html(Kex.embed(path))</code> or <code>Template.text(Kex.embed(path))</code>: its tags are Kex, type-checked with the program. A template chosen at run time, such as a theme read from a user's directory, is rendered by <code>Template.render</code> from a map of +JSON.Value+s. Its tags are a small part of Kex: names and fields, literals, comparisons, <code>if</code>, loops and <code>let</code> (see <code>Template.render</code>).</p>
 <div class="code-block"><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Template</span>
 
 <span class="tok-keyword">let</span> source <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">---\ntitle: Welcome\nparams: [name, library: Bool]\n---\nHi &lt;%= name %&gt;!</span><span class="tok-string">&quot;</span>
@@ -1284,8 +1285,8 @@ params<span class="tok-op">:</span> <span class="tok-punct">[</span>name<span cl
 <dl class="params index">
 <div class="param"><dt><a class="xref" href="#function-template-scan"><code>scan</code></a></dt><dd>Scans template text into its frontmatter and nodes.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-template-escapehtml"><code>escapeHtml</code></a></dt><dd>Escapes <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, double quotes and single quotes, so the text is safe in HTML content and in quoted attribute values.</dd></div>
-<div class="param"><dt><a class="xref" href="#function-template-renderparsed"><code>renderParsed</code></a></dt><dd>Fills a scanned template with the values in <code>context</code>.</dd></div>
-<div class="param"><dt><a class="xref" href="#function-template-render"><code>render</code></a></dt><dd>Scans <code>source</code> and fills it with the values in <code>context</code>, as <code>Template.renderParsed</code> does.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-template-renderparsed"><code>renderParsed</code></a></dt><dd>Renders a scanned template with the values in <code>context</code>, as <code>Template.render</code> does.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-template-render"><code>render</code></a></dt><dd>Renders a template chosen at run time, with the values in <code>context</code>.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-template-html"><code>html</code></a></dt><dd>Compiles a template into a function that renders HTML, escaping every <code>&lt;%= %&gt;</code> value with <code>Template.escapeHtml</code>.</dd></div>
 <div class="param"><dt><a class="xref" href="#function-template-text"><code>text</code></a></dt><dd>Compiles a template into a function that renders plain text, inserting every <code>&lt;%= %&gt;</code> value as is.</dd></div>
 </dl>
@@ -1333,44 +1334,67 @@ params<span class="tok-op">:</span> <span class="tok-punct">[</span>name<span cl
 <div class="fn" id="function-template-renderparsed">
 <div class="fn-head">
 <h3><a class="self" href="#function-template-renderparsed"><code>renderParsed</code></a> <a class="permalink" href="#function-template-renderparsed" title="Copy link" aria-label="Copy link">#</a></h3>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">renderParsed</span><span class="tok-punct">(</span>parsed<span class="tok-op">:</span> <a class="xref" href="#record-template-parsed"><span class="tok-type">Parsed</span></a><span class="tok-punct">,</span> context<span class="tok-op">:</span> <span class="tok-punct">{</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">}</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> <a class="xref" href="#type-template-templateerror"><span class="tok-type">TemplateError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">renderParsed</span><span class="tok-punct">(</span>parsed<span class="tok-op">:</span> <a class="xref" href="#record-template-parsed"><span class="tok-type">Parsed</span></a><span class="tok-punct">,</span> context<span class="tok-op">:</span> <span class="tok-punct">{</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/json/#module-json"><span class="tok-type">JSON</span></a><span class="tok-op">.</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/json/#type-json-value"><span class="tok-type">Value</span></a><span class="tok-punct">}</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> <a class="xref" href="#type-template-templateerror"><span class="tok-type">TemplateError</span></a><span class="tok-op">&gt;</span></span></code></pre>
 </div>
-<p>Fills a scanned template with the values in <code>context</code>.</p>
-<p><code>&lt;%= %&gt;</code> inserts the value HTML-escaped, and <code>&lt;%== %&gt;</code> inserts it as is. Only substitution is supported: a <code>&lt;% ... %&gt;</code> control tag gives an <code>UnsupportedControl</code> error. For templates with control flow, use <code>Template.html</code> or <code>Template.text</code>, which compile the template.</p>
-<p>Each tag's trimmed text is looked up as a key, whole. <code>&lt;%= dep.name %&gt;</code> reads the <code>&quot;dep.name&quot;</code> key; it does not read a field of a value under <code>&quot;dep&quot;</code>.</p>
+<p>Renders a scanned template with the values in <code>context</code>, as <code>Template.render</code> does.</p>
 <h5>Parameters</h5>
 <dl class="params">
 <div class="param"><dt><code>parsed</code></dt><dd>a template scanned by <code>Template.scan</code></dd></div>
-<div class="param"><dt><code>context</code></dt><dd>a value for every <code>&lt;%= %&gt;</code> and <code>&lt;%== %&gt;</code> tag, keyed by the tag's trimmed text</dd></div>
+<div class="param"><dt><code>context</code></dt><dd>the values the template's names read</dd></div>
 </dl>
 <p class="returns"><strong>Returns</strong> the rendered text, or why it could not be rendered</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> parsed <span class="tok-op">=</span> <span class="tok-type">Template</span><span class="tok-op">.</span><span class="tok-method">scan</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Hi &lt;%= name %&gt;!</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
 <span class="tok-type">Template</span><span class="tok-op">.</span><span class="tok-method">renderParsed</span><span class="tok-punct">(</span>parsed<span class="tok-punct">,</span> <span class="tok-punct">{</span> <span class="tok-string">&quot;</span><span class="tok-string">name</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">&lt;Ada&gt;</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-punct">)</span>
 <span class="tok-comment"># =&gt; Ok(&quot;Hi &amp;lt;Ada&amp;gt;!&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
-<p class="caption"><em>A tag that +context+ has no value for</em></p>
+<p class="caption"><em>A name that +context+ has no value for</em></p>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Template</span><span class="tok-op">.</span><span class="tok-method">renderParsed</span><span class="tok-punct">(</span><span class="tok-type">Template</span><span class="tok-op">.</span><span class="tok-method">scan</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&lt;%= missing %&gt;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">,</span> <span class="tok-punct">{</span><span class="tok-punct">}</span><span class="tok-punct">)</span>
 <span class="tok-comment"># =&gt; Error(UndefinedVariable(&quot;missing&quot;))</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
-<p class="caption"><em>A control tag</em></p>
-<div class="code-block"><pre class="code"><code><span class="tok-type">Template</span><span class="tok-op">.</span><span class="tok-method">renderParsed</span><span class="tok-punct">(</span><span class="tok-type">Template</span><span class="tok-op">.</span><span class="tok-method">scan</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&lt;% if x %&gt;y&lt;% end %&gt;</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">,</span> <span class="tok-punct">{</span><span class="tok-punct">}</span><span class="tok-punct">)</span>
-<span class="tok-comment"># =&gt; Error(UnsupportedControl(&quot;if x&quot;))</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
 <div class="fn" id="function-template-render">
 <div class="fn-head">
 <h3><a class="self" href="#function-template-render"><code>render</code></a> <a class="permalink" href="#function-template-render" title="Copy link" aria-label="Copy link">#</a></h3>
-<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">render</span><span class="tok-punct">(</span>source<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> context<span class="tok-op">:</span> <span class="tok-punct">{</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">}</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> <a class="xref" href="#type-template-templateerror"><span class="tok-type">TemplateError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">render</span><span class="tok-punct">(</span>source<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> context<span class="tok-op">:</span> <span class="tok-punct">{</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/json/#module-json"><span class="tok-type">JSON</span></a><span class="tok-op">.</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/json/#type-json-value"><span class="tok-type">Value</span></a><span class="tok-punct">}</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">,</span> <a class="xref" href="#type-template-templateerror"><span class="tok-type">TemplateError</span></a><span class="tok-op">&gt;</span></span></code></pre>
 </div>
-<p>Scans <code>source</code> and fills it with the values in <code>context</code>, as <code>Template.renderParsed</code> does.</p>
+<p>Renders a template chosen at run time, with the values in <code>context</code>.</p>
+<p>A template known while compiling is better compiled, with <code>Template.html</code> or <code>Template.text</code>: its tags are then any Kex, checked with the program. This one reads its tags at run time, so they are a small part of Kex, and a mistake in one is an error when rendering.</p>
+<p><code>&lt;%= %&gt;</code> inserts a value HTML-escaped, and <code>&lt;%== %&gt;</code> inserts it as is. A string is inserted as it is, a number or a <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><code>Bool</code></a> as written, <a class="xref" href="/prelude/0.4.0-rc.6-dev/json/#type-json-null"><code>JSON.Null</code></a> as nothing, and a list or a map as JSON.</p>
+<p>Inside a tag:</p>
+<ul>
+<li>a name, read from <code>context</code> or bound by a loop or a <code>let</code>: <code>title</code></li>
+<li>a field of a map: <code>post.author.name</code></li>
+<li><code>count</code> and <code>empty?</code> of a list, a map or a string, <code>first</code> and <code>last</code> of a list, and <code>length</code> of a string: <code>posts.count</code>. A map's own field of the same name comes first.</li>
+<li>a string in double quotes, a number, <code>true</code> and <code>false</code></li>
+<li><code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code> and <code>&gt;=</code>, ordering two numbers or two strings</li>
+<li><code>&amp;&amp;</code>, <code>||</code>, <code>!</code> on +Bool+s, and parentheses</li>
+</ul>
+<p>The control tags:</p>
+<ul>
+<li><code>if</code> and <code>elif</code> with a condition that is a <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><code>Bool</code></a>, then <code>else</code> and <code>end</code></li>
+<li><code>list.each do |item|</code> (or <code>map</code>) repeats its body for each item of a list, up to <code>end</code>. Over a map, <code>do |key, value|</code> binds each entry, in key order.</li>
+<li><code>let name = value</code> binds a name for the rest of the template, or of the body it is in</li>
+</ul>
+<p>Any other control tag is an <code>UnsupportedControl</code> error.</p>
 <h5>Parameters</h5>
 <dl class="params">
 <div class="param"><dt><code>source</code></dt><dd>the template's full text</dd></div>
-<div class="param"><dt><code>context</code></dt><dd>a value for every <code>&lt;%= %&gt;</code> and <code>&lt;%== %&gt;</code> tag, keyed by the tag's trimmed text</dd></div>
+<div class="param"><dt><code>context</code></dt><dd>the values the template's names read</dd></div>
 </dl>
 <p class="returns"><strong>Returns</strong> the rendered text, or why it could not be scanned or rendered</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Template</span><span class="tok-op">.</span><span class="tok-method">render</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">Hi &lt;%= name %&gt;!</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">{</span> <span class="tok-string">&quot;</span><span class="tok-string">name</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Ada</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span><span class="tok-punct">)</span>
 <span class="tok-comment"># =&gt; Ok(&quot;Hi Ada!&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Control flow, from a map of JSON values</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> page <span class="tok-op">=</span> <span class="tok-string">&quot;</span><span class="tok-string">&lt;% posts.each do |p| %&gt;&lt;%= p.title %&gt;&lt;% if p.draft %&gt; (draft)&lt;% end %&gt;;&lt;% end %&gt;</span><span class="tok-string">&quot;</span>
+<span class="tok-keyword">let</span> context<span class="tok-op">:</span> <span class="tok-punct">{</span><span class="tok-type">String</span><span class="tok-op">:</span> <span class="tok-type">JSON</span><span class="tok-op">.</span><span class="tok-type">Value</span><span class="tok-punct">}</span> <span class="tok-op">=</span> <span class="tok-punct">{</span>
+  <span class="tok-string">&quot;</span><span class="tok-string">posts</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-punct">{</span> <span class="tok-string">&quot;</span><span class="tok-string">title</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">One</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">draft</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-bool">false</span> <span class="tok-punct">}</span><span class="tok-punct">,</span> <span class="tok-punct">{</span> <span class="tok-string">&quot;</span><span class="tok-string">title</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">Two</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">draft</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-bool">true</span> <span class="tok-punct">}</span><span class="tok-punct">]</span>
+<span class="tok-punct">}</span>
+<span class="tok-type">Template</span><span class="tok-op">.</span><span class="tok-method">render</span><span class="tok-punct">(</span>page<span class="tok-punct">,</span> context<span class="tok-punct">)</span>
+<span class="tok-comment"># =&gt; Ok(&quot;One;Two (draft);&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>A condition that is no Bool</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Template</span><span class="tok-op">.</span><span class="tok-method">render</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">&lt;% if count %&gt;some&lt;% end %&gt;</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-punct">{</span> <span class="tok-string">&quot;</span><span class="tok-string">count</span><span class="tok-string">&quot;</span><span class="tok-op">:</span> <span class="tok-number">2</span> <span class="tok-punct">}</span><span class="tok-punct">)</span>
+<span class="tok-comment"># =&gt; Error(UnexpectedValue(&quot;2&quot;, &quot;Bool&quot;))</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
 <div class="fn" id="function-template-html">
@@ -1446,7 +1470,16 @@ params<span class="tok-op">:</span> <span class="tok-punct">[</span>name<span cl
 <section class="entity" id="type-template-templateerror">
 <h2><span class="kind kind-type">type</span> <code>TemplateError</code> <a class="permalink" href="#type-template-templateerror" title="Copy link" aria-label="Copy link">#</a></h2>
 <p>The reason a template could not be scanned or rendered.</p>
-<p><code>UnterminatedTag</code> carries the character position of the tag that is not closed. <code>MalformedFrontmatterLine</code> carries the offending line. <code>UndefinedVariable</code> and <code>UnsupportedControl</code> come from <code>Template.render</code> and <code>Template.renderParsed</code>, and carry the tag's text.</p>
+<p><code>UnterminatedTag</code> carries the character position of the tag that is not closed. <code>MalformedFrontmatterLine</code> carries the offending line.</p>
+<p>The rest come from <code>Template.render</code> and <code>Template.renderParsed</code>:</p>
+<ul>
+<li><code>UndefinedVariable</code>: a name the context does not hold, or a field its value does not have. It carries the name.</li>
+<li><code>UnsupportedControl</code>: a control tag that is not <code>if</code>, <code>elif</code>, <code>else</code>, <code>end</code>, <code>let</code> or a loop. It carries the tag's text.</li>
+<li><code>InvalidExpression</code>: a tag whose text does not parse. It carries the text.</li>
+<li><code>UnexpectedValue</code>: a value of the wrong kind, such as a condition that is no <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><code>Bool</code></a>. It carries the value as shown and the kind expected.</li>
+<li><code>UnmatchedControl</code>: an <code>end</code>, <code>else</code> or <code>elif</code> with nothing open.</li>
+<li><code>UnclosedControl</code>: an <code>if</code> or a loop with no <code>end</code>.</li>
+</ul>
 <h3>Variants</h3>
 <ul class="variants">
 <li><code>UnterminatedTag(Integer)</code></li>
@@ -1454,6 +1487,10 @@ params<span class="tok-op">:</span> <span class="tok-punct">[</span>name<span cl
 <li><code>MalformedFrontmatterLine(String)</code></li>
 <li><code>UndefinedVariable(String)</code></li>
 <li><code>UnsupportedControl(String)</code></li>
+<li><code>InvalidExpression(String)</code></li>
+<li><code>UnexpectedValue(String, String)</code></li>
+<li><code>UnmatchedControl(String)</code></li>
+<li><code>UnclosedControl(String)</code></li>
 </ul>
 <p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.6-dev/errorable/#trait-errorable-errorable"><code>Errorable</code></a>.</p>
 <section class="members" id="make-templateerror">

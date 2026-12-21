@@ -11,11 +11,13 @@ entities:
 
 ## module `Template`
 
-ERB-style templates: scanning template text into nodes, and filling simple templates at run time.
+ERB-style templates: scanning template text into nodes, compiling templates into functions, and rendering templates chosen at run time.
 
 Nothing here is in scope until `using Template`.
 
-`Template.scan` turns template text into its frontmatter and a flat list of +Node+s: plain text and the four kinds of `<% %>` region. It does not run anything or parse Kex; the text inside a tag is kept as written. `Template.render` fills a template that only substitutes values, from a map. A template with Kex control flow is compiled instead, with `Template.html(Kex.embed(path))` or `Template.text(Kex.embed(path))`.
+`Template.scan` turns template text into its frontmatter and a flat list of +Node+s: plain text and the four kinds of `<% %>` region. It does not run anything or parse Kex; the text inside a tag is kept as written.
+
+A template known while compiling is compiled into a function, with `Template.html(Kex.embed(path))` or `Template.text(Kex.embed(path))`: its tags are Kex, type-checked with the program. A template chosen at run time, such as a theme read from a user's directory, is rendered by `Template.render` from a map of +JSON.Value+s. Its tags are a small part of Kex: names and fields, literals, comparisons, `if`, loops and `let` (see `Template.render`).
 
 ```kex
 using Template
@@ -188,19 +190,15 @@ Template.escapeHtml("<b>Tom & Jerry</b>")
 ### `renderParsed`
 
 ```kex
-renderParsed(parsed: Parsed, context: {String: String}) -> Result<String, TemplateError>
+renderParsed(parsed: Parsed, context: {String: JSON.Value}) -> Result<String, TemplateError>
 ```
 
-Fills a scanned template with the values in `context`.
-
-`<%= %>` inserts the value HTML-escaped, and `<%== %>` inserts it as is. Only substitution is supported: a `<% ... %>` control tag gives an `UnsupportedControl` error. For templates with control flow, use `Template.html` or `Template.text`, which compile the template.
-
-Each tag's trimmed text is looked up as a key, whole. `<%= dep.name %>` reads the `"dep.name"` key; it does not read a field of a value under `"dep"`.
+Renders a scanned template with the values in `context`, as `Template.render` does.
 
 **Parameters**
 
   - `parsed` — a template scanned by `Template.scan`
-  - `context` — a value for every `<%= %>` and `<%== %>` tag, keyed by the tag's trimmed text
+  - `context` — the values the template's names read
 
 **Returns**: the rendered text, or why it could not be rendered
 
@@ -212,32 +210,51 @@ Template.renderParsed(parsed, { "name": "<Ada>" })
 # => Ok("Hi &lt;Ada&gt;!")
 ```
 
-_A tag that +context+ has no value for_
+_A name that +context+ has no value for_
 
 ```kex
 Template.renderParsed(Template.scan("<%= missing %>").try, {})
 # => Error(UndefinedVariable("missing"))
 ```
 
-_A control tag_
-
-```kex
-Template.renderParsed(Template.scan("<% if x %>y<% end %>").try, {})
-# => Error(UnsupportedControl("if x"))
-```
-
 ### `render`
 
 ```kex
-render(source: String, context: {String: String}) -> Result<String, TemplateError>
+render(source: String, context: {String: JSON.Value}) -> Result<String, TemplateError>
 ```
 
-Scans `source` and fills it with the values in `context`, as `Template.renderParsed` does.
+Renders a template chosen at run time, with the values in `context`.
+
+A template known while compiling is better compiled, with `Template.html` or `Template.text`: its tags are then any Kex, checked with the program. This one reads its tags at run time, so they are a small part of Kex, and a mistake in one is an error when rendering.
+
+`<%= %>` inserts a value HTML-escaped, and `<%== %>` inserts it as is. A string is inserted as it is, a number or a `Bool` as written, `JSON.Null` as nothing, and a list or a map as JSON.
+
+Inside a tag:
+
+- a name, read from `context` or bound by a loop or a `let`: `title`
+- a field of a map: `post.author.name`
+- `count` and `empty?` of a list, a map or a string, `first` and `last` of
+  a list, and `length` of a string: `posts.count`. A map's own field of
+  the same name comes first.
+- a string in double quotes, a number, `true` and `false`
+- `==`, `!=`, `<`, `>`, `<=` and `>=`, ordering two numbers or two strings
+- `&&`, `||`, `!` on +Bool+s, and parentheses
+
+The control tags:
+
+- `if` and `elif` with a condition that is a `Bool`, then `else` and `end`
+- `list.each do |item|` (or `map`) repeats its body for each item of a
+  list, up to `end`. Over a map, `do |key, value|` binds each entry, in
+  key order.
+- `let name = value` binds a name for the rest of the template, or of the
+  body it is in
+
+Any other control tag is an `UnsupportedControl` error.
 
 **Parameters**
 
   - `source` — the template's full text
-  - `context` — a value for every `<%= %>` and `<%== %>` tag, keyed by the tag's trimmed text
+  - `context` — the values the template's names read
 
 **Returns**: the rendered text, or why it could not be scanned or rendered
 
@@ -246,6 +263,24 @@ Scans `source` and fills it with the values in `context`, as `Template.renderPar
 ```kex
 Template.render("Hi <%= name %>!", { "name": "Ada" })
 # => Ok("Hi Ada!")
+```
+
+_Control flow, from a map of JSON values_
+
+```kex
+let page = "<% posts.each do |p| %><%= p.title %><% if p.draft %> (draft)<% end %>;<% end %>"
+let context: {String: JSON.Value} = {
+  "posts": [{ "title": "One", "draft": false }, { "title": "Two", "draft": true }]
+}
+Template.render(page, context)
+# => Ok("One;Two (draft);")
+```
+
+_A condition that is no Bool_
+
+```kex
+Template.render("<% if count %>some<% end %>", { "count": 2 })
+# => Error(UnexpectedValue("2", "Bool"))
 ```
 
 ### `html`
@@ -337,7 +372,19 @@ A frontmatter value: a plain string, or a `[a, b, c]` list.
 
 The reason a template could not be scanned or rendered.
 
-`UnterminatedTag` carries the character position of the tag that is not closed. `MalformedFrontmatterLine` carries the offending line. `UndefinedVariable` and `UnsupportedControl` come from `Template.render` and `Template.renderParsed`, and carry the tag's text.
+`UnterminatedTag` carries the character position of the tag that is not closed. `MalformedFrontmatterLine` carries the offending line.
+
+The rest come from `Template.render` and `Template.renderParsed`:
+
+- `UndefinedVariable`: a name the context does not hold, or a field its
+  value does not have. It carries the name.
+- `UnsupportedControl`: a control tag that is not `if`, `elif`, `else`,
+  `end`, `let` or a loop. It carries the tag's text.
+- `InvalidExpression`: a tag whose text does not parse. It carries the text.
+- `UnexpectedValue`: a value of the wrong kind, such as a condition that is
+  no `Bool`. It carries the value as shown and the kind expected.
+- `UnmatchedControl`: an `end`, `else` or `elif` with nothing open.
+- `UnclosedControl`: an `if` or a loop with no `end`.
 
 **Variants**
 
@@ -346,6 +393,10 @@ The reason a template could not be scanned or rendered.
   - `MalformedFrontmatterLine(String)`
   - `UndefinedVariable(String)`
   - `UnsupportedControl(String)`
+  - `InvalidExpression(String)`
+  - `UnexpectedValue(String, String)`
+  - `UnmatchedControl(String)`
+  - `UnclosedControl(String)`
 
 Implements [`Errorable`](errorable.md#trait-errorable-errorable).
 
