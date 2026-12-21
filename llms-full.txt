@@ -55415,22 +55415,20 @@ localOverride(name: String, path: String, remove?: Bool, list?: Bool) -> Integer
 ### `install` (foul)
 
 ```kex
-install(without: String, packageName: String = …, workspace?: Bool = …) -> Integer
+install(without: String) -> Integer
 ```
 
-`tey install` in a package: installs its dependencies, then its targets.
+`tey install` in a package: installs its dependencies and writes the lock. It puts nothing on PATH: `tey install <path>` does that, for the targets marked `install: true`.
 
 `--without dev` skips fetching a group's dependencies. The lockfile still lists them, so dropping the flag later needs no new resolve.
-
-At a workspace root the targets are the root package's own; the members' are installed with `--workspace` (or one member's with `--package`), while the dependencies fetched are always the whole workspace's.
 
 ### `installWorkspace` (foul)
 
 ```kex
-installWorkspace(without: String, packageName: String, workspace?: Bool, force?: Bool, approveAll?: Bool) -> Integer
+installWorkspace(without: String, approveAll?: Bool) -> Integer
 ```
 
-Does what `install` does. `force?` lets targets replace programs Tey does not own (see `Tey.Programs.refusal`), and `approveAll?` approves every plugin without asking.
+Does what `install` does. `approveAll?` approves every plugin without asking.
 
 ### `installDependencies` (foul)
 
@@ -55570,35 +55568,23 @@ validateUpdateName(members: [Member], name: String) -> Result<Void, String>
 updateScopeMembers(context: Context) -> [Member]
 ```
 
-### `installTargetsSelected` (foul)
+### `installedTargets`
 
 ```kex
-installTargetsSelected(context: Context, packageName: String, workspace?: Bool = …, force?: Bool = …) -> Integer
+installedTargets(package: ManifestPackage, selected: [String]) -> [Target]
 ```
 
-Installs the targets of the package `tey install` runs in, of `--package`'s member, or of every member with `--workspace`.
-
-Unlike `tey build`, a bare `tey install` at a workspace root does not reach into the members: there it means "fetch the dependencies", and a member's programs (an example's, say) go onto PATH only when asked for.
+The targets a program install puts on PATH: those `--target` names, or else those marked `install: true`.
 
 ### `installMemberTargets` (foul)
 
 ```kex
-installMemberTargets(member: Member, force?: Bool = …) -> Integer
+installMemberTargets(member: Member, force?: Bool, origin: Receipt, selected: [String]) -> Integer
 ```
 
-Installs the package's `target(...)` executables into `${TEY_HOME}/bin`, beside the `kex` shim, and records them in the package's receipt (see `Tey.Programs`). That directory is already on PATH for anyone who set up Tey.
+Installs the package's `target(...)` executables that `installedTargets` picks into `${TEY_HOME}/bin`, beside the `kex` shim, and records them in a receipt with `origin`'s source (see `Tey.Programs`), since the program was built in a staging copy. That directory is already on PATH for anyone who set up Tey.
 
-A package without targets, such as a library, is left alone. Every name is checked before anything is built, so a refused install changes nothing.
-
-### `installMemberTargetsFrom` (foul)
-
-```kex
-installMemberTargetsFrom(member: Member, force?: Bool, origin: Receipt, selected: [String]) -> Integer
-```
-
-Does what `installMemberTargets` does, but records `origin`'s source in the receipt, since a program built in a staging copy came from somewhere else.
-
-`selected` limits the targets installed (`--target`); empty means all.
+Every name is checked before anything is built, so a refused install changes nothing.
 
 ### `releaseTarget` (foul)
 
@@ -56381,6 +56367,7 @@ Reads the text of a `package.local.kex`: the `local("name", path: "...")` overri
 
   - `name` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
   - `entrypoint` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `install?` : [Bool](../../../prelude/0.4.0-rc.7-dev/bool.md#make-bool) (optional)
 
 
 

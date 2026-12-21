@@ -134,6 +134,7 @@ Reads the text of a `package.local.kex`: the `local("name", path: "...")` overri
 
   - `name` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
   - `entrypoint` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `install?` : [Bool](../../../prelude/0.4.0-rc.7-dev/bool.md#make-bool) (optional)
 
 
 
