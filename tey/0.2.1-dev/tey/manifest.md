@@ -105,9 +105,9 @@ Reads the text of a `package.local.kex`: the `local("name", path: "...")` overri
 
 **Fields**
 
-  - `manifestName` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `manifestName` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
   - `manifestSource` : [DependencySource](#type-tey-manifest-dependencysource)
-  - `manifestGroups` : [[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
+  - `manifestGroups` : [[String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)] (optional)
 
 
 
@@ -115,7 +115,7 @@ Reads the text of a `package.local.kex`: the `local("name", path: "...")` overri
 
 **Fields**
 
-  - `memberPatterns` : [[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
+  - `memberPatterns` : [[String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)] (optional)
 
 
 
@@ -123,8 +123,8 @@ Reads the text of a `package.local.kex`: the `local("name", path: "...")` overri
 
 **Fields**
 
-  - `localName` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
-  - `localPath` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `localName` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `localPath` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
 
 
 
@@ -132,8 +132,8 @@ Reads the text of a `package.local.kex`: the `local("name", path: "...")` overri
 
 **Fields**
 
-  - `name` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
-  - `entrypoint` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `name` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `entrypoint` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
 
 
 
@@ -141,8 +141,8 @@ Reads the text of a `package.local.kex`: the `local("name", path: "...")` overri
 
 **Fields**
 
-  - `capabilityKind` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
-  - `capabilityValues` : [[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
+  - `capabilityKind` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `capabilityValues` : [[String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)] (optional)
 
 
 
@@ -150,8 +150,8 @@ Reads the text of a `package.local.kex`: the `local("name", path: "...")` overri
 
 **Fields**
 
-  - `optionName` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
-  - `optionType` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `optionName` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `optionType` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
 
 
 
@@ -159,8 +159,8 @@ Reads the text of a `package.local.kex`: the `local("name", path: "...")` overri
 
 **Fields**
 
-  - `operationName` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
-  - `operationEntrypoint` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `operationName` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `operationEntrypoint` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
   - `operationOptions` : [[PluginOption](#record-tey-manifest-pluginoption)] (optional)
 
 
@@ -169,8 +169,8 @@ Reads the text of a `package.local.kex`: the `local("name", path: "...")` overri
 
 **Fields**
 
-  - `pluginNamespace` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
-  - `pluginTeyRequirement` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
+  - `pluginNamespace` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `pluginTeyRequirement` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
   - `pluginCapabilities` : [[PluginCapability](#record-tey-manifest-plugincapability)] (optional)
   - `pluginCommands` : [[PluginOperation](#record-tey-manifest-pluginoperation)] (optional)
   - `pluginGenerators` : [[PluginOperation](#record-tey-manifest-pluginoperation)] (optional)
@@ -185,9 +185,9 @@ A name is one word, optionally grouped with a colon: `db:migrate`, `assets:build
 
 **Fields**
 
-  - `commandName` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
-  - `commandRun` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
-  - `commandDescription` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `commandName` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `commandRun` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `commandDescription` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string) (optional)
 
 
 
@@ -199,10 +199,10 @@ Fields are prefixed, as in `Command`, because a bare `compiler` would be read as
 
 **Fields**
 
-  - `toolchainName` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
-  - `toolchainCompiler` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
-  - `toolchainRuntime` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
-  - `toolchainStdlib` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
+  - `toolchainName` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `toolchainCompiler` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string) (optional)
+  - `toolchainRuntime` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string) (optional)
+  - `toolchainStdlib` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string) (optional)
 
 
 
@@ -222,9 +222,9 @@ Fields are prefixed, as in `Command`.
 
 **Fields**
 
-  - `settingName` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
-  - `settingValue` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)? (optional)
-  - `settingEnv` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)? (optional)
+  - `settingName` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `settingValue` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)? (optional)
+  - `settingEnv` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)? (optional)
 
 
 
@@ -232,14 +232,14 @@ Fields are prefixed, as in `Command`.
 
 **Fields**
 
-  - `name` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)
-  - `version` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
-  - `description` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
-  - `license` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
-  - `packageKexRequirement` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
-  - `packageOtpRequirement` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
-  - `entrypoint` : [String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string) (optional)
-  - `sourceFolders` : [[String](../../../prelude/0.4.0-rc.6-dev/string.md#make-string)] (optional)
+  - `name` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)
+  - `version` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string) (optional)
+  - `description` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string) (optional)
+  - `license` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string) (optional)
+  - `packageKexRequirement` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string) (optional)
+  - `packageOtpRequirement` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string) (optional)
+  - `entrypoint` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string) (optional)
+  - `sourceFolders` : [[String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string)] (optional)
   - `manifestDependencies` : [Dependency] (optional)
   - `targets` : [[Target](#record-tey-manifest-target)] (optional)
   - `commands` : [[Command](#record-tey-manifest-command)] (optional)
