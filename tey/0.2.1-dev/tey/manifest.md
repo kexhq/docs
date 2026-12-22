@@ -244,6 +244,7 @@ Fields are prefixed, as in `Command`.
   - `manifestDependencies` : [Dependency] (optional)
   - `targets` : [[Target](#record-tey-manifest-target)] (optional)
   - `commands` : [[Command](#record-tey-manifest-command)] (optional)
+  - `consoleInit` : [String](../../../prelude/0.4.0-rc.7-dev/string.md#make-string) (optional)
   - `manifestToolchain` : Toolchain? (optional)
   - `manifestWorkspace` : [ManifestWorkspace](#record-tey-manifest-manifestworkspace)? (optional)
   - `plugins` : [[Plugin](#record-tey-manifest-plugin)] (optional)

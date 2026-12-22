@@ -365,6 +365,14 @@ Returns `members` with `overrides` (`tey build -D`) applied to each one's build 
 runPackage(extra: [String], interpret?: Bool, packageName: String = …, overrides: [String] = …) -> Integer
 ```
 
+### `consolePackage` (foul)
+
+```kex
+consolePackage(extra: [String], packageName: String = …, overrides: [String] = …) -> Integer
+```
+
+`tey console`: the BEAM REPL on what `tey build` compiled into `ebin/`, built again first when something it was built from has changed, as for `tey run`. Every module of the package and of its dependencies is there as the program has it, its code loaded and its interface known, so only what is typed is compiled. The `console(init: ...)` file's lines are entered before the first prompt.
+
 ### `runCommand` (foul)
 
 ```kex
