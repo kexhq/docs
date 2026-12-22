@@ -812,6 +812,7 @@ A trait declaration and the signatures or default functions in its body.
   - `name` : [String](../string.md#make-string)
   - `doc` : [String](../string.md#make-string)?
   - `typeParams` : [[String](../string.md#make-string)]
+  - `requires` : [[String](../string.md#make-string)]
   - `body` : [Node]
   - `location` : [Location](#record-kex-ast-location)
 

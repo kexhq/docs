@@ -34,7 +34,7 @@ end
   - `Ok(X)`
   - `Error(E)`
 
-Implements [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable), [`Showable`](showable.md#trait-showable).
+Implements [`Monad`](algebra.md#trait-monad), [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
@@ -289,15 +289,15 @@ Ok(1).recover { |e| Ok(0) }               # => Ok(1)
 
 ### On `Result<_, E>`
 
-Makes `Result` a `Functor`, `Bindable`, `Monad` and `Applicable` over its success value, with the error type `E` fixed. The `map` and `into` above are the ones these traits use.
+Makes `Result` a `Monad`, and so an `Applicable` and a `Functor`, over its success value, with the error type `E` fixed. The `map` and `into` above are the ones these traits use.
 
-#### `wrap` (from Monad, Applicable)
+#### `wrap`
 
 ```kex
 wrap(value: Y) -> Result<Y, E>
 ```
 
-Returns `Ok(value)`. This is `Monad`'s `wrap`.
+Returns `Ok(value)`. This is `Applicable`'s `wrap`.
 
 **Parameters**
 

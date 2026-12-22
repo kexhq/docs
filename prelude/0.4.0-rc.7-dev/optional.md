@@ -39,7 +39,7 @@ end
   - `Just(X)`
   - `None`
 
-Implements [`Blankable`](blankable.md#trait-blankable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable), [`Showable`](showable.md#trait-showable).
+Implements [`Blankable`](blankable.md#trait-blankable), [`Monad`](algebra.md#trait-monad), [`Showable`](showable.md#trait-showable).
 
 ### Functions
 
@@ -118,7 +118,7 @@ _A default worth computing only when needed_
 cache.get(key).or { expensiveLookup(key) }
 ```
 
-#### `map` (from Functor)
+#### `map`
 
 ```kex
 map(f: (X -> Y)) -> Y?
@@ -146,7 +146,7 @@ _Transforming before supplying a default_
 [].first.map(~upperCase).or("ANON")        # => "ANON"
 ```
 
-#### `into` (from Bindable, Monad)
+#### `into` (from Monad)
 
 ```kex
 into(f: (X -> Y?)) -> Y?
@@ -179,7 +179,7 @@ users.get(id)
   .or("unknown")
 ```
 
-#### `mapWith` (from Applicable)
+#### `mapWith`
 
 ```kex
 mapWith(other: Y?, f: (X -> Y -> Z)) -> Z?
@@ -201,13 +201,13 @@ Just(1).mapWith(Just(2)) { |a, b| a + b }   # => Just(3)
 Just(1).mapWith(None) { |a, b| a + b }      # => None
 ```
 
-#### `wrap` (from Monad, Applicable)
+#### `wrap`
 
 ```kex
 wrap(value: Y) -> Y?
 ```
 
-Returns `Just(value)`. This is `Monad`'s `wrap`.
+Returns `Just(value)`. This is `Applicable`'s `wrap`.
 
 **Parameters**
 

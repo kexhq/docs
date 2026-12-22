@@ -4,25 +4,35 @@ version: "0.4.0-rc.7-dev"
 source: algebra.kex
 title: Algebra
 entities:
+  - { kind: trait, name: "Semigroup" }
   - { kind: trait, name: "Monoid" }
   - { kind: trait, name: "Group" }
   - { kind: make, name: "Integer" }
   - { kind: make, name: "String" }
   - { kind: make, name: "[A]" }
   - { kind: trait, name: "Functor" }
-  - { kind: trait, name: "Bindable" }
-  - { kind: trait, name: "Monad" }
   - { kind: trait, name: "Applicable" }
+  - { kind: trait, name: "Monad" }
   - { kind: module, name: "Algebra" }
 ---
 
 # Algebra
 
-Algebraic structures: combining values associatively.
+Algebraic structures, in two lines that each build on the one before:
 
-Kex traits do not inherit from one another, so a type lists every structure it implements.
+```kex
+Semigroup   combine values associatively
+└ Monoid    ... with a neutral identity
+  └ Group   ... where every value has an inverse
 
-A `Monoid` has an associative `combine` and a neutral `identity`. Integers, strings and lists are all monoids, so one `repeat` serves all three:
+Functor      map over a container's values
+└ Applicable ... make one from a value, combine two
+  └ Monad    ... chain steps that each make one
+```
+
+A trait that builds on another requires it (`trait Monoid, require: Semigroup`): a type implementing `Monoid` implements `Semigroup` too, and defines what both require; a function bound by `Monoid` may call `combine`. So `make Integer, implement: Group` is all a group needs.
+
+Integers, strings and lists are all monoids, so one `repeat` serves all three:
 
 ```kex
 "ab".repeat(3)   # => "ababab"
@@ -32,32 +42,13 @@ A `Monoid` has an associative `combine` and a neutral `identity`. Integers, stri
 
 `Ordering` and `Comparable` are in `comparable.kex`.
 
-## trait `Monoid`
+## trait `Semigroup`
 
-Types whose values combine associatively and have a neutral element.
+Types whose values combine associatively.
 
-Implemented by `Integer` (addition), `String` and `List` (concatenation), `Map` (merge), `Set` and `UnorderedSet` (union), `Stack`, `Queue`, and `Ordering`, where the first decision that is not `Equal` wins.
-
-Implemented by [`Integer`](#make-integer), [`String`](#make-string), [`[A]`](#make-list), [`Ordering`](comparable.md#make-ordering), [`Map<K, V>`](map.md#make-map), [`Rational`](rational.md#make-rational), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`Stack<A>`](data/stack.md#make-stack), [`UnorderedSet<A>`](data/unordered_set.md#make-unorderedset).
+Every `Monoid` is one, so it is implemented by the types listed there.
 
 ### Required functions
-
-#### `identity`
-
-```kex
-identity -> This
-```
-
-Returns the neutral element: combining it with any value, on either side, gives that value back.
-
-**Returns**: the identity
-
-**Examples**
-
-```kex
-Integer.identity   # => 0
-String.identity    # => ""
-```
 
 #### `combine`
 
@@ -87,6 +78,35 @@ _Folding a list of values into one_
 
 ```kex
 parts.reduce(String.identity) { |acc, s| acc.combine(s) }
+```
+
+
+
+## trait `Monoid`
+
+A `Semigroup` with a neutral element.
+
+Implemented by `Integer` and `Rational` (addition), `String` and `List` (concatenation), `Map` (merge), `Set` and `UnorderedSet` (union), `Stack`, `Queue`, and `Ordering`, where the first decision that is not `Equal` wins.
+
+Implemented by [`String`](#make-string), [`[A]`](#make-list), [`Ordering`](comparable.md#make-ordering), [`Map<K, V>`](map.md#make-map), [`Queue<A>`](data/queue.md#make-queue), [`Set<A>`](data/set.md#make-set), [`Stack<A>`](data/stack.md#make-stack), [`UnorderedSet<A>`](data/unordered_set.md#make-unorderedset).
+
+### Required functions
+
+#### `identity`
+
+```kex
+identity -> This
+```
+
+Returns the neutral element: combining it with any value, on either side, gives that value back.
+
+**Returns**: the identity
+
+**Examples**
+
+```kex
+Integer.identity   # => 0
+String.identity    # => ""
 ```
 
 ### Provided functions
@@ -128,35 +148,11 @@ IO.printLine("-".repeat(40))
 
 A `Monoid` in which every value has an inverse that combines with it to give the identity.
 
-Implemented by `Integer`, where the inverse is negation.
+Implemented by `Integer` and `Rational`, where the inverse is negation.
 
 Implemented by [`Integer`](#make-integer), [`Rational`](rational.md#make-rational).
 
 ### Required functions
-
-#### `identity`
-
-```kex
-identity -> This
-```
-
-Returns the neutral element.
-
-**Returns**: the identity
-
-#### `combine`
-
-```kex
-combine(other: This) -> This
-```
-
-Combines this value with `other`.
-
-**Parameters**
-
-  - `other` — the value to combine with
-
-**Returns**: the combined value
 
 #### `inverse`
 
@@ -181,19 +177,15 @@ Returns the value that combines with this one to give the identity.
 
 More functions for [`Integer`](integer.md#make-integer), added by this module.
 
-Implements [`Monoid`](#trait-monoid), [`Group`](#trait-group).
+Implements [`Group`](#trait-group).
 
 Makes `Integer` a `Monoid` and a `Group` under addition.
 
-### `identity` (from Monoid, Group)
-
-```kex
-identity -> Integer
-```
+### `identity`
 
 Returns `0`, the neutral element for addition.
 
-**Returns**: zero
+**Returns**: `Integer` — zero
 
 **Examples**
 
@@ -201,7 +193,7 @@ Returns `0`, the neutral element for addition.
 Integer.identity   # => 0
 ```
 
-### `combine` (from Monoid, Group)
+### `combine`
 
 ```kex
 combine(other: This) -> This
@@ -262,7 +254,7 @@ Returns `""`, the neutral element for concatenation.
 String.identity   # => ""
 ```
 
-### `combine` (from Monoid)
+### `combine`
 
 ```kex
 combine(other: This) -> This
@@ -306,7 +298,7 @@ Returns `[]`, the neutral element for concatenation.
 [1, 2].identity   # => []
 ```
 
-### `combine` (from Monoid)
+### `combine`
 
 ```kex
 combine(other: This) -> This
@@ -346,8 +338,6 @@ bumped(Ok(1))      # => Ok(2)
 
 Implemented by `List`, `Optional` and `Result`, where an error is left as it is.
 
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_), [`Validation<_, E>`](validation.md#make-validation-_).
-
 ### Required functions
 
 #### `map`
@@ -366,86 +356,9 @@ Applies `f` to each value the container holds, keeping its shape.
 
 
 
-## trait `Bindable<F>`
-
-Containers whose values can each produce another container of the same kind, flattened into one. This is the chaining step of a list, an optional or a result.
-
-```kex
-let chained(F is Bindable => xs: F<Integer>, f: Integer -> F<Integer>) -> F<Integer> = xs.into(f)
-```
-
-Implemented by `List`, `Optional` and `Result`.
-
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_).
-
-### Required functions
-
-#### `into`
-
-```kex
-into(f: F<A>) -> (A -> F<B>) -> F<B>
-```
-
-Applies `f` to each value and joins the containers it returns.
-
-**Parameters**
-
-  - `f` — the step
-
-**Returns**: the joined result
-
-
-
-## trait `Monad<F>`
-
-A `Bindable` container that can also be made from one plain value with `wrap`. Generic code calls it through the type parameter, as `M.wrap(x)`; for a concrete type, `List.wrap(1)` is `[1]`, `Optional.wrap(1)` is `Just(1)` and `Result.wrap(1)` is `Ok(1)`.
-
-```kex
-let incremented(M is Monad => xs: M<Integer>) -> M<Integer> = xs.into { |x| M.wrap(x + 1) }
-
-incremented([1, 2])   # => [2, 3]
-incremented(Just(1))  # => Just(2)
-```
-
-Implemented by `List`, `Optional` and `Result`, where an error is left as it is.
-
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_).
-
-### Required functions
-
-#### `wrap`
-
-```kex
-wrap(value: A) -> F<A>
-```
-
-Returns the container holding only `value`.
-
-**Parameters**
-
-  - `value` — the value to hold
-
-**Returns**: the container
-
-#### `into`
-
-```kex
-into(f: F<A>) -> (A -> F<B>) -> F<B>
-```
-
-Applies `f` to each value and joins the containers it returns.
-
-**Parameters**
-
-  - `f` — the step
-
-**Returns**: the joined result
-
-
-
 ## trait `Applicable<F>`
 
-Containers whose values can be combined with another container's when neither depends on the other. `mapWith` applies a function to the values of both. A list combines every pair. An `Optional` or a `Result` combines the two values or returns the first failure. A `Validation` combines the values or collects every failure, which suits checking several independent inputs.
+A `Functor` whose containers can be made from one plain value with `wrap`, and whose values can be combined with another container's when neither depends on the other. `mapWith` applies a function to the values of both. A list combines every pair. An `Optional` or a `Result` combines the two values or returns the first failure. A `Validation` combines the values or collects every failure, which suits checking several independent inputs.
 
 ```kex
 [1, 2].mapWith([10, 20]) { |a, b| a + b }       # => [11, 21, 12, 22]
@@ -455,11 +368,11 @@ name.checked.mapWith(email.checked) do |n, e|
 end
 ```
 
-`Algebra.traverse` and `Algebra.sequence` work with any of them.
+Generic code calls `wrap` through the type parameter, as `F.wrap(x)`; for a concrete type, `List.wrap(1)` is `[1]`, `Optional.wrap(1)` is `Just(1)` and `Result.wrap(1)` is `Ok(1)`. `Algebra.traverse` and `Algebra.sequence` work with any of them.
 
 Implemented by `List`, `Optional`, `Result` and `Validation`.
 
-Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_), [`Validation<_, E>`](validation.md#make-validation-_).
+Implemented by [`Validation<_, E>`](validation.md#make-validation-_).
 
 ### Required functions
 
@@ -491,6 +404,39 @@ Applies `f` to this container's values and `other`'s.
   - `f` — combines one value from each
 
 **Returns**: the results
+
+
+
+## trait `Monad<F>`
+
+An `Applicable` container whose values can each produce another container of the same kind, flattened into one: the chaining step of a list, an optional or a result.
+
+```kex
+let incremented(M is Monad => xs: M<Integer>) -> M<Integer> = xs.into { |x| M.wrap(x + 1) }
+
+incremented([1, 2])   # => [2, 3]
+incremented(Just(1))  # => Just(2)
+```
+
+Implemented by `List`, `Optional` and `Result`, where an error is left as it is.
+
+Implemented by [`[X]`](list.md#make-list), [`Optional<X>`](optional.md#make-optional), [`Result<_, E>`](result.md#make-result-_).
+
+### Required functions
+
+#### `into`
+
+```kex
+into(f: F<A>) -> (A -> F<B>) -> F<B>
+```
+
+Applies `f` to each value and joins the containers it returns.
+
+**Parameters**
+
+  - `f` — the step
+
+**Returns**: the joined result
 
 
 

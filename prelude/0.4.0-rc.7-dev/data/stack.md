@@ -84,7 +84,7 @@ Returns the empty stack, the `Monoid` identity.
 
 **Returns**: the empty stack
 
-#### `combine` (from Monoid)
+#### `combine`
 
 ```kex
 combine(other: Stack<A>) -> Stack<A>

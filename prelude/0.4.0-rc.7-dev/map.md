@@ -94,7 +94,7 @@ Returns the empty map, the `Monoid` identity: `m.combine({})` is `m`.
 { a: 1 }.identity   # => {}
 ```
 
-#### `combine` (from Monoid)
+#### `combine`
 
 ```kex
 combine(other: This) -> This

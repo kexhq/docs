@@ -57,7 +57,7 @@ Returns `Equal`, the identity: an undecided comparison lets the next one decide.
 
 **Returns**: `Equal`
 
-#### `combine` (from Monoid)
+#### `combine`
 
 ```kex
 combine(other: Ordering) -> Ordering

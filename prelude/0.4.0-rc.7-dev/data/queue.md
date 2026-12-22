@@ -83,7 +83,7 @@ Returns the empty queue, the `Monoid` identity.
 
 **Returns**: the empty queue
 
-#### `combine` (from Monoid)
+#### `combine`
 
 ```kex
 combine(other: Queue<A>) -> Queue<A>

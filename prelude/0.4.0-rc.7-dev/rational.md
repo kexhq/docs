@@ -35,7 +35,7 @@ Build one with `Rational.of` (from a numerator and a denominator), `Rational.fro
   - `numerator` : [Integer](integer.md#make-integer)
   - `denominator` : [Integer](integer.md#make-integer)
 
-Implements [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable), [`Monoid`](algebra.md#trait-monoid), [`Group`](algebra.md#trait-group).
+Implements [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable), [`Group`](algebra.md#trait-group).
 
 ### Functions
 
@@ -96,17 +96,13 @@ Rational.of(1, 3).compare(Rational.of(1, 2))   # => Less
 Rational.of(1, 3) < Rational.of(1, 2)          # => true
 ```
 
-#### `identity` (from Monoid, Group)
-
-```kex
-identity -> Rational
-```
+#### `identity`
 
 Returns zero, the neutral element for addition.
 
-**Returns**: `0/1`
+**Returns**: `Rational` — `0/1`
 
-#### `combine` (from Monoid, Group)
+#### `combine`
 
 ```kex
 combine(other: This) -> This
@@ -580,10 +576,6 @@ wholePower(base: Integer, exponent: Integer) -> Integer
   - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
   - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
   - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
-
-### From [`Monoid`](algebra.md#trait-monoid)
-
-  - [`repeat`](algebra.md#monoid-repeat) — Combines this value with itself `n` times.
 
 ### Defined in other modules
 

@@ -87,7 +87,7 @@ Returns the empty unordered set, the `Monoid` identity for union.
 
 **Returns**: the empty set
 
-#### `combine` (from Monoid)
+#### `combine`
 
 ```kex
 combine(other: UnorderedSet<A>) -> UnorderedSet<A>

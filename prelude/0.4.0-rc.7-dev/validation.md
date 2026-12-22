@@ -45,7 +45,7 @@ end
   - `Valid(T)`
   - `Invalid([E])`
 
-Implements [`Functor`](algebra.md#trait-functor), [`Applicable`](algebra.md#trait-applicable).
+Implements [`Applicable`](algebra.md#trait-applicable).
 
 ### Functions
 

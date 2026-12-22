@@ -45,7 +45,7 @@ users
   .join("\n")
 ```
 
-Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Enumerable<X>`](enumerable.md#trait-enumerable), [`Functor`](algebra.md#trait-functor), [`Bindable`](algebra.md#trait-bindable), [`Monad`](algebra.md#trait-monad), [`Applicable`](algebra.md#trait-applicable).
+Implements [`Monoid`](algebra.md#trait-monoid), [`Blankable`](blankable.md#trait-blankable), [`Enumerable<X>`](enumerable.md#trait-enumerable), [`Monad`](algebra.md#trait-monad).
 
 ### Functions
 
@@ -253,7 +253,7 @@ Returns `true` if every element satisfies the predicate.
 [1, 2, 3].all? { |x| x > 1 }   # => false
 ```
 
-#### `map` (from Enumerable, Functor)
+#### `map` (from Enumerable)
 
 ```kex
 map(f: (X -> Y)) -> [Y]
@@ -328,7 +328,7 @@ Folds the list from the left: starts with `acc` and combines it with each elemen
 [1, 2, 3].reduce(1) { |acc, x| acc * x }   # => 6
 ```
 
-#### `into` (from Enumerable, Bindable, Monad)
+#### `into` (from Enumerable, Monad)
 
 ```kex
 into(f: (X -> [Y])) -> [Y]
@@ -342,13 +342,13 @@ Maps each element to a list and concatenates the results.
 [1, 2, 3].into { |n| [n, n * 10] }   # => [1, 10, 2, 20, 3, 30]
 ```
 
-#### `wrap` (from Monad, Applicable)
+#### `wrap`
 
 ```kex
 wrap(value: Y) -> [Y]
 ```
 
-Returns the one-element list `[value]`. This is `Monad`'s `wrap`.
+Returns the one-element list `[value]`. This is `Applicable`'s `wrap`.
 
 **Parameters**
 
@@ -362,7 +362,7 @@ Returns the one-element list `[value]`. This is `Monad`'s `wrap`.
 List.wrap(1)   # => [1]
 ```
 
-#### `mapWith` (from Applicable)
+#### `mapWith`
 
 ```kex
 mapWith(other: [Y], f: (X -> Y -> Z)) -> [Z]

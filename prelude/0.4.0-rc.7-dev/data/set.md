@@ -106,7 +106,7 @@ Returns the empty set, the `Monoid` identity for union.
 
 **Returns**: the empty set
 
-#### `combine` (from Monoid)
+#### `combine`
 
 ```kex
 combine(other: Set<A>) -> Set<A>
