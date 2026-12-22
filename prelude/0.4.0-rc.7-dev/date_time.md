@@ -676,3 +676,4 @@ DateTime.parse("2026-07-30T14:03:00+02:00").try.to(String, Date.format`yyyy-MM-d
 ### Defined in other modules
 
   - [Culture](culture.md#make-datetime): [`to`](culture.md#datetime-to)
+  - [TimeZone](time_zone.md#make-datetime): [`at`](time_zone.md#datetime-at)

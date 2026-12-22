@@ -200,17 +200,18 @@ Time.now().iso              # the current time, such as "14:03:00"
 
 Everything that reads the clock goes through the `Time.Clock` capability, so a test can fix the time with `with Time.Clock = Mock.Clock { at: ... }`.
 
-Zones are fixed offsets: UTC, an explicit one such as `02:00`, or the offset this machine's zone has at a given instant. Named IANA zones and their daylight-saving rules are not modeled. `Time.now()` gets the right offset for the present moment, but nothing here can say what the offset will be at some future local time.
+A DateTime carries a fixed offset: UTC, an explicit one such as `02:00`, or the offset this machine's zone has at a given instant. Named IANA zones, with their daylight-saving rules past and future, are +TimeZone+s (time_zone.kex): `TimeZone.named("Europe/Budapest")` says the offset at any instant, and `dateTime.at(zone)` moves a DateTime to it. Their data is bundled (time_zone_data.kex), so every backend and machine agrees.
 
 `Date` and `Weekday` are in date.kex, `DateTime` in date_time.kex, `Period` in period.kex, `Duration`'s functions in duration.kex and pattern formatting in date_format.kex. This file has `Time` and `TimeError`; the clock, `Time.Clock`, is in time/clock.kex.
 
-The error for a date or time field out of range, or for text that is not a date or time.
+The error for a date or time field out of range, or for text that is not a date or time, or for a time zone name the bundled tzdata does not have.
 
 **Variants**
 
   - `InvalidDate(Integer, Integer, Integer)`
   - `InvalidTime(Integer, Integer, Integer)`
   - `InvalidFormat(String)`
+  - `UnknownZone(String)`
 
 Implements [`Showable`](showable.md#trait-showable), [`Errorable`](errorable.md#trait-errorable-errorable).
 
