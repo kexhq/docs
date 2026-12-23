@@ -72,15 +72,19 @@ IO.printLine("shutting down")
 System.stop(0)
 ```
 
-### `OS` (constant)
+### `OS` (foul)
 
 ```kex
-OS : OperatingSystem
+OS -> OperatingSystem
 ```
 
 The operating system family this program is running on.
 
 For a single yes-or-no question, `macOS?`, `linux?`, `windows?` and `posix?` read better. Use `OS` to branch several ways.
+
+All five are `foul`: the answer belongs to the machine the program runs on, not to the program.
+
+**Returns**: the platform
 
 **Examples**
 
@@ -98,8 +102,6 @@ match System.OS do
 end
 ```
 
-
-
 ### `BITWIDTH` (constant)
 
 ```kex
@@ -116,13 +118,15 @@ System.BITWIDTH   # => 64
 
 
 
-### `macOS?` (constant)
+### `macOS?` (foul)
 
 ```kex
-macOS? : Bool
+macOS? -> Bool
 ```
 
 Returns `true` when running on macOS.
+
+**Returns**: `true` on macOS
 
 **Examples**
 
@@ -130,15 +134,15 @@ Returns `true` when running on macOS.
 let opener = System.macOS? then "open" else "xdg-open"
 ```
 
-
-
-### `linux?` (constant)
+### `linux?` (foul)
 
 ```kex
-linux? : Bool
+linux? -> Bool
 ```
 
 Returns `true` when running on Linux.
+
+**Returns**: `true` on Linux
 
 **Examples**
 
@@ -148,15 +152,15 @@ if System.linux?
 end
 ```
 
-
-
-### `windows?` (constant)
+### `windows?` (foul)
 
 ```kex
-windows? : Bool
+windows? -> Bool
 ```
 
 Returns `true` when running on Windows.
+
+**Returns**: `true` on Windows
 
 **Examples**
 
@@ -164,17 +168,17 @@ Returns `true` when running on Windows.
 let separator = System.windows? then "\\" else "/"
 ```
 
-
-
-### `posix?` (constant)
+### `posix?` (foul)
 
 ```kex
-posix? : Bool
+posix? -> Bool
 ```
 
 Returns `true` when the platform follows POSIX conventions for paths and shells.
 
 That is every supported platform except Windows and WebAssembly. An unknown platform is not assumed to be POSIX.
+
+**Returns**: `true` on a POSIX-like platform
 
 **Examples**
 
@@ -190,8 +194,6 @@ if !System.posix?
   System.exit(1)
 end
 ```
-
-
 
 ### `run` (foul)
 
