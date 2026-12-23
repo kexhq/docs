@@ -35,7 +35,7 @@ Build one with `Rational.of` (from a numerator and a denominator), `Rational.fro
   - `numerator` : [Integer](integer.md#make-integer)
   - `denominator` : [Integer](integer.md#make-integer)
 
-Implements [`Showable`](showable.md#trait-showable), [`Comparable`](comparable.md#trait-comparable), [`Group`](algebra.md#trait-group).
+Implements [`Showable`](showable.md#trait-showable), [`Numeric`](numeric.md#trait-numeric), [`Comparable`](comparable.md#trait-comparable), [`Group`](algebra.md#trait-group).
 
 ### Functions
 
@@ -73,6 +73,28 @@ Renders the fraction in parentheses as `(n/d)`, as Ruby inspects a Rational, so 
 ```kex
 Rational.of(1, 2).inspected   # => "(1/2)"
 Rational.of(4, 2).inspected   # => "(2/1)"
+```
+
+#### `fromNumber` (from Numeric)
+
+```kex
+fromNumber(n: Number) -> Rational
+```
+
+Returns `n` as a fraction, exactly: a `Float` is a fraction of two integers already, whose denominator is a power of two. A plain number is lifted with it where it is compared with a fraction, so nothing is rounded there.
+
+**Parameters**
+
+  - `n` — the number to lift
+
+**Returns**: the same number, in lowest terms
+
+**Examples**
+
+```kex
+Rational.of(1, 2) < 1             # => true
+Rational.of(1, 2) == 0.5          # => true
+[1, Rational.of(1, 2), 0.25].sort   # => [0.25, (1/2), 1]
 ```
 
 #### `compare` (from Comparable)
@@ -442,6 +464,14 @@ Returns `div` and `modulo` together, so +q * other + r == this+ always holds.
 Rational.of(7, 2).divmod(Rational.of(2, 3))   # => (5, 1/6)
 ```
 
+#### `approximate`
+
+```kex
+approximate -> Float
+```
+
+The nearest `Float`.
+
 #### `atDigits`
 
 ```kex
@@ -458,7 +488,7 @@ decimal(places: Integer) -> String
 
 This fraction as a plain decimal rounded to `places` decimals, ties away from zero: `"-0.13"` for `-1/8` at two places.
 
-#### `+`
+#### `+` (from Numeric)
 
 ```kex
 +(other: Rational) -> Rational
@@ -478,7 +508,7 @@ Adds two fractions.
 (Rational.of(1, 2) + Rational.of(1, 3)).showValue   # => "5/6"
 ```
 
-#### `-`
+#### `-` (from Numeric)
 
 ```kex
 -(other: Rational) -> Rational
@@ -498,7 +528,7 @@ Subtracts `other` from this fraction.
 (Rational.of(1, 2) - Rational.of(1, 3)).showValue   # => "1/6"
 ```
 
-#### `*`
+#### `*` (from Numeric)
 
 ```kex
 *(other: Rational) -> Rational
@@ -518,7 +548,7 @@ Multiplies two fractions.
 (Rational.of(2, 3) * Rational.of(3, 4)).showValue   # => "1/2"
 ```
 
-#### `/`
+#### `/` (from Numeric)
 
 ```kex
 /(other: Rational) -> Rational
@@ -678,4 +708,50 @@ Converts the integer to the fraction `n/1`.
 
 ```kex
 5.to(Rational)   # => Just(Rational.from(5))
+```
+
+## extends `Float`
+
+More functions for [`Float`](float.md#make-float), added by this module.
+
+A `Float` on the left of `-` or `/`. The two others commute.
+
+### `-`
+
+```kex
+-(other: Rational) -> Float
+```
+
+Subtracts a fraction. The result is a `Float`.
+
+**Parameters**
+
+  - `other` — the fraction to subtract
+
+**Returns**: the approximate difference
+
+**Examples**
+
+```kex
+0.75 - Rational.of(1, 2)   # => 0.25
+```
+
+### `/`
+
+```kex
+/(other: Rational) -> Float
+```
+
+Divides by a fraction. The result is a `Float`.
+
+**Parameters**
+
+  - `other` — the divisor
+
+**Returns**: the approximate quotient
+
+**Examples**
+
+```kex
+0.75 / Rational.of(1, 2)   # => 1.5
 ```

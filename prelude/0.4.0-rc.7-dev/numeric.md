@@ -18,15 +18,22 @@ A plain number on the left of an operator whose right operand is `Numeric` is li
 Math.E ^ (Complex.I * Math.PI) + 1   # => about 0+0i
 ```
 
+A comparison lifts a plain number on either side, and so do `sort`, `min` and `max` for a list that holds both:
+
+```kex
+Rational.of(1, 2) < 1                # => true
+[1, Rational.of(1, 2), 0.25].sort    # => [0.25, (1/2), 1]
+```
+
 `Number` (`Integer` and `Float`) is `Numeric` too, with the operators built in: two plain numbers are never lifted.
 
 ## trait `Numeric`
 
 Number-like types that contain the plain numbers, with arithmetic among their own values.
 
-`Complex` implements it. A plain number meeting one in `-`, `/` or `^` (or in a +++ or `*` the type declares only for its own values) is lifted with `fromNumber`. A +++ or `*` the type declares for a `Number` applies with the operands swapped, since both commute.
+`Complex` and `Rational` implement it. A plain number meeting one in `-`, `/` or `^` (or in a +++ or `*` the type declares only for its own values) is lifted with `fromNumber`. A +++ or `*` the type declares for a `Number` applies with the operands swapped, since both commute.
 
-Implemented by [`Complex`](complex.md#make-complex).
+Implemented by [`Complex`](complex.md#make-complex), [`Rational`](rational.md#make-rational).
 
 ### Required functions
 

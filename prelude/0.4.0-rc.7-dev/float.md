@@ -240,6 +240,7 @@ Returns `true` when the number is less than zero.
 
   - [Blankable](blankable.md#make-float): [`blank?`](blankable.md#float-blank?)
   - [Duration](duration.md#make-float): [`nanosecond`](duration.md#float-nanosecond), [`microsecond`](duration.md#float-microsecond), [`millisecond`](duration.md#float-millisecond), [`second`](duration.md#float-second), [`minute`](duration.md#float-minute), [`hour`](duration.md#float-hour), [`day`](duration.md#float-day), [`week`](duration.md#float-week), [`timeMeasure`](duration.md#float-timemeasure)
+  - [Rational](rational.md#make-float): [`-`](rational.md#float-op-minus), [`/`](rational.md#float-op-div)
 
 ## module `Float`
 
