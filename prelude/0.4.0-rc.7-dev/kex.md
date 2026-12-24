@@ -22,13 +22,17 @@ Kex.VERSION.release                # => "0.4.0"
 Net.Socket.TLS.module.supported?   # => false under `kex -R`
 ```
 
-### `BACKEND` (constant)
+### `BACKEND` (foul)
 
 ```kex
-BACKEND : Backend
+BACKEND -> Backend
 ```
 
 The backend running this program. Ask it with `interpreted?`, `compiled?` or `beam?`.
+
+It is `foul`, as `VERSION` and `BUILD_ARGS` are: the answer belongs to how the program is run, not to the program.
+
+**Returns**: the running backend
 
 **Examples**
 
@@ -36,15 +40,17 @@ The backend running this program. Ask it with `interpreted?`, `compiled?` or `be
 Kex.BACKEND   # => Interpreter
 ```
 
-
-
-### `VERSION` (constant)
+### `VERSION` (foul)
 
 ```kex
-VERSION : Version
+VERSION -> Version
 ```
 
 This build's version.
+
+It is `foul`: the answer belongs to the toolchain the program runs on. A `compiled do` block may read it, and bakes in the version that builds it.
+
+**Returns**: the running toolchain's version
 
 **Examples**
 
@@ -59,12 +65,10 @@ _Reporting the version in a tool's output_
 IO.printLine("built with Kex ${Kex.VERSION.number}")
 ```
 
-
-
-### `BUILD_ARGS` (constant)
+### `BUILD_ARGS` (foul)
 
 ```kex
-BUILD_ARGS : {String: String}
+BUILD_ARGS -> {String: String}
 ```
 
 The build's settings, given on the command line as `kex --define KEY=VALUE` (repeatable). Only compile-time code reads them: bind what a program needs to a constant in a `compiled do` block, and the build bakes the value in. Read anywhere else, it is a compile error, since the settings exist only while the program is built.
@@ -76,8 +80,6 @@ The settings are part of the compile-time cache's key: changing one evaluates th
  A build tag, with a fallback for a build that sets none   compiled do     let BUILD_TAG = Kex.BUILD_ARGS.get("build_tag", "dev")   end
 
  A switch   compiled do     let TRACING = Kex.BUILD_ARGS.get("tracing", "off") == "on"   end
-
-
 
 ### `load` (foul)
 
