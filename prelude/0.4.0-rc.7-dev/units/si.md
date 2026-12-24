@@ -304,7 +304,24 @@ symbol -> String
 #### `*`
 
 ```kex
-* -> UnitDefinition
+*(time: TimeUnit) -> UnitDefinition
+```
+
+Returns the unit of this one times a unit of time: a power gives an energy and a current a charge.
+
+No other unit has a product with time. Its unit measures no dimension, so nothing converts to it.
+
+**Parameters**
+
+  - `time` — the unit of time
+
+**Returns**: the product, to use as a target unit
+
+**Examples**
+
+```kex
+(3.kilowatt * 2.hour).to(String, in: Kilo(Watt * TimeUnit.Hour))   # => Just("6.0 kWh")
+(2.ampere * 1.hour).to(String, in: Milli(Ampere * TimeUnit.Hour))   # => Just("2000.0 mAh")
 ```
 
 ## type `SIPrefix`
