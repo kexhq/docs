@@ -239,7 +239,7 @@ The `Response` builders take any Integer status, but HTTP carries only `100..599
 
   - `status` : [Status](#record-net-http-status)
   - `headers` : [Headers](#record-net-http-headers)
-  - `body` : B
+  - `body` : [B](../units/data.md#constant-units-data-b)
 
 
 
@@ -252,7 +252,7 @@ An HTTP request: method, target, headers and a body of type `B`.
   - `method` : [String](../string.md#make-string)
   - `target` : URI.URI
   - `headers` : [Headers](#record-net-http-headers)
-  - `body` : B
+  - `body` : [B](../units/data.md#constant-units-data-b)
 
 
 

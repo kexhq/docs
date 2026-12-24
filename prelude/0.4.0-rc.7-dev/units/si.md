@@ -20,12 +20,156 @@ using Units.SI
 
 main do
   IO.printLine(3.kilowatt.to(String))           # prints: 3.0 kW
-  IO.printLine(5000.meter.to(String, in: Kilo(Meter)).or("")) # prints: 5.0 km
+  IO.printLine(5000.meter.to(String, in: kilo(Meter)).or("")) # prints: 5.0 km
   IO.printLine((100.meter / 10.second).to(String)) # prints: 10.0 m/s
 end
 ```
 
-Every value is a prelude `Measure`, with its arithmetic, conversion and comparison. This module adds the SI unit names, including prefixed ones such as `kilometer`; the prefixes as units (`Kilo(Meter)`) for `convertTo` and `to(String, in:)`; and the dimension of each product and quotient, so `2.newton * 3.meter` is in joules and `100.meter / 10.second` in metres per second.
+Every value is a prelude `Measure`, with its arithmetic, conversion and comparison. This module adds the SI unit names, including prefixed ones such as `kilometer`; the units themselves (`Meter`, `kilo(Meter)`, `Watt * TimeUnit.Hour`) for `convertTo` and `to(String, in:)`; and the dimension of each product and quotient, so `2.newton * 3.meter` is in joules and `100.meter / 10.second` in metres per second.
+
+### `Meter` (constant)
+
+```kex
+Meter : Unit<Quantity.Length>
+```
+
+The SI units this module names, each typed by what it measures.
+
+```kex
+5.kilometer.convertTo(Meter).showValue   # => "5000.0 m"
+```
+
+
+
+### `Gram` (constant)
+
+```kex
+Gram : Unit<Quantity.Mass>
+```
+
+
+
+### `Kelvin` (constant)
+
+```kex
+Kelvin : Unit<Quantity.Temperature>
+```
+
+
+
+### `Liter` (constant)
+
+```kex
+Liter : Unit<Quantity.Volume>
+```
+
+
+
+### `Newton` (constant)
+
+```kex
+Newton : Unit<Quantity.Force>
+```
+
+
+
+### `Joule` (constant)
+
+```kex
+Joule : Unit<Quantity.Energy>
+```
+
+
+
+### `Watt` (constant)
+
+```kex
+Watt : Unit<Quantity.Power>
+```
+
+
+
+### `Volt` (constant)
+
+```kex
+Volt : Unit<Quantity.Voltage>
+```
+
+
+
+### `Ampere` (constant)
+
+```kex
+Ampere : Unit<Quantity.Current>
+```
+
+
+
+### `Ohm` (constant)
+
+```kex
+Ohm : Unit<Quantity.Resistance>
+```
+
+
+
+### `Coulomb` (constant)
+
+```kex
+Coulomb : Unit<Quantity.Charge>
+```
+
+
+
+### `kilo`
+
+```kex
+kilo(unit: Unit<D>) -> Unit<D>
+```
+
+Decimal prefixes. Each takes a unit and returns a unit of the same dimension: `kilo(Meter)` is the kilometre and `kilo(Watt * TimeUnit.Hour)` the kilowatt-hour. To write a measure in a prefixed unit, use the prefixed name: `5.kilometer`.
+
+  5000.meter.convertTo(kilo(Meter)).showValue   # => "5.0 km"   1500.watt.to(String, in: kilo(Watt))          # => Just("1.5 kW") Returns the unit of a thousand of `unit`.
+
+### `mega`
+
+```kex
+mega(unit: Unit<D>) -> Unit<D>
+```
+
+Returns the unit of a million of `unit`.
+
+### `giga`
+
+```kex
+giga(unit: Unit<D>) -> Unit<D>
+```
+
+Returns the unit of a billion of `unit`.
+
+### `milli`
+
+```kex
+milli(unit: Unit<D>) -> Unit<D>
+```
+
+Returns the unit a thousandth of `unit`.
+
+### `micro`
+
+```kex
+micro(unit: Unit<D>) -> Unit<D>
+```
+
+Returns the unit a millionth of `unit`.
+
+### `nano`
+
+```kex
+nano(unit: Unit<D>) -> Unit<D>
+```
+
+Returns the unit a billionth of `unit`.
 
 ### `meter`
 
@@ -45,7 +189,7 @@ Returns `value` metres as a `Measure`.
 
 ```kex
 5000.meter.to(String)        # => Just("5000.0 m")
-5000.meter.to(String, in: Kilo(Meter))   # => Just("5.0 km")
+5000.meter.to(String, in: kilo(Meter))   # => Just("5.0 km")
 ```
 
 ### `gram`
@@ -168,7 +312,7 @@ Returns `value` watts as a `Measure`.
 
 ```kex
 3.kilowatt.to(String)                  # => Just("3.0 kW")
-1500.watt.to(String, in: Kilo(Watt))   # => Just("1.5 kW")
+1500.watt.to(String, in: kilo(Watt))   # => Just("1.5 kW")
 ```
 
 _Power times time is energy_
@@ -258,165 +402,6 @@ Returns `value` coulombs as a `Measure`.
 ```kex
 3.coulomb.to(String)   # => Just("3.0 C")
 ```
-
-## type `SIUnit`
-
-The SI units this module names.
-
-Each has a dimension (`:length`, `:mass`, `:power`, ...) and the symbol a `Measure` in it displays with.
-
-**Variants**
-
-  - `Meter`
-  - `Gram`
-  - `Kelvin`
-  - `Liter`
-  - `Newton`
-  - `Joule`
-  - `Watt`
-  - `Volt`
-  - `Ampere`
-  - `Ohm`
-  - `Coulomb`
-
-Implements [`Unit`](../units.md#trait-unit).
-
-### Functions
-
-#### `factor` (from Unit)
-
-```kex
-factor -> Float
-```
-
-#### `kind` (from Unit)
-
-```kex
-kind -> Atom
-```
-
-#### `symbol` (from Unit)
-
-```kex
-symbol -> String
-```
-
-#### `*`
-
-```kex
-*(time: TimeUnit) -> UnitDefinition
-```
-
-Returns the unit of this one times a unit of time: a power gives an energy and a current a charge.
-
-No other unit has a product with time. Its unit measures no dimension, so nothing converts to it.
-
-**Parameters**
-
-  - `time` — the unit of time
-
-**Returns**: the product, to use as a target unit
-
-**Examples**
-
-```kex
-(3.kilowatt * 2.hour).to(String, in: Kilo(Watt * TimeUnit.Hour))   # => Just("6.0 kWh")
-(2.ampere * 1.hour).to(String, in: Milli(Ampere * TimeUnit.Hour))   # => Just("2000.0 mAh")
-```
-
-## type `SIPrefix`
-
-A decimal prefix applied to a unit, which makes another unit.
-
-`Kilo(Meter)` is the kilometre and `Kilo(Watt * TimeUnit.Hour)` the kilowatt-hour. Use one as the target of `convertTo` or `to(String, in:)`. To write a measure in a prefixed unit, use the prefixed name: `5.kilometer`.
-
-```kex
-5000.meter.convertTo(Kilo(Meter)).map(&.showValue)   # => Ok("5.0 km")
-1500.watt.to(String, in: Kilo(Watt))    # => Just("1.5 kW")
-```
-
-**Variants**
-
-  - `Kilo(Unit)`
-  - `Mega(Unit)`
-  - `Giga(Unit)`
-  - `Milli(Unit)`
-  - `Micro(Unit)`
-  - `Nano(Unit)`
-
-Implements [`Unit`](../units.md#trait-unit).
-
-### Functions
-
-#### `factor` (from Unit)
-
-```kex
-factor -> Float
-```
-
-#### `kind` (from Unit)
-
-```kex
-kind -> Atom
-```
-
-#### `symbol` (from Unit)
-
-```kex
-symbol -> String
-```
-
-## extends `Measure`
-
-More functions for [`Measure`](../units.md#record-measure), added by this module.
-
-Displays a measure in a prefixed unit, as the prelude's `to(String, in:)` does for other units.
-
-### `to`
-
-```kex
-to(String: Type, in: SIPrefix, format: NumberFormat) -> String?
-```
-
-Renders the measure in a prefixed unit.
-
-Returns `None` when the unit has a different dimension from the measure, such as watts shown in metres.
-
-**Parameters**
-
-  - `String` — the target type
-  - `in` — the prefixed unit to display in
-
-**Returns**: the rendered measure, or `None`
-
-**Examples**
-
-```kex
-5000.meter.to(String, in: Kilo(Meter))   # => Just("5.0 km")
-1500.watt.to(String, in: Kilo(Watt))     # => Just("1.5 kW")
-```
-
-_A mismatched dimension gives None_
-
-```kex
-1500.watt.to(String, in: Kilo(Meter))   # => None
-```
-
-### `rescaled`
-
-```kex
-rescaled(factor: Float, kind: Atom, symbol: String) -> This?
-```
-
-The measure in a unit of `factor`, or None across dimensions.
-
-### `prefixScaled`
-
-```kex
-prefixScaled(factor: Float) -> Float
-```
-
-Divides the canonical value by a prefix factor. The conversion is exact in principle (0.000005 W is 5 μW) but neither the measured value nor the prefix factor is exactly representable in binary, so the quotient lands an ulp or two off (5.000000000000001). Round back to 15 significant digits, comfortably inside a double's ~15.95, so prefixed measures read the way they were written.
 
 ## extends `Measure<Quantity.Mass>`
 
@@ -568,4 +553,154 @@ More functions for [`Measure`](../units.md#record-measure), added by this module
 
 ```kex
 /(other: Measure<Quantity.Time>) -> Measure<Quantity.Power>
+```
+
+## extends `Unit<Quantity.Mass>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+Products and quotients of units, by dimension: the unit a product of measures can be converted to or shown in.
+
+They are the products measures have. One with no dimension declared, such as `Volt * TimeUnit.Hour`, is a type error.
+
+**Examples**
+
+```kex
+(3.kilowatt * 2.hour).to(String, in: kilo(Watt * TimeUnit.Hour))           # => Just("6.0 kWh")
+(2.ampere * 1.hour).to(String, in: Ampere * TimeUnit.Hour)                 # => Just("2.0 Ah")
+(10.meter / 1.second).to(String, in: kilo(Meter) / TimeUnit.Hour)          # => Just("36.0 km/h")
+```
+
+### `*`
+
+```kex
+*(other: Unit<Quantity.Acceleration>) -> Unit<Quantity.Force>
+```
+
+## extends `Unit<Quantity.Acceleration>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+### `*`
+
+```kex
+*(other: Unit<Quantity.Mass>) -> Unit<Quantity.Force>
+```
+
+## extends `Unit<Quantity.Force>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+### `*`
+
+```kex
+*(other: Unit<Quantity.Length>) -> Unit<Quantity.Energy>
+```
+
+### `/`
+
+```kex
+/(other: Unit<Quantity.Length>) -> Unit<Quantity.Pressure>
+```
+
+## extends `Unit<Quantity.Length>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+### `*`
+
+```kex
+*(other: Unit<Quantity.Force>) -> Unit<Quantity.Energy>
+```
+
+### `/`
+
+```kex
+/(other: Unit<Quantity.Time>) -> Unit<Quantity.Speed>
+```
+
+## extends `Unit<Quantity.Area>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+### `*`
+
+```kex
+*(other: Unit<Quantity.Length>) -> Unit<Quantity.Volume>
+```
+
+## extends `Unit<Quantity.Speed>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+### `/`
+
+```kex
+/(other: Unit<Quantity.Time>) -> Unit<Quantity.Acceleration>
+```
+
+## extends `Unit<Quantity.Voltage>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+### `*`
+
+```kex
+*(other: Unit<Quantity.Current>) -> Unit<Quantity.Power>
+```
+
+### `/`
+
+```kex
+/(other: Unit<Quantity.Current>) -> Unit<Quantity.Resistance>
+```
+
+## extends `Unit<Quantity.Current>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+### `*`
+
+```kex
+*(other: Unit<Quantity.Voltage>) -> Unit<Quantity.Power>
+```
+
+## extends `Unit<Quantity.Resistance>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+### `*`
+
+```kex
+*(other: Unit<Quantity.Current>) -> Unit<Quantity.Voltage>
+```
+
+## extends `Unit<Quantity.Power>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+### `*`
+
+```kex
+*(other: Unit<Quantity.Time>) -> Unit<Quantity.Energy>
+```
+
+## extends `Unit<Quantity.Time>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+### `*`
+
+```kex
+*(other: Unit<Quantity.Power>) -> Unit<Quantity.Energy>
+```
+
+## extends `Unit<Quantity.Energy>`
+
+More functions for [`Unit`](../units.md#record-unit), added by this module.
+
+### `/`
+
+```kex
+/(other: Unit<Quantity.Time>) -> Unit<Quantity.Power>
 ```

@@ -6,8 +6,6 @@ title: Duration
 entities:
   - { kind: type, name: "Duration" }
   - { kind: module, name: "TimeUnit" }
-  - { kind: type, name: "TimeUnit" }
-  - { kind: make, name: "TimeUnit" }
   - { kind: make, name: "Integer" }
   - { kind: make, name: "Float" }
   - { kind: make, name: "Measure<Quantity.Time>" }
@@ -34,56 +32,75 @@ A span of time, which is any measure of time.
 
 The units of time, from nanoseconds to weeks. The base unit is the nanosecond: a time measure holds a whole number of them.
 
-The constructors live in the module `TimeUnit`, so they are always written with it, `TimeUnit.Hour`, and never collide with an `Hour` or a `Second` of your own. The receivers `5.second` through `2.week` below build measures in them.
+They live in the module `TimeUnit`, so they are always written with it, `TimeUnit.Hour`, and never collide with an `Hour` or a `Second` of your own. The receivers `5.second` through `2.week` below build measures in them.
 
 ```kex
 90.minute.to(String, in: TimeUnit.Hour)   # => Just("1.5 h")
 ```
 
-
-
-## type `TimeUnit`
-
-**Variants**
-
-  - `Nanosecond`
-  - `Microsecond`
-  - `Millisecond`
-  - `Second`
-  - `Minute`
-  - `Hour`
-  - `Day`
-  - `Week`
-
-Implements [`Unit`](units.md#trait-unit).
-
-## type `TimeUnit`
-
-**Variants**
-
-  - `TimeUnit`
-
-Implements [`Unit`](units.md#trait-unit).
-
-### Functions
-
-#### `factor` (from Unit)
+### `Nanosecond` (constant)
 
 ```kex
-factor -> Float
+Nanosecond : Unit<Quantity.Time>
 ```
 
-#### `kind` (from Unit)
+
+
+### `Microsecond` (constant)
 
 ```kex
-kind -> Atom
+Microsecond : Unit<Quantity.Time>
 ```
 
-#### `symbol` (from Unit)
+
+
+### `Millisecond` (constant)
 
 ```kex
-symbol -> String
+Millisecond : Unit<Quantity.Time>
 ```
+
+
+
+### `Second` (constant)
+
+```kex
+Second : Unit<Quantity.Time>
+```
+
+
+
+### `Minute` (constant)
+
+```kex
+Minute : Unit<Quantity.Time>
+```
+
+
+
+### `Hour` (constant)
+
+```kex
+Hour : Unit<Quantity.Time>
+```
+
+
+
+### `Day` (constant)
+
+```kex
+Day : Unit<Quantity.Time>
+```
+
+
+
+### `Week` (constant)
+
+```kex
+Week : Unit<Quantity.Time>
+```
+
+
 
 ## extends `Integer`
 
@@ -202,7 +219,7 @@ This many days, as a `Duration`.
 **Examples**
 
 ```kex
-1.day.convertTo(TimeUnit.Hour).map { |m| m.showValue }   # => Ok("24.0 h")
+1.day.convertTo(TimeUnit.Hour).showValue   # => "24.0 h"
 ```
 
 ### `week`
@@ -262,7 +279,7 @@ Returns a `Period` of this many calendar years.
 ### `timeMeasure`
 
 ```kex
-timeMeasure(nanosPerUnit: Integer, unit: TimeUnit) -> Duration
+timeMeasure(nanosPerUnit: Integer, unit: Unit<Quantity.Time>) -> Duration
 ```
 
 This many units of `nanosPerUnit` nanoseconds each, shown in `unit`.
@@ -374,7 +391,7 @@ This many weeks, as a `Duration`.
 ### `timeMeasure`
 
 ```kex
-timeMeasure(unit: TimeUnit) -> Duration
+timeMeasure(unit: Unit<Quantity.Time>) -> Duration
 ```
 
 This many +unit+s, rounded to the nearest nanosecond.

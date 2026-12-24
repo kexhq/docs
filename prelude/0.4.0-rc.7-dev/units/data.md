@@ -41,7 +41,7 @@ To display a size in a particular unit, name the unit:
 ```kex
 1048576.byte.to(String, in: MiB)                           # => Just("1.0 MiB")
 4312.byte.to(String, in: KB, format: Number.format`#.#`)   # => Just("4.3 KB")
-1048576.byte.convertTo(MiB).map { |m| m.showValue }        # => Ok("1.0 MiB")
+1048576.byte.convertTo(MiB).showValue        # => "1.0 MiB"
 ```
 
 An integer byte count compares directly with a data size:
@@ -51,14 +51,93 @@ An integer byte count compares directly with a data size:
 1048576 <= 1.mebibyte    # => true
 ```
 
-`<`, `>`, `<=` and `>=` work with the count on either side. Comparing a count with a measure that is not a data size, such as a time, fails an assertion.
+`<`, `>`, `<=` and `>=` work with the count on either side. Comparing a count with a measure of anything else, such as a time, does not type-check.
 
 Every size is a prelude `Measure`, so measure arithmetic and `to(String)` work on it.
+
+### `B` (constant)
+
+```kex
+B : Unit<Quantity.Data>
+```
+
+The data units: the byte `B`, decimal (`KB`, `MB`, `GB`, `TB`) and binary (`KiB`, `MiB`, `GiB`, `TiB`). A size's `canonical` value is in bytes.
+
+```kex
+size(1, KB).canonical    # => 1000.0
+size(1, KiB).canonical   # => 1024.0
+```
+
+
+
+### `KB` (constant)
+
+```kex
+KB : Unit<Quantity.Data>
+```
+
+
+
+### `MB` (constant)
+
+```kex
+MB : Unit<Quantity.Data>
+```
+
+
+
+### `GB` (constant)
+
+```kex
+GB : Unit<Quantity.Data>
+```
+
+
+
+### `TB` (constant)
+
+```kex
+TB : Unit<Quantity.Data>
+```
+
+
+
+### `KiB` (constant)
+
+```kex
+KiB : Unit<Quantity.Data>
+```
+
+
+
+### `MiB` (constant)
+
+```kex
+MiB : Unit<Quantity.Data>
+```
+
+
+
+### `GiB` (constant)
+
+```kex
+GiB : Unit<Quantity.Data>
+```
+
+
+
+### `TiB` (constant)
+
+```kex
+TiB : Unit<Quantity.Data>
+```
+
+
 
 ### `size`
 
 ```kex
-size(value: Number, unit: DataUnit) -> Measure<Quantity.Data>
+size(value: Number, unit: Unit<Quantity.Data>) -> Measure<Quantity.Data>
 ```
 
 Returns a size of `value` in the given data unit.
@@ -77,30 +156,6 @@ Use it when the unit is chosen at run time. When it is known in the code, `megab
 ```kex
 size(4096, B).to(String)     # => Just("4096.0 B")
 size(1.5, MB).to(String)     # => Just("1.5 MB")
-```
-
-### `convertTo`
-
-```kex
-convertTo(measure: Measure<D>, unit: DataUnit) -> Result<Measure<D>, String>
-```
-
-Converts a size to another data unit.
-
-Decimal and binary units convert into each other. A measure that is not a data size, such as a time, gives an `Error`.
-
-**Parameters**
-
-  - `measure` — the size to convert
-  - `unit` — the unit to convert to
-
-**Returns**: the converted size, or why it could not be converted
-
-**Examples**
-
-```kex
-1.gibibyte.convertTo(MiB).map { |m| m.showValue }   # => Ok("1024.0 MiB")
-2.gigabyte.convertTo(MB).map { |m| m.showValue }    # => Ok("2000.0 MB")
 ```
 
 ### `byteSize`
@@ -213,7 +268,7 @@ Returns a size of `value` gigabytes, 10^9 bytes each.
 **Examples**
 
 ```kex
-2.gigabyte.convertTo(MB).map { |m| m.showValue }   # => Ok("2000.0 MB")
+2.gigabyte.convertTo(MB).showValue   # => "2000.0 MB"
 ```
 
 ### `terabyte`
@@ -293,7 +348,7 @@ Returns a size of `value` gibibytes, 1024^3 bytes each.
 **Examples**
 
 ```kex
-1.gibibyte.convertTo(MiB).map { |m| m.showValue }   # => Ok("1024.0 MiB")
+1.gibibyte.convertTo(MiB).showValue   # => "1024.0 MiB"
 ```
 
 ### `tebibyte`
@@ -316,78 +371,62 @@ Returns a size of `value` tebibytes, 1024^4 bytes each.
 1.tebibyte.to(String)   # => Just("1.0 TiB")
 ```
 
-## type `DataUnit`
+## extends `Integer`
 
-The data units: decimal (`KB`, `MB`, `GB`, `TB`), binary (`KiB`, `MiB`, `GiB`, `TiB`), and the byte `B`. A size's `canonical` value is in bytes.
+More functions for [`Integer`](../integer.md#make-integer), added by this module.
 
-```kex
-size(1, KB).canonical    # => 1000.0
-size(1, KiB).canonical   # => 1024.0
-```
+Lets an integer byte count be compared with a data size.
 
-**Variants**
+File and binary sizes are plain integers; with this module imported they compare directly against sizes such as `30.megabyte`.
 
-  - `B`
-  - `KB`
-  - `MB`
-  - `GB`
-  - `TB`
-  - `KiB`
-  - `MiB`
-  - `GiB`
-  - `TiB`
+**Examples**
 
-Implements [`Unit`](../units.md#trait-unit).
-
-### Functions
-
-#### `factor` (from Unit)
+_Rejecting an oversized file_
 
 ```kex
-factor -> Float
+FS.File.size("report.pdf").map { |count| count > 30.megabyte }
 ```
 
-#### `kind` (from Unit)
+_Checking a payload_
 
 ```kex
-kind -> Atom
+Binary.fromBytes([104, 105]).length < 1.kibibyte  # => true
 ```
 
-#### `symbol` (from Unit)
+### `<`
 
 ```kex
-symbol -> String
+<(other: Measure<Quantity.Data>) -> Bool
 ```
 
-## extends `Measure`
+### `>`
+
+```kex
+>(other: Measure<Quantity.Data>) -> Bool
+```
+
+### `<=`
+
+```kex
+<=(other: Measure<Quantity.Data>) -> Bool
+```
+
+### `>=`
+
+```kex
+>=(other: Measure<Quantity.Data>) -> Bool
+```
+
+## extends `Measure<Quantity.Data>`
 
 More functions for [`Measure`](../units.md#record-measure), added by this module.
 
-Adds `to(String, in:)` for this module's units, to display a size in a chosen data unit.
-
-### `to`
-
-```kex
-to(String: Type, in: DataUnit, format: NumberFormat) -> String?
-```
-
-Renders a size in the given data unit, decimal or binary.
-
-A measure that is not a data size gives `None`.
-
-**Parameters**
-
-  - `String` — the target type
-  - `in` — the unit to display in
-
-**Returns**: the rendered size, or `None`
+Lets a data size be compared with an integer byte count, the size on the left.
 
 **Examples**
 
 ```kex
-1500000000.byte.to(String, in: GB)   # => Just("1.5 GB")
-1048576.byte.to(String, in: MiB)     # => Just("1.0 MiB")
-1.second.to(String, in: MB)          # => None
+30.megabyte < 30000001   # => true
 ```
 
 ### `<`
@@ -412,50 +451,4 @@ A measure that is not a data size gives `None`.
 
 ```kex
 >=(other: Integer) -> Bool
-```
-
-## extends `Integer`
-
-More functions for [`Integer`](../integer.md#make-integer), added by this module.
-
-Lets an integer byte count be compared with a data size.
-
-File and binary sizes are plain integers; with this module imported they compare directly against sizes such as `30.megabyte`. A measure that is not a data size fails an assertion.
-
-**Examples**
-
-_Rejecting an oversized file_
-
-```kex
-FS.File.size("report.pdf").map { |count| count > 30.megabyte }
-```
-
-_Checking a payload_
-
-```kex
-Binary.fromBytes([104, 105]).length < 1.kibibyte  # => true
-```
-
-### `<`
-
-```kex
-<(other: Measure<D>) -> Bool
-```
-
-### `>`
-
-```kex
->(other: Measure<D>) -> Bool
-```
-
-### `<=`
-
-```kex
-<=(other: Measure<D>) -> Bool
-```
-
-### `>=`
-
-```kex
->=(other: Measure<D>) -> Bool
 ```
