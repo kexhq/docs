@@ -65,7 +65,7 @@ The list lives here because the reader enforces it; `Tey.Cli` is built on this m
 
 
 
-### `read`
+### `read` (foul)
 
 ```kex
 read(text: String) -> Result<ManifestPackage, String>
@@ -73,7 +73,15 @@ read(text: String) -> Result<ManifestPackage, String>
 
 Reads the text of a `package.kex` into a `ManifestPackage`, or returns the first problem found.
 
-The text is parsed with `Kex.AST`, so the manifest follows the same grammar as any Kex file, comments and multi-line calls included.
+A text is parsed once for each run of Tey, however many commands and build tasks ask for it: parsing starts the compiler, and a workspace build reads the same few manifests a hundred times.
+
+### `parse`
+
+```kex
+parse(text: String) -> Result<ManifestPackage, String>
+```
+
+Parses the text of a `package.kex` with `Kex.AST`, so the manifest follows the same grammar as any Kex file, comments and multi-line calls included.
 
 ### `readWorkspace`
 
