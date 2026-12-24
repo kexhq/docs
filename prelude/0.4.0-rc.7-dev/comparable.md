@@ -149,7 +149,7 @@ a.age.compare(b.age).thenBy { score(a).compare(score(b)) }
 
 Types that have a total order.
 
-`Number` (both `Integer` and `Float`), `String` and `Measure` implement it. A type that implements `compare` gets `max`, `min`, `clamp` and the operators `<`, `>`, `<=` and `>=`.
+`Number` (both `Integer` and `Float`), `String` and `Measure` implement it. A type that implements `compare` gets `max`, `min`, `clamp` and the operators `<`, `>`, `<=`, `>=`, `==` and `!=`.
 
 Implemented by [`Number`](#make-number), [`String`](#make-string), [`Char`](#make-char), [`Binary`](#make-binary), [`Date`](date.md#make-date), [`DateTime`](date_time.md#make-datetime), [`Version`](kex.md#make-version), [`Rational`](rational.md#make-rational), [`Time`](time.md#make-time), [`Measure<D>`](units.md#make-measure).
 
@@ -163,7 +163,7 @@ compare(other: This) -> Ordering
 
 Compares this value with `other`, returning `Less`, `Equal` or `Greater`.
 
-`==` does not use it, since a type can be equatable without being ordered.
+`==` and `!=` use it too, so two values that compare `Equal` are equal even when their fields differ. A type without `compare` keeps structural equality.
 
 **Parameters**
 
@@ -285,6 +285,28 @@ make Grade, implement: Comparable do
 end
 
 Grade { level: 1 } < Grade { level: 2 }   # => true
+```
+
+#### `==`
+
+```kex
+==(other: This) -> Bool
+```
+
+Returns `true` when this value compares `Equal` to `other`.
+
+Defined from `compare`, so a record whose `compare` ignores a field, or reduces it first, is equal to one that differs only there.
+
+**Parameters**
+
+  - `other` — the value to compare against
+
+**Returns**: whether the two compare `Equal`
+
+**Examples**
+
+```kex
+Grade { level: 1 } == Grade { level: 1 }   # => true
 ```
 
 #### `>`

@@ -1007,6 +1007,7 @@ Date.of(2026, 11, 7).try.to(String, Date.format`EEEE, d MMMM yyyy`)
   - [`min`](comparable.md#comparable-min) — Returns the smaller of this value and `other`, or this value when they are equal.
   - [`clamp`](comparable.md#comparable-clamp) — Returns this value limited to `low`..`high`: `low` when it is below, `high` when it is above, and the value itself otherwise.
   - [`<`](comparable.md#comparable-op-lt) — Returns `true` when this value orders before `other`.
+  - [`==`](comparable.md#comparable-op-eq-eq) — Returns `true` when this value compares `Equal` to `other`.
   - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
   - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
   - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.

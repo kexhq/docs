@@ -154,7 +154,7 @@ m.iso        # => "2026-07-30T14:03:00+02:00"
 m.utc.iso    # => "2026-07-30T12:03:00Z"
 ```
 
-`compare`, `before?` and `after?` compare instants, so 12:00Z and 14:00+02:00 compare `Equal`. `==` compares the fields, so those two are not `==`; compare their `epochSeconds` or `utc` forms instead.
+`compare`, `before?`, `after?` and `==` compare instants, so 12:00Z and 14:00+02:00 are `==`. To tell the offsets apart, compare `offset` too.
 
 **Fields**
 
@@ -669,6 +669,7 @@ DateTime.parse("2026-07-30T14:03:00+02:00").try.to(String, Date.format`yyyy-MM-d
   - [`min`](comparable.md#comparable-min) — Returns the smaller of this value and `other`, or this value when they are equal.
   - [`clamp`](comparable.md#comparable-clamp) — Returns this value limited to `low`..`high`: `low` when it is below, `high` when it is above, and the value itself otherwise.
   - [`<`](comparable.md#comparable-op-lt) — Returns `true` when this value orders before `other`.
+  - [`==`](comparable.md#comparable-op-eq-eq) — Returns `true` when this value compares `Equal` to `other`.
   - [`>`](comparable.md#comparable-op-gt) — Returns `true` when this value orders after `other`.
   - [`<=`](comparable.md#comparable-op-lt-eq) — Returns `true` when this value orders before `other` or equal to it.
   - [`>=`](comparable.md#comparable-op-gt-eq) — Returns `true` when this value orders after `other` or equal to it.
