@@ -22,7 +22,7 @@ Evaluator.runExpression("1 + 2")           # => Ok(3)
 Evaluator.runExpression("[3,1,2].sort")    # => Ok([1, 2, 3])
 ```
 
-Nothing here is in scope until `using Evaluator`. On BEAM a call runs the code through the `kex` executable, under the same limits; lending functions with `EvaluatorOptions.modules` works only under the walker (`kex -R`).
+Nothing here is in scope until `using Evaluator`. On BEAM a call runs the code through the `kex` executable, under the same limits; lending functions with `EvaluatorOptions.modules` works only under the walker (`kex -R`). An answer holding an atom, a type or a constructor that the calling program does not have comes back as an `Error` there: BEAM never frees an atom.
 
 ### `run`
 
