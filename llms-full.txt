@@ -51,7 +51,7 @@ Check the current instructions for your system at [https://www.kex.run/install/.
 
 New to Kex? Start with the guide. If you already know what you are looking for, jump straight to the reference.
 
-- **[Guide](/guide/0.4.0-rc.6/)**: learn the language step by step, with examples.
+- **[Guide](/guide/0.4.0-rc.7/)**: learn the language step by step, with examples.
 - **Language reference**: the syntax and semantics of Kex in detail.
 - **[Standard library](/prelude/)**: the modules, types and functions that ship with Kex.
 - **[Tey](/tey/)**: the package manager and build tool, including its commands and options.
@@ -124,7 +124,7 @@ Welcome! This guide teaches you Kex, from your first `main` block to processes t
 >
 > **But, you can always try! Good luck! (^\_~)**
 
-This edition of the guide follows the **0.4.0-rc.6** pre-release. Every example was run with it. If an example doesn't work for you, check `kex --version` first.
+This edition of the guide follows the **0.4.0-rc.7** pre-release. Every example was run with it. If an example doesn't work for you, check `kex --version` first.
 
 ## Start here
 
@@ -617,6 +617,33 @@ The other exception is a block's own `rescue return value`, which you saw in the
 
 A block is a function boundary for `.try`, too. As the [Errors](../errors/#failing-inside-a-block) chapter showed, a failing `.try` inside a block makes the failure *the block's* result instead of leaving the function around it, and a block can have a `rescue` of its own. That is why `map` with a `.try` inside gives you a list of results, one for each element.
 
+`each`, and any function that takes a `Block<Void>` or another block returning `Void`, throws the block's result away. The failure would vanish with it, so the compiler refuses a `.try` that can fail there:
+
+```kex filename="lost_failure.kex"
+main do
+  ["1", "x"].each do |text|
+    IO.printLine(Integer.parse(text).try)  # ERROR: `.try` can fail, and the result of this block is thrown away
+  end
+end
+```
+
+Handle the failure inside the block, here with a `rescue`:
+
+```kex filename="kept_failure.kex"
+main do
+  ["1", "x"].each do |text|
+    IO.printLine(Integer.parse(text).try)
+  rescue
+    _ => IO.printLine("skipped ${text}")
+  end
+end
+```
+
+```output filename="OUTPUT"
+1
+skipped x
+```
+
 ### No `break` or `next` in blocks
 
 `break` and `next` belong to `while` and `loop` (see [Syntax and control flow](../syntax/)). A block is a function, so they are not allowed inside one. This example won't compile:
@@ -900,7 +927,7 @@ Error(OpenFailed("nobody.txt", NotFound))
 When the file cannot be opened, the block never runs and you get the `Error` instead. The [IO chapter](../io/) covers files in more detail.
 
 > [!NOTE]
-> `FS.File.open` closes the handle only when the block returns normally. Since a failing `.try` inside the block makes the failure the block's *value*, that covers ordinary errors as well. A fault inside the block (a `die`, a failed pattern binding) stops the program before the handle is closed.
+> `FS.File.open` closes the handle only when the block returns normally. Since a failing `.try` inside the block makes the failure the block's *value*, that covers ordinary errors as well. A `return` inside the block leaves the function around it and skips the closing, so let the block end with its value instead. A fault inside the block (a `die`, a failed pattern binding) stops the program before the handle is closed.
 
 ### Writing your own
 
@@ -938,7 +965,7 @@ We have 12 guests
 false
 ```
 
-The second call shows why this works well in Kex: there are no exceptions, so a failure inside the block comes back as a value, and the "ends" line still runs. `announced` is `foul` because it prints. A wrapper that only reshapes values can stay pure.
+The second call shows why this works well in Kex: there are no exceptions, so a failure inside the block comes back as a value, and the "ends" line still runs. (Only a `return` in the block would skip it, since that leaves the function around the call.) `announced` is `foul` because it prints. A wrapper that only reshapes values can stay pure.
 
 Blocks get you a long way towards a small DSL with nothing but ordinary functions. One more block helps keep a DSL's names tidy: `using Module do ... end` brings a module's names into scope for that block only, as the [Modules](../modules/#where-using-applies) chapter will show. When parts of such a DSL are known before the program runs, Kex can even compute them while compiling; [Compile-time programming](../compiled/) shows how.
 
@@ -957,7 +984,7 @@ The pages below take one language at a time. The Haskell, Ruby and Elixir pages 
 - [Kex vs Elixir](../kex-vs-elixir/): the same VM, the same processes and atoms, but with static types, typed messages, no rebinding of `let`, and `serving` instead of hand-written GenServer callbacks.
 - [Kex vs TypeScript](../kex-vs-typescript/): a small delivery tracker ported step by step, showing nominal records, optionals instead of `undefined`, exhaustive sum types, immutable lists and errors as values.
 
-All examples use Kex 0.4.0-rc.6. The snippets in the other languages show the equivalent idea, while the Kex snippets are programs that you can run. On the TypeScript page, a step may reuse types and functions from the steps before it. When a comparison touches something new, it links to the chapter of the guide that explains it properly, so you can read the comparison first and dive deeper later.
+All examples use Kex 0.4.0-rc.7. The snippets in the other languages show the equivalent idea, while the Kex snippets are programs that you can run. On the TypeScript page, a step may reuse types and functions from the steps before it. When a comparison touches something new, it links to the chapter of the guide that explains it properly, so you can read the comparison first and dive deeper later.
 
 ---
 
@@ -1446,7 +1473,7 @@ end
 A missing file fails the build as well, with ``Kex.embed: cannot read 'data/missing.txt'``. [Strings and binary data](../strings/) shows how templates build on `Kex.embed`, and [Files and structured data](../io/) covers reading files at runtime.
 
 > [!TIP]
-> **Start without `compiled`.** Write the plain runtime version first and test it. Move a piece into a `compiled` block only when computing it early is measurably useful, or when generating declarations removes real repetition. A `compiled` block makes code harder to read, so it should pay for itself.
+> **Start without `compiled`.** Write the plain runtime version first and test it. A constant doesn't need a block either: `let MAX_UPLOAD_MB = 25` at the top level works just as well. Move a piece into a `compiled` block only when computing it early is measurably useful, or when generating declarations removes real repetition. A `compiled` block makes code harder to read, so it should pay for itself.
 
 Continue with [Troubleshooting](../troubleshooting/).
 
@@ -1522,6 +1549,9 @@ A call is an effect when it can observe or change the world outside the function
 | Network | HTTP clients, sockets |
 | Concurrency | `Task.start`, `Process.spawn`, sending messages |
 | Other programs | `System.run`, `System.exit` |
+| The machine and the toolchain | `System.OS`, `System.linux?`, `Kex.VERSION` |
+
+The last row may look odd, since the operating system won't change while your program runs. But a pure function has to give the same answer everywhere, and `System.OS` depends on where it runs.
 
 Purity is decided per function, not per module. A module can mix pure helpers with foul functions, and a `let` function is pure wherever it appears. There is no `foul module` and no `foul` block: one look at a definition tells you whether it has effects.
 
@@ -2188,6 +2218,21 @@ invalid dice (MissingD)
 
 `shortName`'s `rescue |e|` takes two lines just to show that it can; its last line is the result. `sidesOr6` falls back to a standard six-sided die when the text is broken. Notice that `.try` can sit in the middle of a chain: `parseDice(text).try.sides` unwraps the `Dice` and immediately reads its `sides`.
 
+### What a `rescue` can see
+
+A `rescue` can use the function's parameters, but not the bindings made in the body. The failure may have happened before they got a value:
+
+```kex filename="rescue_scope.kex"
+let half(text: String) -> String do
+  let trimmed = text.trim
+  "${Integer.parse(trimmed).try / 2}"
+rescue |e|
+  "'${trimmed}' is not a number"  # ERROR: the `rescue` cannot read `trimmed`, which its body binds
+end
+```
+
+Use the parameter instead (`text.trim`), or wrap only the step that can fail in a [`trying` block](#trying-blocks), which can see everything bound before it.
+
 ### `.try` on an `Optional`
 
 A missing value is often an error from the caller's point of view. Let's say we keep our favorite dice in a bag, a map from nicknames to the number of sides. `bag.get(name)` returns an `Integer?`, but we want to tell the caller *which* die was missing. `.try` unwraps the `Optional`, and a `rescue return` at the end of the function turns the `None` into a proper error:
@@ -2234,7 +2279,7 @@ end
 [Ok(10), Error("expected a digit at 0"), Ok(30)]
 ```
 
-Each element got its own outcome: the `"x"` failed, while its neighbors were still parsed. Keep this in mind when you use `.try` in `map` or `each`: the failure stays inside the block's result and never reaches the function around it.
+Each element got its own outcome: the `"x"` failed, while its neighbors were still parsed. The failure stays inside the block's result and never reaches the function around it.
 
 To give each element a fallback instead, give the block a `rescue`, exactly as you would give one to a function:
 
@@ -2263,6 +2308,34 @@ end
 ```
 
 The `rescue` replaces the value of the one block call that failed, so the other elements stay intact. A block's own `rescue return 0` is that block's fallback value: it does not leave `main`, even though a `return` written anywhere else in a block leaves the function the block was written in (the [Blocks](../blocks/#returning-from-a-block) chapter shows that rule).
+
+`map` keeps what its block returns, so the failures end up in the list. `each` and `times` throw it away, and a failure would silently disappear with it. The compiler doesn't let that happen:
+
+```kex filename="lost_failure.kex"
+main do
+  ["36", "seventeen"].each do |text|
+    IO.printLine(Integer.parse(text).try)  # ERROR: `.try` can fail, and the result of this block is thrown away
+  end
+end
+```
+
+The fix is the same as before: give the block a `rescue`, so the failure is dealt with on the spot.
+
+```kex filename="skip_bad_ages.kex"
+main do
+  ["36", "seventeen", "42"].each do |text|
+    IO.printLine(Integer.parse(text).try)
+  rescue
+    _ => IO.printLine("skipping ${text}")
+  end
+end
+```
+
+```output filename="OUTPUT"
+36
+skipping seventeen
+42
+```
 
 ### `rescue` in `main`
 
@@ -2342,13 +2415,13 @@ This is by design. A fault means the program is in a state its author didn't pla
 
 ## Transforming without unwrapping
 
-`.try` and `rescue` are great for sequences of steps. For a single value it is often shorter to transform the `Result` or `Optional` directly and unwrap it once at the end:
+`.try` and `rescue` are great for sequences of steps. For a single value it is often shorter to transform the `Result` or `Optional` directly and unwrap it once at the end. In this table `f` is a function, usually written as a block, like `r.map { |x| x + 1 }`:
 
 | Function | On success | On failure |
 | --- | --- | --- |
-| `r.map { \|x\| ... }` | Transforms the value, keeps it wrapped | Passes the failure on |
-| `r.into { \|x\| ... }` | Runs another step that can fail itself | Passes the failure on |
-| `r.mapError { \|e\| ... }` | Keeps the value | Transforms the error |
+| `r.map(f)` | Transforms the value, keeps it wrapped | Passes the failure on |
+| `r.into(f)` | Runs another step that can fail itself | Passes the failure on |
+| `r.mapError(f)` | Keeps the value | Transforms the error |
 | `r.or(default)` | Unwraps the value | Returns `default` |
 | `r.to(Optional)` | `Just(value)` | `None`, the error is dropped |
 | `r.error` | `None` | `Just(error)` |
@@ -2377,7 +2450,7 @@ None : Optional
 `map` only runs its block on a success. `into` is for a block which can fail itself: with `map` we would get a `Result` wrapped inside another `Result`. The block has to fail with the same error type as the value it started from, so the second line turns the parse error into a `String` first. `~message` passes the `message` function of the parse error as the block (see [partial application](../functions/#currying-and-partial-application)).
 
 > [!IMPORTANT]
-> **The argument of `.or` is always evaluated**, even when the value is present, because it is an ordinary argument. `.or(0)` costs nothing, but avoid putting expensive or effectful calls there. Use `match` or `if let` for those.
+> **The argument of `.or` is always evaluated**, even when the value is present, because it is an ordinary argument. `.or(0)` costs nothing, but don't put expensive or effectful calls there. Pass those as a block, which only runs when it is needed: `optional.or { slowDefault() }`. On a `Result` the block receives the error: `result.or { |e| ... }`.
 
 ## Designing error types
 
@@ -2673,6 +2746,8 @@ end
 99 bottles of beer on the wall
 nothing left on the wall
 ```
+
+The clauses are tried from top to bottom, and the first one that fits runs, so the more specific ones go first. Together they must cover every possible value: without the `nr` clause, the compiler would refuse `beerBottles`.
 
 This mechanism works similarly to the previously introduced `match` keyword, and in most cases it can completely replace it.
 
@@ -3197,11 +3272,11 @@ The `kex` command on your `PATH` is a small dispatcher: it runs whichever compil
 | `tey kex use 0.4.0` | Make `kex` run that version |
 | `tey kex which` | Print the path of the compiler `kex` currently runs |
 
-This guide is written for Kex 0.4.0-rc.6, so select it:
+This guide is written for Kex 0.4.0-rc.7, so select it:
 
 ```sh
-tey kex install 0.4.0-rc.6
-tey kex use 0.4.0-rc.6
+tey kex install 0.4.0-rc.7
+tey kex use 0.4.0-rc.7
 kex --version
 ```
 
@@ -3307,6 +3382,7 @@ Running on the BEAM is the default, but the `kex` command can do more:
 | `kex -c hello.kex` | Compile to `.beam` files without running |
 | `kex -c -o build hello.kex` | Compile into the `build` directory, creating it if needed |
 | `kex build/kex_hello.beam` | Run a program compiled earlier |
+| `kex -e 'IO.printLine(6 * 7)'` | Run a line of code without a file |
 | `kex` | Start the BEAM REPL |
 | `kex -i` | Start the interpreter REPL |
 | `kex --help` | List every option |
@@ -3739,7 +3815,9 @@ The second argument of `open` is the mode, which decides what the handle can do:
 | `FS.Read` | ✅ | ❌ | Kept |
 | `FS.Write` | ❌ | ✅ | Replaced (the file is truncated) |
 | `FS.Append` | ❌ | ✅ | Kept, new content goes to the end |
-| `FS.ReadWrite` | ✅ | ✅ | Kept |
+| `FS.ReadWrite` | ✅ | ✅ | Kept, but writing starts at the beginning and overwrites what is there |
+
+`FS.Write` and `FS.Append` create the file when it doesn't exist, while `FS.Read` and `FS.ReadWrite` fail with `OpenFailed`.
 
 Let's put a to-do list together with them:
 
@@ -3825,7 +3903,7 @@ The first call printed to the screen, the second one wrote the very same four li
 
 ## Environment variables
 
-Environment variables are another kind of outside input. `ENV` works like a read-only `Map<String, String>`:
+Environment variables are another kind of outside input. You read them from `ENV`, with the same functions as a `Map<String, String>`:
 
 ```kex filename="env.kex"
 main do
@@ -4108,7 +4186,7 @@ Continue with [Streams and feeds](../streams/).
 
 Where the two differ is mostly in what the compiler knows. Kex is statically typed, so a message, a result or a struct field has a declared shape that is checked before the program runs. Kex also separates pure functions from effectful ones, and a GenServer's protocol is declared instead of being a convention between `handle_call` clauses and wrapper functions. This page goes topic by topic: the Elixir version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0-rc.6 and Elixir 1.19.
+The comparison targets Kex 0.4.0-rc.7 and Elixir 1.19.
 
 ## At a glance
 
@@ -4116,7 +4194,7 @@ The comparison targets Kex 0.4.0-rc.6 and Elixir 1.19.
 | --- | --- | --- |
 | `x = 1` (rebinding allowed) | `let x = 1` (no rebinding) | `var` for a binding you reassign |
 | `def name(args)` in a module | `let name(args)` or `foul name(args)` | `foul` marks side effects |
-| `def f(n) when n < 0` | `match` arm `n when n < 0 => ...` | Guards live in `match` arms |
+| `def f(n) when n < 0` | `match` arm `n when n < 0 => ...` | Guards live only in `match` arms, not in clauses or `receive` |
 | The pipe operator | `value.f(arg)` | The first-argument rule is the same |
 | `fn x -> x * 2 end` | A block with one parameter `x` | See [Blocks](../functions/) |
 | `&String.upcase/1` | `~upperCase` or `&.upperCase` | Kex's `&` means something else |
@@ -4155,7 +4233,7 @@ end
 2
 ```
 
-The value `1` didn't change in either language; only the name points somewhere else. Kex just wants you to decide upfront which names may do that, so a reader knows that a `let` binding means the same thing in every line below it. There is no pin operator `^` either. A `let` pattern can't rebind an existing name, and a bare name in a `match` pattern always binds a new name that matches anything. To compare with a value you already have, use a guard: `x when x == expected =>`.
+The value `1` didn't change in either language; only the name points somewhere else. Kex just wants you to decide upfront which names may do that, so a reader knows that a `let` binding means the same thing in every line below it. There is no pin operator `^` either. A `let` pattern can't rebind an existing name, and a lowercase name in a `match` pattern always binds a new name that matches anything. To compare with a value you already have, use a guard: `x when x == expected =>`. Only a constant, whose name is capitalized, is compared directly: `LIMIT =>` matches the value of `LIMIT`.
 
 ## Functions and clauses
 
@@ -4587,7 +4665,7 @@ Elixir macros receive and return quoted code, which is how `use`, `defstruct` an
 
 ## Types
 
-Recent Elixir versions infer types from existing code and report some mistakes at compile time, using [set-theoretic types](https://hexdocs.pm/elixir/gradual-set-theoretic-types.html), and `@spec` with Dialyzer has been around for a long time. So "Elixir has no types" is not a fair summary. The difference is that Kex is statically typed from the start: every function has a checked signature, sum types and records have declared shapes, and messages are typed too. You can't opt out of it, but inference keeps most annotations away from local bindings.
+Recent Elixir versions infer types from existing code and report some mistakes at compile time, using [set-theoretic types](https://hexdocs.pm/elixir/gradual-set-theoretic-types.html), and `@spec` with Dialyzer has been around for a long time. So "Elixir has no types" is not a fair summary. The difference is that Kex is statically typed from the start: every function has a checked signature, sum types and records have declared shapes, and messages are typed too. Types aren't something you add gradually, but inference keeps most annotations away from local bindings.
 
 ## Where Elixir is stronger
 
@@ -4610,7 +4688,7 @@ If you have written [Haskell](https://en.wikipedia.org/wiki/Haskell), a lot of K
 
 The surface, though, looks more like Ruby than Haskell, and a few decisions go the other way on purpose. Ordinary evaluation is eager, function application needs parentheses, and effects are marked with a keyword instead of being encoded in the type of every action. This page walks through the topics one by one: first the Haskell version, then the Kex equivalent, and then what is the same, what differs and why.
 
-The comparison targets Kex 0.4.0-rc.6 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
+The comparison targets Kex 0.4.0-rc.7 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
 
 ## At a glance
 
@@ -4809,7 +4887,7 @@ end
 [Circle(1.0), Rectangle(2.0, 3.0)]
 ```
 
-There is no `deriving` line, because sum types and records can already be printed and compared structurally with `==`. Constructor arguments go in parentheses, and generic types use angle brackets, so Haskell's `data Tree a` becomes `type Tree<A>`. `match` replaces `case`, and the [Pattern matching chapter](../patterns/) covers list, tuple and record patterns.
+There is no `deriving` line, because sum types and records can already be printed, and `==` compares them by their contents. Constructor arguments go in parentheses, and generic types use angle brackets, so Haskell's `data Tree a` becomes `type Tree<A>`. `match` replaces `case`, and the [Pattern matching chapter](../patterns/) covers list, tuple and record patterns.
 
 ## Maybe and Optional
 
@@ -5041,17 +5119,19 @@ square with side 2.0
 true
 ```
 
-`:>` is a declaration with the receiver implied, so `area :> Float` reads as "`area` takes the implementing value and returns a `Float`". Inside `make`, `@radius` is short for `this.radius`. `Eq` and `Show` come for free, and `Ord` corresponds to the `Comparable` trait.
+`:>` is a declaration with the receiver implied, so `area :> Float` reads as "`area` takes the implementing value and returns a `Float`". Inside `make`, `@radius` is short for `this.radius`. `Eq` and `Show` come for free, and `Ord` corresponds to the `Comparable` trait. One difference to watch for: a type that implements `Comparable` also gets its `==` from `compare`, so there is no separate `Eq` to disagree with `Ord`.
 
 ### Functor and Monad
 
-Kex also has `Functor` and `Monad`, as traits over a type constructor. They are spelled a little differently: `pure` is `wrap`, and `>>=` is `into`. Lists, `Optional` and `Result` implement them, and so can your own types:
+Kex also has `Functor` and `Monad`, as traits over a type constructor. They build on each other as in Haskell: `Monad` requires `Applicable`, which requires `Functor`. The names are a little different: `fmap` is `map`, `pure` is `wrap`, `liftA2` is `mapWith` (with the function last), and `>>=` is `into`. Lists, `Optional` and `Result` implement them, and so can your own types. One `make` block for `Monad` covers all three:
 
 ```kex filename="monad.kex"
 type Box<A> = Box(A)
 
 make Box<A>, implement: Monad do
+  let map(@Box(x), f) = Box(f(x))
   let wrap(x) = Box(x)
+  let mapWith(@Box(x), Box(y), f) = Box(f(x, y))
   let into(@Box(x), f) = f(x)
 end
 
@@ -5070,7 +5150,7 @@ Just(2) : Optional<Integer>
 Box(2) : Box
 ```
 
-`M is Monad =>` is the Kex way of writing `Monad m =>`, and `M.wrap` calls `wrap` of whichever monad `M` turns out to be. That said, there's no `do` notation, no monad transformers and no `mtl`. In everyday Kex code you mostly use `.try` on optionals and results, and reach for the traits when you really want "any monad". If your Haskell code leans on transformer stacks, plan to rewrite those parts in a more concrete style.
+In a `make` block `@` marks the pattern for the value the function is called on, so `@Box(x)` is the box itself, while the plain `Box(y)` in `mapWith` is an argument. `M is Monad =>` is the Kex way of writing `Monad m =>`, and `M.wrap` calls `wrap` of whichever monad `M` turns out to be. That said, there's no `do` notation, no monad transformers and no `mtl`. In everyday Kex code you mostly use `.try` on optionals and results, and reach for the traits when you really want "any monad". If your Haskell code leans on transformer stacks, plan to rewrite those parts in a more concrete style.
 
 ## Record syntax and records
 
@@ -5132,7 +5212,7 @@ If you know [Ruby](https://en.wikipedia.org/wiki/Ruby_(programming_language)), K
 
 Underneath, however, Kex is a statically typed functional language. There are no objects or classes, values never change, there is no `nil`, and functions which print to the screen have to say so. Code that looks the same as it would in Ruby can be semantically completely different, so this page goes through the places where your Ruby instincts will help you and where they will lead you astray. Each section shows the Ruby version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0-rc.6 and plain Ruby 3, without Rails, the Sorbet type checker or RBS signatures (a signature format, checked by tools like Steep).
+The comparison targets Kex 0.4.0-rc.7 and plain Ruby 3, without Rails, the Sorbet type checker or RBS signatures (a signature format, checked by tools like Steep).
 
 ## At a glance
 
@@ -5369,7 +5449,7 @@ end
 200 is a bit much
 ```
 
-`rescue` survived, but it means something smaller. `.try` unwraps the result of `Integer.parse`, and if parsing failed, the function continues in its `rescue` section, which returns a proper `Error`. There is no `raise`, no `begin` and no exception class hierarchy; the possible errors are an ordinary sum type, and the `match` in `reportAge` has to cover all of them. Forget one, and the compiler tells you.
+`rescue` survived, but it means something smaller. `.try` unwraps the result of `Integer.parse`, and if parsing failed, the function continues in its `rescue` section, which returns a proper `Error`. Unlike in Ruby, that section can only read the function's parameters, not variables like `age`, since the failure may have come before they got a value. There is no `raise`, no `begin` and no exception class hierarchy; the possible errors are an ordinary sum type, and the `match` in `reportAge` has to cover all of them. Forget one, and the compiler tells you.
 
 Why so strict? An exception is an invisible extra return path: nothing in `parse_age`'s signature tells you it can raise, or what. With `Result`, the failure is part of the contract, and the [Errors](../errors/) chapter shows the tools that keep this from becoming verbose.
 
@@ -5470,7 +5550,7 @@ Grade { level: 2 }
 [Grade { level: 1 }, Grade { level: 3 }]
 ```
 
-Instead of `-1`, `0` and `1`, `compare` returns an `Ordering`: `Less`, `Equal` or `Greater`. The main difference from a mixin is that the compiler checks the contract. If `Grade` forgot to define `compare`, or defined it with the wrong types, the program wouldn't compile, whereas Ruby would only find out when `<` is first called.
+Instead of `-1`, `0` and `1`, `compare` returns an `Ordering`: `Less`, `Equal` or `Greater`. As in Ruby, `==` comes from it too: two grades are equal when they compare `Equal`. The main difference from a mixin is that the compiler checks the contract. If `Grade` forgot to define `compare`, or defined it with the wrong types, the program wouldn't compile, whereas Ruby would only find out when `<` is first called.
 
 ## Side effects
 
@@ -5557,7 +5637,7 @@ Continue with [Syntax and control flow](../syntax/), [Functions and blocks](../f
 
 Instead of a list of features, let's port something: a tiny delivery tracker. It has parcels, a recipient who may be missing, a status that changes as the parcel moves, and some code that prints what is going on. Each step starts with TypeScript, then shows the Kex version and what changes in meaning. You can read the page in order or jump to the topic you need.
 
-The comparison targets Kex 0.4.0-rc.6 and TypeScript 5 with `strict` enabled.
+The comparison targets Kex 0.4.0-rc.7 and TypeScript 5 with `strict` enabled.
 
 ## At a glance
 
@@ -5647,7 +5727,7 @@ UNASSIGNED
 
 `map` transforms the name only when there is one, just like `?.`, and `or` supplies the fallback, like `??`. These aren't methods on the optional: the value before a dot simply becomes the first argument of an ordinary function ([UFCS](../functions/#uniform-function-call-syntax-and-chaining)), so `value.recipient.map(...)` is `map(value.recipient, ...)`. `&.upperCase` is a short block that calls `upperCase` on its argument, like `(name) => name.toUpperCase()`.
 
-With `strictNullChecks`, TypeScript is honestly quite close here; the difference is that in Kex there is no way to turn the check off, no `!` non-null assertion and no `any` to escape through. When the absence has a reason that callers need to know, use a `Result` instead, as shown in step 5.
+With `strictNullChecks`, TypeScript is honestly quite close here; the difference is that in Kex the check is not a compiler option that a project may leave off, and there is no `!` to silence it: a `String?` never passes for a `String`. When the absence has a reason that callers need to know, use a `Result` instead, as shown in step 5.
 
 ## 3. Make the possible states visible
 
@@ -5825,7 +5905,7 @@ parcel 42: receipt R-42
 `summaryOf` only builds a string, so it stays pure, and a pure function is not allowed to call `IO.printLine` at all (`cannot call foul function 'IO.printLine' from pure context`). `printSummary` does the printing and is marked `foul`. The TypeScript version is just as well structured, but nothing enforces it: the next refactoring can add a `fetch` call to `summaryOf`, and its signature won't change. [Functions and blocks](../functions/) explains the rules.
 
 > [!CAUTION]
-> **A `=` body must start on the same line as the `=`.** Writing `foul printSummary(...) -> Void =` and continuing on the next line is a syntax error. Use `do ... end` when a body doesn't fit on one line.
+> **A `=` body must start on the same line as the `=`.** Writing `foul printSummary(...) -> Void =` and continuing on the next line is a syntax error. Use `do ... end` when a body doesn't fit on one line, or move the `=` itself down, so that the next line starts with `= `.
 
 ## 7. Keep identifiers apart
 
@@ -5958,7 +6038,7 @@ end
 [8, 11, 35]
 ```
 
-There are no `async` functions and no function coloring: `shippingCost` is an ordinary function, and any function can be run in a task. The tasks really run in parallel on all CPU cores, not just interleaved on one thread. `await` returns a `Result`, since a task may fail or time out, which is why `.or(0)` is there. [Processes and tasks](../processes/) explains the model, and [Typed servers](../servers/) shows how to keep state in a process.
+Functions aren't marked `async`, and don't return promises: `shippingCost` is an ordinary function, and any function can be run in a task. The tasks really run in parallel on all CPU cores, not just interleaved on one thread. `await` returns a `Result`, since a task may fail or time out, which is why `.or(0)` is there. [Processes and tasks](../processes/) explains the model, and [Typed servers](../servers/) shows how to keep state in a process.
 
 ## Where TypeScript is stronger
 
@@ -5969,7 +6049,7 @@ To be fair about it:
 - **Reach.** TypeScript runs in every browser and on every serverless platform, and npm has a package for everything.
 - **Gradual adoption.** You can add TypeScript to a JavaScript codebase one file at a time. Kex is all or nothing.
 
-In exchange, Kex gives you immutable values, exhaustive matching, errors in signatures and effect tracking, all checked by the compiler with no escape hatch to forget about.
+In exchange, Kex gives you immutable values, exhaustive matching, errors in signatures and effect tracking, all checked by the compiler by default, with no `strict` flag to remember.
 
 Continue with [Types](../types/), [Optional](../types/optional/), [Errors](../errors/) or [Records](../records/).
 
@@ -6204,10 +6284,10 @@ notebook
 kürtőskalács
 ```
 
-Modules don't protect you from every collision, though:
+The names of the standard library can collide with yours, too:
 
 > [!CAUTION]
-> Function names are global in one sense: a function named like a field or another function shadows it in the whole program. Avoid naming your functions after common standard-library functions or modules (`count`, `name`, `File`), even inside a module of your own.
+> A function you define at the top of a file, or bring in with `using`, wins over a standard-library function with the same name and parameter types. After `using Shop`, a `Shop.count` that takes an `[Integer]` is also what `[1, 2].count` calls. Give such functions a name of their own, or leave them out with `only:` or `except:` and write `Shop.count` in full. For the same reason, don't give your own function the name of one you import.
 
 ### Where `using` applies
 
@@ -6837,9 +6917,9 @@ The impatient request gave up after 200 milliseconds, while the second one used 
 | `maximumHeaderBytes` | 64 KiB | The size of the response headers |
 
 > [!TIP]
-> **Every network operation in Kex has a limit.** Nothing waits forever or reads without bound by default, so a slow or hostile server can't hang your program or fill its memory.
+> **Requests and sockets are limited by default.** They don't wait forever or read without bound, so a slow or hostile server can't hang your program or fill its memory. The one exception is waiting for a [WebSocket](#websockets) message, where silence is normal.
 
-HTTPS works out of the box, and certificates are verified by default. The client buffers whole responses: streaming bodies, cookies and compression are not part of the current API.
+HTTPS works out of the box, and certificates are verified by default. The client reads the whole response into memory before you get it. It doesn't support streaming bodies, cookies or compression yet.
 
 ## Sockets
 
@@ -7113,7 +7193,7 @@ Giving up: Connect
 
 `Retry.run` calls the block, returns the first `Ok`, and retries an `Error` after a wait. The wait doubles after every attempt, which is called [exponential backoff](https://en.wikipedia.org/wiki/Exponential_backoff). `jitter` adds some randomness to the waits, so that many clients don't all retry at the same moment. It is turned off here only to make the output predictable. When the attempts run out, you get the last error.
 
-A `503 Service Unavailable` arrives as `Ok(response)`, so `Retry.run` wouldn't retry it. To decide yourself, return `Retry.again(result)` or `Retry.done(result)` from the block instead of the plain result.
+A `503 Service Unavailable` arrives as `Ok(response)`, so `Retry.run` wouldn't retry it. To decide yourself, return `Retry.again(result)` or `Retry.done(result)` from every path of the block instead of the plain result. `Retry.run` then returns that decision, so you `match` on `Retry.Done(result)`, or on `Retry.Again(result)` when the attempts ran out.
 
 > [!CAUTION]
 > **Only retry what is safe to repeat.** Checking how many tickets are left twice is harmless, buying a ticket twice is not. Just like with [timed-out server calls](../servers/#timeouts), a failed request may still have reached the server.
@@ -7140,7 +7220,7 @@ The chapters build on each other, so reading them in order works best. A few con
 Coming from Ruby, Elixir, Haskell or TypeScript? [Kex vs X](../comparisons/) sums up what is familiar and what is different, and you can read it before or after the guide.
 
 > [!NOTE]
-> Kex is still before version 1.0, and the language changes between releases without deprecation cycles. This guide follows 0.4.0-rc.6, a pre-release of 0.4.0.
+> Kex is still before version 1.0, and the language changes between releases without deprecation cycles. This guide follows 0.4.0-rc.7, a pre-release of 0.4.0.
 
 ## Hello, Kex
 
@@ -7486,14 +7566,14 @@ main do
   let evens = numbers.filter { |n| n.even? } # => [2, 4]
   let squares = evens.map { |n| n * n }      # => [4, 16]
   let sum = squares.sum                      # => 20
-  let f = numbers.first                      # => 1
+  let f = numbers.first                      # => Just(1)
   let last = numbers[4]                      # => Just(5)
 
   IO.printLine(evens)
   IO.printLine(squares)
   IO.printLine(sum)
   IO.printLine(f)
-  IO.printLine(last) # printLine won't display Just, Ok
+  IO.printLine(last) # printLine won't display Just
 end
 ```
 
@@ -7505,7 +7585,7 @@ end
 5
 ```
 
-`filter` keeps the even elements, `map` squares them, and `sum` adds the squares. Indexing with `[4]` finds the fifth element because positions start at zero.
+`filter` keeps the even elements, `map` squares them, and `sum` adds the squares. Indexing with `[4]` finds the fifth element because positions start at zero. A list might be too short to have a fifth element, or a first one, so both answers come wrapped in `Just`, or are `None` when there is nothing there. The [Optional](../../types/optional/) chapter explains how to work with these.
 
 `{ |n| n.even? }` is a block: a small function without a name, which `filter` calls once for each element. [Functions and blocks](../../functions/#blocks-and-lambdas) covers blocks in more detail.
 
@@ -7764,7 +7844,7 @@ end
 | `command(...)` | A command of your own, see [below](#project-commands) |
 | `tey("name", git: ...)` | A dependency, see [below](#dependencies) |
 
-Each `target` is a program, named after its first argument, that starts from its `entrypoint`. A package can have several, say the shop itself and an admin tool. `tey run` builds the targets when something changed and runs the one marked `default: true`, or the only one there is.
+Each `target` is a program, named after its first argument, that starts from its `entrypoint`. A package can have several, say the shop itself and an admin tool. `tey run` builds the targets when something changed and runs the one marked `default: true`, or the only one there is. Mark a target with `install: true` if people should be able to [install it as a command](#installing-a-program).
 
 Set `kex(...)` to the oldest version you have actually tested with. Tey refuses to resolve dependencies (`tey add`, `tey update`, or `tey install` without a lockfile) with a compiler that doesn't satisfy it.
 
@@ -7881,6 +7961,13 @@ Yes, "1 items". Fixing the plural is left as an exercise to the reader. (Write t
 
 `ebin/` is build output, so the generated `.gitignore` keeps it out of Git.
 
+To try out the package's functions one by one, use `tey console`. It builds the package if needed, then opens the [REPL](../getting-started/#the-repl) with all of its modules loaded:
+
+```text filename="REPL"
+kex(beam)> Shop.Cart.priceOf("pen")
+=> 450 : Integer
+```
+
 ## Dependencies
 
 Sooner or later you'll want to use code somebody else wrote. A Kex library is simply a Git repository which holds a package, and it is published by tagging a commit. There is no central registry to sign up for.
@@ -7984,8 +8071,25 @@ The commands for working with dependencies:
 | `tey update thanks` | The same, for one dependency |
 | `tey list` | Shows the locked dependencies and the installed programs |
 
+## Installing a program
+
+So far `shop` only runs inside its own directory, through `tey run` or `ebin/shop`. To make it a command you can run from anywhere, first mark its target in the manifest:
+
+```kex filename="package.kex"
+target("shop", entrypoint: "src/main.kex", default: true, install: true)
+```
+
+Then pass the package's directory to `tey install`. Here that's `.`, the current one:
+
+```sh
+tey install .
+shop pen
+```
+
+This builds the marked targets and puts them into Tey's own `bin` directory. A Git URL works in place of the directory, so your users don't have to clone the package first. `tey list` shows what is installed, and `tey uninstall shop` removes it again.
+
 > [!NOTE]
-> In an application package, `tey install` also builds the package's targets and installs them as programs into Tey's own `bin` directory, so `shop` becomes a command you can run from anywhere. `tey uninstall shop` removes it again.
+> The path makes all the difference. `tey install` on its own only fetches dependencies and never installs a program. `tey install .` with no target marked `install: true` is an error, so a server or an internal tool doesn't end up on anyone's `PATH` by accident.
 
 ## Project commands
 
@@ -8151,7 +8255,7 @@ I don't know how to dance.
 
 The last arm above isn't `_` anymore. A plain name in a pattern matches anything, just like `_`, but it also binds the matched value, so the arm can use it. `other` is `"dance"` in the last call.
 
-This has a surprising consequence. A name in a pattern **always** creates a new binding. It never compares against a binding that already exists:
+This has a surprising consequence. A lowercase name in a pattern **always** creates a new binding. It never compares against a binding that already exists:
 
 ```kex filename="guess.kex"
 let check(guess: Integer) -> String do
@@ -8173,7 +8277,32 @@ You got it!
 You got it!
 ```
 
-The `secret` inside the pattern is a brand-new name that shadows the outer one and matches any number, so the game becomes rather easy. The compiler doesn't warn about the unreachable `_` either. To compare against an existing value, use a guard.
+The `secret` inside the pattern is a brand-new name that shadows the outer one and matches any number, so the game becomes rather easy. The compiler doesn't warn about the unreachable `_` either.
+
+If the value to compare with is a constant, declare it outside the function and write its name in capitals. A constant's name in a pattern matches the constant's value:
+
+```kex filename="guess_constant.kex"
+let SECRET = 7
+
+let check(guess: Integer) -> String do
+  match guess do
+    SECRET => "You got it!"
+    _      => "Nope."
+  end
+end
+
+main do
+  IO.printLine(check(7))
+  IO.printLine(check(3))
+end
+```
+
+```output filename="OUTPUT"
+You got it!
+Nope.
+```
+
+For any other existing value, use a guard.
 
 ## Guards
 
@@ -8285,7 +8414,9 @@ let respond(command: Command) -> String do
 end
 ```
 
-This is one of the most useful checks in the language. When you add a new constructor to a type later, every `match` that doesn't handle it becomes a compile error, so the compiler finds every place you have to update for you.
+The opposite mistake is caught as well: an arm that could never match, like `"look"` in a `match` on an `Integer`, is an error too (``the pattern `"look"` never matches a value of type Integer``).
+
+The check for missing cases is one of the most useful ones in the language. When you add a new constructor to a type later, every `match` that doesn't handle it becomes a compile error, so the compiler finds every place you have to update for you.
 
 > [!TIP]
 > **Avoid `_` on your own sum types.** A catch-all arm also catches the constructors you add next year, and then the compiler can't remind you about them. List the constructors instead, and keep `_` for values that really have endless possibilities, like numbers and strings.
@@ -8369,13 +8500,11 @@ Each element of a tuple pattern is a pattern of its own, so `("hall", North)` ch
 
 List patterns match on how many elements a list has, and what they are:
 
-| Pattern | Matches |
-| --- | --- |
-| `[]` | An empty list |
-| `[x]` | A list with exactly one element |
-| `[x, y]` | Exactly two elements |
-| `[first \| rest]` | At least one element. `rest` is the list of the remaining ones, possibly empty |
-| `[a, b \| rest]` | At least two elements |
+- `[]` matches an empty list.
+- `[x]` matches a list with exactly one element.
+- `[x, y]` matches exactly two elements.
+- `[first | rest]` matches at least one element. `rest` is the list of the remaining ones, possibly empty.
+- `[a, b | rest]` matches at least two elements.
 
 Splitting what the player typed into words gives a list of strings, which is exactly what our parser needs:
 
@@ -8537,7 +8666,32 @@ The compiler can't know which keys a map will have at runtime, so a missing key 
 
 ### Ranges
 
-A range pattern takes a `Range` value apart into its two ends:
+When the matched value is a number, a range pattern checks whether the number is inside the range. That makes the `health` function from the [Guards](#guards) section shorter:
+
+```kex filename="health_ranges.kex"
+let health(hp: Integer) -> String do
+  match hp do
+    _..0  => "You are dead."
+    1..30 => "You are badly hurt (${hp} HP)."
+    _     => "You feel fine."
+  end
+end
+
+main do
+  [-5, 0, 30, 64].each { |hp| IO.printLine(health(hp)) }
+end
+```
+
+```output filename="OUTPUT"
+You are dead.
+You are dead.
+You are badly hurt (30 HP).
+You feel fine.
+```
+
+Both ends belong to the range, and `_` leaves an end open, so `_..0` is "zero or less". The ends have to be literals; for anything calculated, use a guard such as `n when n.in?(low..high)`. Characters work too: `'a'..'z'` matches a lowercase letter. The compiler doesn't add ranges up, so finish with a catch-all arm even if yours cover every number.
+
+When the matched value is itself a `Range`, the same pattern takes it apart into its two ends instead:
 
 ```kex filename="dice.kex"
 let describeRange(r: Range<Integer>) -> String do
@@ -8558,8 +8712,7 @@ a standard dice roll
 anything from 2 to 12
 ```
 
-> [!IMPORTANT]
-> **A range pattern matches a range, not the numbers inside it.** The compiler doesn't catch the mistake yet: `1..6 =>` in a `match` on an `Integer` compiles, then stops the program when it runs. To check whether a number falls between two values, use a guard as `health` did above: `n when n.in?(1..30)`.
+Here `(1..6)` only matches the range `1..6` itself, not a smaller range inside it, and `low` and `high` are bound to the ends of any other range.
 
 ### Type patterns
 
@@ -8678,8 +8831,8 @@ let health(_) = "You feel fine."                 #        guard: match on the pa
 
 Use a `match` with guards in the function's body instead, as `health` did earlier.
 
-> [!CAUTION]
-> The compiler checks that clauses on constructors cover every case, just like a `match`: forget `Square` and you get ``non-exhaustive clauses of `area`: missing case(s) Square of Shape``. Clauses on literals such as numbers or strings are not checked yet, and a call that none of them matches stops the program at runtime. Finish those with a catch-all clause like `itemIn(_)`.
+> [!NOTE]
+> The clauses of a function have to cover every case, just like the arms of a `match`. Forget `Square` in an `area` function and you get ``non-exhaustive clauses of `area`: missing case(s) Square of Shape``. Numbers and strings have endless possibilities, so clauses on those need a catch-all at the end. Without the last clause of `itemIn`, the error is ``non-exhaustive clauses of `itemIn`: no clause takes itemIn(_)``.
 
 ## Patterns in `let`
 
@@ -8896,7 +9049,7 @@ Every program so far did one thing at a time. Real programs rarely have that lux
 Kex takes its answer from [Erlang](https://en.wikipedia.org/wiki/Erlang_(programming_language)) and runs on the same virtual machine, [BEAM](https://en.wikipedia.org/wiki/BEAM_(Erlang_virtual_machine)). Work is split into **processes**: small, isolated workers that share no memory and talk to each other only by sending messages. This is called the [actor model](https://en.wikipedia.org/wiki/Actor_model). A BEAM process is not an operating-system process or thread. It costs a few kilobytes, so a program can easily run hundreds of thousands of them.
 
 > [!NOTE]
-> The examples in this chapter run on the BEAM backend, which is what a plain `kex file.kex` uses. The tree-walking interpreter (`kex -R`) supports most of the basics, but it does not isolate processes the same way. Its limits on supervisors are listed with them.
+> The examples in this chapter run on the BEAM backend, which is what a plain `kex file.kex` uses. The tree-walking interpreter (`kex -R`) runs the basics, such as messages, timeouts and tasks, but [monitors](#when-a-process-fails) and [links](#links) have no effect there, and its [supervisors](#supervisors) are limited.
 
 ## Spawning a process
 
@@ -8939,7 +9092,7 @@ main do
   end
 
   tickets = 50
-  Task.sleep(100.millisecond)
+  Task.sleep(500.millisecond)
   IO.printLine("Outside: ${tickets}")
 end
 ```
@@ -8972,7 +9125,7 @@ end
 Hello, Ada!
 ```
 
-`receive` looks like `match`, and works like it, with one difference: when the mailbox is empty, it waits until a message arrives. Here the single arm `name => ...` matches anything, and binds the message to `name`.
+`receive` looks like `match`, with two differences. When no message in the mailbox matches any of its arms, it waits until one that does arrives. And its arms can't have `when` guards, so check a condition inside the arm instead. Here the single arm `name => ...` matches anything, and binds the message to `name`.
 
 `send` never waits and never fails. It drops the message into the mailbox, even when the receiver has already finished. A sent message is not a proof that anyone read it.
 
@@ -9017,7 +9170,7 @@ main do
   printer.send(SwitchOff)
   printer.send(Print("Zoë"))
 
-  Task.sleep(100.millisecond)
+  Task.sleep(500.millisecond)
   IO.printLine(printer.alive?)
 end
 ```
@@ -9810,7 +9963,7 @@ true
 false
 ```
 
-This example also shows that `==` compares records by their contents. `a` and `b` were created separately, but every field matches, so they are equal. `c` has a different level, so it is not.
+This example also shows that `==` compares records by their contents. `a` and `b` were created separately, but every field matches, so they are equal. `c` has a different level, so it is not. (A type can also bring its own idea of equality, by implementing [`Comparable`](../traits/#comparable).)
 
 ## Functions with `make`
 
@@ -9913,7 +10066,7 @@ BEOWULF: Hurray! (x3)
 
 The type is declared once above the clauses, but with a different arrow: `:>` means the receiver is implicit, so `Integer -> String` only lists the parameters after `this`. You can read `cheer :> Integer -> String` as "called on a hero, `cheer` takes an `Integer` and returns a `String`". A single-clause function doesn't need a declaration, since its `let` line already carries the types.
 
-The clauses of `cheer` match on its parameter. To match on the receiver itself, write `@` followed by a pattern in place of the first parameter:
+The clauses of `cheer` match on its parameter. To match on the receiver itself, the hero in front of the dot, write a pattern with an `@` in front of it:
 
 ```kex filename="status.kex"
 record Hero do
@@ -9942,7 +10095,9 @@ Gilgamesh is ready.
 Mulan has fallen.
 ```
 
-`@Hero { name, health: 0 }` is the clause for fallen heroes, and it binds the hero's `name` on the way. The record patterns inside work exactly as in the [Pattern matching chapter](../patterns/#records), and `@` takes any other pattern too: in a `make` block for lists, `let secondItem(@[_, x | _]) = Just(x)` works on any list with at least two elements.
+`@Hero { name, health: 0 }` is the clause for fallen heroes, and it binds the hero's `name` on the way. The `@` is what makes it the receiver. Without it, the pattern would stand for an argument, as the `0` of `cheer(0)` does, and `status` doesn't take any. When a function has both, the receiver comes first: `let cheer(@Hero { health: 0 }, times) = ...`.
+
+The record patterns inside work exactly as in the [Pattern matching chapter](../patterns/#records), and `@` takes any other pattern too: in a `make` block for lists, `let secondItem(@[_, x | _]) = Just(x)` works on any list with at least two elements.
 
 ### Plain functions or `make`
 
@@ -9984,7 +10139,9 @@ main do
 end
 ```
 
-The real benefit of `make` is that the function belongs to the type. Two types can have functions with the same name, and the receiver decides which one runs:
+So why bother with `make`? Inside it you get `this` and `@`, along with `New` and `new`, which [make updated copies](#updating-records) of the receiver. It also keeps the functions about one type together, and it is how a type implements a [trait](../traits/).
+
+Either way, two types can have functions with the same name. The value in front of the dot decides which one runs:
 
 ```kex filename="introductions.kex"
 record Hero do
@@ -10983,7 +11140,7 @@ No answer: Timeout
 97 tickets left
 ```
 
-`within:` also takes a `Duration`, so `within: 1.second` works too.
+Both also take a `Duration`, so `within: 1.second` and `.within(2.second)` work too.
 
 Look closely at the numbers. The first call gave up after 100 milliseconds, but the office still sold that ticket: the second call answered `98`, not `99`. A timeout only means that the answer didn't arrive in time. It doesn't mean the request was ignored.
 
@@ -11224,7 +11381,7 @@ main do
 end
 ```
 
-Run it, and the program keeps running until you stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd>:
+Run it, and the program keeps running until you stop it with **Ctrl+C**:
 
 ```output filename="EXAMPLE OUTPUT"
 Listening on http://127.0.0.1:48213
@@ -11488,7 +11645,7 @@ The port changes from run to run. The handle has the type `Server.Running`. This
 
 `stop` shuts down gracefully: it stops accepting new connections and gives running handlers a grace period (ten seconds by default) to finish. The report says how many requests completed and how many had to be cut off.
 
-The server is bounded by default: it reads at most 10 MiB of request body and runs at most 1024 handlers at once. `HTTP.start` and `HTTP.serve` accept a `ServerOptions` record as a third argument to change these limits. The [Networking](../networking/) chapter shows how to call this server from Kex with an HTTP client.
+The server is bounded by default: it reads at most 10 MiB of request body and runs at most 1024 handlers at once. `HTTP.start` and `HTTP.serve` accept a `ServerOptions` record as a third argument to change these limits. A route that expects large uploads can also read the body piece by piece instead of all at once: add it with `streaming: true` (`kex -s Router.route` shows an example). The [Networking](../networking/) chapter shows how to call this server from Kex with an HTTP client.
 
 Continue with [Networking](../networking/).
 
@@ -11706,7 +11863,7 @@ end
 
 ### What streams can't do
 
-A stream doesn't know how long it is, and finding out might take forever. So the functions which need to see every element, like `count`, `sum`, `sort` or indexing, are not defined for streams. This example won't compile:
+A stream doesn't know how long it is, and finding out might take forever. So the functions which need to see every element, like `count`, `sum`, `sort` or indexing, are not defined for streams. Neither are `first`, `find` and `takeWhile`: a stream has `map`, `filter`, `drop`, `take` and `each`, and the rest is for lists. This example won't compile:
 
 ```kex filename="stream_count.kex"
 main do
@@ -11754,7 +11911,7 @@ None : Optional
 true
 ```
 
-The same `take(2)` returned different names each time. Reading a feed consumes it. `pull` reads a single element, as an `Optional`, since the feed might have run out. `spent?` tells whether it has.
+The same `take(2)` returned different names each time. Reading a feed consumes it. `pull` reads a single element, as an `Optional`, since the feed might have run out. `spent?` tells whether it has, but only after a read came back empty: right after pulling Eve, the feed doesn't know yet that she was the last.
 
 `map`, `filter` and `drop` work on feeds as well, but they don't make a copy. The new feed reads from the same source:
 
@@ -12577,7 +12734,7 @@ false
 Without escaping, `1+1` would mean "one or more `1`s followed by a `1`" and would match `11=2` as well. `Regex.quote` does the same escaping when you need the escaped text itself.
 
 > [!CAUTION]
-> Only the raw `` regex`...` `` form is checked while compiling. An interpolated `` regex$`...` `` is built while the program runs, so test those patterns.
+> Only the raw `` regex`...` `` form is checked while compiling. An interpolated `` regex$`...` `` is built while the program runs, and a broken one stops the program with a runtime error, so test those patterns.
 
 ## Tagged literals
 
@@ -12598,7 +12755,7 @@ end
 SALE!
 ```
 
-The name and the backtick must touch: `` shout `sale` `` with a space would be two separate expressions.
+The name and the backtick must touch: `` shout `sale` `` with a space is a syntax error, since the compiler takes the string for an argument without its parentheses.
 
 Define a pure function named `validate` plus the tag's capitalized name (`validateShout` for `shout`), and the compiler runs it on every such literal while compiling. It returns a list of issues, and a fatal issue stops the build:
 
@@ -12805,7 +12962,7 @@ Binding names must start with a letter or `_`, although starting with `_` is res
 | `y` | - | ✅ |
 | `hello_world2` | - | ✅ |
 | `A` | Single capital letters are reserved for types (see later) | ❌ |
-| `Something` | Identifiers starting with capital letters are used for types, not bindings | ❌ |
+| `Something` | Valid, but discouraged: names like this are used for types | ✅ |
 | `1more` | Cannot start with a number | ❌ |
 | `.aaa` | Cannot start with a dot | ❌ |
 | `__nice` | Valid, but discouraged | ✅ |
@@ -12879,11 +13036,9 @@ end
 
 Boolean values also come with their own operators:
 
-| Spelling | Meaning |
-| --- | --- |
-| `x && y` | Evaluates to `true` if **both** `x` **and** `y` are `true` |
-| `x \|\| y` | Evaluates to `true` if **either** `x` **or** `y` is `true` |
-| `!x` | Evaluates to `true` if `x` is `false`, or `false` if `x` is `true`. (Always the **opposite**) |
+- `x && y` evaluates to `true` if **both** `x` **and** `y` are `true`.
+- `x || y` evaluates to `true` if **either** `x` **or** `y` is `true`.
+- `!x` evaluates to `true` if `x` is `false`, or `false` if `x` is `true`: always the **opposite**.
 
 These operators allow the creation of complex expressions, which can be embedded into each other, if needed. `()` are used to define evaluation order.
 
@@ -13048,6 +13203,8 @@ end
 ```output filename="OUTPUT"
 one
 ```
+
+`_` matches anything, so the last arm catches every number the others didn't. The arms have to cover every possible value: without `_`, the compiler would refuse this `match`.
 
 Just like in `if`...`else`, the match arms return their values as the result of `match` itself.
 
@@ -13602,11 +13759,11 @@ This works because `FS.File` and `ENV` are capabilities, and the standard librar
 A stand-in is just a record value: there is no global state to reset, and it cannot leak into the next case. The flip side is that it cannot change either, so writing to a `Mock.Files` fails with a `WriteFailed` error instead of storing anything.
 
 > [!NOTE]
-> Checking that `greet` printed the right text would need capturing its output. Here the output simply shows up in the test run. If you need to assert on text, it is usually easier to split the function in two: a pure one which builds the text, and a tiny `foul` one which prints it, as you'll see with `report` in [A complete command-line program](../walkthrough/).
+> These two cases don't check what `greet` printed, the output simply shows up in the test run. To check it, capture it: call `Mock.IO.start` in a `before` hook and `Mock.IO.stop` in an `after` hook, then compare `Mock.IO.output` with the text you expect. It is often easier to split the function in two, though: a pure one which builds the text, and a tiny `foul` one which prints it, as you'll see with `report` in [A complete command-line program](../walkthrough/).
 
 ### Files that change
 
-When a test needs to write a file and read it back, a read-only `Mock.Files` won't do. `Mock.FS` is different: it is a single in-memory filesystem shared by the whole spec run, and `FS.File` uses it automatically in spec files, without a `with`. Let's write a guestbook:
+When a test needs to write a file and read it back, a read-only `Mock.Files` won't do. `Mock.FS` is different: it holds files in memory for the whole spec run, and `FS.File` reads and writes the files you declared there, without a `with`. Let's write a guestbook:
 
 ```kex filename="guestbook.kex"
 using FS
@@ -13658,6 +13815,9 @@ the guestbook
 ```
 
 The last case proves the cleanup works: Ada signed the guestbook in the previous case, but the book starts fresh again. And no `guestbook.txt` ever appeared on the disk.
+
+> [!CAUTION]
+> **`Mock.FS` is not a sandbox.** Only the files you declared live in memory. Reading or writing any other path goes to the real disk. If the code under test creates a file, declare it first, even if it's empty: `Mock.FS.files({ "guestbook.txt": "" })`.
 
 ### Mocks are for tests only
 
@@ -13780,7 +13940,7 @@ false
 
 The result of `+` is shown in the unit of its left side: `1.hour + 30.minute` is `1.5 h`, while `30.minute + 1.hour` is `90.0 min`. They are the same amount of time, written differently.
 
-Durations compare with the usual `<`, `>`, `<=` and `>=`. `*` and `/` take a plain number, on the right: `rest * 2` works, `2 * rest` doesn't.
+Durations compare with the usual `<`, `>`, `<=` and `>=`. Multiply one by a plain number on either side (`rest * 2` or `2 * rest`), or divide it by one: `rest / 2`.
 
 To get a number back out of a duration, ask for it in the unit you need:
 
@@ -13806,7 +13966,7 @@ end
 PT1H30M
 ```
 
-The units themselves are the `TimeUnit` type, and they are always written with that name in front: `TimeUnit.Hour`, never a bare `Hour`. That way they never get mixed up with an `Hour` of your own.
+The units themselves live in the `TimeUnit` module, and they are always written with that name in front: `TimeUnit.Hour`, never a bare `Hour`. That way they never get mixed up with an `Hour` of your own.
 
 `iso` writes the [ISO 8601 duration](https://en.wikipedia.org/wiki/ISO_8601#Durations) form, which is what most protocols and APIs expect.
 
@@ -14052,7 +14212,7 @@ Two hours of strudel before the fireworks. Sounds like a plan.
 
 ### Comparing instants
 
-The same moment can be written with different offsets. `==` compares values field by field, so it says they differ. To ask whether two values are the same moment, use `compare` or compare their `epochSeconds`:
+The same moment can be written with different offsets. `==`, `<`, `>`, `before?` and `after?` all compare the moments, not the way they are written:
 
 ```kex filename="same_instant.kex"
 main do
@@ -14061,22 +14221,53 @@ main do
 
   IO.printLine(budapest == london)
   IO.printLine(budapest.compare(london))
-  IO.printLine(budapest.epochSeconds == london.epochSeconds)
+  IO.printLine(budapest.offset == london.offset)
   IO.printLine(budapest.epochSeconds)
 end
 ```
 
 ```output filename="OUTPUT"
-false
-Equal
 true
+Equal
+false
 1798750800
 ```
 
-`epochSeconds` counts the seconds since the [Unix epoch](https://en.wikipedia.org/wiki/Unix_time), January 1st 1970 at UTC. `<`, `>`, `before?` and `after?` compare moments too, whatever offsets they are written with. Only `==` looks at the fields.
+When it's ten in Budapest, it's nine in London, so the two are equal. If you need to know whether they are also written the same way, compare their `offset` too. `epochSeconds` counts the seconds since the [Unix epoch](https://en.wikipedia.org/wiki/Unix_time), January 1st 1970 at UTC, so it is the same number for both.
+
+### Time zones
+
+An offset like `+01:00` is not a time zone. Budapest is `+01:00` in winter and `+02:00` in summer, and a `DateTime` only remembers the offset it was given. To find the right offset for a date, ask the zone itself. `TimeZone.named` looks one up by its name in the [tz database](https://en.wikipedia.org/wiki/Tz_database), which is a region and a city:
+
+```kex filename="zones.kex"
+using TimeZone
+
+main do
+  let budapest = TimeZone.named("Europe/Budapest").try
+  let newYork = TimeZone.named("America/New_York").try
+  let evening = Time.of(22, 0, 0).try
+
+  let winterParty = budapest.dateTime(Date.of(2026, 12, 31).try, evening)
+  let summerParty = budapest.dateTime(Date.of(2026, 7, 1).try, evening)
+
+  IO.printLine(winterParty)
+  IO.printLine(summerParty)
+  IO.printLine(winterParty.at(newYork))
+  IO.inspect(TimeZone.named("Budapest"))
+end
+```
+
+```output filename="OUTPUT"
+2026-12-31T22:00:00+01:00
+2026-07-01T22:00:00+02:00
+2026-12-31T16:00:00-05:00
+Error(UnknownZone("Budapest")) : Result<?, TimeError>
+```
+
+`dateTime` turns a local date and time into a moment, with the offset the zone has on that day. `at` goes the other way: it shows a moment on that zone's clocks. The zones aren't in the prelude, and passing one to `at` needs the `using TimeZone` at the top.
 
 > [!CAUTION]
-> An offset like `+01:00` is not a time zone. Budapest is `+01:00` in winter and `+02:00` in summer, and the rules for switching have changed many times in history. A `DateTime` only remembers the offset it was given. Don't use today's offset to calculate a local time months from now.
+> **Don't use today's offset to calculate a local time months from now.** The clocks may change in between. Keep the zone's name, and let `dateTime` find the offset for the day you need.
 
 ## Formatting and parsing
 
@@ -14232,8 +14423,9 @@ main do
 
   IO.printLine(speed)
   IO.printLine(speed.to(String, format: Number.format`#.00`))
+  IO.printLine((36.kilometer / 1.hour).to(String, in: Meter / TimeUnit.Second).or(""))
   IO.printLine(1.kilometer + 300.meter)
-  IO.printLine(5000.meter.to(String, in: Kilo(Meter)).or(""))
+  IO.printLine(5000.meter.to(String, in: kilo(Meter)).or(""))
   IO.printLine(0.7.liter)
 end
 ```
@@ -14241,12 +14433,15 @@ end
 ```output filename="OUTPUT"
 10.438413361169102 m/s
 10.44 m/s
+10.0 m/s
 1.3 km
 5.0 km
 0.7 L
 ```
 
-Dividing a length by a time gives a speed, measured in meters per second. Kex keeps track of the dimensions for you. It's the same `Number.format` you saw in the [Strings chapter](../strings/#formatting-output).
+Dividing a length by a time gives a speed. Kex keeps track of the dimensions for you, and `in:` picks the unit to show the result in. Units combine just like the measures do: `Meter / TimeUnit.Second` is meters per second, and `kilo(Meter)` is the kilometer (`mega`, `milli` and the other prefixes work the same way). Asking for a length in watts doesn't compile.
+
+`format:` controls the digits. It's the same `Number.format` you saw in the [Strings chapter](../strings/#formatting-output).
 
 Data sizes come in two families: `KB` is 1000 bytes, while `KiB` is 1024. Both count bytes underneath, so they convert freely:
 
@@ -14469,7 +14664,7 @@ I am Beowulf. I am Beowulf.
 Inside a trait, `this` is whichever value the function was called on, so `this.introduce` (or `@introduce`) calls the implementing type's own `introduce`. `Hero` only wrote `introduce` and got `bow` and `introduceTwice` with it. `Dragon` wrote its own `bow`, which replaces the default.
 
 > [!TIP]
-> **Keep the required part of a trait small.** Every required function is work for each implementing type. Ask for the one or two operations that really differ between types, and build the rest as defaults on top of them. The standard library's `Comparable` asks for a single function and gives back seven.
+> **Keep the required part of a trait small.** Every required function is work for each implementing type. Ask for the one or two operations that really differ between types, and build the rest as defaults on top of them. The standard library's `Comparable` asks for a single function, and gives back every comparison operator and more.
 
 ## Several traits
 
@@ -14519,6 +14714,49 @@ true
 
 The first `make Hero` block has no `implement:` at all, it just adds `levelUp`. The second one keeps both contracts. Splitting them this way makes it easy to see which functions belong to which trait.
 
+### Traits that build on other traits
+
+Sometimes a contract only makes sense on top of another one. A challenge starts with an introduction, so whoever is `Fighting` should be `Introducing` too. `require:` says exactly that:
+
+```kex filename="challenge.kex"
+trait Introducing do
+  introduce :> String
+end
+
+trait Fighting, require: Introducing do
+  attack :> Integer
+
+  let challenge -> String = "${@introduce} Prepare to lose ${@attack} health!"
+end
+
+record Hero do
+  name : String
+end
+
+make Hero, implement: Fighting do
+  let introduce -> String = "I am ${@name}."
+  let attack -> Integer = 40
+end
+
+foul announce(someone: Introducing) do
+  IO.printLine("The herald says: ${someone.introduce}")
+end
+
+main do
+  let beowulf = Hero { name: "Beowulf" }
+
+  IO.printLine(beowulf.challenge)
+  announce(beowulf)
+end
+```
+
+```output filename="OUTPUT"
+I am Beowulf. Prepare to lose 40 health!
+The herald says: I am Beowulf.
+```
+
+`challenge` can call `introduce`, because every `Fighting` type is guaranteed to have it. The `make` block only names `Fighting`, but it signs both contracts: it has to define `introduce` as well, and in return `announce` accepts the hero as an `Introducing` value. Leave `introduce` out, and the compiler reports `Missing required function 'introduce'`.
+
 ## Traits from the standard library
 
 The standard library is built on the same mechanism. Numbers, strings, lists and maps get many of their functions by implementing traits, and your own types can join in. Some of the most useful ones:
@@ -14526,7 +14764,7 @@ The standard library is built on the same mechanism. Numbers, strings, lists and
 | Trait | Required | You get |
 | --- | --- | --- |
 | `Showable` | `showValue :> String` | Your own text in `IO.printLine` and `"${...}"` interpolation |
-| `Comparable` | `compare :> This -> Ordering` | `<`, `>`, `<=`, `>=`, `max`, `min`, `clamp`, and sorting |
+| `Comparable` | `compare :> This -> Ordering` | `<`, `>`, `<=`, `>=`, `==`, `!=`, `max`, `min`, `clamp`, and sorting |
 | `Monoid` | `identity :> This`, `combine :> This -> This` | `repeat`, and a common shape for "adding things up" |
 | `Enumerable` | `reduce`, `items` (see below) | `count`, `any?`, `find`, `map`, `filter`, `sortBy`, `sum`, ... |
 | `Blankable` | `blank? :> Bool` | `present?` |
@@ -14612,6 +14850,7 @@ trait Comparable do
   let clamp(low, high) = this.max(low).min(high)
   let <(other) -> Bool = this.compare(other) == Less
   let >(other) -> Bool = this.compare(other) == Greater
+  let ==(other) -> Bool = this.compare(other) == Equal
   let <=(other) -> Bool = this.compare(other) != Greater
   let >=(other) -> Bool = this.compare(other) != Less
 end
@@ -14654,6 +14893,39 @@ Gilgamesh
 
 Once `compare` exists, `<`, `max` and `sort` all work on heroes, without writing any of them.
 
+`==` comes from `compare` as well. Without `Comparable`, two records are equal when all their fields are. With it, they are equal when they compare `Equal`, even if some fields differ. See what happens when we only compare levels:
+
+```kex filename="equal_heroes.kex"
+record Hero do
+  name : String
+  level : Integer = 1
+end
+
+make Hero, implement: Comparable do
+  let compare(other: This) -> Ordering = @level.compare(other.level)
+end
+
+main do
+  let beowulf = Hero { name: "Beowulf", level: 4 }
+  let anna = Hero { name: "Anna", level: 4 }
+
+  IO.printLine(beowulf == anna)
+  IO.printLine([beowulf].contains?(anna))
+  IO.printLine([beowulf, anna].uniq.map(&.name))
+end
+```
+
+```output filename="OUTPUT"
+true
+true
+["Beowulf"]
+```
+
+`uniq` dropped Anna, because she counts as a second Beowulf.
+
+> [!CAUTION]
+> **Only return `Equal` for values your program may treat as the same.** That's why `ranking.kex` goes on to compare the names when the levels match. If you only want to sort by level now and then, leave `Comparable` alone and write `heroes.sortBy(&.level)`.
+
 ### Monoid
 
 The Records chapter defined `+` for gold coins. Adding things up is such a common pattern that it has a name in mathematics: a [monoid](https://en.wikipedia.org/wiki/Monoid) is a type with an "empty" value (`identity`) and a way to `combine` two values into one:
@@ -14693,6 +14965,8 @@ backpack
 `repeat` is a default function of `Monoid`, so `Gold` got it for free. Integers (with `+`), strings (with concatenation) and lists (with appending) are monoids in the standard library too. The same idea, combining many values with nothing more than `identity` and `combine`, works for all of them.
 
 `combine` doesn't replace the `+` operator from the Records chapter. A type can have both, and `+` can simply call `combine`. Implementing `Monoid` is what lets generic code, such as `repeat`, add up values it knows nothing else about.
+
+If you look `Monoid` up with `kex -s Monoid`, you'll only find `identity` in it. `combine` belongs to a smaller trait, `Semigroup`, which `Monoid` [requires](#traits-that-build-on-other-traits).
 
 ### Enumerable
 
@@ -14882,6 +15156,7 @@ Traits describe what one value can do. To swap an effectful service, such as the
 | `let bow -> String = ...` (in a trait) | A default function, which implementations may replace |
 | `make Hero, implement: Introducing do` | `Hero` implements `Introducing` |
 | `implement: Introducing, Fighting` | Implements several traits at once |
+| `trait Fighting, require: Introducing do` | Every `Fighting` type must be `Introducing` too |
 | `this` / `@introduce` (in a trait) | The receiver, whatever its type |
 | `This` (in a trait) | The implementing type |
 | `someone: Introducing` | A parameter accepting any implementing type |
@@ -14899,7 +15174,7 @@ Sooner or later every program refuses to compile, or compiles and does something
 
 A few checks save a lot of time:
 
-1. **Check the version.** `kex --version` prints something like `kex 0.4.0-rc.6`. This guide follows the 0.4.0-rc.6 pre-release, and the language still changes between releases. An older or newer toolchain may reject a valid example.
+1. **Check the version.** `kex --version` prints something like `kex 0.4.0-rc.7`. This guide follows the 0.4.0-rc.7 pre-release, and the language still changes between releases. An older or newer toolchain may reject a valid example.
 2. **Read the first error first.** One mistake can cause several follow-up errors. Fix the first one and compile again.
 3. **Type-check without running.** `kex -C file.kex` runs the checks only and prints `No errors found.` when it is happy.
 4. **Look things up.** `kex -s List` lists everything a module offers, `kex -s List.find` explains a single function with examples, and `kex -s find` searches every module for a name.
@@ -15010,6 +15285,8 @@ None : Optional
 the host
 ```
 
+A close relative appears in `each` and `times`: ``the result of this block is thrown away, so the failure would be lost``. These functions ignore what their block returns, so a `.try` in it would fail without anybody noticing. Handle the failure inside the block, or use a function that keeps the results, like `map`.
+
 ## Habits from other languages
 
 Kex borrowed its looks from Ruby, but a lot of Ruby (and other languages) does not carry over. These are the usual suspects:
@@ -15022,7 +15299,7 @@ Kex borrowed its looks from Ruby, but a lot of Ruby (and other languages) does n
 | `1 -> "one"` in a `match` | `expected '=>' in match clause, got ->` | `1 => "one"` |
 | `x == 1 ? "a" : "b"` | ``expected ')' after arguments, got ?`` (inside a call) | `x == 1 then "a" else "b"` |
 | `5.sec` | ``undefined function `sec` for `Integer` `` | `5.second` (see [Time and units](../time/)) |
-| `let next = 1` | `` `next` is a reserved keyword in Kex, so it cannot name a function. Rename it `` | another name |
+| `let next = 1` | `` `next` is a reserved keyword in Kex, so it cannot name a variable. Rename it `` | another name |
 
 The `&` and `~` shorthands have their own list of Ruby spellings in [Blocks and small DSLs](../blocks/), for example `map(&double)`, which is `map(~double)` in Kex.
 
@@ -15222,9 +15499,9 @@ end
 "the host" : String
 ```
 
-**Why:** with UFCS, `guests.first` simply calls the function `first` that fits the argument best, and your own top-level `first` for `[String]` beats the standard library's generic one. No error, no warning, and suddenly `first` doesn't return an `Optional` anymore. In bigger programs the result can be a type error that mentions some unrelated standard-library type, or a crash deep inside a `List` function.
+**Why:** with UFCS, `guests.first` simply calls the function `first` that fits the argument best, and your own `first`, written for `[String]`, is a closer match than the standard library's, which takes a list of anything. No error, no warning, and suddenly `first` doesn't return an `Optional` anymore. `[1, 2].first` still does, since your function doesn't take integers, which makes the surprise even harder to spot. Often the first sign is a type error at some distance: `guests.first.or("nobody")` now complains that `or` got a `String`.
 
-**Fix:** give your functions specific names: `firstGuest`, `guestCount`, `guestName`. Be careful with short, common words (`first`, `count`, `name`, `path`, `contains?`, `parse`) and with names of standard-library modules (`File`, `Node`, `Date`) for your records. `kex -s first` shows you whether a name is already taken.
+**Fix:** give your functions specific names: `firstGuest`, `guestCount`, `guestName`. Be careful with short, common words (`first`, `count`, `contains?`, `parse`). `kex -s first` shows you whether a name is already taken.
 
 ### "ambiguous name ..., imported from both ..."
 
@@ -15247,7 +15524,7 @@ end
 
 **Why:** two `using` lines brought the same name into scope, and the compiler won't guess which one you meant.
 
-**Fix:** import only what you need with `using Hungarian, only: [...]` or `except: [...]`, or call the qualified name, `Hungarian.greeting`. See [Modules](../modules/).
+**Fix:** make sure only one of the two lines brings the name in. `using German, except: [greeting]` leaves it out, and so does an `only: [...]` list without it. You can still reach the other one by its full name, `German.greeting`. Writing the full name while both `using` lines stay as they are doesn't help: the error is about the imports, not the call. See [Modules](../modules/).
 
 ### "module not found in source roots"
 
@@ -15292,6 +15569,8 @@ cannot open a client: Net.NetError { kind: UnsupportedBackend, message: "HTTP cl
 
 **Fix:** run network code without `-R`. See [Networking](../networking/).
 
+Calls to Erlang modules, like `BEAM.lists.reverse`, don't work in the interpreter either. To find such calls before running anything, ask for a list with `kex --features -R file.kex`.
+
 ## Streams
 
 ### A stream that never finishes
@@ -15324,13 +15603,13 @@ See [Streams and feeds](../streams/) for more.
 
 ## Building
 
-### "prebuilt standard library is missing"
+### "prebuilt runtime artifacts are missing"
 
-`kex -c` stops with `error: prebuilt standard library is missing; rebuild or reinstall the Kex toolchain`.
+`kex -c` stops with `error: prebuilt runtime artifacts are missing; rebuild or reinstall the Kex toolchain`, or with the same message about the `prebuilt standard library`.
 
-**Why:** the compiler copies the compiled standard library it ships with into the output directory, and it couldn't find it. The `-o` directory is not the cause: `kex -c -o build` creates `build` when it doesn't exist yet. The install is broken or incomplete.
+**Why:** the compiler copies the compiled runtime and standard library it ships with into the output directory, and it couldn't find them. The `-o` directory is not the cause: `kex -c -o build` creates `build` when it doesn't exist yet. The install is broken or incomplete.
 
-**Fix:** reinstall the compiler, for example with `tey kex install 0.4.0-rc.6`, and check that `tey kex which` points to it.
+**Fix:** reinstall the compiler, for example with `tey kex install 0.4.0-rc.7`, and check that `tey kex which` points to it.
 
 ### Don't silence the checker
 
@@ -15343,7 +15622,7 @@ When the cause isn't obvious, make the program smaller until it is. Suppose a pr
 1. Replace the file read with a literal string. If the problem is still there, it's in parsing or reporting. If it's gone, look at the file.
 2. Add type annotations where a value's type is unclear. A wrong guess about a type usually turns into a clear error message right where you guessed.
 3. Run `kex -C` to see whether the problem is found while checking or only at runtime.
-4. Compare `kex file.kex` with `kex -R file.kex`. A difference points to one of the backend gaps above.
+4. Compare `kex file.kex` with `kex -R file.kex`. A difference points to one of the [backend gaps](#backends) above.
 
 Once you have found and fixed it, keep the small program as a test: put the input that failed into a `.spec.kex` file with the result you now expect (see [Testing](../testing/)). A good test fails with the old code.
 
@@ -16451,7 +16730,7 @@ end
 | `Float32` | 32 | Signed | -3.4028234663852886e38 | 3.4028234663852886e38 |
 | `Float64` | 64 | Signed | -1.7976931348623157e308 | 1.7976931348623157e308 |
 
-Floating-point values are used to represent a subset of real numbers:
+`Float` is the same type as `Float64`. Floating-point values are used to represent a subset of real numbers:
 
 ```kex
 let prec  = 0.45       # Typed as Float by default
@@ -16602,7 +16881,7 @@ Hello, Adam!
 You are 23 years old.
 ```
 
-Strings can have an arbitrary length, only constrained by the available memory. In literals, strings are defined between either `""` or \`\` (backticks) for multiline strings:
+Strings can have an arbitrary length, only constrained by the available memory. In literals, strings are written between double quotes (`"`), or between backticks (`` ` ``) for multiline strings:
 
 ```kex
 main do
@@ -16713,7 +16992,7 @@ The standard library contains many string manipulation functions; some of them w
 
 `+` allows [concatenation](https://en.wikipedia.org/wiki/Concatenation) (adding strings together), while `${}` allows [string interpolation](https://en.wikipedia.org/wiki/String_interpolation) (substituting values into text).
 
-In the above example `ch` and `ah` are characters: `ch` is the 2nd (indexing starts from 0, instead of 1), while `ah` is the 4th. Both are wrapped in the constructor `Just`, which will be explained later.
+In the above example `ch` and `e` are characters: `ch` is the 2nd (indexing starts from 0, instead of 1), while `e` is the 4th. Both are wrapped in the constructor `Just`, which will be explained later.
 
 > [!NOTE]
 > Internally comparisons between strings are done by comparing each of their characters to each other one by one. This means that comparing shorter strings will be faster than longer ones.
