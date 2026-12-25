@@ -54,7 +54,7 @@ Every release has its own copy of the guide at `/guide/<version>/`. When Kex
 cuts a release, start the next edition from the current one:
 
 ```sh
-marq copy-collection /guide/0.4.0-rc.6/ /guide/0.4.0-rc.7/ . --title Guide --unlist
+marq copy-collection /guide/0.4.0-rc.7/ /guide/0.4.0-rc.8/ . --title Guide --unlist
 ```
 
 `--unlist` keeps the old edition built and linkable but out of the header;
@@ -64,7 +64,7 @@ Theme → Site, and the Guide link on the landing page.
 
 ## Verify the guide examples
 
-The current guide is `/guide/0.4.0-rc.6/`. Its Kex examples are checked straight
+The current guide is `/guide/0.4.0-rc.7/`. Its Kex examples are checked straight
 from the Markdown, so the tested code is the published code:
 
 ```sh
@@ -73,7 +73,7 @@ kex scripts/check-guide.kex -- --kex /path/to/kex
 kex scripts/check-guide.kex -- --kex /path/to/kex servers types/result
 ```
 
-Use the 0.4.0-rc.6 toolchain, the pre-release the guide follows, both to run
+Use the 0.4.0-rc.7 toolchain, the pre-release the guide follows, both to run
 the script and as `--kex`: an older `kex` can't compile the script. Every
 ```` ```kex ```` fence is a program of its own: it must compile, a fence with
 `# ERROR: message` comments must fail with those messages, and a program
