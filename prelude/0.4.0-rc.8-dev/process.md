@@ -892,7 +892,11 @@ The standard library's handles that are processes implement it. Each one's proce
 ```kex
 let listener = TCP.bind(endpoint).try
 listener.alive?                        # => true
-Supervisor.worker { TCP.bind(endpoint).try.process }
+
+Supervisor.worker do
+  let Ok(kept) = TCP.bind(endpoint)
+  kept.process
+end
 ```
 
 Implemented by [`Process<X>`](#make-process), [`Server<X>`](#make-server), [`Net.HTTP.Server.Running`](net/http.md#make-net-http-server-running), [`Net.HTTP.WebSocket.Connection`](net/http/web_socket.md#make-net-http-websocket-connection), [`Net.Socket.TCP.TCPConnection`](net/socket/tcp.md#make-net-socket-tcp-tcpconnection), [`Net.Socket.TCP.TCPListener`](net/socket/tcp.md#make-net-socket-tcp-tcplistener), [`Net.Socket.TLS.TLSConnection`](net/socket/tls.md#make-net-socket-tls-tlsconnection), [`Net.Socket.UDP.Socket`](net/socket/udp.md#make-net-socket-udp-socket), [`Net.Socket.Unix.UnixConnection`](net/socket/unix.md#make-net-socket-unix-unixconnection), [`Net.Socket.Unix.UnixListener`](net/socket/unix.md#make-net-socket-unix-unixlistener).

@@ -602,10 +602,15 @@ Writes `content` followed by a newline.
 
 **Examples**
 
-_Stopping at the first failed write_
+_Reporting each failed write_
 
 ```kex
-rows.each { |row| handle.writeLine(row).try }
+rows.each do |row|
+  match handle.writeLine(row) do
+    Ok(_)         => ()
+    Error(reason) => IO.printError(reason)
+  end
+end
 ```
 
 #### `printLine` (foul) (from Writable)
