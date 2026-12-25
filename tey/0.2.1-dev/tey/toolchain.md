@@ -305,6 +305,12 @@ use(version: String) -> Result<Void, String>
 
 Selects an installed version, or the bundled one, and points the shim at it.
 
+### `DOWNLOAD_RETRIES` (constant)
+
+How many times `download` tries a URL again. A dropped connection, a timeout, a 429 or a 5xx is retried, so one blip on the network does not fail an install or `tey upgrade`.
+
+
+
 ### `download` (foul)
 
 ```kex
