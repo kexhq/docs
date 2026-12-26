@@ -1231,6 +1231,40 @@ Creating, listing and removing directories.
 
 Everything here uses the real filesystem, so only `foul` code can call it. Unlike `FS.File`, it is not a capability and cannot be swapped out in a test.
 
+### `within` (foul)
+
+```kex
+within(root: FilePath, relative: FilePath) -> String?
+```
+
+Returns the canonical path of `relative` inside `root`, or `None` when it would lead out of `root`.
+
+It resolves paths through `FS.File.canonical`, so a fake `FS.File` answers for it too.
+
+Use it before reading or serving a file whose name came from outside, such as an HTTP route capture, which arrives decoded and may hold `/` and `..`. It answers `None` for an absolute `relative`, one with a NUL byte, a `..` that climbs above `root`, a symlink inside `root` that points elsewhere, and a file that does not exist.
+
+**Parameters**
+
+  - `root` — the directory the file must stay inside
+  - `relative` — the file's name, relative to `root`
+
+**Returns**: the file's canonical path, or `None`
+
+**Examples**
+
+_Serving a file from a wildcard route_
+
+```kex
+match FS.Directory.within("/srv/site", context.parameter("rest").or("")) do
+  Just(path) => Response.text(200, FS.File.read(path).or(""))
+  None => Response.text(404, "not found")
+end
+```
+
+```kex
+FS.Directory.within("/srv/site", "../../etc/passwd")   # => None
+```
+
 ### `exists?` (foul)
 
 ```kex

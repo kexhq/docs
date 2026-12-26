@@ -307,7 +307,7 @@ Selects an installed version, or the bundled one, and points the shim at it.
 
 ### `DOWNLOAD_RETRIES` (constant)
 
-How many times `download` tries a URL again. A dropped connection, a timeout, a 429 or a 5xx is retried, so one blip on the network does not fail an install or `tey upgrade`.
+How many times `download` tries a URL again. A dropped connection, a timeout, a 429 or a 5xx is retried, so one blip on the network does not fail an install or `tey upgrade`. curl doubles its wait each time (1, 2, 4, 8 and 16 seconds), so five retries ride out about half a minute of GitHub answering 503; three, about seven seconds, was not enough in CI.
 
 
 

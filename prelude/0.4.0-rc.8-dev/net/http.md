@@ -260,6 +260,8 @@ An HTTP request: method, target, headers and a body of type `B`.
 
 The named and wildcard captures of the matched route, already decoded.
 
+Being decoded, a capture may hold `/` and `..`: `/user/a%2Fb` gives a `:name` of `a/b`, and a `*rest` wildcard can be `../../etc/passwd`. Never join one onto a directory yourself; `FS.Directory.within` answers the file only when it stays inside that directory. A request whose decoded capture holds a NUL byte is answered `400 Bad Request` before any handler runs.
+
 **Fields**
 
   - `parameters` : [Map](../map.md#type-map)<[String](../string.md#make-string), [String](../string.md#make-string)> (optional)
