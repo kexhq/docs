@@ -17,6 +17,8 @@ entities:
 execute(args: [String]) -> Result<RunResult, String>
 ```
 
+Runs git with `args`. A value Tey did not write itself (a URL, ref or commit from a manifest or the lockfile) goes after `--end-of-options`, so one that starts with `-` is never read as an option. Plain `--` would not do: after it, `checkout` and `archive` take a revision as a path.
+
 ### `pinRef` (foul)
 
 ```kex

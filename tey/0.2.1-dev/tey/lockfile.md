@@ -69,6 +69,12 @@ Parses the text of `tey.lock`.
 
 It is an error when the text is not JSON, the format version is not 1, the workspace or toolchain section is missing, or a package lacks the fields its source needs.
 
+### `SHA256_DIGITS` (constant)
+
+The length of a SHA-256 written in hexadecimal.
+
+
+
 ## record `Dependency`
 
 One locked package: where it came from, the exact commit or path, and its content hash.

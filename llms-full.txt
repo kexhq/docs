@@ -56727,6 +56727,8 @@ entities:
 execute(args: [String]) -> Result<RunResult, String>
 ```
 
+Runs git with `args`. A value Tey did not write itself (a URL, ref or commit from a manifest or the lockfile) goes after `--end-of-options`, so one that starts with `-` is never read as an option. Plain `--` would not do: after it, `checkout` and `archive` take a revision as a path.
+
 ### `pinRef` (foul)
 
 ```kex
@@ -56942,6 +56944,12 @@ Parses the text of `tey.lock`.
 
 It is an error when the text is not JSON, the format version is not 1, the workspace or toolchain section is missing, or a package lacks the fields its source needs.
 
+### `SHA256_DIGITS` (constant)
+
+The length of a SHA-256 written in hexadecimal.
+
+
+
 ## record `Dependency`
 
 One locked package: where it came from, the exact commit or path, and its content hash.
@@ -57084,6 +57092,14 @@ readLocal(text: String) -> Result<[LocalOverride], String>
 ```
 
 Reads the text of a `package.local.kex`: the `local("name", path: "...")` overrides that point a dependency at a local checkout. Returns an error for anything else in the file, or for a package overridden twice.
+
+### `withinPackage?`
+
+```kex
+withinPackage?(path: String) -> Bool
+```
+
+Whether `path` names something inside the package it is written in: not absolute, and with no `..` segment. An empty path is the package itself.
 
 ## type `DependencySource`
 

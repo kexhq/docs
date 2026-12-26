@@ -99,6 +99,14 @@ readLocal(text: String) -> Result<[LocalOverride], String>
 
 Reads the text of a `package.local.kex`: the `local("name", path: "...")` overrides that point a dependency at a local checkout. Returns an error for anything else in the file, or for a package overridden twice.
 
+### `withinPackage?`
+
+```kex
+withinPackage?(path: String) -> Bool
+```
+
+Whether `path` names something inside the package it is written in: not absolute, and with no `..` segment. An empty path is the package itself.
+
 ## type `DependencySource`
 
 **Variants**
