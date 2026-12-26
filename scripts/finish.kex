@@ -50,7 +50,7 @@ record Section do
   pages : [Page]
 end
 
-record Unit do
+record GeneratedUnit do
   label : String
   version : String
   generatedAt : String
@@ -101,7 +101,7 @@ end
 # Every <package>/<version>/ under generated/ that docgen wrote a
 # manifest.json for. A package's newest build is its current one: listed
 # first in llms.txt and the only one concatenated into llms-full.txt.
-foul generatedUnits(site: String) -> [Unit] do
+foul generatedUnits(site: String) -> [GeneratedUnit] do
   let dir = FS.Path.join(site, "generated")
   let packages = FS.Directory.directories(dir).or([]).sort
   return packages.into { |package|
@@ -109,11 +109,11 @@ foul generatedUnits(site: String) -> [Unit] do
       unitOf(FS.Path.join(FS.Path.join(dir, package), version))
     }
     let newest = units.map { |u| u.generatedAt }.reduce("", { |a, b| a > b then a else b })
-    units.map { |u| Unit { ...u, listed: u.generatedAt == newest } }.sortBy { |u| u.listed then 0 else 1 }
+    units.map { |u| GeneratedUnit { ...u, listed: u.generatedAt == newest } }.sortBy { |u| u.listed then 0 else 1 }
   }
 end
 
-foul unitOf(unitDir: String) -> [Unit] do
+foul unitOf(unitDir: String) -> [GeneratedUnit] do
   match FS.File.read(FS.Path.join(unitDir, "manifest.json")) do
     Error(_) => []
     Ok(body) => match JSON.parse(body) do
@@ -130,7 +130,7 @@ foul unitOf(unitDir: String) -> [Unit] do
           }
           _ => []
         end
-        [Unit { label: text(fields.get("label")), version: version, generatedAt: text(fields.get("generatedAt")), listed: false, pages: pages }]
+        [GeneratedUnit { label: text(fields.get("label")), version: version, generatedAt: text(fields.get("generatedAt")), listed: false, pages: pages }]
       end
     end
   end
@@ -144,7 +144,7 @@ foul object(value: Any) -> {String: Any} do
   end
 end
 
-foul unitSection(unit: Unit) -> Section do
+foul unitSection(unit: GeneratedUnit) -> Section do
   let mark = unit.listed then " (current)" else ""
   return Section { title: "${unit.label} ${unit.version}${mark}", pages: unit.pages }
 end
@@ -201,7 +201,7 @@ foul writeTwin(dist: String, page: Page) -> () do
   return ()
 end
 
-foul llmsFull(site: String, guide: [Page], units: [Unit]) -> String do
+foul llmsFull(site: String, guide: [Page], units: [GeneratedUnit]) -> String do
   let guideTexts = guide.into { |p| bodyOf(p, true) }
   let unitTexts = units.filter { |u| u.listed }.into { |u| u.pages.into { |p| bodyOf(p, false) } }
   return (guideTexts + unitTexts).join("\n\n---\n\n") + "\n"
