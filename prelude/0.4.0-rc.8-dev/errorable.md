@@ -31,7 +31,7 @@ end
 
 The trait for error values that carry a message, for a person to read.
 
-Implemented by [`NumberParseError.NumberParseError<T>`](#make-numberparseerror-numberparseerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`MessageError.MessageError`](#make-messageerror-messageerror), [`Crash`](#make-crash), [`Format.PatternError`](#make-format-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`TimeError`](time.md#make-timeerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
+Implemented by [`NumberParseError.NumberParseError<T>`](#make-numberparseerror-numberparseerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`MessageError.MessageError`](#make-messageerror-messageerror), [`Crash`](#make-crash), [`Format.PatternError`](#make-format-patternerror), [`EvaluationError`](evaluator.md#make-evaluationerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`TimeError`](time.md#make-timeerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
 
 ### Required functions
 

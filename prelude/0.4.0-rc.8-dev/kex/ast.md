@@ -52,7 +52,7 @@ Pass `filename` when you have one; it is recorded in every `Location`, including
 
 ```kex
 Kex.AST.parse("let double(n: Integer) -> Integer = n * 2\n")
-# => Ok(Program { schemaVersion: 2, items: [...] })
+# => Ok(Program { schemaVersion: 3, items: [...] })
 Kex.AST.parse("let x =").error?   # => true
 ```
 
@@ -60,6 +60,35 @@ _Counting a file's top-level items_
 
 ```kex
 Kex.AST.parse(source, "main.kex").map { |p| p.items.count }
+```
+
+### `parseLocated`
+
+```kex
+parseLocated(source: String) -> Result<Program, ParseError>
+parseLocated(source: String, filename: String) -> Result<Program, ParseError>
+```
+
+Parses source as `parse` does, with every expression wrapped in `Located(location, expression)`: where it was written, for a tool that reports on a construct inside a function body.
+
+The tree is otherwise `parse`'s, so a tool that does not need locations keeps using `parse` and never sees `Located`.
+
+**Parameters**
+
+  - `source` — the Kex source text
+  - `filename` — the name to report locations against; optional
+
+**Returns**: the parsed program, or why it failed
+
+**Examples**
+
+_Reporting the line of every list literal_
+
+```kex
+match expression do
+  Located(at, ListLit(_, _)) => IO.printLine("list on line ${at.line}")
+  _ => ()
+end
 ```
 
 ### `parseFile`
@@ -511,6 +540,8 @@ An expression as it was written in source.
 
 Expressions keep the syntax distinctions tools care about: a call with a receiver is its own node, `var` is distinct from `let`, and a trailing `if` can be told apart from a block `if`. To run an expression, use `Evaluator`.
 
+`Located` wraps every expression in what `parseLocated` gives, with where it was written; `parse` never gives one.
+
 **Variants**
 
   - `LitInt(Int)`
@@ -558,6 +589,7 @@ Expressions keep the syntax distinctions tools care about: a call with a receive
   - `While(Expression, [Expression])`
   - `Loop([String], [Expression])`
   - `RangeLit(Expression, Expression)`
+  - `Located(Location, Expression)`
 
 
 

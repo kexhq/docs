@@ -6,6 +6,7 @@ title: Test
 entities:
   - { kind: function, name: "describe" }
   - { kind: function, name: "it" }
+  - { kind: function, name: "skip" }
   - { kind: function, name: "before" }
   - { kind: function, name: "after" }
   - { kind: function, name: "assert" }
@@ -101,6 +102,27 @@ end
 it "trims trailing whitespace" do
   Assert.equal("hi  ".trim, "hi")
 end
+```
+
+## function `skip`
+
+```kex
+skip(label: String, reason: String) -> Void
+```
+
+Registers a test case that is not run, and why.
+
+It is reported as skipped: neither passed nor failed, so it does not fail the run, and the summary counts it apart. Use it for a case this run cannot decide, such as one an external tool checks, rather than a failing `it` that turns the suite red or a printed line that counts towards nothing.
+
+**Parameters**
+
+  - `label` — what the case would establish
+  - `reason` — why it is not run
+
+**Examples**
+
+```kex
+skip("the parser accepts every grammar rule", "checked by tey prove")
 ```
 
 ## function `before`

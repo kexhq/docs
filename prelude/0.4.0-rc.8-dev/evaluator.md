@@ -27,13 +27,13 @@ Nothing here is in scope until `using Evaluator`. On BEAM a call runs the code t
 ### `run`
 
 ```kex
-run(source: String) -> Result<Any, String>
-run(source: String, opts: EvaluatorOptions) -> Result<Any, String>
+run(source: String) -> Result<Any, EvaluationError>
+run(source: String, opts: EvaluatorOptions) -> Result<Any, EvaluationError>
 ```
 
 Evaluates a whole Kex program and returns its result.
 
-The source may declare functions, records and a `main`, as a file would, and the result is what `main` returns. A runtime error, a call the sandbox does not allow, or running past a limit comes back as an `Error` with a message. Source that does not parse currently returns `Ok(None)`.
+The source may declare functions, records and a `main`, as a file would, and the result is what `main` returns. Source that does not parse or check, a call the sandbox does not allow, running past a limit, and a failure while it runs, `die` included, come back as an `Error` saying which (`EvaluationError`).
 
 **Parameters**
 
@@ -60,13 +60,13 @@ Evaluator.run(script, EvaluatorOptions {
 ### `runExpression`
 
 ```kex
-runExpression(source: String) -> Result<Any, String>
-runExpression(source: String, opts: EvaluatorOptions) -> Result<Any, String>
+runExpression(source: String) -> Result<Any, EvaluationError>
+runExpression(source: String, opts: EvaluatorOptions) -> Result<Any, EvaluationError>
 ```
 
 Evaluates a single Kex expression and returns its value.
 
-Use it when the input is a formula: there is no `main` to write. Source that does not parse currently returns `Ok(None)`.
+Use it when the input is a formula: there is no `main` to write. It fails as `run` does.
 
 **Parameters**
 
@@ -81,13 +81,59 @@ Use it when the input is a formula: there is no `main` to write. Source that doe
 Evaluator.runExpression("1 + 2")          # => Ok(3)
 Evaluator.runExpression("[3,1,2].sort")   # => Ok([1, 2, 3])
 Evaluator.runExpression("nope()")
-# => Error("Runtime error: <eval>:2:1: runtime error: undefined function: nope")
+# => Error(CheckFailed(["1:1: undefined function: `nope`"]))
 ```
 
 _Evaluating a formula from a config file_
 
 ```kex
 Evaluator.runExpression(formula).or(0)
+```
+
+## type `EvaluationError`
+
+Why evaluated code produced no result.
+
+Each kind asks something different of the caller: wrong source (`ParseFailed`, `CheckFailed`), source that may be right but ran out of budget (`StepLimitReached`, `DepthLimitReached`), a call the options do not allow (`NotAllowed`), and a failure while it ran, a `die` included (`Failed`). `message` says it in words.
+
+**Examples**
+
+```kex
+match Evaluator.run(source) do
+  Ok(value)                         => value
+  Error(StepLimitReached(steps)) => "gave up after ${steps} steps"
+  Error(error)                      => error.message
+end
+```
+
+**Variants**
+
+  - `ParseFailed(String, Integer, Integer)`
+  - `CheckFailed([String])`
+  - `StepLimitReached(Integer)`
+  - `DepthLimitReached(Integer)`
+  - `NotAllowed(String)`
+  - `Failed(String)`
+
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
+
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+The error in words, with its line and column for a parse error.
+
+**Returns**: what went wrong
+
+**Examples**
+
+```kex
+Evaluator.ParseFailed("unexpected token: Eof", 1, 7).message
+# => "parse error at 1:7: unexpected token: Eof"
 ```
 
 ## record `EvaluatorOptions`

@@ -279,6 +279,14 @@ Returns every `--source-root` a compile of this package needs: its own source di
 sourceRootsAt(packageRoot: String) -> [String]
 ```
 
+### `sourceDirectoriesAt` (foul)
+
+```kex
+sourceDirectoriesAt(packageRoot: String) -> [String]
+```
+
+The directories `sourceRootsAt` passes, without the flags.
+
 ### `librarySources` (foul)
 
 ```kex

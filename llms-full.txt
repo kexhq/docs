@@ -25335,7 +25335,7 @@ end
 
 The trait for error values that carry a message, for a person to read.
 
-Implemented by [`NumberParseError.NumberParseError<T>`](#make-numberparseerror-numberparseerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`MessageError.MessageError`](#make-messageerror-messageerror), [`Crash`](#make-crash), [`Format.PatternError`](#make-format-patternerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`TimeError`](time.md#make-timeerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
+Implemented by [`NumberParseError.NumberParseError<T>`](#make-numberparseerror-numberparseerror), [`ReadError`](#make-readerror), [`WriteError`](#make-writeerror), [`MessageError.MessageError`](#make-messageerror-messageerror), [`Crash`](#make-crash), [`Format.PatternError`](#make-format-patternerror), [`EvaluationError`](evaluator.md#make-evaluationerror), [`FileError`](fs.md#make-fileerror), [`JSONError`](json.md#make-jsonerror), [`NetError`](net.md#make-neterror), [`OptionParseError`](option_parser.md#make-optionparseerror), [`ParseError`](parsing.md#make-parseerror), [`RegexError`](regex.md#make-regexerror), [`TemplateError`](template.md#make-templateerror), [`TimeError`](time.md#make-timeerror), [`URIError`](uri.md#make-urierror), [`ParseError`](kex/ast.md#make-parseerror), [`UnitError`](units/dynamic.md#make-uniterror).
 
 ### Required functions
 
@@ -25449,13 +25449,13 @@ Nothing here is in scope until `using Evaluator`. On BEAM a call runs the code t
 ### `run`
 
 ```kex
-run(source: String) -> Result<Any, String>
-run(source: String, opts: EvaluatorOptions) -> Result<Any, String>
+run(source: String) -> Result<Any, EvaluationError>
+run(source: String, opts: EvaluatorOptions) -> Result<Any, EvaluationError>
 ```
 
 Evaluates a whole Kex program and returns its result.
 
-The source may declare functions, records and a `main`, as a file would, and the result is what `main` returns. A runtime error, a call the sandbox does not allow, or running past a limit comes back as an `Error` with a message. Source that does not parse currently returns `Ok(None)`.
+The source may declare functions, records and a `main`, as a file would, and the result is what `main` returns. Source that does not parse or check, a call the sandbox does not allow, running past a limit, and a failure while it runs, `die` included, come back as an `Error` saying which (`EvaluationError`).
 
 **Parameters**
 
@@ -25482,13 +25482,13 @@ Evaluator.run(script, EvaluatorOptions {
 ### `runExpression`
 
 ```kex
-runExpression(source: String) -> Result<Any, String>
-runExpression(source: String, opts: EvaluatorOptions) -> Result<Any, String>
+runExpression(source: String) -> Result<Any, EvaluationError>
+runExpression(source: String, opts: EvaluatorOptions) -> Result<Any, EvaluationError>
 ```
 
 Evaluates a single Kex expression and returns its value.
 
-Use it when the input is a formula: there is no `main` to write. Source that does not parse currently returns `Ok(None)`.
+Use it when the input is a formula: there is no `main` to write. It fails as `run` does.
 
 **Parameters**
 
@@ -25503,13 +25503,59 @@ Use it when the input is a formula: there is no `main` to write. Source that doe
 Evaluator.runExpression("1 + 2")          # => Ok(3)
 Evaluator.runExpression("[3,1,2].sort")   # => Ok([1, 2, 3])
 Evaluator.runExpression("nope()")
-# => Error("Runtime error: <eval>:2:1: runtime error: undefined function: nope")
+# => Error(CheckFailed(["1:1: undefined function: `nope`"]))
 ```
 
 _Evaluating a formula from a config file_
 
 ```kex
 Evaluator.runExpression(formula).or(0)
+```
+
+## type `EvaluationError`
+
+Why evaluated code produced no result.
+
+Each kind asks something different of the caller: wrong source (`ParseFailed`, `CheckFailed`), source that may be right but ran out of budget (`StepLimitReached`, `DepthLimitReached`), a call the options do not allow (`NotAllowed`), and a failure while it ran, a `die` included (`Failed`). `message` says it in words.
+
+**Examples**
+
+```kex
+match Evaluator.run(source) do
+  Ok(value)                         => value
+  Error(StepLimitReached(steps)) => "gave up after ${steps} steps"
+  Error(error)                      => error.message
+end
+```
+
+**Variants**
+
+  - `ParseFailed(String, Integer, Integer)`
+  - `CheckFailed([String])`
+  - `StepLimitReached(Integer)`
+  - `DepthLimitReached(Integer)`
+  - `NotAllowed(String)`
+  - `Failed(String)`
+
+Implements [`Errorable`](errorable.md#trait-errorable-errorable).
+
+### Functions
+
+#### `message` (from Errorable)
+
+```kex
+message -> String
+```
+
+The error in words, with its line and column for a parse error.
+
+**Returns**: what went wrong
+
+**Examples**
+
+```kex
+Evaluator.ParseFailed("unexpected token: Eof", 1, 7).message
+# => "parse error at 1:7: unexpected token: Eof"
 ```
 
 ## record `EvaluatorOptions`
@@ -43333,6 +43379,7 @@ title: Test
 entities:
   - { kind: function, name: "describe" }
   - { kind: function, name: "it" }
+  - { kind: function, name: "skip" }
   - { kind: function, name: "before" }
   - { kind: function, name: "after" }
   - { kind: function, name: "assert" }
@@ -43428,6 +43475,27 @@ end
 it "trims trailing whitespace" do
   Assert.equal("hi  ".trim, "hi")
 end
+```
+
+## function `skip`
+
+```kex
+skip(label: String, reason: String) -> Void
+```
+
+Registers a test case that is not run, and why.
+
+It is reported as skipped: neither passed nor failed, so it does not fail the run, and the summary counts it apart. Use it for a case this run cannot decide, such as one an external tool checks, rather than a failing `it` that turns the suite red or a printed line that counts towards nothing.
+
+**Parameters**
+
+  - `label` — what the case would establish
+  - `reason` — why it is not run
+
+**Examples**
+
+```kex
+skip("the parser accepts every grammar rule", "checked by tey prove")
 ```
 
 ## function `before`
@@ -49147,7 +49215,7 @@ Pass `filename` when you have one; it is recorded in every `Location`, including
 
 ```kex
 Kex.AST.parse("let double(n: Integer) -> Integer = n * 2\n")
-# => Ok(Program { schemaVersion: 2, items: [...] })
+# => Ok(Program { schemaVersion: 3, items: [...] })
 Kex.AST.parse("let x =").error?   # => true
 ```
 
@@ -49155,6 +49223,35 @@ _Counting a file's top-level items_
 
 ```kex
 Kex.AST.parse(source, "main.kex").map { |p| p.items.count }
+```
+
+### `parseLocated`
+
+```kex
+parseLocated(source: String) -> Result<Program, ParseError>
+parseLocated(source: String, filename: String) -> Result<Program, ParseError>
+```
+
+Parses source as `parse` does, with every expression wrapped in `Located(location, expression)`: where it was written, for a tool that reports on a construct inside a function body.
+
+The tree is otherwise `parse`'s, so a tool that does not need locations keeps using `parse` and never sees `Located`.
+
+**Parameters**
+
+  - `source` — the Kex source text
+  - `filename` — the name to report locations against; optional
+
+**Returns**: the parsed program, or why it failed
+
+**Examples**
+
+_Reporting the line of every list literal_
+
+```kex
+match expression do
+  Located(at, ListLit(_, _)) => IO.printLine("list on line ${at.line}")
+  _ => ()
+end
 ```
 
 ### `parseFile`
@@ -49606,6 +49703,8 @@ An expression as it was written in source.
 
 Expressions keep the syntax distinctions tools care about: a call with a receiver is its own node, `var` is distinct from `let`, and a trailing `if` can be told apart from a block `if`. To run an expression, use `Evaluator`.
 
+`Located` wraps every expression in what `parseLocated` gives, with where it was written; `parse` never gives one.
+
 **Variants**
 
   - `LitInt(Int)`
@@ -49653,6 +49752,7 @@ Expressions keep the syntax distinctions tools care about: a call with a receive
   - `While(Expression, [Expression])`
   - `Loop([String], [Expression])`
   - `RangeLit(Expression, Expression)`
+  - `Located(Location, Expression)`
 
 
 
@@ -56436,6 +56536,14 @@ Returns every `--source-root` a compile of this package needs: its own source di
 ```kex
 sourceRootsAt(packageRoot: String) -> [String]
 ```
+
+### `sourceDirectoriesAt` (foul)
+
+```kex
+sourceDirectoriesAt(packageRoot: String) -> [String]
+```
+
+The directories `sourceRootsAt` passes, without the flags.
 
 ### `librarySources` (foul)
 
