@@ -235,6 +235,8 @@ An HTTP response: status, headers and a body of type `B`.
 
 The `Response` builders take any Integer status, but HTTP carries only `100..599`. When a handler returns a response whose status is outside that range, the server sends `500 Internal Server Error` in its place. It does the same for a response it cannot send as it is: a bare `101`, a malformed header, or a body on a status that must not have one.
 
+The server writes `Content-Length` and `Connection` itself, and leaves out those a handler sets, as it does `Transfer-Encoding`.
+
 **Fields**
 
   - `status` : [Status](#record-net-http-status)
