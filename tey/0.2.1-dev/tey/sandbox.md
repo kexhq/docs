@@ -44,10 +44,10 @@ Returns the sandbox profile for `limits`. Later rules win, so the profile allows
 ### `prefix` (foul)
 
 ```kex
-prefix(limits: Limits) -> Result<([String], String), String>
+prefix(limits: Limits, directory: String) -> Result<[String], String>
 ```
 
-Returns the words to put in front of a command line to run it under `limits`, `sandbox-exec -f <profile>`, and the profile's path. The caller deletes the profile once the child has exited. Fails when no sandbox is available or the profile cannot be written.
+Returns the words to put in front of a command line to run it under `limits`: `sandbox-exec -f <profile>`, with the profile written into `directory`. That must be a directory only this user can enter (see `FS.Directory.createTemporary`), so nobody else can replace the profile before `sandbox-exec` reads it; the caller removes it once the child has exited. Fails when no sandbox is available or the profile cannot be written.
 
 ## record `Limits`
 
