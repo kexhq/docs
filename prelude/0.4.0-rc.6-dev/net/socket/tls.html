@@ -1,0 +1,163 @@
+<section class="entity" id="module-net-socket">
+<h2><span class="kind kind-module">module</span> <code>Net.Socket</code> <a class="permalink" href="#module-net-socket" title="Copy link" aria-label="Copy link">#</a></h2>
+</section>
+<section class="entity" id="module-net-socket-tls">
+<h2><span class="kind kind-module">module</span> <code>Net.Socket.TLS</code> <a class="permalink" href="#module-net-socket-tls" title="Copy link" aria-label="Copy link">#</a></h2>
+<section class="summary">
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#function-net-socket-tls-connect"><code>connect</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Connects to <code>endpoint</code> and performs the TLS handshake.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-tls-sendall"><code>sendAll</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Encrypts and sends all of <code>data</code>, and returns the number of bytes sent.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-tls-put"><code>put</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Sends <code>content</code> as it is, with nothing added.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-tls-write"><code>write</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Sends <code>content</code> as text, without a newline.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-tls-writeline"><code>writeLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Sends <code>content</code> as text, followed by a newline.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-tls-print"><code>print</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Sends <code>content</code> as text, without a newline, and ignores a failure.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-tls-printline"><code>printLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Sends <code>content</code> as text, followed by a newline, and ignores a failure.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-tls-receivechunk"><code>receiveChunk</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Receives and decrypts whatever bytes are available, at most <code>limit</code> of them.</dd></div>
+<div class="param"><dt><a class="xref" href="#function-net-socket-tls-closed?"><code>closed?</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span></dt><dd>Returns <code>true</code> once the connection is closed.</dd></div>
+</dl>
+</section>
+<div class="functions">
+<div class="fn" id="function-net-socket-tls-connect">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-tls-connect"><code>connect</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-tls-connect" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">connect</span><span class="tok-punct">(</span>endpoint<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#module-net"><span class="tok-type">Net</span></a><span class="tok-op">.</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/socket/udp/#type-net-socket-udp-socket"><span class="tok-type">Socket</span></a><span class="tok-op">.</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/net/socket/mock/#record-net-socket-mock-tcp"><span class="tok-type">TCP</span></a><span class="tok-op">.</span><span class="tok-type">Endpoint</span><span class="tok-punct">,</span> config<span class="tok-op">:</span> <a class="xref" href="#record-net-socket-tls-clientconfig"><span class="tok-type">ClientConfig</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="#type-net-socket-tls-tlsconnection"><span class="tok-type">TLSConnection</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Connects to <code>endpoint</code> and performs the TLS handshake.</p>
+<p>The certificate is checked against <code>serverName</code>, which is also sent as SNI. Give the host name from the URL, not an address it resolved to.</p>
+<p class="returns"><strong>Returns</strong> the connection, or why it failed</p>
+<h5>Examples</h5>
+<p class="caption"><em>Opening a verified connection to an HTTPS origin</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> endpoint <span class="tok-op">=</span> <span class="tok-type">TCP</span><span class="tok-op">.</span><span class="tok-type">Endpoint</span><span class="tok-op">.</span><span class="tok-method">host</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">example.com</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">Port</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">443</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> connection <span class="tok-op">=</span> <span class="tok-type">TLS</span><span class="tok-op">.</span><span class="tok-method">connect</span><span class="tok-punct">(</span>endpoint<span class="tok-punct">,</span> <span class="tok-type">TLS</span><span class="tok-op">.</span><span class="tok-type">ClientConfig</span> <span class="tok-punct">{</span>
+  serverName<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">example.com</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span>
+  alpn<span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">http/1.1</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>
+<span class="tok-punct">}</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-tls-sendall">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-tls-sendall"><code>sendAll</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-tls-sendall" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">sendAll</span><span class="tok-punct">(</span>connection<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-tls-tlsconnection"><span class="tok-type">TLSConnection</span></a><span class="tok-punct">,</span> data<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/binary/#type-binary"><span class="tok-type">Binary</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Encrypts and sends all of <code>data</code>, and returns the number of bytes sent.</p>
+
+</div>
+<div class="fn" id="function-net-socket-tls-put">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-tls-put"><code>put</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-tls-put" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">put</span><span class="tok-punct">(</span>connection<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-tls-tlsconnection"><span class="tok-type">TLSConnection</span></a><span class="tok-punct">,</span> content<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/binary/#type-binary"><span class="tok-type">Binary</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Void</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Sends <code>content</code> as it is, with nothing added.</p>
+<h5>Examples</h5>
+<p class="caption"><em>Echoing a received chunk verbatim</em></p>
+<div class="code-block"><pre class="code"><code>connection<span class="tok-op">.</span><span class="tok-method">put</span><span class="tok-punct">(</span>chunk<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-tls-write">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-tls-write"><code>write</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-tls-write" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">write</span><span class="tok-punct">(</span>connection<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-tls-tlsconnection"><span class="tok-type">TLSConnection</span></a><span class="tok-punct">,</span> content<span class="tok-op">:</span> <span class="tok-type">Showable</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Void</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Sends <code>content</code> as text, without a newline.</p>
+<h5>Examples</h5>
+<p class="caption"><em>Sending a prompt without a newline</em></p>
+<div class="code-block"><pre class="code"><code>connection<span class="tok-op">.</span><span class="tok-method">write</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">name? </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-tls-writeline">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-tls-writeline"><code>writeLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-tls-writeline" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">writeLine</span><span class="tok-punct">(</span>connection<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-tls-tlsconnection"><span class="tok-type">TLSConnection</span></a><span class="tok-punct">,</span> content<span class="tok-op">:</span> <span class="tok-type">Showable</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Void</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Sends <code>content</code> as text, followed by a newline.</p>
+<h5>Examples</h5>
+<p class="caption"><em>Answering a line-oriented peer</em></p>
+<div class="code-block"><pre class="code"><code>connection<span class="tok-op">.</span><span class="tok-method">writeLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hello</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-tls-print">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-tls-print"><code>print</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-tls-print" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">print</span><span class="tok-punct">(</span>connection<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-tls-tlsconnection"><span class="tok-type">TLSConnection</span></a><span class="tok-punct">,</span> content<span class="tok-op">:</span> <span class="tok-type">Showable</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Sends <code>content</code> as text, without a newline, and ignores a failure. Use <code>write</code> to find out about one.</p>
+<h5>Examples</h5>
+<p class="caption"><em>Sending a prompt without a newline</em></p>
+<div class="code-block"><pre class="code"><code>connection<span class="tok-op">.</span><span class="tok-method">print</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">name? </span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-tls-printline">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-tls-printline"><code>printLine</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-tls-printline" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">printLine</span><span class="tok-punct">(</span>connection<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-tls-tlsconnection"><span class="tok-type">TLSConnection</span></a><span class="tok-punct">,</span> content<span class="tok-op">:</span> <span class="tok-type">Showable</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Sends <code>content</code> as text, followed by a newline, and ignores a failure. Use <code>writeLine</code> to find out about one.</p>
+<h5>Examples</h5>
+<p class="caption"><em>Answering a line-oriented peer</em></p>
+<div class="code-block"><pre class="code"><code>connection<span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">hello</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-net-socket-tls-receivechunk">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-tls-receivechunk"><code>receiveChunk</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-tls-receivechunk" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">receiveChunk</span><span class="tok-punct">(</span>connection<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-tls-tlsconnection"><span class="tok-type">TLSConnection</span></a><span class="tok-punct">,</span> limit<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/result/#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/binary/#type-binary"><span class="tok-type">Binary</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/#record-net-neterror"><span class="tok-type">NetError</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Receives and decrypts whatever bytes are available, at most <code>limit</code> of them.</p>
+
+</div>
+<div class="fn" id="function-net-socket-tls-closed?">
+<div class="fn-head">
+<h3><a class="self" href="#function-net-socket-tls-closed?"><code>closed?</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="permalink" href="#function-net-socket-tls-closed?" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">closed?</span><span class="tok-punct">(</span>connection<span class="tok-op">:</span> <a class="xref" href="#type-net-socket-tls-tlsconnection"><span class="tok-type">TLSConnection</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> once the connection is closed.</p>
+<p class="returns"><strong>Returns</strong> <code>true</code> when the connection's owner process has stopped</p>
+
+</div>
+</div>
+</section>
+<section class="entity" id="type-net-socket-tls-tlsconnection">
+<h2><span class="kind kind-type">type</span> <code>TLSConnection</code> <a class="permalink" href="#type-net-socket-tls-tlsconnection" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>TLS client connections. The server's certificate and host name are checked unless <code>verify?</code> is set to <code>false</code>.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> endpoint <span class="tok-op">=</span> <span class="tok-type">TCP</span><span class="tok-op">.</span><span class="tok-type">Endpoint</span><span class="tok-op">.</span><span class="tok-method">host</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">example.test</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-type">Port</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">443</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> tls <span class="tok-op">=</span> <span class="tok-type">TLS</span><span class="tok-op">.</span><span class="tok-method">connect</span><span class="tok-punct">(</span>endpoint<span class="tok-punct">,</span> <span class="tok-type">TLS</span><span class="tok-op">.</span><span class="tok-type">ClientConfig</span> <span class="tok-punct">{</span>
+  serverName<span class="tok-op">:</span> <span class="tok-string">&quot;</span><span class="tok-string">example.test</span><span class="tok-string">&quot;</span>
+<span class="tok-punct">}</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span>
+tls<span class="tok-op">.</span><span class="tok-method">close</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p>A TLS connection.</p>
+
+</section>
+<section class="entity" id="record-net-socket-tls-clientconfig">
+<h2><span class="kind kind-record">record</span> <code>ClientConfig</code> <a class="permalink" href="#record-net-socket-tls-clientconfig" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Options for <a class="xref" href="/prelude/0.4.0-rc.6-dev/net/socket/mock/#tls-connect"><code>TLS.connect</code></a>: the server name to check and to send (SNI), whether to verify the certificate, and the ALPN protocols to offer. TLS 1.2 and 1.3 are allowed.</p>
+<h3>Fields</h3>
+<dl class="fields">
+<div class="field"><dt><code>serverName</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string">String</a></code></dd></div>
+<div class="field"><dt><code>verify?</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool">Bool</a></code> <span class="opt">optional</span></dd></div>
+<div class="field"><dt><code>alpn</code></dt><dd><code>[<a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string">String</a>]</code> <span class="opt">optional</span></dd></div>
+</dl>
+
+</section>
+<section class="entity" id="make-net-socket-tls-tlsconnection">
+<h2><span class="kind kind-type">type</span> <code>Net.Socket.TLS.TLSConnection</code> <a class="permalink" href="#make-net-socket-tls-tlsconnection" title="Copy link" aria-label="Copy link">#</a></h2>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.6-dev/file_handle/#trait-closeable"><code>Closeable</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/process/#trait-linkable"><code>Linkable</code></a>.</p>
+
+<div class="functions">
+<div class="fn" id="net-socket-tls-tlsconnection-close">
+<div class="fn-head">
+<h3><a class="self" href="#net-socket-tls-tlsconnection-close"><code>close</code></a> <span class="tag-foul" title="May have side effects; callable only from foul code">foul</span> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/file_handle/#closeable-close" title="Implements Closeable.close">Closeable</a> <a class="permalink" href="#net-socket-tls-tlsconnection-close" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">close</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Closes the TLS connection. Closing it again does nothing.</p>
+
+</div>
+<div class="fn" id="net-socket-tls-tlsconnection-process">
+<div class="fn-head">
+<h3><a class="self" href="#net-socket-tls-tlsconnection-process"><code>process</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/process/#linkable-process" title="Implements Linkable.process">Linkable</a> <a class="permalink" href="#net-socket-tls-tlsconnection-process" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">process</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/process/#type-process"><span class="tok-type">Process</span></a><span class="tok-op">&lt;</span><span class="tok-type">Any</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>The process holding the connection. It belongs to the process that connected, and closes the connection when that process ends.</p>
+
+</div>
+</div>
+</section>
