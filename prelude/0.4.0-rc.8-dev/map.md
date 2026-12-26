@@ -13,7 +13,7 @@ entities:
 
 An immutable key-value store, written `{key: value}`.
 
-Keys may be of any type and are compared by structural equality. Atom keys have the shorthand `{name: "Ada"}`; other keys are written in full, as in `{"name": "Ada"}`. Every value in a map has the same type.
+Keys may be of any type. Two are the same key when they are `==`, so `1` and `1.0` are one; it stays as it was first written. Atom keys have the shorthand `{name: "Ada"}`; other keys are written in full, as in `{"name": "Ada"}`. Every value in a map has the same type.
 
 Updates return a new map. The `!` forms, such as `put!` and `delete!`, rebind the variable to the new map; nothing is modified in place.
 
