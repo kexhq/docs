@@ -51,7 +51,7 @@ Check the current instructions for your system at [https://www.kex.run/install/.
 
 New to Kex? Start with the guide. If you already know what you are looking for, jump straight to the reference.
 
-- **[Guide](/guide/0.4.0-rc.7/)**: learn the language step by step, with examples.
+- **[Guide](/guide/0.4.0-rc.8/)**: learn the language step by step, with examples.
 - **Language reference**: the syntax and semantics of Kex in detail.
 - **[Standard library](/prelude/)**: the modules, types and functions that ship with Kex.
 - **[Tey](/tey/)**: the package manager and build tool, including its commands and options.
@@ -124,7 +124,7 @@ Welcome! This guide teaches you Kex, from your first `main` block to processes t
 >
 > **But, you can always try! Good luck! (^\_~)**
 
-This edition of the guide follows the **0.4.0-rc.7** pre-release. Every example was run with it. If an example doesn't work for you, check `kex --version` first.
+This edition of the guide follows the **0.4.0-rc.8** pre-release. Every example was run with it. If an example doesn't work for you, check `kex --version` first.
 
 ## Start here
 
@@ -949,7 +949,7 @@ main do
   IO.printLine("We have ${guests} guests")
 
   let parsed = announced("Parsing") do
-    Integer.parse("twelve").try
+    Integer.parse("twelve")
   end
   IO.printLine(parsed.ok?)
 end
@@ -984,7 +984,7 @@ The pages below take one language at a time. The Haskell, Ruby and Elixir pages 
 - [Kex vs Elixir](../kex-vs-elixir/): the same VM, the same processes and atoms, but with static types, typed messages, no rebinding of `let`, and `serving` instead of hand-written GenServer callbacks.
 - [Kex vs TypeScript](../kex-vs-typescript/): a small delivery tracker ported step by step, showing nominal records, optionals instead of `undefined`, exhaustive sum types, immutable lists and errors as values.
 
-All examples use Kex 0.4.0-rc.7. The snippets in the other languages show the equivalent idea, while the Kex snippets are programs that you can run. On the TypeScript page, a step may reuse types and functions from the steps before it. When a comparison touches something new, it links to the chapter of the guide that explains it properly, so you can read the comparison first and dive deeper later.
+All examples use Kex 0.4.0-rc.8. The snippets in the other languages show the equivalent idea, while the Kex snippets are programs that you can run. On the TypeScript page, a step may reuse types and functions from the steps before it. When a comparison touches something new, it links to the chapter of the guide that explains it properly, so you can read the comparison first and dive deeper later.
 
 ---
 
@@ -2064,11 +2064,11 @@ end
 
 ### Inferred results
 
-The Optional page's `addFirstOf` declared no return type, and its `.try` made the result an `Integer?`. That is the general rule: in a function without a declared return type, a `.try` on an `Optional` makes the result `T?`, a `.try` on a `Result` makes it `T or! E`, and the successful value comes back wrapped:
+The Optional page's `addFirstOf` declared no return type, and its `.try` made the result an `Integer?`. That is the general rule: in a function without a declared return type, a `.try` on an `Optional` makes the result `T?`, a `.try` on a `Result` makes it `T or! E`. Nothing is wrapped for you, so the body ends with the success written out, as `Just(...)` or `Ok(...)`:
 
 ```kex filename="inferred.kex"
-let initial(names: [String]) = names.first.try.upperCase
-let doubled(text: String) = Integer.parse(text).try * 2
+let initial(names: [String]) = Just(names.first.try.upperCase)
+let doubled(text: String) = Ok(Integer.parse(text).try * 2)
 
 main do
   IO.inspect(initial(["ada", "grace"]))
@@ -2083,7 +2083,7 @@ None : Optional
 Ok(42) : Result<Integer, ?>
 ```
 
-`initial` never mentions `Optional`, yet it returns `Just("ADA")`. For an empty list `names.first` is `None`, so `.try` stops the function and `None` is the result. The `?` in `Result<Integer, ?>` is the error type: `IO.inspect` works the type out from the value, and an `Ok` doesn't say what its error would have been.
+`initial` declares no return type, yet the compiler knows it is a `String?`. Leave out the `Just(...)` and it won't compile, because a plain `String` can't sit beside the `None` that `.try` may return. For an empty list `names.first` is `None`, so `.try` stops the function and `None` is the result. The `?` in `Result<Integer, ?>` is the error type: `IO.inspect` works the type out from the value, and an `Ok` doesn't say what its error would have been.
 
 The compiler won't guess when a function mixes the `.try` of an `Optional` with the `.try` of a `Result`, or when it also leaves early with `return`. This example won't compile:
 
@@ -2270,7 +2270,7 @@ A block is a function too, so a `.try` inside a block makes *the block's* result
 
 ```kex filename="block_try.kex"
 main do
-  let parsed = ["1", "x", "3"].map { |t| Integer.parse(t).mapError(~message).try * 10 }
+  let parsed = ["1", "x", "3"].map { |t| Ok(Integer.parse(t).mapError(~message).try * 10) }
   IO.printLine(parsed)
 end
 ```
@@ -2279,7 +2279,7 @@ end
 [Ok(10), Error("expected a digit at 0"), Ok(30)]
 ```
 
-Each element got its own outcome: the `"x"` failed, while its neighbors were still parsed. The failure stays inside the block's result and never reaches the function around it.
+Just like a function, the block wraps its own success in `Ok(...)`. Each element got its own outcome: the `"x"` failed, while its neighbors were still parsed. The failure stays inside the block's result and never reaches the function around it.
 
 To give each element a fallback instead, give the block a `rescue`, exactly as you would give one to a function:
 
@@ -3272,11 +3272,11 @@ The `kex` command on your `PATH` is a small dispatcher: it runs whichever compil
 | `tey kex use 0.4.0` | Make `kex` run that version |
 | `tey kex which` | Print the path of the compiler `kex` currently runs |
 
-This guide is written for Kex 0.4.0-rc.7, so select it:
+This guide is written for Kex 0.4.0-rc.8, so select it:
 
 ```sh
-tey kex install 0.4.0-rc.7
-tey kex use 0.4.0-rc.7
+tey kex install 0.4.0-rc.8
+tey kex use 0.4.0-rc.8
 kex --version
 ```
 
@@ -4186,7 +4186,7 @@ Continue with [Streams and feeds](../streams/).
 
 Where the two differ is mostly in what the compiler knows. Kex is statically typed, so a message, a result or a struct field has a declared shape that is checked before the program runs. Kex also separates pure functions from effectful ones, and a GenServer's protocol is declared instead of being a convention between `handle_call` clauses and wrapper functions. This page goes topic by topic: the Elixir version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0-rc.7 and Elixir 1.19.
+The comparison targets Kex 0.4.0-rc.8 and Elixir 1.19.
 
 ## At a glance
 
@@ -4688,7 +4688,7 @@ If you have written [Haskell](https://en.wikipedia.org/wiki/Haskell), a lot of K
 
 The surface, though, looks more like Ruby than Haskell, and a few decisions go the other way on purpose. Ordinary evaluation is eager, function application needs parentheses, and effects are marked with a keyword instead of being encoded in the type of every action. This page walks through the topics one by one: first the Haskell version, then the Kex equivalent, and then what is the same, what differs and why.
 
-The comparison targets Kex 0.4.0-rc.7 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
+The comparison targets Kex 0.4.0-rc.8 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
 
 ## At a glance
 
@@ -5212,7 +5212,7 @@ If you know [Ruby](https://en.wikipedia.org/wiki/Ruby_(programming_language)), K
 
 Underneath, however, Kex is a statically typed functional language. There are no objects or classes, values never change, there is no `nil`, and functions which print to the screen have to say so. Code that looks the same as it would in Ruby can be semantically completely different, so this page goes through the places where your Ruby instincts will help you and where they will lead you astray. Each section shows the Ruby version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0-rc.7 and plain Ruby 3, without Rails, the Sorbet type checker or RBS signatures (a signature format, checked by tools like Steep).
+The comparison targets Kex 0.4.0-rc.8 and plain Ruby 3, without Rails, the Sorbet type checker or RBS signatures (a signature format, checked by tools like Steep).
 
 ## At a glance
 
@@ -5637,7 +5637,7 @@ Continue with [Syntax and control flow](../syntax/), [Functions and blocks](../f
 
 Instead of a list of features, let's port something: a tiny delivery tracker. It has parcels, a recipient who may be missing, a status that changes as the parcel moves, and some code that prints what is going on. Each step starts with TypeScript, then shows the Kex version and what changes in meaning. You can read the page in order or jump to the topic you need.
 
-The comparison targets Kex 0.4.0-rc.7 and TypeScript 5 with `strict` enabled.
+The comparison targets Kex 0.4.0-rc.8 and TypeScript 5 with `strict` enabled.
 
 ## At a glance
 
@@ -6942,6 +6942,7 @@ main do
     IO.printLine("Clerk heard: ${name}")
     customer.printLine("One ticket for ${name}, enjoy the show!")
     customer.close
+    Ok(())
   end
 
   let answer = TCP.connect("${address}") do |conn|
@@ -6967,7 +6968,7 @@ Customer heard: One ticket for Yuki, enjoy the show!
 
 `TCP.bind` starts listening, and `accept` waits for the next connection, here for at most two seconds. `TCP.connect` with a block connects, runs the block with the connection, closes it, and returns the block's value in an `Ok`. On both sides, `printLine` sends one line of text and `readLine` receives one, just like on the console.
 
-Reading can fail, so `readLine` returns a `Result`. Inside it is an `Optional`, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connect`, the customer ends up with three layers, and the `match` takes them apart in one go. The clerk is less careful: `.try` gives up on a broken connection, and `or` writes the ticket for `nobody` when the customer hung up.
+Reading can fail, so `readLine` returns a `Result`. Inside it is an `Optional`, which is `None` when the other side closed the connection without sending another line. Together with the `Ok` of `connect`, the customer ends up with three layers, and the `match` takes them apart in one go. The clerk is less careful: `.try` gives up on a broken connection, and `or` writes the ticket for `nobody` when the customer hung up. Because `.try` can end the task with an `Error`, the block finishes with `Ok(())`, a success with nothing to say.
 
 When nobody shows up or nobody listens, you get the usual `NetError`:
 
@@ -7007,9 +7008,10 @@ main do
 
   let sender = Task.start do
     let peer = listener.accept(2.second).try
-    peer.sendAll("HELLO\nthis line is far too long for the limit\n".to(Binary).try).try
+    peer.sendAll("HELLO\nthis line is far too long for the limit\n".to(Binary).or(Binary.empty)).try
     Task.sleep(200.millisecond)
     peer.close
+    Ok(())
   end
 
   let conn = TCP.connect("${address}").try
@@ -7220,7 +7222,7 @@ The chapters build on each other, so reading them in order works best. A few con
 Coming from Ruby, Elixir, Haskell or TypeScript? [Kex vs X](../comparisons/) sums up what is familiar and what is different, and you can read it before or after the guide.
 
 > [!NOTE]
-> Kex is still before version 1.0, and the language changes between releases without deprecation cycles. This guide follows 0.4.0-rc.7, a pre-release of 0.4.0.
+> Kex is still before version 1.0, and the language changes between releases without deprecation cycles. This guide follows 0.4.0-rc.8, a pre-release of 0.4.0.
 
 ## Hello, Kex
 
@@ -15174,7 +15176,7 @@ Sooner or later every program refuses to compile, or compiles and does something
 
 A few checks save a lot of time:
 
-1. **Check the version.** `kex --version` prints something like `kex 0.4.0-rc.7`. This guide follows the 0.4.0-rc.7 pre-release, and the language still changes between releases. An older or newer toolchain may reject a valid example.
+1. **Check the version.** `kex --version` prints something like `kex 0.4.0-rc.8`. This guide follows the 0.4.0-rc.8 pre-release, and the language still changes between releases. An older or newer toolchain may reject a valid example.
 2. **Read the first error first.** One mistake can cause several follow-up errors. Fix the first one and compile again.
 3. **Type-check without running.** `kex -C file.kex` runs the checks only and prints `No errors found.` when it is happy.
 4. **Look things up.** `kex -s List` lists everything a module offers, `kex -s List.find` explains a single function with examples, and `kex -s find` searches every module for a name.
@@ -15484,10 +15486,10 @@ end
 
 ## Names
 
-### Your function takes over a standard-library name
+### "... is defined twice for receiver ...: here and in the prelude"
 
 ```kex filename="first.kex"
-let first(guests: [String]) -> String = "the host"
+let first(guests: [String]) -> String = "the host"  # ERROR: `first` is defined twice for receiver `List`: here and in the prelude
 
 main do
   let guests = ["Ada", "Ben"]
@@ -15495,11 +15497,8 @@ main do
 end
 ```
 
-```output filename="OUTPUT"
-"the host" : String
-```
+**Why:** with UFCS, `guests.first` is the same call as `first(guests)`, and every program already has a `first` for lists. If yours were allowed too, `guests.first` would quietly stop returning an `Optional`, so Kex refuses the second definition instead.
 
-**Why:** with UFCS, `guests.first` simply calls the function `first` that fits the argument best, and your own `first`, written for `[String]`, is a closer match than the standard library's, which takes a list of anything. No error, no warning, and suddenly `first` doesn't return an `Optional` anymore. `[1, 2].first` still does, since your function doesn't take integers, which makes the surprise even harder to spot. Often the first sign is a type error at some distance: `guests.first.or("nobody")` now complains that `or` got a `String`.
 
 **Fix:** give your functions specific names: `firstGuest`, `guestCount`, `guestName`. Be careful with short, common words (`first`, `count`, `contains?`, `parse`). `kex -s first` shows you whether a name is already taken.
 
@@ -15609,7 +15608,7 @@ See [Streams and feeds](../streams/) for more.
 
 **Why:** the compiler copies the compiled runtime and standard library it ships with into the output directory, and it couldn't find them. The `-o` directory is not the cause: `kex -c -o build` creates `build` when it doesn't exist yet. The install is broken or incomplete.
 
-**Fix:** reinstall the compiler, for example with `tey kex install 0.4.0-rc.7`, and check that `tey kex which` points to it.
+**Fix:** reinstall the compiler, for example with `tey kex install 0.4.0-rc.8`, and check that `tey kex which` points to it.
 
 ### Don't silence the checker
 
@@ -16250,7 +16249,7 @@ type Optional<T> = Just(T) | None
 
 For example, a list might not have a first element, therefore we have to show that:
 
-```kex
+```kex check="skip"
 # In List:
 
 first : [X] -> X?
@@ -16439,7 +16438,7 @@ But this is only true for `main`. Inside a function, `.try` doesn't stop the pro
 
 ```kex
 let addFirstOf(f: [Integer], s: [Integer]) do
-  return f.first.try + s.first.try
+  return Just(f.first.try + s.first.try)
 end
 
 main do
@@ -16456,7 +16455,7 @@ None : Optional
 Just(2) : Optional<Integer>
 ```
 
-`addFirstOf` doesn't say what it returns, so Kex works it out: the sum is an `Integer`, and `.try` may leave early with a `None`, so the result is an `Integer?`. That's why the second call returns `Just(2)` and not a plain `2`.
+`addFirstOf` doesn't say what it returns, so Kex works it out: `.try` may leave early with a `None`, and otherwise the sum comes back in a `Just`, so the result is an `Integer?`. Kex never adds the `Just` on its own: if we returned the plain sum, the compiler would ask us to write `Just(...)` around it.
 
 If we promise a plain `Integer` instead, there's no room left for the `None`, and the compiler says so:
 
