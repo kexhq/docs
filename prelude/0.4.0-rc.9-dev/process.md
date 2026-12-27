@@ -69,7 +69,7 @@ A monitor reference, returned by `monitor` and passed back to `demonitor`.
 
 ### Functions
 
-#### `demonitor`
+#### `demonitor` (foul)
 
 ```kex
 demonitor -> Void
@@ -100,7 +100,7 @@ A process is `Linkable`: it is its own `process`.
 process -> Process<Any>
 ```
 
-#### `send`
+#### `send` (foul)
 
 ```kex
 send(msg: X) -> Void
@@ -121,7 +121,7 @@ worker.send(:stop)
 worker.send(("job", 42))
 ```
 
-#### `sendFrom`
+#### `sendFrom` (foul)
 
 ```kex
 sendFrom(msg: X) -> Void
@@ -139,7 +139,7 @@ Sends the pair `(Process.self, msg)`, so the receiver knows where to reply.
 server.sendFrom(:status)   # the server receives (sender, :status)
 ```
 
-#### `link`
+#### `link` (foul) (from Linkable)
 
 ```kex
 link -> Void
@@ -155,7 +155,7 @@ Links work in both directions. Use `monitor` to be told about an exit without ex
 worker.link
 ```
 
-#### `unlink`
+#### `unlink` (foul) (from Linkable)
 
 ```kex
 unlink -> Void
@@ -169,7 +169,7 @@ Removes the link between the calling process and this one.
 worker.unlink
 ```
 
-#### `monitor`
+#### `monitor` (foul) (from Linkable)
 
 ```kex
 monitor -> Reference
@@ -188,7 +188,7 @@ let ref = worker.monitor
 ref.demonitor
 ```
 
-#### `alive?`
+#### `alive?` (foul) (from Linkable)
 
 ```kex
 alive? -> Bool
@@ -579,7 +579,7 @@ _Giving one call longer to answer_
 api.within(30.second).rebuildIndex()
 ```
 
-#### `link`
+#### `link` (foul) (from Linkable)
 
 ```kex
 link -> Void
@@ -593,7 +593,7 @@ Links the calling process to the server. See `Process.link`.
 api.link
 ```
 
-#### `unlink`
+#### `unlink` (foul) (from Linkable)
 
 ```kex
 unlink -> Void
@@ -601,7 +601,7 @@ unlink -> Void
 
 Removes the link between the calling process and the server.
 
-#### `monitor`
+#### `monitor` (foul) (from Linkable)
 
 ```kex
 monitor -> Reference
@@ -611,7 +611,7 @@ Starts monitoring the server. See `Process.monitor`.
 
 **Returns**: the monitor reference
 
-#### `alive?`
+#### `alive?` (foul) (from Linkable)
 
 ```kex
 alive? -> Bool
@@ -912,6 +912,44 @@ process -> Process<Any>
 The process behind this value.
 
 **Returns**: the process
+
+### Provided functions
+
+#### `link` (foul)
+
+```kex
+link -> Void
+```
+
+Links the calling process to this value's process: if either exits abnormally, the other exits too.
+
+#### `unlink` (foul)
+
+```kex
+unlink -> Void
+```
+
+Removes the link between the calling process and this value's process.
+
+#### `monitor` (foul)
+
+```kex
+monitor -> Reference
+```
+
+Starts monitoring this value's process; the caller is told when it exits.
+
+**Returns**: the monitor reference
+
+#### `alive?` (foul)
+
+```kex
+alive? -> Bool
+```
+
+Returns `true` while this value's process is running.
+
+**Returns**: whether the process is alive
 
 
 

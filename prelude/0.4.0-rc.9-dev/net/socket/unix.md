@@ -331,7 +331,12 @@ process -> Process<Any>
 
 The process holding the connection. It belongs to the process that connected, or that accepted it, and closes the connection when that process ends.
 
+### From [`Linkable`](../../process.md#trait-linkable)
 
+  - [`link`](../../process.md#linkable-link) — Links the calling process to this value's process: if either exits abnormally, the other exits too.
+  - [`unlink`](../../process.md#linkable-unlink) — Removes the link between the calling process and this value's process.
+  - [`monitor`](../../process.md#linkable-monitor) — Starts monitoring this value's process; the caller is told when it exits.
+  - [`alive?`](../../process.md#linkable-alive?) — Returns `true` while this value's process is running.
 
 ## type `Net.Socket.Unix.UnixListener`
 
@@ -353,4 +358,9 @@ process -> Process<Any>
 
 The process holding the listener. It belongs to the process that listened, and closes the listener when that process ends.
 
+### From [`Linkable`](../../process.md#trait-linkable)
 
+  - [`link`](../../process.md#linkable-link) — Links the calling process to this value's process: if either exits abnormally, the other exits too.
+  - [`unlink`](../../process.md#linkable-unlink) — Removes the link between the calling process and this value's process.
+  - [`monitor`](../../process.md#linkable-monitor) — Starts monitoring this value's process; the caller is told when it exits.
+  - [`alive?`](../../process.md#linkable-alive?) — Returns `true` while this value's process is running.

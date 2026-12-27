@@ -29,10 +29,11 @@ Created by `Task.start`.
 
 ### Functions
 
-#### `await`
+#### `await` (foul)
 
 ```kex
 await -> Result<X, Any>
+await(timeout: Duration | Integer) -> Result<X, Any>
 ```
 
 Waits for the task's result, with no time limit.
@@ -43,28 +44,6 @@ Waits for the task's result, with no time limit.
 
 ```kex
 Task.start do 1 + 1 end.await   # => Ok(2)
-```
-
-```kex
-await(timeout: Duration | Integer) -> Result<X, Any>
-```
-
-Waits for the task's result, giving up after `timeout`: a Duration, or Integer milliseconds.
-
-Returns `Error(:timeout)` if the task has not finished in time. The task keeps running.
-
-**Parameters**
-
-  - `timeout` — how long to wait: a Duration, or Integer milliseconds
-
-**Returns**: the result or failure reason
-
-**Examples**
-
-```kex
-let t = Task.start do Task.sleep(2.second) end
-t.await(100)               # => Error(:timeout)
-t.await(100.millisecond)   # the same, as a Duration
 ```
 
 ## module `Task`

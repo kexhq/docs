@@ -261,7 +261,7 @@ process -> Process<Any>
 
 The process holding the connection. A client connection belongs to the process that connected, and closes the connection when that process ends; a server connection belongs to the HTTP server that accepted it.
 
-### `link`
+### `link` (foul) (from Linkable)
 
 ```kex
 link -> Void
@@ -269,19 +269,19 @@ link -> Void
 
 Written out rather than inherited from `Linkable`: the trait's defaults did not reach this module's type from another module's code.
 
-### `unlink`
+### `unlink` (foul) (from Linkable)
 
 ```kex
 unlink -> Void
 ```
 
-### `monitor`
+### `monitor` (foul) (from Linkable)
 
 ```kex
 monitor -> Reference
 ```
 
-### `alive?`
+### `alive?` (foul) (from Linkable)
 
 ```kex
 alive? -> Bool
