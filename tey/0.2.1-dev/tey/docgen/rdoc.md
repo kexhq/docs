@@ -194,7 +194,7 @@ findClosingBracket(s: String, index: Integer, depth: Integer) -> Integer?
 
 **Fields**
 
-  - `content` : [String](../../../../prelude/0.4.0-rc.9-dev/string.md#make-string)
-  - `rest` : [String](../../../../prelude/0.4.0-rc.9-dev/string.md#make-string)
+  - `content` : [String](../../../../prelude/0.4.0-dev/string.md#make-string)
+  - `rest` : [String](../../../../prelude/0.4.0-dev/string.md#make-string)
 
 

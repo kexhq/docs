@@ -66,7 +66,7 @@ Two permissions are coarser than they look. `Process.Run([...])` is not enforced
 
 **Fields**
 
-  - `writable` : [[String](../../../prelude/0.4.0-rc.9-dev/string.md#make-string)] (optional)
-  - `network?` : [Bool](../../../prelude/0.4.0-rc.9-dev/bool.md#make-bool) (optional)
+  - `writable` : [[String](../../../prelude/0.4.0-dev/string.md#make-string)] (optional)
+  - `network?` : [Bool](../../../prelude/0.4.0-dev/bool.md#make-bool) (optional)
 
 
