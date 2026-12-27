@@ -35,7 +35,7 @@ Returns the command that installs `packages` with `manager`, or `None` for an un
 librariesHint -> String
 ```
 
-Returns how to install the shared libraries a released Kex binary loads: readline, GMP, PCRE2 and, on Linux, OpenSSL 3, under each distribution's own package names. Without a known package manager it names the libraries.
+Returns how to install the shared libraries a released Kex binary loads: readline, GMP, PCRE2 and, on Linux, the OpenSSL 3 that Kex up to 0.4.0-rc.8 needs, under each distribution's own package names. On Arch that is `openssl-3`: its `openssl` is version 4. Without a known package manager it names the libraries.
 
 ### `gitHint` (foul)
 

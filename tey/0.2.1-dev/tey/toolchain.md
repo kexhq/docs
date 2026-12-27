@@ -247,7 +247,7 @@ startupProblem(prefix: String) -> String?
 
 Returns why the toolchain installed at `prefix` cannot start, or `None` when `kex --version` runs.
 
-A release archive is a prebuilt binary that loads readline, GMP, PCRE2 and OpenSSL from the system, and on Linux needs glibc 2.38 or later. This finds a missing library right after the install, not on the first real command.
+A release archive is a prebuilt binary that loads readline, GMP, PCRE2 and, up to 0.4.0-rc.8, OpenSSL from the system, and on Linux needs glibc 2.38 or later. This finds a missing library right after the install, not on the first real command.
 
 ### `installRelease` (foul)
 
