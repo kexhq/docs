@@ -123,10 +123,10 @@ A parsed version number: `major.minor.patch` and an optional pre-release.
 
 **Fields**
 
-  - `major` : [Integer](../../../prelude/0.4.0-dev/integer.md#make-integer)
-  - `minor` : [Integer](../../../prelude/0.4.0-dev/integer.md#make-integer)
-  - `patch` : [Integer](../../../prelude/0.4.0-dev/integer.md#make-integer)
-  - `preRelease` : [String](../../../prelude/0.4.0-dev/string.md#make-string) (optional)
+  - `major` : [Integer](../../../prelude/0.5.0-alpha-dev/integer.md#make-integer)
+  - `minor` : [Integer](../../../prelude/0.5.0-alpha-dev/integer.md#make-integer)
+  - `patch` : [Integer](../../../prelude/0.5.0-alpha-dev/integer.md#make-integer)
+  - `preRelease` : [String](../../../prelude/0.5.0-alpha-dev/string.md#make-string) (optional)
 
 Implements `Comparable`.
 

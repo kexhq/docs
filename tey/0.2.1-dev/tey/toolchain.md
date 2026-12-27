@@ -380,8 +380,8 @@ The version here can differ from `Kex.VERSION`, which names the compiler that bu
 
 **Fields**
 
-  - `version` : [String](../../../prelude/0.4.0-dev/string.md#make-string)
-  - `reportedRuntimeOtpFloor` : [Integer](../../../prelude/0.4.0-dev/integer.md#make-integer)? (optional)
+  - `version` : [String](../../../prelude/0.5.0-alpha-dev/string.md#make-string)
+  - `reportedRuntimeOtpFloor` : [Integer](../../../prelude/0.5.0-alpha-dev/integer.md#make-integer)? (optional)
 
 
 
@@ -391,9 +391,9 @@ A Kex that `tey kex use` can select: its version, the binary that runs it, and w
 
 **Fields**
 
-  - `version` : [String](../../../prelude/0.4.0-dev/string.md#make-string)
-  - `binary` : [String](../../../prelude/0.4.0-dev/string.md#make-string)
-  - `bundled?` : [Bool](../../../prelude/0.4.0-dev/bool.md#make-bool) (optional)
+  - `version` : [String](../../../prelude/0.5.0-alpha-dev/string.md#make-string)
+  - `binary` : [String](../../../prelude/0.5.0-alpha-dev/string.md#make-string)
+  - `bundled?` : [Bool](../../../prelude/0.5.0-alpha-dev/bool.md#make-bool) (optional)
 
 
 

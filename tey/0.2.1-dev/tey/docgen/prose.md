@@ -102,9 +102,9 @@ One Markdown page, read and rendered: its place in the site, its sort order and 
 **Fields**
 
   - `page` : [SourcePage](../../tey/docgen/model.md#record-tey-docgen-model-sourcepage)
-  - `order` : [Integer](../../../../prelude/0.4.0-dev/integer.md#make-integer)
-  - `body` : [String](../../../../prelude/0.4.0-dev/string.md#make-string)
-  - `description` : [String](../../../../prelude/0.4.0-dev/string.md#make-string)
-  - `markdown` : [String](../../../../prelude/0.4.0-dev/string.md#make-string)
+  - `order` : [Integer](../../../../prelude/0.5.0-alpha-dev/integer.md#make-integer)
+  - `body` : [String](../../../../prelude/0.5.0-alpha-dev/string.md#make-string)
+  - `description` : [String](../../../../prelude/0.5.0-alpha-dev/string.md#make-string)
+  - `markdown` : [String](../../../../prelude/0.5.0-alpha-dev/string.md#make-string)
 
 
