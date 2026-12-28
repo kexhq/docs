@@ -73,8 +73,8 @@ kex scripts/check-guide.kex -- --kex /path/to/kex
 kex scripts/check-guide.kex -- --kex /path/to/kex servers types/result
 ```
 
-Use the 0.4.0-rc.8 toolchain, the pre-release the guide follows, both to run
-the script and as `--kex`: an older `kex` can't compile the script. Every
+Use Kex 0.4.0 or newer, both to run the script and as `--kex`: an older `kex`
+can't compile the script. Every
 ```` ```kex ```` fence is a program of its own: it must compile, a fence with
 `# ERROR: message` comments must fail with those messages, and a program
 followed by an ```` ```output filename="OUTPUT" ```` fence must print exactly
