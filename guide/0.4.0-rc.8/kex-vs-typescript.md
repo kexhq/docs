@@ -4,7 +4,7 @@
 
 Instead of a list of features, let's port something: a tiny delivery tracker. It has parcels, a recipient who may be missing, a status that changes as the parcel moves, and some code that prints what is going on. Each step starts with TypeScript, then shows the Kex version and what changes in meaning. You can read the page in order or jump to the topic you need.
 
-The comparison targets Kex 0.4.0-rc.8 and TypeScript 5 with `strict` enabled.
+The comparison targets Kex 0.4.0 and TypeScript 7 with `strict` enabled, which has been the default since TypeScript 6.0.
 
 ## At a glance
 
@@ -61,7 +61,7 @@ end
 
 The constructor must supply `id`; leaving it out is a compile error (`missing mandatory field`). `recipient` may be omitted, because it defaults to `None`.
 
-The bigger difference is invisible in this snippet. TypeScript checks types [structurally](https://www.typescriptlang.org/docs/handbook/type-compatibility.html): any object with an `id: number` is a `Parcel`, whether or not anyone meant it to be one. Kex's `Parcel` is a named type, and only values built as a `Parcel` are parcels. Two records with the same fields are still two different types. This rules out a class of mix-ups, at the cost of some flexibility that TypeScript programmers rely on for quick object literals.
+The bigger difference is invisible in this snippet. TypeScript checks types [structurally](https://www.typescriptlang.org/docs/handbook/type-compatibility.html): any object with an `id: number` (and no `recipient` of some other type) is a `Parcel`, whether or not anyone meant it to be one. Kex's `Parcel` is a named type, and only values built as a `Parcel` are parcels. Two records with the same fields are still two different types. This rules out a class of mix-ups, at the cost of some flexibility that TypeScript programmers rely on for quick object literals.
 
 ## 2. Handle the missing recipient
 
@@ -94,7 +94,7 @@ UNASSIGNED
 
 `map` transforms the name only when there is one, just like `?.`, and `or` supplies the fallback, like `??`. These aren't methods on the optional: the value before a dot simply becomes the first argument of an ordinary function ([UFCS](../functions/#uniform-function-call-syntax-and-chaining)), so `value.recipient.map(...)` is `map(value.recipient, ...)`. `&.upperCase` is a short block that calls `upperCase` on its argument, like `(name) => name.toUpperCase()`.
 
-With `strictNullChecks`, TypeScript is honestly quite close here; the difference is that in Kex the check is not a compiler option that a project may leave off, and there is no `!` to silence it: a `String?` never passes for a `String`. When the absence has a reason that callers need to know, use a `Result` instead, as shown in step 5.
+With `strictNullChecks`, TypeScript is honestly quite close here. The difference is that a TypeScript project can turn that option off, and a single `!` silences it for one expression. Kex has neither: a `String?` never passes for a `String`. When the absence has a reason that callers need to know, use a `Result` instead, as shown in step 5.
 
 ## 3. Make the possible states visible
 
@@ -190,9 +190,9 @@ Tracking codes come from the outside world, so parsing one can fail. The typical
 ```typescript
 function parseTrackingCode(code: string): number {
   if (!code.startsWith("PKG-")) throw new Error(`${code}: not a parcel code`);
-  const id = Number(code.slice(4));
-  if (!Number.isInteger(id)) throw new Error(`${code}: broken number`);
-  return id;
+  const digits = code.slice(4);
+  if (!/^\d+$/.test(digits)) throw new Error(`${code}: broken number`);
+  return Number(digits);
 }
 
 for (const code of ["PKG-42", "PKG-x", "BOX-1"]) {
@@ -269,7 +269,7 @@ end
 parcel 42: receipt R-42
 ```
 
-`summaryOf` only builds a string, so it stays pure, and a pure function is not allowed to call `IO.printLine` at all (`cannot call foul function 'IO.printLine' from pure context`). `printSummary` does the printing and is marked `foul`. The TypeScript version is just as well structured, but nothing enforces it: the next refactoring can add a `fetch` call to `summaryOf`, and its signature won't change. [Functions and blocks](../functions/) explains the rules.
+`summaryOf` only builds a string, so it stays pure, and a pure function is not allowed to call `IO.printLine` at all (`cannot call foul function 'IO.printLine' from pure context`). `printSummary` does the printing and is marked `foul`. The TypeScript version is just as well structured, but nothing enforces it: the next refactoring can add a `fetch` call to `summaryOf`, and its signature won't change. (`IO.inspect`, a debugging aid, is the one printing function that pure code may call, and direct calls to Erlang through the `BEAM.` namespace aren't checked.) [Functions and blocks](../functions/) explains the rules.
 
 > [!CAUTION]
 > **A `=` body must start on the same line as the `=`.** Writing `foul printSummary(...) -> Void =` and continuing on the next line is a syntax error. Use `do ... end` when a body doesn't fit on one line, or move the `=` itself down, so that the next line starts with `= `.
@@ -413,9 +413,9 @@ To be fair about it:
 
 - **Structural typing.** Being able to pass any object with the right shape, and to describe existing JavaScript APIs after the fact, is extremely practical.
 - **The type-level language.** Mapped types, conditional types and template literal types can express things Kex's type system doesn't even try to.
-- **Reach.** TypeScript runs in every browser and on every serverless platform, and npm has a package for everything.
+- **Reach.** TypeScript compiles to JavaScript, which runs in every browser and on practically every serverless platform, and npm has a package for everything.
 - **Gradual adoption.** You can add TypeScript to a JavaScript codebase one file at a time. Kex is all or nothing.
 
-In exchange, Kex gives you immutable values, exhaustive matching, errors in signatures and effect tracking, all checked by the compiler by default, with no `strict` flag to remember.
+In exchange, Kex gives you immutable values, exhaustive matching, errors in signatures and effect tracking, all checked by the compiler by default.
 
 Continue with [Types](../types/), [Optional](../types/optional/), [Errors](../errors/) or [Records](../records/).

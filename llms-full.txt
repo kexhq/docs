@@ -979,12 +979,25 @@ Nobody learns their second (or fifth) programming language from scratch. You alr
 
 The pages below take one language at a time. The Haskell, Ruby and Elixir pages are organized by topic: each topic shows a snippet in the language you know, then the same thing in Kex, followed by what is the same, what differs and why Kex went the way it did. The TypeScript page ports one small program instead, step by step. All of them also say where the other language is stronger, because it would be a bit odd to pretend that it never is.
 
+| | Kex | Haskell | Ruby | Elixir | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Types | Static, nominal | Static, nominal | Dynamic | Gradual, inferred | Static, structural |
+| Evaluation | Eager | Lazy | Eager | Eager | Eager |
+| Values | Immutable | Immutable | Mutable | Immutable | Mutable |
+| Reassigning a name | Only a `var` | No | Yes | Yes | Only a `let` or `var` |
+| A missing value | `None` in an `X?` | `Nothing` in a `Maybe` | `nil` | `nil` | `undefined`, `null` |
+| An expected failure | `Result` | `Either` | Exception | `{:error, reason}` | Exception |
+| Side effects | `foul` functions | `IO` type | Not marked | Not marked | Not marked |
+| Concurrency | BEAM processes | Green threads, STM | Threads, fibers, Ractors | BEAM processes | Promises, workers |
+
+The table shows what is usual in each language, not everything that is possible: Haskell has exceptions too, for example, and Ruby can be type-checked with extra tools.
+
 - [Kex vs Haskell](../kex-vs-haskell/): purity and pattern matching will feel familiar, but evaluation is eager, partial application needs `~`, and effects are marked with `foul` instead of living in `IO`.
 - [Kex vs Ruby](../kex-vs-ruby/): blocks, `?` predicates and chains look the same, but there are no objects, no `nil`, no exceptions, and the `!` suffix means something very specific.
 - [Kex vs Elixir](../kex-vs-elixir/): the same VM, the same processes and atoms, but with static types, typed messages, no rebinding of `let`, and `serving` instead of hand-written GenServer callbacks.
 - [Kex vs TypeScript](../kex-vs-typescript/): a small delivery tracker ported step by step, showing nominal records, optionals instead of `undefined`, exhaustive sum types, immutable lists and errors as values.
 
-All examples use Kex 0.4.0-rc.8. The snippets in the other languages show the equivalent idea, while the Kex snippets are programs that you can run. On the TypeScript page, a step may reuse types and functions from the steps before it. When a comparison touches something new, it links to the chapter of the guide that explains it properly, so you can read the comparison first and dive deeper later.
+All examples use Kex 0.4.0. The snippets in the other languages show the equivalent idea, while the Kex snippets are programs that you can run. On the TypeScript page, a step may reuse types and functions from the steps before it. When a comparison touches something new, it links to the chapter of the guide that explains it properly, so you can read the comparison first and dive deeper later.
 
 ---
 
@@ -4184,9 +4197,9 @@ Continue with [Streams and feeds](../streams/).
 
 [Elixir](https://en.wikipedia.org/wiki/Elixir_(programming_language)) and Kex are close relatives. Both run on the BEAM, both have immutable data, pattern matching, atoms and lightweight processes, and both took a good look at Ruby's syntax before deciding how code should read. If you know Elixir, you already know the hard part of Kex: thinking in processes and messages.
 
-Where the two differ is mostly in what the compiler knows. Kex is statically typed, so a message, a result or a struct field has a declared shape that is checked before the program runs. Kex also separates pure functions from effectful ones, and a GenServer's protocol is declared instead of being a convention between `handle_call` clauses and wrapper functions. This page goes topic by topic: the Elixir version first, then the Kex version, then what changed and why.
+Where the two differ is mostly in what you tell the compiler. Elixir infers types from ordinary code, while in Kex you declare them, so a message, a result or a struct field has a declared shape that is checked before the program runs. Kex also separates pure functions from effectful ones, and a GenServer's protocol is declared instead of being a convention between `handle_call` clauses and wrapper functions. This page goes topic by topic: the Elixir version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0-rc.8 and Elixir 1.19.
+The comparison targets Kex 0.4.0 and Elixir 1.20.
 
 ## At a glance
 
@@ -4409,7 +4422,7 @@ Error(MissingField("name"))
 
 `printLine` doesn't show the `Ok` wrapper, only an `Error`. `.try` unwraps an `Ok`, and on an `Error` it leaves the function with that error, just like a non-matching `with` clause falls through.
 
-The difference is in the type `String or! SignupError`. In Elixir, nothing stops `parse_age` from returning `{:error, "bad"}` one day and `{:error, :bad_age}` the next, or `register` from returning a bare string by accident. In Kex, every caller knows exactly which errors can come back, and a `match` over them has to cover all of them. The [Errors](../errors/) chapter shows `trying` and `rescue` for handling them.
+The difference is in the type `String or! SignupError`. In Elixir, `parse_age` has no signature that the compiler would hold it to, so nothing stops it from returning `{:error, "bad"}` one day and `{:error, :bad_age}` the next, or `register` from returning a bare string by accident. In Kex, every caller knows exactly which errors can come back, and a `match` over them has to cover all of them. The [Errors](../errors/) chapter shows `trying` and `rescue` for handling them.
 
 ## nil and Optional
 
@@ -4466,7 +4479,7 @@ User { name: "Grace", admin?: false }
 Ada
 ```
 
-Inside `make`, `New { admin?: true }` copies the current value with one field changed, like `%{user | admin?: true}`. Outside `make`, `User { ...ada, name: "Grace" }` does the same. The field `name` has no default, so `User {}` without a name doesn't compile, while in Elixir it would quietly be `nil`. Read [Records](../records/) for the rest.
+Inside `make`, `New { admin?: true }` copies the current value with one field changed, like `%{user | admin?: true}`. Outside `make`, `User { ...ada, name: "Grace" }` does the same. The field `name` has no default, so `User {}` without a name doesn't compile, while in Elixir it would quietly be `nil`, unless the struct lists it in `@enforce_keys`. Read [Records](../records/) for the rest.
 
 ## Protocols and traits
 
@@ -4530,11 +4543,11 @@ end
 <number 42>
 ```
 
-Like `defimpl ... for: Integer`, a trait can be implemented for a type you didn't write. Unlike a protocol, a missing implementation is a compile error instead of a `Protocol.UndefinedError` at runtime.
+Like `defimpl ... for: Integer`, a trait can be implemented for a type you didn't write. The difference is what happens when an implementation is missing. Elixir has warned about it since 1.19 when the compiler can infer the type, and otherwise you get a `Protocol.UndefinedError` at runtime. In Kex it is always a compile error.
 
 ## Side effects
 
-Elixir doesn't distinguish a function which computes a value from one that writes to a socket. Kex does: functions with side effects are defined with `foul`, and a pure `let` function can't call them. In practice this means you split your Elixir habits in two: the pure transformation goes into a `let` function, and the `IO.puts`, `Logger.info` or `send` goes into a thin `foul` function around it (or into `main`). [Functions and blocks](../functions/) explains the rules, and [Effects and local state](../effects/) shows capabilities, which replace a lot of what Mox does in Elixir tests.
+Elixir doesn't distinguish a function which computes a value from one that writes to a socket. Kex does: functions with side effects are defined with `foul`, and a pure `let` function can't call them. In practice this means you split your Elixir habits in two: the pure transformation goes into a `let` function, and the `IO.puts` or `Logger.info` goes into a thin `foul` function around it (or into `main`). [Functions and blocks](../functions/) explains the rules, and [Effects and local state](../effects/) shows capabilities, which replace a lot of what Mox does in Elixir tests.
 
 ## Processes
 
@@ -4665,7 +4678,9 @@ Elixir macros receive and return quoted code, which is how `use`, `defstruct` an
 
 ## Types
 
-Recent Elixir versions infer types from existing code and report some mistakes at compile time, using [set-theoretic types](https://hexdocs.pm/elixir/gradual-set-theoretic-types.html), and `@spec` with Dialyzer has been around for a long time. So "Elixir has no types" is not a fair summary. The difference is that Kex is statically typed from the start: every function has a checked signature, sum types and records have declared shapes, and messages are typed too. Types aren't something you add gradually, but inference keeps most annotations away from local bindings.
+Since version 1.20, Elixir is a [gradually typed language](https://elixir-lang.org/blog/2026/06/03/elixir-v1-20-0-released/). The compiler infers [set-theoretic types](https://hexdocs.pm/elixir/gradual-set-theoretic-types.html) for every program without annotations, and warns about code that is certain to fail when it runs. So "Elixir has no types" is no longer true.
+
+The two compilers make different promises, though. Elixir reports what it can prove wrong and lets the rest through, so existing code keeps compiling. Kex rejects a program unless its types fit together. You also can't write your own signatures for the Elixir compiler yet: they are planned, and until then `@spec` is documentation that a separate tool, Dialyzer, can check. In Kex, function signatures, sum types, record fields and messages are all declared and checked, while inference keeps most annotations away from local bindings.
 
 ## Where Elixir is stronger
 
@@ -4684,11 +4699,11 @@ Continue with [Processes and tasks](../processes/), [Typed servers](../servers/)
 
 # Kex vs Haskell
 
-If you have written [Haskell](https://en.wikipedia.org/wiki/Haskell), a lot of Kex will feel like home. Values are immutable, functions can be defined clause by clause, sum types and pattern matching do most of the heavy lifting, and there is no `null` hiding anywhere. Kex even kept `Just`, although `Nothing` became `None`.
+If you have written [Haskell](https://en.wikipedia.org/wiki/Haskell), a lot of Kex will feel like home. Values are immutable, functions can be defined clause by clause, sum types and pattern matching do most of the heavy lifting, and there is no `null` hiding anywhere. Kex even kept `Just`, although `Nothing` was renamed to `None`.
 
-The surface, though, looks more like Ruby than Haskell, and a few decisions go the other way on purpose. Ordinary evaluation is eager, function application needs parentheses, and effects are marked with a keyword instead of being encoded in the type of every action. This page walks through the topics one by one: first the Haskell version, then the Kex equivalent, and then what is the same, what differs and why.
+On the surface, though, Kex looks more like Ruby than Haskell, and a few decisions go the other way on purpose. Ordinary evaluation is eager, function application needs parentheses, and effects are marked with a keyword instead of being encoded in the type of every action. This page walks through the topics one by one: first the Haskell version, then the Kex equivalent, and then what is the same, what differs and why.
 
-The comparison targets Kex 0.4.0-rc.8 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
+The comparison targets Kex 0.4.0 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
 
 ## At a glance
 
@@ -4697,7 +4712,7 @@ The comparison targets Kex 0.4.0-rc.8 and plain [Haskell 2010](https://www.haske
 | `x = 10` | `let x = 10` | Both immutable |
 | `f :: Int -> Int` | `f : Integer -> Integer` | One colon; the declaration is optional, and single-body functions usually put the types inline instead |
 | `f x = x * 2` | `let f(x: Integer) = x * 2` | Parameters are written in parentheses |
-| `f 2 3` | `f(2, 3)` or `2.f(3)` | The second form is [UFCS](../functions/) |
+| `f 2 3` | `f(2, 3)` or `2.f(3)` | Two forms of function application, see [UFCS](../functions/) |
 | `add 10` | `~add(10)` | Partial application is explicit |
 | `(* 2)` | `~(*)(2)` | Operator sections |
 | `\x -> x + 1` | A block with one parameter `x` | Lambdas are [blocks](../functions/) |
@@ -4715,7 +4730,7 @@ The comparison targets Kex 0.4.0-rc.8 and plain [Haskell 2010](https://www.haske
 
 ## Bindings
 
-Haskell bindings never change, and neither do Kex's `let` bindings. Redeclaring one in the same scope is an error, just like a duplicate definition in Haskell. The difference is that Kex also has `var`, a binding that can be reassigned. Before you shudder: the [Effects and local state](../effects/) chapter explains that this is a local rebinding, not shared mutation. A `var` can't leak out of the function that declared it, so a function using one can still be perfectly pure:
+Haskell doesn't allow bindings to be reassigned, and the same is true for Kex's `let` bindings. Redeclaring one in the same scope is an error, just like a duplicate definition in Haskell. The difference is that Kex also has `var` (short for variable), a binding that can be reassigned. Before you shudder: the [Effects and local state](../effects/) chapter explains that this is a local rebinding, not shared mutation. A `var` can't leak out of the function that declared it, so a function using one can still be perfectly pure:
 
 ```kex
 let sumTo(limit: Integer) -> Integer do
@@ -4741,7 +4756,7 @@ In Haskell you would write `sum [1..limit]` (and in Kex `(1..limit).sum`), so th
 
 ## Functions and type signatures
 
-Haskell definitions are equations, often with a separate signature, and Kex has the very same shape: one colon instead of two, and parentheses around the parameters. `factorial n = n * factorial (n - 1)` becomes `let factorial(n) = n * factorial(n - 1)`, and clauses are tried from top to bottom in both languages. A function with a single body usually puts the types into its definition instead, as in `let double(x: Integer) -> Integer = x * 2`. Both forms are explained in [Functions and blocks](../functions/).
+Haskell definitions are equations, often with a separate signature, and Kex has a very similar shape: one colon instead of two, and parentheses around the parameters. `factorial n = n * factorial (n - 1)` becomes `let factorial(n) = n * factorial(n - 1)`, and clauses are tried from top to bottom in both languages. A function with a single body usually puts the types into its definition instead, as in `let double(x: Integer) -> Integer = x * 2`. Both forms are explained in [Functions and blocks](../functions/).
 
 Guards are where the two languages part ways. Haskell puts them on the equation:
 
@@ -4783,7 +4798,7 @@ end
 
 `_` plays the role of `otherwise`. The [Syntax chapter](../syntax/) also shows `if`/`elif`/`else`, which is often the more natural fit when there is no pattern to match.
 
-Kex's `Integer` is arbitrary-precision, just like Haskell's `Integer`, and `Int` is only a shorter name for it. Kex has fixed-width types like `Int64` too, but unlike Haskell's `Int` they never wrap around: a value must fit when you store it, and arithmetic on them gives an `Integer`.
+Kex's `Integer` is arbitrary-precision, just like Haskell's `Integer`, and `Int` is only a shorter name for it. Kex has fixed-width types like `Int64` too.
 
 ## Application, currying and sections
 
@@ -4801,7 +4816,7 @@ main = do
   print (foldr (+) 0 [1 .. 10])
 ```
 
-In Kex, the type `Integer -> Integer -> Integer` still means the same thing, but calling a function with too few arguments is an error. To get a new function you ask for it with the `~` operator:
+In Kex, the type `Integer -> Integer -> Integer` looks the same, but it describes a function with two parameters, and calling it with too few arguments is an error. To get a new function you ask for it with the `~` operator:
 
 ```kex
 add : Integer -> Integer -> Integer
@@ -4887,11 +4902,11 @@ end
 [Circle(1.0), Rectangle(2.0, 3.0)]
 ```
 
-There is no `deriving` line, because sum types and records can already be printed, and `==` compares them by their contents. Constructor arguments go in parentheses, and generic types use angle brackets, so Haskell's `data Tree a` becomes `type Tree<A>`. `match` replaces `case`, and the [Pattern matching chapter](../patterns/) covers list, tuple and record patterns.
+There is no `deriving` line, because sum types and records can already be printed, and `==` compares them by their contents. Constructor arguments go in parentheses, and generic types use angle brackets, so Haskell's `data Tree a` becomes `type Tree<A>`. `match` replaces `case`, and leaving out a constructor, in a `match` or in a function's clauses, is a compile error, where GHC only warns about it (with `-Wincomplete-patterns`, part of `-Wall`). The [Pattern matching chapter](../patterns/) covers list, tuple and record patterns.
 
 ## Maybe and Optional
 
-Kex's `Optional` is Haskell's `Maybe` with a different name for `Nothing`. The standard library defines it as `type Optional<X> = Just(X) | None`, and `T?` is the short spelling you will see most of the time.
+Kex's `Optional` is Haskell's `Maybe` with `None` replacing `Nothing`. The standard library defines it as `type Optional<X> = Just(X) | None`, and `T?` is the short spelling you will see most of the time.
 
 The interesting part is how you chain them. Haskell uses `do` notation to stop at the first `Nothing`:
 
@@ -4913,7 +4928,8 @@ portOf : Map<String, String> -> Integer?
 let portOf(settings) do
   let text = settings.get("port").try
   let port = text.to(Integer).try
-  port > 0 then Just(port) else None
+
+  return port > 0 then Just(port) else None
 end
 
 main do
@@ -4960,6 +4976,7 @@ Kex has a separate `Result` type for this, written `A or! E`, so success and fai
 ```kex
 type PortProblem = NotNumeric(String) | OutOfRange(Integer)
 
+# X or! E is shorthand for Result<X, E>
 let parsePort(text: String) -> Integer or! PortProblem do
   let n = Integer.parse(text).try
   return Error(OutOfRange(n)) if n < 1 || n > 65535
@@ -4999,7 +5016,7 @@ main :: IO ()
 main = print (take 5 (filter even (map (^ 2) [1 ..])))
 ```
 
-Kex evaluates eagerly. Lists and ranges are built right away, function arguments are evaluated before the call, and only a few operators like `&&` and `||` [short-circuit](../syntax/). When you want laziness, you ask for a stream:
+Kex evaluates eagerly. Lists are built right away, function arguments are evaluated before the call, and only a few operators like `&&` and `||` [short-circuit](../syntax/). A range like `1..1_000_000` stores only its two ends, but calling `map` or `filter` on it builds the whole list. When you want laziness, you ask for a stream:
 
 ```kex
 let naturals = Stream.from(1) { |n| n + 1 }
@@ -5056,7 +5073,7 @@ Hello, Ada!
 Hello, Grace!
 ```
 
-The rule is the one you know: a pure function can't call an impure one. Calling `IO.printLine` from a `let` function fails with `cannot call foul function 'IO.printLine' from pure context`. The difference is what an effect is. Calling a `foul` function simply performs it; there is no action value to pass around, store in a list or run twice. `mapM_`, `when`, `forM` and friends are just `each`, `if` and `map`, and Kex's `do ... end` is a plain block, not monadic `do` notation.
+The rule is the one you know: a pure function can't call an impure one. Calling `IO.printLine` from a `let` function fails with `cannot call foul function 'IO.printLine' from pure context`. (The one exception is `IO.inspect`, a debugging aid much like `trace` from `Debug.Trace`. Calls into Erlang through the `BEAM.` namespace aren't checked either, so mark a function `foul` yourself when such a call has side effects.) The difference is what an effect is. Calling a `foul` function simply performs it; there is no action value to pass around, store in a list or run twice. `mapM_`, `when`, `forM` and friends are just `each`, `if` and `map`, and Kex's `do ... end` is a plain block, not monadic `do` notation.
 
 This was a deliberate trade-off. Kex wants the guarantee that matters most (a pure function doesn't do spooky action at a distance) without asking everyone to learn monads and monad transformers first. You lose the ability to abstract over effects as values, which Haskell is genuinely excellent at. If you want to swap out an effectful service, for example in tests, Kex offers [capabilities](../effects/) instead.
 
@@ -5123,7 +5140,7 @@ true
 
 ### Functor and Monad
 
-Kex also has `Functor` and `Monad`, as traits over a type constructor. They build on each other as in Haskell: `Monad` requires `Applicable`, which requires `Functor`. The names are a little different: `fmap` is `map`, `pure` is `wrap`, `liftA2` is `mapWith` (with the function last), and `>>=` is `into`. Lists, `Optional` and `Result` implement them, and so can your own types. One `make` block for `Monad` covers all three:
+Kex also has `Functor` and `Monad`, as traits over a type constructor. They build on each other as in GHC's standard library: `Monad` requires `Applicable`, which requires `Functor`. The names are a little different: `fmap` is `map`, `pure` is `wrap`, `liftA2` is `mapWith` (with the function last), and `>>=` is `into`. Lists, `Optional` and `Result` implement them, and so can your own types. One `make` block for `Monad` covers all three:
 
 ```kex filename="monad.kex"
 type Box<A> = Box(A)
@@ -5135,7 +5152,8 @@ make Box<A>, implement: Monad do
   let into(@Box(x), f) = f(x)
 end
 
-let incremented(M is Monad => xs: M<Integer>) -> M<Integer> = xs.into { |x| M.wrap(x + 1) }
+let incremented(M is Monad => xs: M<Integer>) -> M<Integer>
+  = xs.into { |x| M.wrap(x + 1) }
 
 main do
   IO.inspect(incremented([1, 2]))
@@ -5189,13 +5207,13 @@ end
 2001000
 ```
 
-`await` returns a `Result`, because the other process may fail or time out. There is no STM, and no shared mutable memory apart from `Process.Shared`, a named slot that every process on the node can read with `get` and replace with `put`. Writing to it is expensive, so it is meant for data that is read constantly and changed rarely, such as configuration. State that has to outlive a call lives in a process, usually a [typed server](../servers/). The [Processes chapter](../processes/) explains messages, mailboxes and timeouts.
+`await` returns a `Result`, because the other process may fail or time out. There is no STM, and the standard library has no shared mutable memory apart from `Process.Shared`, a named slot that every process on the node can read with `get` and replace with `put`. Writing to it is expensive, so it is meant for data that is read constantly and changed rarely, such as configuration. State that has to outlive a call lives in a process, usually a [typed server](../servers/). The [Processes chapter](../processes/) explains messages, mailboxes and timeouts.
 
 ## Where Haskell is stronger
 
 To be fair about it:
 
-- **The type system.** Full higher-kinded polymorphism, type families, GADTs, rank-N types and a mature inference engine. Kex's type system is much smaller on purpose and still growing.
+- **The type system.** A more mature type system, with effects baked right into it.
 - **Effects as values.** Being able to pass, combine and interpret `IO` actions (or your own effect types) is powerful, and `foul` deliberately doesn't try to do that.
 - **Laziness when you want it.** Knot-tying, infinite structures and `where`-clauses that are computed only when needed are natural in Haskell; in Kex you have to reach for streams explicitly.
 - **Maturity.** Hackage, decades of research and tooling. Kex is pre-1.0 and changes between releases.
@@ -5212,7 +5230,7 @@ If you know [Ruby](https://en.wikipedia.org/wiki/Ruby_(programming_language)), K
 
 Underneath, however, Kex is a statically typed functional language. There are no objects or classes, values never change, there is no `nil`, and functions which print to the screen have to say so. Code that looks the same as it would in Ruby can be semantically completely different, so this page goes through the places where your Ruby instincts will help you and where they will lead you astray. Each section shows the Ruby version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0-rc.8 and plain Ruby 3, without Rails, the Sorbet type checker or RBS signatures (a signature format, checked by tools like Steep).
+The comparison targets Kex 0.4.0 and plain Ruby 4.0, without Rails, the Sorbet type checker or RBS signatures (a signature format, checked by tools like Steep).
 
 ## At a glance
 
@@ -5271,7 +5289,7 @@ ADA!
 true
 ```
 
-The second line is the interesting one. `name.shout` looks like calling a method on a string, but in Kex strings have no methods at all: the value before the dot just becomes the first argument, so `name.shout` and `shout(name)` are the same call. This is [UFCS](../functions/), and it is why Kex can have Ruby-style chains without any classes. You can't monkey-patch `String`, but you never need to: any function whose first parameter is a `String` can be called with a dot. `adult?` follows the same predicate convention as Ruby: a function returning `Bool` ends with `?`.
+The second line is the interesting one. `name.shout` looks like calling a method on a string, but in Kex strings have no methods at all: the value before the dot just becomes the first argument, so `name.shout` and `shout(name)` are the same call. This is [UFCS](../functions/), and it is why Kex can have Ruby-style chains without any classes. You can't monkey-patch `String`, but you never need to: any function whose first parameter is a `String` can be called with a dot. `adult?` follows the same predicate convention as Ruby: a function returning `Bool` ends with `?`. The compiler doesn't insist on it, but the whole standard library follows it.
 
 > [!NOTE]
 > Functions without parameters are written and called without parentheses, as in `let greeting -> String = "hello"` and `IO.printLine(greeting)`. Functions with parameters always need them, so there is no `puts x` style call.
@@ -5355,7 +5373,7 @@ end
 
 `{ }` and `do ... end` mean the same thing, and the convention is the same as in Ruby: braces for one-liners, `do ... end` for longer blocks. `&.upperCase` is the equivalent of `&:upcase`. There is no symbol-to-proc conversion: `&.` simply calls `upperCase` on each element. `~wordLength` passes a named function, like `method(:word_length)`.
 
-The big difference is what a block is. In Ruby a block is a special, invisible argument that you `yield` to. In Kex it is an ordinary function value with a type, so a function that takes a block simply declares a parameter for it, as shown in [Blocks and lambdas](../functions/). There is no `yield` and no `block_given?`, and procs and lambdas are not two different things. One Ruby habit does carry over: `return` inside a block passed to `each` returns from the surrounding function, just like it would from a Ruby method.
+The big difference is what a block is. In Ruby a block is a special, invisible argument that you `yield` to, unless the method captures it with `&block`. In Kex it is an ordinary function value with a type, so a function that takes a block simply declares a parameter for it, as shown in [Blocks and lambdas](../functions/). There is no `yield` and no `block_given?`, and procs and lambdas are not two different things. One Ruby habit does carry over: `return` inside a block passed to `each` returns from the surrounding function, just like it would from a Ruby method.
 
 ## nil and Optional
 
@@ -5418,7 +5436,7 @@ rescue Unrealistic => e
 end
 ```
 
-Kex has no exceptions to raise. A function which can fail says so in its return type, `Integer or! AgeProblem`, a [Result](../types/result/) which holds either `Ok(value)` or `Error(reason)`:
+Kex has no exceptions to raise. (A bug like dividing by zero still stops the running process, but that is a [fault](../errors/), and you can't `rescue` it.) A function which can fail says so in its return type, `Integer or! AgeProblem`, a [Result](../types/result/) which holds either `Ok(value)` or `Error(reason)`:
 
 ```kex
 type AgeProblem = NotANumber(String) | Unrealistic(Integer)
@@ -5593,7 +5611,7 @@ cake: 5
 Total: 8
 ```
 
-The calculation went into the pure `receiptTotal`, and only the printing stayed in the `foul` function. When you read a `let` function in Kex, you know that it doesn't write a log, send an email or touch the database, no matter how deep its calls go. The [Side effects section](../functions/#side-effects) explains the rules, and the [Effects and local state](../effects/) chapter shows how to swap out effectful services in tests without mocking libraries.
+The calculation went into the pure `receiptTotal`, and only the printing stayed in the `foul` function. When you read a `let` function in Kex, you know that it doesn't call anything marked `foul`, no matter how deep its calls go: no log lines, no emails, no database. Two things are not covered: `IO.inspect`, a debugging aid that is allowed everywhere, and direct calls to Erlang through the `BEAM.` namespace, which the compiler can't check. The [Side effects section](../functions/#side-effects) explains the rules, and the [Effects and local state](../effects/) chapter shows how to swap out effectful services in tests without mocking libraries.
 
 ## Types
 
@@ -5615,7 +5633,7 @@ None of the bindings above need a type: `words` is a `[String]`, `lengths` is an
 
 ## Concurrency
 
-Ruby has threads (with a global lock in CRuby), fibers and Ractors. Kex runs on the BEAM, the virtual machine of Erlang and Elixir, so its concurrency model is theirs: millions of lightweight processes which share no memory and communicate through messages. State that would live in a mutable object shared between threads lives in a process instead. Read [Processes and tasks](../processes/) and [Typed servers](../servers/) when you get there.
+Ruby has threads (with a global lock in CRuby), fibers and Ractors. Kex runs on the BEAM, the virtual machine of Erlang and Elixir, so its concurrency model is theirs: lightweight processes, up to about a million at once with the default settings, which share no memory and communicate through messages. State that would live in a mutable object shared between threads lives in a process instead. Read [Processes and tasks](../processes/) and [Typed servers](../servers/) when you get there.
 
 ## Where Ruby is stronger
 
@@ -5637,7 +5655,7 @@ Continue with [Syntax and control flow](../syntax/), [Functions and blocks](../f
 
 Instead of a list of features, let's port something: a tiny delivery tracker. It has parcels, a recipient who may be missing, a status that changes as the parcel moves, and some code that prints what is going on. Each step starts with TypeScript, then shows the Kex version and what changes in meaning. You can read the page in order or jump to the topic you need.
 
-The comparison targets Kex 0.4.0-rc.8 and TypeScript 5 with `strict` enabled.
+The comparison targets Kex 0.4.0 and TypeScript 7 with `strict` enabled, which has been the default since TypeScript 6.0.
 
 ## At a glance
 
@@ -5694,7 +5712,7 @@ end
 
 The constructor must supply `id`; leaving it out is a compile error (`missing mandatory field`). `recipient` may be omitted, because it defaults to `None`.
 
-The bigger difference is invisible in this snippet. TypeScript checks types [structurally](https://www.typescriptlang.org/docs/handbook/type-compatibility.html): any object with an `id: number` is a `Parcel`, whether or not anyone meant it to be one. Kex's `Parcel` is a named type, and only values built as a `Parcel` are parcels. Two records with the same fields are still two different types. This rules out a class of mix-ups, at the cost of some flexibility that TypeScript programmers rely on for quick object literals.
+The bigger difference is invisible in this snippet. TypeScript checks types [structurally](https://www.typescriptlang.org/docs/handbook/type-compatibility.html): any object with an `id: number` (and no `recipient` of some other type) is a `Parcel`, whether or not anyone meant it to be one. Kex's `Parcel` is a named type, and only values built as a `Parcel` are parcels. Two records with the same fields are still two different types. This rules out a class of mix-ups, at the cost of some flexibility that TypeScript programmers rely on for quick object literals.
 
 ## 2. Handle the missing recipient
 
@@ -5727,7 +5745,7 @@ UNASSIGNED
 
 `map` transforms the name only when there is one, just like `?.`, and `or` supplies the fallback, like `??`. These aren't methods on the optional: the value before a dot simply becomes the first argument of an ordinary function ([UFCS](../functions/#uniform-function-call-syntax-and-chaining)), so `value.recipient.map(...)` is `map(value.recipient, ...)`. `&.upperCase` is a short block that calls `upperCase` on its argument, like `(name) => name.toUpperCase()`.
 
-With `strictNullChecks`, TypeScript is honestly quite close here; the difference is that in Kex the check is not a compiler option that a project may leave off, and there is no `!` to silence it: a `String?` never passes for a `String`. When the absence has a reason that callers need to know, use a `Result` instead, as shown in step 5.
+With `strictNullChecks`, TypeScript is honestly quite close here. The difference is that a TypeScript project can turn that option off, and a single `!` silences it for one expression. Kex has neither: a `String?` never passes for a `String`. When the absence has a reason that callers need to know, use a `Result` instead, as shown in step 5.
 
 ## 3. Make the possible states visible
 
@@ -5823,9 +5841,9 @@ Tracking codes come from the outside world, so parsing one can fail. The typical
 ```typescript
 function parseTrackingCode(code: string): number {
   if (!code.startsWith("PKG-")) throw new Error(`${code}: not a parcel code`);
-  const id = Number(code.slice(4));
-  if (!Number.isInteger(id)) throw new Error(`${code}: broken number`);
-  return id;
+  const digits = code.slice(4);
+  if (!/^\d+$/.test(digits)) throw new Error(`${code}: broken number`);
+  return Number(digits);
 }
 
 for (const code of ["PKG-42", "PKG-x", "BOX-1"]) {
@@ -5902,7 +5920,7 @@ end
 parcel 42: receipt R-42
 ```
 
-`summaryOf` only builds a string, so it stays pure, and a pure function is not allowed to call `IO.printLine` at all (`cannot call foul function 'IO.printLine' from pure context`). `printSummary` does the printing and is marked `foul`. The TypeScript version is just as well structured, but nothing enforces it: the next refactoring can add a `fetch` call to `summaryOf`, and its signature won't change. [Functions and blocks](../functions/) explains the rules.
+`summaryOf` only builds a string, so it stays pure, and a pure function is not allowed to call `IO.printLine` at all (`cannot call foul function 'IO.printLine' from pure context`). `printSummary` does the printing and is marked `foul`. The TypeScript version is just as well structured, but nothing enforces it: the next refactoring can add a `fetch` call to `summaryOf`, and its signature won't change. (`IO.inspect`, a debugging aid, is the one printing function that pure code may call, and direct calls to Erlang through the `BEAM.` namespace aren't checked.) [Functions and blocks](../functions/) explains the rules.
 
 > [!CAUTION]
 > **A `=` body must start on the same line as the `=`.** Writing `foul printSummary(...) -> Void =` and continuing on the next line is a syntax error. Use `do ... end` when a body doesn't fit on one line, or move the `=` itself down, so that the next line starts with `= `.
@@ -6046,10 +6064,10 @@ To be fair about it:
 
 - **Structural typing.** Being able to pass any object with the right shape, and to describe existing JavaScript APIs after the fact, is extremely practical.
 - **The type-level language.** Mapped types, conditional types and template literal types can express things Kex's type system doesn't even try to.
-- **Reach.** TypeScript runs in every browser and on every serverless platform, and npm has a package for everything.
+- **Reach.** TypeScript compiles to JavaScript, which runs in every browser and on practically every serverless platform, and npm has a package for everything.
 - **Gradual adoption.** You can add TypeScript to a JavaScript codebase one file at a time. Kex is all or nothing.
 
-In exchange, Kex gives you immutable values, exhaustive matching, errors in signatures and effect tracking, all checked by the compiler by default, with no `strict` flag to remember.
+In exchange, Kex gives you immutable values, exhaustive matching, errors in signatures and effect tracking, all checked by the compiler by default.
 
 Continue with [Types](../types/), [Optional](../types/optional/), [Errors](../errors/) or [Records](../records/).
 
@@ -28518,6 +28536,13 @@ high + 1                 # => 128, an Integer
 (high - 1).to(Int8)      # => Just(126)
 ```
 
+Where a result should wrap around instead, as in a checksum or an emulator, each sized type has `truncate`, which keeps the low bits:
+
+```kex
+Int8.truncate(high + 1)      # => -128
+UInt8.truncate(250 + 10)     # => 4
+```
+
 ### `even?`
 
 ```kex
@@ -39845,11 +39870,12 @@ entities:
 
 # SizedNumber
 
-The sized number types' ranges: `MIN` and `MAX` for each of `Float32`, `Float64`, `Int8` to `Int64`, `UInt8` to `UInt64` and `Byte`.
+The sized number types' ranges: `MIN` and `MAX` for each of `Float32`, `Float64`, `Int8` to `Int64`, `UInt8` to `UInt64` and `Byte`. The integer types also have `truncate`, which cuts a result to size.
 
 ```kex
 Int8.MAX    # => 127
 Byte.MIN    # => 0
+UInt8.truncate(250 + 10)    # => 4
 ```
 
 ## module `Float32`
@@ -39952,6 +39978,26 @@ The smallest Int8: -128.
 
 
 
+### `truncate`
+
+```kex
+truncate(n: Integer) -> Int8
+```
+
+Returns the low 8 bits of `n`, read as a signed number: arithmetic that wraps around. Unlike `to(Int8)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of Int8
+
+**Examples**
+
+```kex
+Int8.truncate(200)   # => -56
+```
+
 ## module `Int16`
 
 The range of a signed 16-bit integer.
@@ -39975,6 +40021,26 @@ MIN : Int16
 The smallest Int16: -32768.
 
 
+
+### `truncate`
+
+```kex
+truncate(n: Integer) -> Int16
+```
+
+Returns the low 16 bits of `n`, read as a signed number: arithmetic that wraps around. Unlike `to(Int16)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of Int16
+
+**Examples**
+
+```kex
+Int16.truncate(40000)   # => -25536
+```
 
 ## module `Int32`
 
@@ -40000,6 +40066,26 @@ The smallest Int32: -2147483648.
 
 
 
+### `truncate`
+
+```kex
+truncate(n: Integer) -> Int32
+```
+
+Returns the low 32 bits of `n`, read as a signed number: arithmetic that wraps around. Unlike `to(Int32)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of Int32
+
+**Examples**
+
+```kex
+Int32.truncate(2147483648)   # => -2147483648
+```
+
 ## module `Int64`
 
 The range of a signed 64-bit integer.
@@ -40023,6 +40109,26 @@ MIN : Int64
 The smallest Int64: -9223372036854775808.
 
 
+
+### `truncate`
+
+```kex
+truncate(n: Integer) -> Int64
+```
+
+Returns the low 64 bits of `n`, read as a signed number: arithmetic that wraps around. Unlike `to(Int64)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of Int64
+
+**Examples**
+
+```kex
+Int64.truncate(9223372036854775808)   # => -9223372036854775808
+```
 
 ## module `UInt8`
 
@@ -40048,6 +40154,26 @@ The smallest UInt8: 0.
 
 
 
+### `truncate`
+
+```kex
+truncate(n: Integer) -> UInt8
+```
+
+Returns the low 8 bits of `n`: arithmetic that wraps around. Unlike `to(UInt8)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of UInt8
+
+**Examples**
+
+```kex
+UInt8.truncate(300)   # => 44
+```
+
 ## module `UInt16`
 
 The range of an unsigned 16-bit integer.
@@ -40071,6 +40197,26 @@ MIN : UInt16
 The smallest UInt16: 0.
 
 
+
+### `truncate`
+
+```kex
+truncate(n: Integer) -> UInt16
+```
+
+Returns the low 16 bits of `n`: arithmetic that wraps around. Unlike `to(UInt16)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of UInt16
+
+**Examples**
+
+```kex
+UInt16.truncate(65537)   # => 1
+```
 
 ## module `UInt32`
 
@@ -40096,6 +40242,26 @@ The smallest UInt32: 0.
 
 
 
+### `truncate`
+
+```kex
+truncate(n: Integer) -> UInt32
+```
+
+Returns the low 32 bits of `n`: arithmetic that wraps around. Unlike `to(UInt32)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of UInt32
+
+**Examples**
+
+```kex
+UInt32.truncate(4294967297)   # => 1
+```
+
 ## module `UInt64`
 
 The range of an unsigned 64-bit integer.
@@ -40120,6 +40286,26 @@ The smallest UInt64: 0.
 
 
 
+### `truncate`
+
+```kex
+truncate(n: Integer) -> UInt64
+```
+
+Returns the low 64 bits of `n`: arithmetic that wraps around. Unlike `to(UInt64)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of UInt64
+
+**Examples**
+
+```kex
+UInt64.truncate(-1)   # => 18446744073709551615
+```
+
 ## module `Byte`
 
 The range of a `Byte`, Kex's unsigned 8-bit integer (also called `UInt8`).
@@ -40143,6 +40329,26 @@ MIN : Byte
 The smallest Byte: 0.
 
 
+
+### `truncate`
+
+```kex
+truncate(n: Integer) -> Byte
+```
+
+Returns the low 8 bits of `n`: arithmetic that wraps around. Unlike `to(Byte)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of Byte
+
+**Examples**
+
+```kex
+Byte.truncate(300)   # => 44
+```
 
 
 ---

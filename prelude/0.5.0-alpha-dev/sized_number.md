@@ -19,11 +19,12 @@ entities:
 
 # SizedNumber
 
-The sized number types' ranges: `MIN` and `MAX` for each of `Float32`, `Float64`, `Int8` to `Int64`, `UInt8` to `UInt64` and `Byte`.
+The sized number types' ranges: `MIN` and `MAX` for each of `Float32`, `Float64`, `Int8` to `Int64`, `UInt8` to `UInt64` and `Byte`. The integer types also have `truncate`, which cuts a result to size.
 
 ```kex
 Int8.MAX    # => 127
 Byte.MIN    # => 0
+UInt8.truncate(250 + 10)    # => 4
 ```
 
 ## module `Float32`
@@ -126,6 +127,26 @@ The smallest Int8: -128.
 
 
 
+### `truncate`
+
+```kex
+truncate(n: Integer) -> Int8
+```
+
+Returns the low 8 bits of `n`, read as a signed number: arithmetic that wraps around. Unlike `to(Int8)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of Int8
+
+**Examples**
+
+```kex
+Int8.truncate(200)   # => -56
+```
+
 ## module `Int16`
 
 The range of a signed 16-bit integer.
@@ -149,6 +170,26 @@ MIN : Int16
 The smallest Int16: -32768.
 
 
+
+### `truncate`
+
+```kex
+truncate(n: Integer) -> Int16
+```
+
+Returns the low 16 bits of `n`, read as a signed number: arithmetic that wraps around. Unlike `to(Int16)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of Int16
+
+**Examples**
+
+```kex
+Int16.truncate(40000)   # => -25536
+```
 
 ## module `Int32`
 
@@ -174,6 +215,26 @@ The smallest Int32: -2147483648.
 
 
 
+### `truncate`
+
+```kex
+truncate(n: Integer) -> Int32
+```
+
+Returns the low 32 bits of `n`, read as a signed number: arithmetic that wraps around. Unlike `to(Int32)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of Int32
+
+**Examples**
+
+```kex
+Int32.truncate(2147483648)   # => -2147483648
+```
+
 ## module `Int64`
 
 The range of a signed 64-bit integer.
@@ -197,6 +258,26 @@ MIN : Int64
 The smallest Int64: -9223372036854775808.
 
 
+
+### `truncate`
+
+```kex
+truncate(n: Integer) -> Int64
+```
+
+Returns the low 64 bits of `n`, read as a signed number: arithmetic that wraps around. Unlike `to(Int64)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of Int64
+
+**Examples**
+
+```kex
+Int64.truncate(9223372036854775808)   # => -9223372036854775808
+```
 
 ## module `UInt8`
 
@@ -222,6 +303,26 @@ The smallest UInt8: 0.
 
 
 
+### `truncate`
+
+```kex
+truncate(n: Integer) -> UInt8
+```
+
+Returns the low 8 bits of `n`: arithmetic that wraps around. Unlike `to(UInt8)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of UInt8
+
+**Examples**
+
+```kex
+UInt8.truncate(300)   # => 44
+```
+
 ## module `UInt16`
 
 The range of an unsigned 16-bit integer.
@@ -245,6 +346,26 @@ MIN : UInt16
 The smallest UInt16: 0.
 
 
+
+### `truncate`
+
+```kex
+truncate(n: Integer) -> UInt16
+```
+
+Returns the low 16 bits of `n`: arithmetic that wraps around. Unlike `to(UInt16)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of UInt16
+
+**Examples**
+
+```kex
+UInt16.truncate(65537)   # => 1
+```
 
 ## module `UInt32`
 
@@ -270,6 +391,26 @@ The smallest UInt32: 0.
 
 
 
+### `truncate`
+
+```kex
+truncate(n: Integer) -> UInt32
+```
+
+Returns the low 32 bits of `n`: arithmetic that wraps around. Unlike `to(UInt32)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of UInt32
+
+**Examples**
+
+```kex
+UInt32.truncate(4294967297)   # => 1
+```
+
 ## module `UInt64`
 
 The range of an unsigned 64-bit integer.
@@ -294,6 +435,26 @@ The smallest UInt64: 0.
 
 
 
+### `truncate`
+
+```kex
+truncate(n: Integer) -> UInt64
+```
+
+Returns the low 64 bits of `n`: arithmetic that wraps around. Unlike `to(UInt64)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of UInt64
+
+**Examples**
+
+```kex
+UInt64.truncate(-1)   # => 18446744073709551615
+```
+
 ## module `Byte`
 
 The range of a `Byte`, Kex's unsigned 8-bit integer (also called `UInt8`).
@@ -317,3 +478,23 @@ MIN : Byte
 The smallest Byte: 0.
 
 
+
+### `truncate`
+
+```kex
+truncate(n: Integer) -> Byte
+```
+
+Returns the low 8 bits of `n`: arithmetic that wraps around. Unlike `to(Byte)` it always answers, so truncate only what may overflow.
+
+**Parameters**
+
+  - `n` — any integer
+
+**Returns**: `n`, cut to the range of Byte
+
+**Examples**
+
+```kex
+Byte.truncate(300)   # => 44
+```

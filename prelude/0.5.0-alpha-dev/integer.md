@@ -49,6 +49,13 @@ high + 1                 # => 128, an Integer
 (high - 1).to(Int8)      # => Just(126)
 ```
 
+Where a result should wrap around instead, as in a checksum or an emulator, each sized type has `truncate`, which keeps the low bits:
+
+```kex
+Int8.truncate(high + 1)      # => -128
+UInt8.truncate(250 + 10)     # => 4
+```
+
 ### `even?`
 
 ```kex

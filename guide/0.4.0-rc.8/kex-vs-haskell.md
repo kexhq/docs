@@ -1,10 +1,10 @@
 # Kex vs Haskell
 
-If you have written [Haskell](https://en.wikipedia.org/wiki/Haskell), a lot of Kex will feel like home. Values are immutable, functions can be defined clause by clause, sum types and pattern matching do most of the heavy lifting, and there is no `null` hiding anywhere. Kex even kept `Just`, although `Nothing` became `None`.
+If you have written [Haskell](https://en.wikipedia.org/wiki/Haskell), a lot of Kex will feel like home. Values are immutable, functions can be defined clause by clause, sum types and pattern matching do most of the heavy lifting, and there is no `null` hiding anywhere. Kex even kept `Just`, although `Nothing` was renamed to `None`.
 
-The surface, though, looks more like Ruby than Haskell, and a few decisions go the other way on purpose. Ordinary evaluation is eager, function application needs parentheses, and effects are marked with a keyword instead of being encoded in the type of every action. This page walks through the topics one by one: first the Haskell version, then the Kex equivalent, and then what is the same, what differs and why.
+On the surface, though, Kex looks more like Ruby than Haskell, and a few decisions go the other way on purpose. Ordinary evaluation is eager, function application needs parentheses, and effects are marked with a keyword instead of being encoded in the type of every action. This page walks through the topics one by one: first the Haskell version, then the Kex equivalent, and then what is the same, what differs and why.
 
-The comparison targets Kex 0.4.0-rc.8 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
+The comparison targets Kex 0.4.0 and plain [Haskell 2010](https://www.haskell.org/onlinereport/haskell2010/) as compiled by GHC. GHC extensions can do far more than what is described here.
 
 ## At a glance
 
@@ -13,7 +13,7 @@ The comparison targets Kex 0.4.0-rc.8 and plain [Haskell 2010](https://www.haske
 | `x = 10` | `let x = 10` | Both immutable |
 | `f :: Int -> Int` | `f : Integer -> Integer` | One colon; the declaration is optional, and single-body functions usually put the types inline instead |
 | `f x = x * 2` | `let f(x: Integer) = x * 2` | Parameters are written in parentheses |
-| `f 2 3` | `f(2, 3)` or `2.f(3)` | The second form is [UFCS](../functions/) |
+| `f 2 3` | `f(2, 3)` or `2.f(3)` | Two forms of function application, see [UFCS](../functions/) |
 | `add 10` | `~add(10)` | Partial application is explicit |
 | `(* 2)` | `~(*)(2)` | Operator sections |
 | `\x -> x + 1` | A block with one parameter `x` | Lambdas are [blocks](../functions/) |
@@ -31,7 +31,7 @@ The comparison targets Kex 0.4.0-rc.8 and plain [Haskell 2010](https://www.haske
 
 ## Bindings
 
-Haskell bindings never change, and neither do Kex's `let` bindings. Redeclaring one in the same scope is an error, just like a duplicate definition in Haskell. The difference is that Kex also has `var`, a binding that can be reassigned. Before you shudder: the [Effects and local state](../effects/) chapter explains that this is a local rebinding, not shared mutation. A `var` can't leak out of the function that declared it, so a function using one can still be perfectly pure:
+Haskell doesn't allow bindings to be reassigned, and the same is true for Kex's `let` bindings. Redeclaring one in the same scope is an error, just like a duplicate definition in Haskell. The difference is that Kex also has `var` (short for variable), a binding that can be reassigned. Before you shudder: the [Effects and local state](../effects/) chapter explains that this is a local rebinding, not shared mutation. A `var` can't leak out of the function that declared it, so a function using one can still be perfectly pure:
 
 ```kex
 let sumTo(limit: Integer) -> Integer do
@@ -57,7 +57,7 @@ In Haskell you would write `sum [1..limit]` (and in Kex `(1..limit).sum`), so th
 
 ## Functions and type signatures
 
-Haskell definitions are equations, often with a separate signature, and Kex has the very same shape: one colon instead of two, and parentheses around the parameters. `factorial n = n * factorial (n - 1)` becomes `let factorial(n) = n * factorial(n - 1)`, and clauses are tried from top to bottom in both languages. A function with a single body usually puts the types into its definition instead, as in `let double(x: Integer) -> Integer = x * 2`. Both forms are explained in [Functions and blocks](../functions/).
+Haskell definitions are equations, often with a separate signature, and Kex has a very similar shape: one colon instead of two, and parentheses around the parameters. `factorial n = n * factorial (n - 1)` becomes `let factorial(n) = n * factorial(n - 1)`, and clauses are tried from top to bottom in both languages. A function with a single body usually puts the types into its definition instead, as in `let double(x: Integer) -> Integer = x * 2`. Both forms are explained in [Functions and blocks](../functions/).
 
 Guards are where the two languages part ways. Haskell puts them on the equation:
 
@@ -99,7 +99,7 @@ end
 
 `_` plays the role of `otherwise`. The [Syntax chapter](../syntax/) also shows `if`/`elif`/`else`, which is often the more natural fit when there is no pattern to match.
 
-Kex's `Integer` is arbitrary-precision, just like Haskell's `Integer`, and `Int` is only a shorter name for it. Kex has fixed-width types like `Int64` too, but unlike Haskell's `Int` they never wrap around: a value must fit when you store it, and arithmetic on them gives an `Integer`.
+Kex's `Integer` is arbitrary-precision, just like Haskell's `Integer`, and `Int` is only a shorter name for it. Kex has fixed-width types like `Int64` too.
 
 ## Application, currying and sections
 
@@ -117,7 +117,7 @@ main = do
   print (foldr (+) 0 [1 .. 10])
 ```
 
-In Kex, the type `Integer -> Integer -> Integer` still means the same thing, but calling a function with too few arguments is an error. To get a new function you ask for it with the `~` operator:
+In Kex, the type `Integer -> Integer -> Integer` looks the same, but it describes a function with two parameters, and calling it with too few arguments is an error. To get a new function you ask for it with the `~` operator:
 
 ```kex
 add : Integer -> Integer -> Integer
@@ -203,11 +203,11 @@ end
 [Circle(1.0), Rectangle(2.0, 3.0)]
 ```
 
-There is no `deriving` line, because sum types and records can already be printed, and `==` compares them by their contents. Constructor arguments go in parentheses, and generic types use angle brackets, so Haskell's `data Tree a` becomes `type Tree<A>`. `match` replaces `case`, and the [Pattern matching chapter](../patterns/) covers list, tuple and record patterns.
+There is no `deriving` line, because sum types and records can already be printed, and `==` compares them by their contents. Constructor arguments go in parentheses, and generic types use angle brackets, so Haskell's `data Tree a` becomes `type Tree<A>`. `match` replaces `case`, and leaving out a constructor, in a `match` or in a function's clauses, is a compile error, where GHC only warns about it (with `-Wincomplete-patterns`, part of `-Wall`). The [Pattern matching chapter](../patterns/) covers list, tuple and record patterns.
 
 ## Maybe and Optional
 
-Kex's `Optional` is Haskell's `Maybe` with a different name for `Nothing`. The standard library defines it as `type Optional<X> = Just(X) | None`, and `T?` is the short spelling you will see most of the time.
+Kex's `Optional` is Haskell's `Maybe` with `None` replacing `Nothing`. The standard library defines it as `type Optional<X> = Just(X) | None`, and `T?` is the short spelling you will see most of the time.
 
 The interesting part is how you chain them. Haskell uses `do` notation to stop at the first `Nothing`:
 
@@ -229,7 +229,8 @@ portOf : Map<String, String> -> Integer?
 let portOf(settings) do
   let text = settings.get("port").try
   let port = text.to(Integer).try
-  port > 0 then Just(port) else None
+
+  return port > 0 then Just(port) else None
 end
 
 main do
@@ -276,6 +277,7 @@ Kex has a separate `Result` type for this, written `A or! E`, so success and fai
 ```kex
 type PortProblem = NotNumeric(String) | OutOfRange(Integer)
 
+# X or! E is shorthand for Result<X, E>
 let parsePort(text: String) -> Integer or! PortProblem do
   let n = Integer.parse(text).try
   return Error(OutOfRange(n)) if n < 1 || n > 65535
@@ -315,7 +317,7 @@ main :: IO ()
 main = print (take 5 (filter even (map (^ 2) [1 ..])))
 ```
 
-Kex evaluates eagerly. Lists and ranges are built right away, function arguments are evaluated before the call, and only a few operators like `&&` and `||` [short-circuit](../syntax/). When you want laziness, you ask for a stream:
+Kex evaluates eagerly. Lists are built right away, function arguments are evaluated before the call, and only a few operators like `&&` and `||` [short-circuit](../syntax/). A range like `1..1_000_000` stores only its two ends, but calling `map` or `filter` on it builds the whole list. When you want laziness, you ask for a stream:
 
 ```kex
 let naturals = Stream.from(1) { |n| n + 1 }
@@ -372,7 +374,7 @@ Hello, Ada!
 Hello, Grace!
 ```
 
-The rule is the one you know: a pure function can't call an impure one. Calling `IO.printLine` from a `let` function fails with `cannot call foul function 'IO.printLine' from pure context`. The difference is what an effect is. Calling a `foul` function simply performs it; there is no action value to pass around, store in a list or run twice. `mapM_`, `when`, `forM` and friends are just `each`, `if` and `map`, and Kex's `do ... end` is a plain block, not monadic `do` notation.
+The rule is the one you know: a pure function can't call an impure one. Calling `IO.printLine` from a `let` function fails with `cannot call foul function 'IO.printLine' from pure context`. (The one exception is `IO.inspect`, a debugging aid much like `trace` from `Debug.Trace`. Calls into Erlang through the `BEAM.` namespace aren't checked either, so mark a function `foul` yourself when such a call has side effects.) The difference is what an effect is. Calling a `foul` function simply performs it; there is no action value to pass around, store in a list or run twice. `mapM_`, `when`, `forM` and friends are just `each`, `if` and `map`, and Kex's `do ... end` is a plain block, not monadic `do` notation.
 
 This was a deliberate trade-off. Kex wants the guarantee that matters most (a pure function doesn't do spooky action at a distance) without asking everyone to learn monads and monad transformers first. You lose the ability to abstract over effects as values, which Haskell is genuinely excellent at. If you want to swap out an effectful service, for example in tests, Kex offers [capabilities](../effects/) instead.
 
@@ -439,7 +441,7 @@ true
 
 ### Functor and Monad
 
-Kex also has `Functor` and `Monad`, as traits over a type constructor. They build on each other as in Haskell: `Monad` requires `Applicable`, which requires `Functor`. The names are a little different: `fmap` is `map`, `pure` is `wrap`, `liftA2` is `mapWith` (with the function last), and `>>=` is `into`. Lists, `Optional` and `Result` implement them, and so can your own types. One `make` block for `Monad` covers all three:
+Kex also has `Functor` and `Monad`, as traits over a type constructor. They build on each other as in GHC's standard library: `Monad` requires `Applicable`, which requires `Functor`. The names are a little different: `fmap` is `map`, `pure` is `wrap`, `liftA2` is `mapWith` (with the function last), and `>>=` is `into`. Lists, `Optional` and `Result` implement them, and so can your own types. One `make` block for `Monad` covers all three:
 
 ```kex filename="monad.kex"
 type Box<A> = Box(A)
@@ -451,7 +453,8 @@ make Box<A>, implement: Monad do
   let into(@Box(x), f) = f(x)
 end
 
-let incremented(M is Monad => xs: M<Integer>) -> M<Integer> = xs.into { |x| M.wrap(x + 1) }
+let incremented(M is Monad => xs: M<Integer>) -> M<Integer>
+  = xs.into { |x| M.wrap(x + 1) }
 
 main do
   IO.inspect(incremented([1, 2]))
@@ -505,13 +508,13 @@ end
 2001000
 ```
 
-`await` returns a `Result`, because the other process may fail or time out. There is no STM, and no shared mutable memory apart from `Process.Shared`, a named slot that every process on the node can read with `get` and replace with `put`. Writing to it is expensive, so it is meant for data that is read constantly and changed rarely, such as configuration. State that has to outlive a call lives in a process, usually a [typed server](../servers/). The [Processes chapter](../processes/) explains messages, mailboxes and timeouts.
+`await` returns a `Result`, because the other process may fail or time out. There is no STM, and the standard library has no shared mutable memory apart from `Process.Shared`, a named slot that every process on the node can read with `get` and replace with `put`. Writing to it is expensive, so it is meant for data that is read constantly and changed rarely, such as configuration. State that has to outlive a call lives in a process, usually a [typed server](../servers/). The [Processes chapter](../processes/) explains messages, mailboxes and timeouts.
 
 ## Where Haskell is stronger
 
 To be fair about it:
 
-- **The type system.** Full higher-kinded polymorphism, type families, GADTs, rank-N types and a mature inference engine. Kex's type system is much smaller on purpose and still growing.
+- **The type system.** A more mature type system, with effects baked right into it.
 - **Effects as values.** Being able to pass, combine and interpret `IO` actions (or your own effect types) is powerful, and `foul` deliberately doesn't try to do that.
 - **Laziness when you want it.** Knot-tying, infinite structures and `where`-clauses that are computed only when needed are natural in Haskell; in Kex you have to reach for streams explicitly.
 - **Maturity.** Hackage, decades of research and tooling. Kex is pre-1.0 and changes between releases.

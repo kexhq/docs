@@ -4,7 +4,7 @@ If you know [Ruby](https://en.wikipedia.org/wiki/Ruby_(programming_language)), K
 
 Underneath, however, Kex is a statically typed functional language. There are no objects or classes, values never change, there is no `nil`, and functions which print to the screen have to say so. Code that looks the same as it would in Ruby can be semantically completely different, so this page goes through the places where your Ruby instincts will help you and where they will lead you astray. Each section shows the Ruby version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0-rc.8 and plain Ruby 3, without Rails, the Sorbet type checker or RBS signatures (a signature format, checked by tools like Steep).
+The comparison targets Kex 0.4.0 and plain Ruby 4.0, without Rails, the Sorbet type checker or RBS signatures (a signature format, checked by tools like Steep).
 
 ## At a glance
 
@@ -63,7 +63,7 @@ ADA!
 true
 ```
 
-The second line is the interesting one. `name.shout` looks like calling a method on a string, but in Kex strings have no methods at all: the value before the dot just becomes the first argument, so `name.shout` and `shout(name)` are the same call. This is [UFCS](../functions/), and it is why Kex can have Ruby-style chains without any classes. You can't monkey-patch `String`, but you never need to: any function whose first parameter is a `String` can be called with a dot. `adult?` follows the same predicate convention as Ruby: a function returning `Bool` ends with `?`.
+The second line is the interesting one. `name.shout` looks like calling a method on a string, but in Kex strings have no methods at all: the value before the dot just becomes the first argument, so `name.shout` and `shout(name)` are the same call. This is [UFCS](../functions/), and it is why Kex can have Ruby-style chains without any classes. You can't monkey-patch `String`, but you never need to: any function whose first parameter is a `String` can be called with a dot. `adult?` follows the same predicate convention as Ruby: a function returning `Bool` ends with `?`. The compiler doesn't insist on it, but the whole standard library follows it.
 
 > [!NOTE]
 > Functions without parameters are written and called without parentheses, as in `let greeting -> String = "hello"` and `IO.printLine(greeting)`. Functions with parameters always need them, so there is no `puts x` style call.
@@ -147,7 +147,7 @@ end
 
 `{ }` and `do ... end` mean the same thing, and the convention is the same as in Ruby: braces for one-liners, `do ... end` for longer blocks. `&.upperCase` is the equivalent of `&:upcase`. There is no symbol-to-proc conversion: `&.` simply calls `upperCase` on each element. `~wordLength` passes a named function, like `method(:word_length)`.
 
-The big difference is what a block is. In Ruby a block is a special, invisible argument that you `yield` to. In Kex it is an ordinary function value with a type, so a function that takes a block simply declares a parameter for it, as shown in [Blocks and lambdas](../functions/). There is no `yield` and no `block_given?`, and procs and lambdas are not two different things. One Ruby habit does carry over: `return` inside a block passed to `each` returns from the surrounding function, just like it would from a Ruby method.
+The big difference is what a block is. In Ruby a block is a special, invisible argument that you `yield` to, unless the method captures it with `&block`. In Kex it is an ordinary function value with a type, so a function that takes a block simply declares a parameter for it, as shown in [Blocks and lambdas](../functions/). There is no `yield` and no `block_given?`, and procs and lambdas are not two different things. One Ruby habit does carry over: `return` inside a block passed to `each` returns from the surrounding function, just like it would from a Ruby method.
 
 ## nil and Optional
 
@@ -210,7 +210,7 @@ rescue Unrealistic => e
 end
 ```
 
-Kex has no exceptions to raise. A function which can fail says so in its return type, `Integer or! AgeProblem`, a [Result](../types/result/) which holds either `Ok(value)` or `Error(reason)`:
+Kex has no exceptions to raise. (A bug like dividing by zero still stops the running process, but that is a [fault](../errors/), and you can't `rescue` it.) A function which can fail says so in its return type, `Integer or! AgeProblem`, a [Result](../types/result/) which holds either `Ok(value)` or `Error(reason)`:
 
 ```kex
 type AgeProblem = NotANumber(String) | Unrealistic(Integer)
@@ -385,7 +385,7 @@ cake: 5
 Total: 8
 ```
 
-The calculation went into the pure `receiptTotal`, and only the printing stayed in the `foul` function. When you read a `let` function in Kex, you know that it doesn't write a log, send an email or touch the database, no matter how deep its calls go. The [Side effects section](../functions/#side-effects) explains the rules, and the [Effects and local state](../effects/) chapter shows how to swap out effectful services in tests without mocking libraries.
+The calculation went into the pure `receiptTotal`, and only the printing stayed in the `foul` function. When you read a `let` function in Kex, you know that it doesn't call anything marked `foul`, no matter how deep its calls go: no log lines, no emails, no database. Two things are not covered: `IO.inspect`, a debugging aid that is allowed everywhere, and direct calls to Erlang through the `BEAM.` namespace, which the compiler can't check. The [Side effects section](../functions/#side-effects) explains the rules, and the [Effects and local state](../effects/) chapter shows how to swap out effectful services in tests without mocking libraries.
 
 ## Types
 
@@ -407,7 +407,7 @@ None of the bindings above need a type: `words` is a `[String]`, `lengths` is an
 
 ## Concurrency
 
-Ruby has threads (with a global lock in CRuby), fibers and Ractors. Kex runs on the BEAM, the virtual machine of Erlang and Elixir, so its concurrency model is theirs: millions of lightweight processes which share no memory and communicate through messages. State that would live in a mutable object shared between threads lives in a process instead. Read [Processes and tasks](../processes/) and [Typed servers](../servers/) when you get there.
+Ruby has threads (with a global lock in CRuby), fibers and Ractors. Kex runs on the BEAM, the virtual machine of Erlang and Elixir, so its concurrency model is theirs: lightweight processes, up to about a million at once with the default settings, which share no memory and communicate through messages. State that would live in a mutable object shared between threads lives in a process instead. Read [Processes and tasks](../processes/) and [Typed servers](../servers/) when you get there.
 
 ## Where Ruby is stronger
 
