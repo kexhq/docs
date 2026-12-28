@@ -90,9 +90,11 @@ foul check(options: ParsedOptions) -> Integer do
   failures.empty? then 0 else 1
 end
 
+# A release comes after its own pre-releases: 0.4.0-alpha, then 0.4.0.
 foul newestEdition -> String do
-  let editions = FS.Directory.directories("content/guide").or([]).sort
-  FS.Path.join("content/guide", editions.last.or("0.4.0-rc.8"))
+  let editions = FS.Directory.directories("content/guide").or([])
+    .sortBy { |name| name.contains?("-") then name else "${name}~" }
+  FS.Path.join("content/guide", editions.last.or("0.4.0"))
 end
 
 # The pages below `dir`, as their directories relative to the guide: "" for
