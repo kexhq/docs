@@ -8,9 +8,9 @@ template: "page"
 ---
 [Elixir](https://en.wikipedia.org/wiki/Elixir_(programming_language)) and Kex are close relatives. Both run on the BEAM, both have immutable data, pattern matching, atoms and lightweight processes, and both took a good look at Ruby's syntax before deciding how code should read. If you know Elixir, you already know the hard part of Kex: thinking in processes and messages.
 
-Where the two differ is mostly in what the compiler knows. Kex is statically typed, so a message, a result or a struct field has a declared shape that is checked before the program runs. Kex also separates pure functions from effectful ones, and a GenServer's protocol is declared instead of being a convention between `handle_call` clauses and wrapper functions. This page goes topic by topic: the Elixir version first, then the Kex version, then what changed and why.
+Where the two differ is mostly in what you tell the compiler. Elixir infers types from ordinary code, while in Kex you declare them, so a message, a result or a struct field has a declared shape that is checked before the program runs. Kex also separates pure functions from effectful ones, and a GenServer's protocol is declared instead of being a convention between `handle_call` clauses and wrapper functions. This page goes topic by topic: the Elixir version first, then the Kex version, then what changed and why.
 
-The comparison targets Kex 0.4.0-rc.8 and Elixir 1.19.
+The comparison targets Kex 0.4.0 and Elixir 1.20.
 
 ## At a glance
 
@@ -233,7 +233,7 @@ Error(MissingField("name"))
 
 `printLine` doesn't show the `Ok` wrapper, only an `Error`. `.try` unwraps an `Ok`, and on an `Error` it leaves the function with that error, just like a non-matching `with` clause falls through.
 
-The difference is in the type `String or! SignupError`. In Elixir, nothing stops `parse_age` from returning `{:error, "bad"}` one day and `{:error, :bad_age}` the next, or `register` from returning a bare string by accident. In Kex, every caller knows exactly which errors can come back, and a `match` over them has to cover all of them. The [Errors](../errors/) chapter shows `trying` and `rescue` for handling them.
+The difference is in the type `String or! SignupError`. In Elixir, `parse_age` has no signature that the compiler would hold it to, so nothing stops it from returning `{:error, "bad"}` one day and `{:error, :bad_age}` the next, or `register` from returning a bare string by accident. In Kex, every caller knows exactly which errors can come back, and a `match` over them has to cover all of them. The [Errors](../errors/) chapter shows `trying` and `rescue` for handling them.
 
 ## nil and Optional
 
@@ -290,7 +290,7 @@ User { name: "Grace", admin?: false }
 Ada
 ```
 
-Inside `make`, `New { admin?: true }` copies the current value with one field changed, like `%{user | admin?: true}`. Outside `make`, `User { ...ada, name: "Grace" }` does the same. The field `name` has no default, so `User {}` without a name doesn't compile, while in Elixir it would quietly be `nil`. Read [Records](../records/) for the rest.
+Inside `make`, `New { admin?: true }` copies the current value with one field changed, like `%{user | admin?: true}`. Outside `make`, `User { ...ada, name: "Grace" }` does the same. The field `name` has no default, so `User {}` without a name doesn't compile, while in Elixir it would quietly be `nil`, unless the struct lists it in `@enforce_keys`. Read [Records](../records/) for the rest.
 
 ## Protocols and traits
 
@@ -354,11 +354,11 @@ end
 <number 42>
 ```
 
-Like `defimpl ... for: Integer`, a trait can be implemented for a type you didn't write. Unlike a protocol, a missing implementation is a compile error instead of a `Protocol.UndefinedError` at runtime.
+Like `defimpl ... for: Integer`, a trait can be implemented for a type you didn't write. The difference is what happens when an implementation is missing. Elixir has warned about it since 1.19 when the compiler can infer the type, and otherwise you get a `Protocol.UndefinedError` at runtime. In Kex it is always a compile error.
 
 ## Side effects
 
-Elixir doesn't distinguish a function which computes a value from one that writes to a socket. Kex does: functions with side effects are defined with `foul`, and a pure `let` function can't call them. In practice this means you split your Elixir habits in two: the pure transformation goes into a `let` function, and the `IO.puts`, `Logger.info` or `send` goes into a thin `foul` function around it (or into `main`). [Functions and blocks](../functions/) explains the rules, and [Effects and local state](../effects/) shows capabilities, which replace a lot of what Mox does in Elixir tests.
+Elixir doesn't distinguish a function which computes a value from one that writes to a socket. Kex does: functions with side effects are defined with `foul`, and a pure `let` function can't call them. In practice this means you split your Elixir habits in two: the pure transformation goes into a `let` function, and the `IO.puts` or `Logger.info` goes into a thin `foul` function around it (or into `main`). [Functions and blocks](../functions/) explains the rules, and [Effects and local state](../effects/) shows capabilities, which replace a lot of what Mox does in Elixir tests.
 
 ## Processes
 
@@ -489,7 +489,9 @@ Elixir macros receive and return quoted code, which is how `use`, `defstruct` an
 
 ## Types
 
-Recent Elixir versions infer types from existing code and report some mistakes at compile time, using [set-theoretic types](https://hexdocs.pm/elixir/gradual-set-theoretic-types.html), and `@spec` with Dialyzer has been around for a long time. So "Elixir has no types" is not a fair summary. The difference is that Kex is statically typed from the start: every function has a checked signature, sum types and records have declared shapes, and messages are typed too. Types aren't something you add gradually, but inference keeps most annotations away from local bindings.
+Since version 1.20, Elixir is a [gradually typed language](https://elixir-lang.org/blog/2026/06/03/elixir-v1-20-0-released/). The compiler infers [set-theoretic types](https://hexdocs.pm/elixir/gradual-set-theoretic-types.html) for every program without annotations, and warns about code that is certain to fail when it runs. So "Elixir has no types" is no longer true.
+
+The two compilers make different promises, though. Elixir reports what it can prove wrong and lets the rest through, so existing code keeps compiling. Kex rejects a program unless its types fit together. You also can't write your own signatures for the Elixir compiler yet: they are planned, and until then `@spec` is documentation that a separate tool, Dialyzer, can check. In Kex, function signatures, sum types, record fields and messages are all declared and checked, while inference keeps most annotations away from local bindings.
 
 ## Where Elixir is stronger
 
