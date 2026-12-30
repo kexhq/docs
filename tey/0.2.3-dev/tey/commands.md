@@ -29,6 +29,8 @@ lock -> Integer
 add(name: String, options: ParsedOptions) -> Integer
 ```
 
+`tey add <name> --git <url>`: adds a dependency to package.kex and locks it. Without `--tag`, `--branch` or `--ref` it takes the newest stable release.
+
 ### `localOverride` (foul)
 
 ```kex

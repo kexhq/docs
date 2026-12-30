@@ -33,6 +33,14 @@ tags(url: String) -> Result<[String], String>
 
 Returns the tags a repository publishes, newest version first. Tags that are not versions sort last. Used to resolve a range requirement and to list the Kex toolchains that can be installed.
 
+### `defaultPin`
+
+```kex
+defaultPin(tags: [String]) -> (String, String)
+```
+
+Returns what a dependency is pinned to when nobody says: the newest stable release among `tags`, as a range that takes its later patches, such as `("tag", "~> 0.2")`. A repository without one gives its default branch.
+
 ### `commitId?`
 
 ```kex
