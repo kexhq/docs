@@ -204,7 +204,7 @@ constantEntity(info: Kex.AST.ConstantInfo, prefix: String) -> Entity
 ### `functionEntries`
 
 ```kex
-functionEntries(body: [Kex.AST.Node], prefix: String, receiverMethods: Bool) -> [FunctionEntry]
+functionEntries(body: [Kex.AST.Node], prefix: String, receiverFunctions: Bool) -> [FunctionEntry]
 ```
 
 ### `noteAnnotation`

@@ -143,10 +143,10 @@ Returns the declaration of a trait, for its list of functions.
 traitEntries(entities: [Entity]) -> [TraitEntry]
 ```
 
-### `traitMethods`
+### `traitFunctions`
 
 ```kex
-traitMethods(model: PackageModel, entry: TraitEntry) -> ([FunctionEntry], [FunctionEntry])
+traitFunctions(model: PackageModel, entry: TraitEntry) -> ([FunctionEntry], [FunctionEntry])
 ```
 
 Returns a trait's functions as an implementor sees them: the required ones and the provided ones.

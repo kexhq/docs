@@ -305,7 +305,7 @@ declaredTypeNames(entities: [Entity]) -> [String]
 declaredTraitNames(entities: [Entity]) -> [String]
 ```
 
-Returns the names of the traits declared among `entities`. A `make <Trait>` beside its trait holds the trait's defaults and is rendered in the trait's section (`Relations.traitMethods`).
+Returns the names of the traits declared among `entities`. A `make <Trait>` beside its trait holds the trait's defaults and is rendered in the trait's section (`Relations.traitFunctions`).
 
 ### `makesFor`
 

@@ -557,7 +557,7 @@ Expressions keep the syntax distinctions tools care about: a call with a receive
   - `UnaryOp(String, Expression)`
   - `Call(Expression, [Expression], [NamedArgument], Expression?)`
   - `TaggedLiteral(String, [String], [Expression])`
-  - `MethodCall(Expression, String, [Expression], [NamedArgument], Expression?, Bool, Bool, TypeRef?)`
+  - `DotCall(Expression, String, [Expression], [NamedArgument], Expression?, Bool, Bool, TypeRef?)`
   - `If(Expression, PatternRef?, [Expression], [ElseIf], [Expression]?)`
   - `Match(Expression, String?, [MatchArm])`
   - `Receive(String?, [MatchArm], Expression?, Expression?)`
