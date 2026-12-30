@@ -38,10 +38,10 @@ Whether a character is none of the C0 and C1 control characters.
 ### `apply` (foul)
 
 ```kex
-apply(operations: [Operation], workspaceRoot: String, force?: Bool) -> Result<Void, String>
+apply(operations: [Operation], workspaceRoot: String, force?: Bool, fresh: [String] = …) -> Result<Void, String>
 ```
 
-Carries out `operations` in order under `workspaceRoot`, printing each one. Overwriting or deleting an existing file asks for confirmation unless `force?` is true. Stops at the first operation that fails.
+Carries out `operations` in order under `workspaceRoot`, printing each one. Overwriting or deleting an existing file asks for confirmation unless `force?` is true, the file is one of `fresh` (paths of files that hold nothing of the user's), or it already says what would be written. Stops at the first operation that fails.
 
 ### `safePath` (foul)
 

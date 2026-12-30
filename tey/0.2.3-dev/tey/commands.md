@@ -243,13 +243,13 @@ dependencyRootsAt(start: String) -> [String]
 
 Does what `dependencyRoots` does for the workspace around `start`. A program installed from a path is built in a staged copy, while the working directory may be another project with its own lockfile.
 
-### `sourceDirectoryAt` (foul)
+### `moduleDirectoriesAt` (foul)
 
 ```kex
-sourceDirectoryAt(packageRoot: String) -> String
+moduleDirectoriesAt(packageRoot: String) -> [String]
 ```
 
-Returns the directory, relative to the package, that its module names are resolved against. That is `src`, or `.` when package.kex lists top-level source folders with `sources(["app", "config", "db"])`, so that `App.Models.User` is `./app/models/user.kex`. An unreadable manifest gives `src`; callers report the manifest problem themselves.
+Returns the directories, relative to the package, that its module names are resolved against: `src`, and before it `.` when package.kex lists top-level source folders. With `sources(["app", "config", "db"])`, `App.Models.User` is `./app/models/user.kex` and `Billing.Invoice` is `src/billing/invoice.kex`. An unreadable manifest gives `src`; callers report the manifest problem themselves.
 
 ### `sourceUnit`
 
@@ -280,6 +280,14 @@ Returns every `--source-root` a compile of this package needs: its own source di
 ```kex
 sourceRootsAt(packageRoot: String) -> [String]
 ```
+
+### `ownRootsAt` (foul)
+
+```kex
+ownRootsAt(packageRoot: String) -> [String]
+```
+
+A `--source-root` for each directory the package at `packageRoot` has its own modules in.
 
 ### `sourceDirectoriesAt` (foul)
 
@@ -524,6 +532,22 @@ init(name: String, library: Bool, agentFiles: Bool) -> Integer
 `tey init [name]`: makes the current directory a package, such as an existing repository. Files already there are kept.
 
 The package is named after the directory unless `name` is given, for a checkout such as `greet-main` whose package is `greet`.
+
+### `scaffoldFiles`
+
+```kex
+scaffoldFiles(name: String, library: Bool) -> [(String, String)]
+```
+
+Returns every file `tey new` and `tey init` write into a package, the agent files aside, as (path, content).
+
+### `freshFiles` (foul)
+
+```kex
+freshFiles(directory: String, operations: [Tey.Generator.Operation]) -> [String]
+```
+
+Returns the files in `directory` that still are as `tey new` or `tey init` wrote them, so that carrying out `operations` on them loses nothing. The dependencies `tey add` put in package.kex do not count as a change when the new package.kex has them too.
 
 ### `buildStale?` (foul)
 
