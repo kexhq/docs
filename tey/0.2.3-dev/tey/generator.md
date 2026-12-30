@@ -19,6 +19,22 @@ decode(text: String) -> Result<[Operation], String>
 
 Decodes the operations a generator plugin printed to stdout, in version 1 of the generator protocol (JSON). The output is only read as data, never run as Kex code.
 
+### `message`
+
+```kex
+message(text: String) -> String
+```
+
+What a generator says to the person who ran it, from the optional `message` of its output: shown once its operations are carried out. Control characters other than line breaks are left out, so that a plugin cannot drive the terminal.
+
+### `printable?`
+
+```kex
+printable?(char: Char) -> Bool
+```
+
+Whether a character is none of the C0 and C1 control characters.
+
 ### `apply` (foul)
 
 ```kex
