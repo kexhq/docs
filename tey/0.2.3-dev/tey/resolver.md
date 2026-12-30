@@ -30,10 +30,12 @@ Resolves the dependencies of every workspace member into one lock state, using t
 ### `resolveWorkspaceWithInfo` (foul)
 
 ```kex
-resolveWorkspaceWithInfo(context: Context, toolchain: Tey.Toolchain.ToolchainInfo) -> Result<LockState, String>
+resolveWorkspaceWithInfo(context: Context, toolchain: Tey.Toolchain.ToolchainInfo, locked: [Tey.Lockfile.Dependency] = …) -> Result<LockState, String>
 ```
 
 Resolves the workspace like `resolveWorkspace`, with toolchain information the caller already has. The compiler's `--info` is then queried only once per install or resolve.
+
+A Git dependency keeps the commit it has in `locked` while the manifests still ask for it. Without `locked`, everything gets its newest version.
 
 ### `resolvePackage` (foul)
 
@@ -52,6 +54,14 @@ chooseFromTags(name: String, tags: [String], requested: String) -> Result<String
 Returns the tag of the newest version of `name` that satisfies `requested`.
 
 A monorepo can tag each member separately, as `parser-v1.2.3`. When tags with the package's prefix exist, only those are considered; otherwise plain tags such as `v1.2.3` are.
+
+### `lockedFor`
+
+```kex
+lockedFor(dependency: Tey.Manifest.Dependency, locked: [Tey.Lockfile.Dependency]) -> Tey.Lockfile.Dependency?
+```
+
+Returns the entry of `locked` that is what `dependency` asks for: from the same repository, and at the same branch or ref, or at a tag in its range.
 
 ### `externalizeWorkspaceDependencies`
 

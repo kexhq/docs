@@ -181,6 +181,22 @@ Returns the lock after an update: the fresh workspace data and the fresh resolut
 lockReusable?(state: LockState, manifestFingerprint: String, toolchain: Tey.Toolchain.ToolchainInfo) -> Bool
 ```
 
+### `refreshLock` (foul)
+
+```kex
+refreshLock(context: Context, previous: LockState, toolchain: Tey.Toolchain.ToolchainInfo) -> Result<LockState, String>
+```
+
+Returns the lock for a workspace whose manifests, Kex or Erlang are not those of `previous` anymore. It is resolved again, but keeps every version that still fits, and the approvals. Only `tey update` moves those.
+
+### `approvePluginsWith` (foul)
+
+```kex
+approvePluginsWith(context: Context, state: LockState, approveAll?: Bool, without: String = …) -> Result<LockState, String>
+```
+
+Returns the lock with the approvals of the plugins it needs, after asking for those that are missing. `approveAll?` is `--approve-plugins`: it grants them, saying which, instead of asking. Plugins of the group `without` are not asked about, and keep the approval they have.
+
 ### `validateUpdateName`
 
 ```kex
