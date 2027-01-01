@@ -55,7 +55,7 @@ Implements [`Enumerable<A>`](../enumerable.md#trait-enumerable), [`Monoid`](../a
 
 ### Functions
 
-Ordering a `Set`: its elements are kept sorted, so these read the stored list rather than sorting it.
+Ordering a `Set`: its elements are kept sorted, so `add` puts a new one in its place, and the others read the stored list rather than sorting it.
 
 #### `reduce` (from Enumerable)
 
@@ -215,36 +215,6 @@ Returns `true` when both sets have the same elements, whatever order they were a
 
 ```kex
 Set.from([1, 2]) == Set.from([2]).add(1)   # => true
-```
-
-#### `add`
-
-```kex
-add(value: A) -> Set<A>
-```
-
-Returns a new set with `value` added. Adding an existing member changes nothing.
-
-`add!` rebinds the variable instead.
-
-**Parameters**
-
-  - `value` — the element to add
-
-**Returns**: a set including `value`
-
-**Examples**
-
-```kex
-Set.from([1, 2]).add(3)   # => Set(1, 2, 3)
-Set.from([1, 2]).add(2)   # => Set(1, 2)
-```
-
-_Accumulating as you go_
-
-```kex
-var seen = Set.empty
-ids.each { |id| seen.add!(id) }
 ```
 
 #### `delete`
@@ -598,6 +568,36 @@ Returns `true` when the set has no elements, as `empty?` does. This makes a set 
 ```kex
 Set.empty.blank?         # => true
 Set.from([1]).blank?     # => false
+```
+
+#### `add`
+
+```kex
+add(value: A) -> Set<A>
+```
+
+Returns a new set with `value` added. Adding an existing member changes nothing.
+
+`add!` rebinds the variable instead.
+
+**Parameters**
+
+  - `value` — the element to add
+
+**Returns**: a set including `value`
+
+**Examples**
+
+```kex
+Set.from([1, 2]).add(3)   # => Set(1, 2, 3)
+Set.from([1, 2]).add(2)   # => Set(1, 2)
+```
+
+_Accumulating as you go_
+
+```kex
+var seen = Set.empty
+ids.each { |id| seen.add!(id) }
 ```
 
 #### `sort`
