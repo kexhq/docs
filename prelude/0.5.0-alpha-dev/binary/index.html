@@ -1239,6 +1239,9 @@ data<span class="tok-op">.</span><span class="tok-method">showValue</span>      
 <div class="param"><dt><a class="xref" href="#binary-take"><code>take</code></a></dt><dd>Returns the first <code>count</code> bytes.</dd></div>
 <div class="param"><dt><a class="xref" href="#binary-drop"><code>drop</code></a></dt><dd>Returns the bytes after the first <code>count</code>.</dd></div>
 <div class="param"><dt><a class="xref" href="#binary-slice"><code>slice</code></a></dt><dd>Returns the <code>length</code> bytes starting at <code>start</code>, counting from zero.</dd></div>
+<div class="param"><dt><a class="xref" href="#binary-integerat"><code>integerAt</code></a></dt><dd>Returns the <code>width</code> bytes starting at <code>start</code> as one unsigned integer, the first byte the most significant (big-endian, as in network protocols).</dd></div>
+<div class="param"><dt><a class="xref" href="#binary-reduce"><code>reduce</code></a></dt><dd>Combines the bytes into one value, from the first to the last.</dd></div>
+<div class="param"><dt><a class="xref" href="#binary-each"><code>each</code></a></dt><dd>Calls <code>f</code> with each byte in order, for its side effects.</dd></div>
 <div class="param"><dt><a class="xref" href="#binary-op-plus"><code>+</code></a></dt><dd>Joins two binaries end to end.</dd></div>
 <div class="param"><dt><a class="xref" href="#binary-hex"><code>hex</code></a></dt><dd>Returns the bytes as lowercase hexadecimal text, two digits per byte.</dd></div>
 <div class="param"><dt><a class="xref" href="#binary-base64"><code>base64</code></a></dt><dd>Returns the bytes as standard, padded base64 text (RFC 4648).</dd></div>
@@ -1272,7 +1275,7 @@ data<span class="tok-op">.</span><span class="tok-method">showValue</span>      
 <pre class="code sig"><code><span class="sig-line"><span class="tok-fn">bytes</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">[</span><a class="xref" href="/prelude/0.5.0-alpha-dev/sized_number/#module-byte"><span class="tok-type">Byte</span></a><span class="tok-punct">]</span></span></code></pre>
 </div>
 <p>Returns the bytes as a list.</p>
-<p>This copies every byte into a new list. <code>length</code>, <code>at</code>, <code>take</code> and <code>drop</code> work on the binary directly.</p>
+<p>This copies every byte into a new list. <code>length</code>, <code>at</code>, <code>take</code> and <code>drop</code> work on the binary directly. So do <code>reduce</code>, <code>each</code>, <code>map</code> and <code>filter</code> called on the bytes with a block written in place, compiled for BEAM: no list is made.</p>
 <p class="returns"><strong>Returns</strong> every byte, in order</p>
 <h5>Examples</h5>
 <div class="code-block"><pre class="code"><code><span class="tok-type">Binary</span><span class="tok-op">.</span><span class="tok-method">fromHex</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">0068</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">try</span><span class="tok-op">.</span><span class="tok-method">bytes</span>   <span class="tok-comment"># =&gt; [0, 104]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
@@ -1406,6 +1409,59 @@ data<span class="tok-op">.</span><span class="tok-method">slice</span><span clas
 data<span class="tok-op">.</span><span class="tok-method">slice</span><span class="tok-punct">(</span><span class="tok-number">9</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">bytes</span>    <span class="tok-comment"># =&gt; []</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 <p class="caption"><em>Skipping a 4-byte length header</em></p>
 <div class="code-block"><pre class="code"><code>payload<span class="tok-op">.</span><span class="tok-method">slice</span><span class="tok-punct">(</span><span class="tok-number">4</span><span class="tok-punct">,</span> payload<span class="tok-op">.</span><span class="tok-method">length</span> <span class="tok-op">-</span> <span class="tok-number">4</span><span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="binary-integerat">
+<div class="fn-head">
+<h4><a class="self" href="#binary-integerat"><code>integerAt</code></a> <a class="permalink" href="#binary-integerat" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">integerAt</span><span class="tok-punct">(</span>start<span class="tok-op">:</span> <a class="xref" href="/prelude/0.5.0-alpha-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> width<span class="tok-op">:</span> <a class="xref" href="/prelude/0.5.0-alpha-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Integer?</span></span></code></pre>
+</div>
+<p>Returns the <code>width</code> bytes starting at <code>start</code> as one unsigned integer, the first byte the most significant (big-endian, as in network protocols).</p>
+<p>It is <code>None</code> unless all of those bytes are in the binary: a number cut short is another number. A negative start counts back from the end.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>start</code></dt><dd>the offset of the first byte</dd></div>
+<div class="param"><dt><code>width</code></dt><dd>how many bytes the integer takes</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the integer, or <code>None</code> when a byte of it is missing</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> data <span class="tok-op">=</span> <span class="tok-type">Binary</span><span class="tok-op">.</span><span class="tok-method">fromBytes</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">0</span><span class="tok-punct">,</span> <span class="tok-number">255</span><span class="tok-punct">]</span><span class="tok-punct">)</span>
+data<span class="tok-op">.</span><span class="tok-method">integerAt</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span>    <span class="tok-comment"># =&gt; Just(256)</span>
+data<span class="tok-op">.</span><span class="tok-method">integerAt</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Just(255)</span>
+data<span class="tok-op">.</span><span class="tok-method">integerAt</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span>    <span class="tok-comment"># =&gt; None</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Reading a message with a 4-byte length before it</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> length <span class="tok-op">=</span> packet<span class="tok-op">.</span><span class="tok-method">integerAt</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span>
+<span class="tok-keyword">let</span> message <span class="tok-op">=</span> packet<span class="tok-op">.</span><span class="tok-method">slice</span><span class="tok-punct">(</span><span class="tok-number">4</span><span class="tok-punct">,</span> length<span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="binary-reduce">
+<div class="fn-head">
+<h4><a class="self" href="#binary-reduce"><code>reduce</code></a> <a class="permalink" href="#binary-reduce" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">reduce</span><span class="tok-punct">(</span>acc<span class="tok-op">:</span> <span class="tok-type">A</span><span class="tok-punct">,</span> f<span class="tok-op">:</span> <span class="tok-punct">(</span><span class="tok-type">A</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.5.0-alpha-dev/sized_number/#module-byte"><span class="tok-type">Byte</span></a> <span class="tok-op">-&gt;</span> <span class="tok-type">A</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">A</span></span></code></pre>
+</div>
+<p>Combines the bytes into one value, from the first to the last.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>acc</code></dt><dd>the value to start with</dd></div>
+<div class="param"><dt><code>f</code></dt><dd>combines the value so far with the next byte</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the final value</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Binary</span><span class="tok-op">.</span><span class="tok-method">fromBytes</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">reduce</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>sum<span class="tok-punct">,</span> byte<span class="tok-op">|</span> sum <span class="tok-op">+</span> byte <span class="tok-punct">}</span>   <span class="tok-comment"># =&gt; 6</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="binary-each">
+<div class="fn-head">
+<h4><a class="self" href="#binary-each"><code>each</code></a> <a class="permalink" href="#binary-each" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">each</span><span class="tok-punct">(</span>f<span class="tok-op">:</span> <span class="tok-punct">(</span><a class="xref" href="/prelude/0.5.0-alpha-dev/sized_number/#module-byte"><span class="tok-type">Byte</span></a> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Void</span></span></code></pre>
+</div>
+<p>Calls <code>f</code> with each byte in order, for its side effects.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>f</code></dt><dd>called with each byte</dd></div>
+</dl>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Binary</span><span class="tok-op">.</span><span class="tok-method">fromBytes</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">each</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>byte<span class="tok-op">|</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span>byte<span class="tok-punct">)</span> <span class="tok-punct">}</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
 
 </div>
 <div class="fn" id="binary-op-plus">
@@ -1563,7 +1619,7 @@ data<span class="tok-op">.</span><span class="tok-method">slice</span><span clas
         </article>
       </main>
       <aside class="toc" aria-label="On this page">
-        <nav><p class="toc-heading">On this page</p><ul><li><a href="#type-binary">Binary</a></li><li class="toc-member"><a href="#binary-bytes">bytes</a></li><li class="toc-member"><a href="#binary-length">length</a></li><li class="toc-member"><a href="#binary-count">count</a></li><li class="toc-member"><a href="#binary-empty?">empty?</a></li><li class="toc-member"><a href="#binary-at">at</a></li><li class="toc-member"><a href="#binary-get">get</a></li><li class="toc-member"><a href="#binary-take">take</a></li><li class="toc-member"><a href="#binary-drop">drop</a></li><li class="toc-member"><a href="#binary-slice">slice</a></li><li class="toc-member"><a href="#binary-op-plus">+</a></li><li class="toc-member"><a href="#binary-hex">hex</a></li><li class="toc-member"><a href="#binary-base64">base64</a></li><li class="toc-member"><a href="#binary-showvalue">showValue</a></li><li class="toc-member"><a href="#binary-inspectvalue">inspectValue</a></li><li class="toc-member"><a href="#binary-to">to</a></li><li><a href="#module-binary">Binary</a></li><li class="toc-member"><a href="#constant-binary-empty">empty</a></li><li class="toc-member"><a href="#function-binary-frombytes">fromBytes</a></li><li class="toc-member"><a href="#function-binary-fromhex">fromHex</a></li><li class="toc-member"><a href="#function-binary-frombase64">fromBase64</a></li></ul></nav>
+        <nav><p class="toc-heading">On this page</p><ul><li><a href="#type-binary">Binary</a></li><li class="toc-member"><a href="#binary-bytes">bytes</a></li><li class="toc-member"><a href="#binary-length">length</a></li><li class="toc-member"><a href="#binary-count">count</a></li><li class="toc-member"><a href="#binary-empty?">empty?</a></li><li class="toc-member"><a href="#binary-at">at</a></li><li class="toc-member"><a href="#binary-get">get</a></li><li class="toc-member"><a href="#binary-take">take</a></li><li class="toc-member"><a href="#binary-drop">drop</a></li><li class="toc-member"><a href="#binary-slice">slice</a></li><li class="toc-member"><a href="#binary-integerat">integerAt</a></li><li class="toc-member"><a href="#binary-reduce">reduce</a></li><li class="toc-member"><a href="#binary-each">each</a></li><li class="toc-member"><a href="#binary-op-plus">+</a></li><li class="toc-member"><a href="#binary-hex">hex</a></li><li class="toc-member"><a href="#binary-base64">base64</a></li><li class="toc-member"><a href="#binary-showvalue">showValue</a></li><li class="toc-member"><a href="#binary-inspectvalue">inspectValue</a></li><li class="toc-member"><a href="#binary-to">to</a></li><li><a href="#module-binary">Binary</a></li><li class="toc-member"><a href="#constant-binary-empty">empty</a></li><li class="toc-member"><a href="#function-binary-frombytes">fromBytes</a></li><li class="toc-member"><a href="#function-binary-fromhex">fromHex</a></li><li class="toc-member"><a href="#function-binary-frombase64">fromBase64</a></li></ul></nav>
       </aside>
     </div>
     <footer class="foot">

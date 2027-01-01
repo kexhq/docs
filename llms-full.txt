@@ -18272,7 +18272,7 @@ bytes -> [Byte]
 
 Returns the bytes as a list.
 
-This copies every byte into a new list. `length`, `at`, `take` and `drop` work on the binary directly.
+This copies every byte into a new list. `length`, `at`, `take` and `drop` work on the binary directly. So do `reduce`, `each`, `map` and `filter` called on the bytes with a block written in place, compiled for BEAM: no list is made.
 
 **Returns**: every byte, in order
 
@@ -18460,6 +18460,78 @@ _Skipping a 4-byte length header_
 
 ```kex
 payload.slice(4, payload.length - 4)
+```
+
+#### `integerAt`
+
+```kex
+integerAt(start: Integer, width: Integer) -> Integer?
+```
+
+Returns the `width` bytes starting at `start` as one unsigned integer, the first byte the most significant (big-endian, as in network protocols).
+
+It is `None` unless all of those bytes are in the binary: a number cut short is another number. A negative start counts back from the end.
+
+**Parameters**
+
+  - `start` — the offset of the first byte
+  - `width` — how many bytes the integer takes
+
+**Returns**: the integer, or `None` when a byte of it is missing
+
+**Examples**
+
+```kex
+let data = Binary.fromBytes([1, 0, 255])
+data.integerAt(0, 2)    # => Just(256)
+data.integerAt(-1, 1)   # => Just(255)
+data.integerAt(2, 2)    # => None
+```
+
+_Reading a message with a 4-byte length before it_
+
+```kex
+let length = packet.integerAt(0, 4).or(0)
+let message = packet.slice(4, length)
+```
+
+#### `reduce`
+
+```kex
+reduce(acc: A, f: (A -> Byte -> A)) -> A
+```
+
+Combines the bytes into one value, from the first to the last.
+
+**Parameters**
+
+  - `acc` — the value to start with
+  - `f` — combines the value so far with the next byte
+
+**Returns**: the final value
+
+**Examples**
+
+```kex
+Binary.fromBytes([1, 2, 3]).reduce(0) { |sum, byte| sum + byte }   # => 6
+```
+
+#### `each`
+
+```kex
+each(f: (Byte -> Void)) -> Void
+```
+
+Calls `f` with each byte in order, for its side effects.
+
+**Parameters**
+
+  - `f` — called with each byte
+
+**Examples**
+
+```kex
+Binary.fromBytes([1, 2]).each { |byte| IO.printLine(byte) }
 ```
 
 #### `+`
