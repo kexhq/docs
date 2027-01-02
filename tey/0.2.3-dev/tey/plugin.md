@@ -89,8 +89,8 @@ generator(binding: Binding, name: String) -> Result<PluginOperation, String>
 
 **Fields**
 
-  - `approvalKey` : [String](../../../prelude/0.5.0-alpha-dev/string.md#make-string)
-  - `scopeName` : [String](../../../prelude/0.5.0-alpha-dev/string.md#make-string)
+  - `approvalKey` : [String](../../../prelude/0.5.0-alpha.1-dev/string.md#make-string)
+  - `scopeName` : [String](../../../prelude/0.5.0-alpha.1-dev/string.md#make-string)
   - `declaration` : [Plugin](../tey/manifest.md#record-tey-manifest-plugin)
 
 

@@ -51,7 +51,7 @@ contentTypeFor(path: String) -> String
 
 **Fields**
 
-  - `route` : [String](../../../../prelude/0.5.0-alpha-dev/string.md#make-string)
-  - `path` : [String](../../../../prelude/0.5.0-alpha-dev/string.md#make-string)
+  - `route` : [String](../../../../prelude/0.5.0-alpha.1-dev/string.md#make-string)
+  - `path` : [String](../../../../prelude/0.5.0-alpha.1-dev/string.md#make-string)
 
 

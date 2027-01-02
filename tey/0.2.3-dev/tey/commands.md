@@ -577,7 +577,7 @@ Whether `ebin/` needs building again for `tey run`: its program missing, or olde
 
 **Fields**
 
-  - `runStatus` : [Integer](../../../prelude/0.5.0-alpha-dev/integer.md#make-integer) (optional)
-  - `failedMembers` : [[String](../../../prelude/0.5.0-alpha-dev/string.md#make-string)] (optional)
+  - `runStatus` : [Integer](../../../prelude/0.5.0-alpha.1-dev/integer.md#make-integer) (optional)
+  - `failedMembers` : [[String](../../../prelude/0.5.0-alpha.1-dev/string.md#make-string)] (optional)
 
 

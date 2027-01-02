@@ -897,9 +897,9 @@ ups(n: Integer) -> String
 
 **Fields**
 
-  - `name` : [String](../../../../prelude/0.5.0-alpha-dev/string.md#make-string)
-  - `href` : [String](../../../../prelude/0.5.0-alpha-dev/string.md#make-string)
-  - `summary` : [String](../../../../prelude/0.5.0-alpha-dev/string.md#make-string)
-  - `foul?` : [Bool](../../../../prelude/0.5.0-alpha-dev/bool.md#make-bool) (optional)
+  - `name` : [String](../../../../prelude/0.5.0-alpha.1-dev/string.md#make-string)
+  - `href` : [String](../../../../prelude/0.5.0-alpha.1-dev/string.md#make-string)
+  - `summary` : [String](../../../../prelude/0.5.0-alpha.1-dev/string.md#make-string)
+  - `foul?` : [Bool](../../../../prelude/0.5.0-alpha.1-dev/bool.md#make-bool) (optional)
 
 
