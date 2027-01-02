@@ -1,0 +1,531 @@
+<section class="entity" id="module-rational">
+<h2><span class="kind kind-module">module</span> <code>Rational</code> <a class="permalink" href="#module-rational" title="Copy link" aria-label="Copy link">#</a></h2>
+</section>
+<section class="entity" id="record-rational-rational">
+<h2><span class="kind kind-record">record</span> <code>Rational</code> <a class="permalink" href="#record-rational-rational" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Rational numbers: exact fractions of two integers.</p>
+<p>A <a class="xref" href="#record-rational-rational"><code>Rational</code></a> is held in lowest terms with a positive denominator, so every value has one representation and <code>==</code> compares values: <code>Rational.from(2, 4)</code> equals <code>Rational.from(1, 2)</code>. Both parts are arbitrary-precision integers, so arithmetic never rounds. Convert to a <a class="xref" href="/prelude/0.4.0-rc.5-dev/float/#make-float"><code>Float</code></a> with <code>to(Float)</code> when an approximation will do.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> third <span class="tok-op">=</span> <span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span>
+<span class="tok-punct">(</span>third <span class="tok-op">+</span> third <span class="tok-op">+</span> third<span class="tok-punct">)</span> <span class="tok-op">==</span> <span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-type">ONE</span>   <span class="tok-comment"># =&gt; true</span>
+<span class="tok-punct">(</span>third <span class="tok-op">*</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>                     <span class="tok-comment"># =&gt; &quot;2/3&quot;</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">floor</span>                 <span class="tok-comment"># =&gt; 3</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p>A fraction <code>numerator/denominator</code>, in lowest terms with a positive denominator.</p>
+<p>Build one with <code>Rational.from</code> or <code>Rational.parse</code>, which put it in lowest terms. A literal <code>Rational { numerator: 2, denominator: 4 }</code> skips that, and then <code>==</code> and <code>showValue</code> see the fraction as written.</p>
+<h3>Fields</h3>
+<dl class="fields">
+<div class="field"><dt><code>numerator</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer">Integer</a></code></dd></div>
+<div class="field"><dt><code>denominator</code></dt><dd><code><a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer">Integer</a></code></dd></div>
+</dl>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.5-dev/showable/#trait-showable"><code>Showable</code></a>, <a class="xref" href="/prelude/0.4.0-rc.5-dev/comparable/#trait-comparable"><code>Comparable</code></a>, <a class="xref" href="/prelude/0.4.0-rc.5-dev/algebra/#trait-monoid"><code>Monoid</code></a>, <a class="xref" href="/prelude/0.4.0-rc.5-dev/algebra/#trait-group"><code>Group</code></a>.</p>
+<section class="summary">
+<h3><a href="#make-rational">Functions</a></h3>
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#rational-showvalue"><code>showValue</code></a></dt><dd>Renders the fraction as <code>n/d</code>, or as <code>n</code> alone when it is an integer.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-inspectvalue"><code>inspectValue</code></a></dt><dd>Renders the fraction as <code>n/d</code> (as Ruby inspects <code>(1/2)</code>), the denominator kept even when it is 1, so a whole Rational never inspects like an Integer.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-compare"><code>compare</code></a></dt><dd>Compares two fractions by value.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-identity"><code>identity</code></a></dt><dd>Returns zero, the neutral element for addition.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-combine"><code>combine</code></a></dt><dd>Returns the sum of this fraction and <code>other</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-inverse"><code>inverse</code></a></dt><dd>Returns this fraction negated, its additive inverse.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-parts"><code>parts</code></a></dt><dd>Returns the numerator and the denominator as a pair.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-to"><code>to</code></a></dt><dd>Converts to the nearest <code>Float</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-whole?"><code>whole?</code></a></dt><dd>Returns <code>true</code> when the fraction is a whole number.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-zero?"><code>zero?</code></a></dt><dd>Returns <code>true</code> for zero.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-positive?"><code>positive?</code></a></dt><dd>Returns <code>true</code> when the fraction is greater than zero.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-negative?"><code>negative?</code></a></dt><dd>Returns <code>true</code> when the fraction is less than zero.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-abs"><code>abs</code></a></dt><dd>Returns the magnitude, discarding the sign.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-reciprocal"><code>reciprocal</code></a></dt><dd>Returns one divided by this fraction.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-floor"><code>floor</code></a></dt><dd>Returns the largest integer not greater than the fraction.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-ceil"><code>ceil</code></a></dt><dd>Returns the smallest integer not less than the fraction.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-truncate"><code>truncate</code></a></dt><dd>Returns the integer part, dropping the fraction.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-round"><code>round</code></a></dt><dd>Returns the nearest integer, with halves rounding away from zero, as <code>Float.round</code> does.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-div"><code>div</code></a></dt><dd>Returns the quotient of dividing by <code>other</code>, rounded toward negative infinity, the quotient that goes with <code>modulo</code>, as <code>Integer.div</code> does.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-modulo"><code>modulo</code></a></dt><dd>Returns what is left of the fraction after taking out <code>div(other)</code> times <code>other</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-divmod"><code>divmod</code></a></dt><dd>Returns <code>div</code> and <code>modulo</code> together, so +q * other + r == this+ always holds.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-atdigits"><code>atDigits</code></a></dt><dd>This fraction as a multiple of <code>10 ^ -digits</code>, the multiplier chosen by <code>rounding</code> from the fraction measured in those units.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-op-plus"><code>+</code></a></dt><dd>Adds two fractions.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-op-minus"><code>-</code></a></dt><dd>Subtracts <code>other</code> from this fraction.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-op-times"><code>*</code></a></dt><dd>Multiplies two fractions.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-op-div"><code>/</code></a></dt><dd>Divides by <code>other</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-op-xor"><code>^</code></a></dt><dd>Raises the fraction to an integer power, exactly.</dd></div>
+<div class="param"><dt><a class="xref" href="#rational-wholepower"><code>wholePower</code></a></dt><dd><code>base</code> to an <code>exponent</code> of at least zero.</dd></div>
+</dl>
+<h3>From <a class="xref" href="/prelude/0.4.0-rc.5-dev/comparable/#trait-comparable"><code>Comparable</code></a></h3>
+<dl class="params inherited">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.5-dev/comparable/#comparable-max"><code>max</code></a></dt><dd>Returns the larger of this value and <code>other</code>, or this value when they are equal.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.5-dev/comparable/#comparable-min"><code>min</code></a></dt><dd>Returns the smaller of this value and <code>other</code>, or this value when they are equal.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.5-dev/comparable/#comparable-clamp"><code>clamp</code></a></dt><dd>Returns this value limited to <code>low</code>..<code>high</code>: <code>low</code> when it is below, <code>high</code> when it is above, and the value itself otherwise.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.5-dev/comparable/#comparable-op-lt"><code>&lt;</code></a></dt><dd>Returns <code>true</code> when this value orders before <code>other</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.5-dev/comparable/#comparable-op-gt"><code>&gt;</code></a></dt><dd>Returns <code>true</code> when this value orders after <code>other</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.5-dev/comparable/#comparable-op-lt-eq"><code>&lt;=</code></a></dt><dd>Returns <code>true</code> when this value orders before <code>other</code> or equal to it.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.5-dev/comparable/#comparable-op-gt-eq"><code>&gt;=</code></a></dt><dd>Returns <code>true</code> when this value orders after <code>other</code> or equal to it.</dd></div>
+</dl>
+<h3>From <a class="xref" href="/prelude/0.4.0-rc.5-dev/algebra/#trait-monoid"><code>Monoid</code></a></h3>
+<dl class="params inherited">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.5-dev/algebra/#monoid-repeat"><code>repeat</code></a></dt><dd>Combines this value with itself <code>n</code> times.</dd></div>
+</dl>
+</section>
+<section class="members" id="make-rational">
+<h3>Functions</h3>
+<p>Makes <a class="xref" href="#record-rational-rational"><code>Rational</code></a> a <a class="xref" href="/prelude/0.4.0-rc.5-dev/algebra/#trait-monoid"><code>Monoid</code></a> and a <a class="xref" href="/prelude/0.4.0-rc.5-dev/algebra/#trait-group"><code>Group</code></a> under addition, as <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><code>Integer</code></a> is.</p>
+
+<div class="functions">
+<div class="fn" id="rational-showvalue">
+<div class="fn-head">
+<h4><a class="self" href="#rational-showvalue"><code>showValue</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/showable/#showable-showvalue" title="Implements Showable.showValue">Showable</a> <a class="permalink" href="#rational-showvalue" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">showValue</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Renders the fraction as <code>n/d</code>, or as <code>n</code> alone when it is an integer.</p>
+<p class="returns"><strong>Returns</strong> the fraction's text</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;-3/4&quot;</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">4</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>    <span class="tok-comment"># =&gt; &quot;2&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-inspectvalue">
+<div class="fn-head">
+<h4><a class="self" href="#rational-inspectvalue"><code>inspectValue</code></a> <a class="permalink" href="#rational-inspectvalue" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">inspectValue</span><span class="tok-punct">(</span>_<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/bool/#make-bool"><span class="tok-type">Bool</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Renders the fraction as <code>n/d</code> (as Ruby inspects <code>(1/2)</code>), the denominator kept even when it is 1, so a whole Rational never inspects like an Integer.</p>
+<p class="returns"><strong>Returns</strong> the fraction's text</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">inspected</span>   <span class="tok-comment"># =&gt; &quot;1/2&quot;</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">4</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">inspected</span>   <span class="tok-comment"># =&gt; &quot;2/1&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-compare">
+<div class="fn-head">
+<h4><a class="self" href="#rational-compare"><code>compare</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/comparable/#comparable-compare" title="Implements Comparable.compare">Comparable</a> <a class="permalink" href="#rational-compare" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">compare</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/comparable/#type-ordering"><span class="tok-type">Ordering</span></a></span></code></pre>
+</div>
+<p>Compares two fractions by value.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the fraction to compare against</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> how this fraction orders against <code>other</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">compare</span><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Less</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span> <span class="tok-op">&lt;</span> <span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span>          <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-identity">
+<div class="fn-head">
+<h4><a class="self" href="#rational-identity"><code>identity</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/algebra/#monoid-identity" title="Implements Monoid.identity">Monoid</a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/algebra/#group-identity" title="Implements Group.identity">Group</a> <a class="permalink" href="#rational-identity" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">identity</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>Returns zero, the neutral element for addition.</p>
+<p class="returns"><strong>Returns</strong> <code>0/1</code></p>
+
+</div>
+<div class="fn" id="rational-combine">
+<div class="fn-head">
+<h4><a class="self" href="#rational-combine"><code>combine</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/algebra/#monoid-combine" title="Implements Monoid.combine">Monoid</a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/algebra/#group-combine" title="Implements Group.combine">Group</a> <a class="permalink" href="#rational-combine" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">combine</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <span class="tok-bool">This</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-bool">This</span></span></code></pre>
+</div>
+<p>Returns the sum of this fraction and <code>other</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the fraction to add</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the sum</p>
+
+</div>
+<div class="fn" id="rational-inverse">
+<div class="fn-head">
+<h4><a class="self" href="#rational-inverse"><code>inverse</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.5-dev/algebra/#group-inverse" title="Implements Group.inverse">Group</a> <a class="permalink" href="#rational-inverse" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">inverse</span> <span class="tok-op">-&gt;</span> <span class="tok-bool">This</span></span></code></pre>
+</div>
+<p>Returns this fraction negated, its additive inverse.</p>
+<p class="returns"><strong>Returns</strong> the negation</p>
+
+</div>
+<div class="fn" id="rational-parts">
+<div class="fn-head">
+<h4><a class="self" href="#rational-parts"><code>parts</code></a> <a class="permalink" href="#rational-parts" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">parts</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">(</span><a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span></span></code></pre>
+</div>
+<p>Returns the numerator and the denominator as a pair.</p>
+<p class="returns"><strong>Returns</strong> <code>(numerator, denominator)</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">6</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">parts</span>   <span class="tok-comment"># =&gt; (3, 2)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-to">
+<div class="fn-head">
+<h4><a class="self" href="#rational-to"><code>to</code></a> <a class="permalink" href="#rational-to" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">to</span><span class="tok-punct">(</span><a class="xref" href="/prelude/0.4.0-rc.5-dev/float/#make-float"><span class="tok-type">Float</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Float?</span></span></code></pre>
+</div>
+<p>Converts to the nearest <a class="xref" href="/prelude/0.4.0-rc.5-dev/float/#make-float"><code>Float</code></a>.</p>
+<p class="returns"><strong>Returns</strong> the approximation, always <code>Just</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">Float</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Just(0.25)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-whole?">
+<div class="fn-head">
+<h4><a class="self" href="#rational-whole?"><code>whole?</code></a> <a class="permalink" href="#rational-whole?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">whole?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the fraction is a whole number.</p>
+<p class="returns"><strong>Returns</strong> whether the denominator is one</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">4</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">whole?</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-zero?">
+<div class="fn-head">
+<h4><a class="self" href="#rational-zero?"><code>zero?</code></a> <a class="permalink" href="#rational-zero?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">zero?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> for zero.</p>
+<p class="returns"><strong>Returns</strong> whether the fraction is zero</p>
+
+</div>
+<div class="fn" id="rational-positive?">
+<div class="fn-head">
+<h4><a class="self" href="#rational-positive?"><code>positive?</code></a> <a class="permalink" href="#rational-positive?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">positive?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the fraction is greater than zero.</p>
+<p class="returns"><strong>Returns</strong> whether the fraction is positive</p>
+
+</div>
+<div class="fn" id="rational-negative?">
+<div class="fn-head">
+<h4><a class="self" href="#rational-negative?"><code>negative?</code></a> <a class="permalink" href="#rational-negative?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">negative?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the fraction is less than zero.</p>
+<p class="returns"><strong>Returns</strong> whether the fraction is negative</p>
+
+</div>
+<div class="fn" id="rational-abs">
+<div class="fn-head">
+<h4><a class="self" href="#rational-abs"><code>abs</code></a> <a class="permalink" href="#rational-abs" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">abs</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>Returns the magnitude, discarding the sign.</p>
+<p class="returns"><strong>Returns</strong> the absolute value</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">abs</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;3/4&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-reciprocal">
+<div class="fn-head">
+<h4><a class="self" href="#rational-reciprocal"><code>reciprocal</code></a> <a class="permalink" href="#rational-reciprocal" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">reciprocal</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>Returns one divided by this fraction. Zero raises a division-by-zero error.</p>
+<p class="returns"><strong>Returns</strong> the reciprocal</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">reciprocal</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;-4/3&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-floor">
+<div class="fn-head">
+<h4><a class="self" href="#rational-floor"><code>floor</code></a> <a class="permalink" href="#rational-floor" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">floor</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the largest integer not greater than the fraction.</p>
+<p class="returns"><strong>Returns</strong> the fraction rounded toward negative infinity</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">floor</span>    <span class="tok-comment"># =&gt; 3</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">floor</span>   <span class="tok-comment"># =&gt; -4</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">floor</span><span class="tok-punct">(</span>digits<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+<p>Rounds down to <code>digits</code> decimal places: the largest multiple of <code>10 ^ -digits</code> not greater than the fraction. A negative <code>digits</code> rounds to tens, hundreds and so on.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>digits</code></dt><dd>the decimal places to keep</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the rounded fraction, exact</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">floor</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>     <span class="tok-comment"># =&gt; &quot;233/100&quot;</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">floor</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>    <span class="tok-comment"># =&gt; &quot;-12/5&quot;</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1234</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">floor</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>    <span class="tok-comment"># =&gt; &quot;1200&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-ceil">
+<div class="fn-head">
+<h4><a class="self" href="#rational-ceil"><code>ceil</code></a> <a class="permalink" href="#rational-ceil" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">ceil</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the smallest integer not less than the fraction.</p>
+<p class="returns"><strong>Returns</strong> the fraction rounded toward positive infinity</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">ceil</span>    <span class="tok-comment"># =&gt; 4</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">ceil</span>   <span class="tok-comment"># =&gt; -3</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">ceil</span><span class="tok-punct">(</span>digits<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+<p>Rounds up to <code>digits</code> decimal places: the smallest multiple of <code>10 ^ -digits</code> not less than the fraction.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>digits</code></dt><dd>the decimal places to keep</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the rounded fraction, exact</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">ceil</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;117/50&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-truncate">
+<div class="fn-head">
+<h4><a class="self" href="#rational-truncate"><code>truncate</code></a> <a class="permalink" href="#rational-truncate" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">truncate</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the integer part, dropping the fraction.</p>
+<p class="returns"><strong>Returns</strong> the fraction rounded toward zero</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">truncate</span>   <span class="tok-comment"># =&gt; -3</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">truncate</span><span class="tok-punct">(</span>digits<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+<p>Drops the digits after <code>digits</code> decimal places, rounding toward zero.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>digits</code></dt><dd>the decimal places to keep</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the truncated fraction, exact</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">truncate</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;-23/10&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-round">
+<div class="fn-head">
+<h4><a class="self" href="#rational-round"><code>round</code></a> <a class="permalink" href="#rational-round" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">round</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the nearest integer, with halves rounding away from zero, as <a class="xref" href="/prelude/0.4.0-rc.5-dev/float/#float-round"><code>Float.round</code></a> does.</p>
+<p class="returns"><strong>Returns</strong> the nearest integer</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">5</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">round</span>    <span class="tok-comment"># =&gt; 3</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">5</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">round</span>   <span class="tok-comment"># =&gt; -3</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">round</span>    <span class="tok-comment"># =&gt; 0</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">round</span><span class="tok-punct">(</span>digits<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+<p>Rounds to <code>digits</code> decimal places, with halves rounding away from zero, as <code>round</code> does.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>digits</code></dt><dd>the decimal places to keep</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the rounded fraction, exact</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">round</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>    <span class="tok-comment"># =&gt; &quot;67/100&quot;</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">5</span><span class="tok-punct">,</span> <span class="tok-number">8</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">round</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;-63/100&quot;</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1250</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">round</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;1300&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-div">
+<div class="fn-head">
+<h4><a class="self" href="#rational-div"><code>div</code></a> <a class="permalink" href="#rational-div" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">div</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the quotient of dividing by <code>other</code>, rounded toward negative infinity, the quotient that goes with <code>modulo</code>, as <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#integer-div"><code>Integer.div</code></a> does. Dividing by zero raises a division-by-zero error.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the divisor</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the floored quotient</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">div</span><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span>    <span class="tok-comment"># =&gt; 5</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">div</span><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; -6</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-modulo">
+<div class="fn-head">
+<h4><a class="self" href="#rational-modulo"><code>modulo</code></a> <a class="permalink" href="#rational-modulo" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">modulo</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>Returns what is left of the fraction after taking out <code>div(other)</code> times <code>other</code>. Its sign is that of <code>other</code>, as <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#integer-modulo"><code>Integer.modulo</code></a>'s is.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the divisor</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the remainder, exact</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">modulo</span><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>    <span class="tok-comment"># =&gt; &quot;1/6&quot;</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">modulo</span><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;1/2&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-divmod">
+<div class="fn-head">
+<h4><a class="self" href="#rational-divmod"><code>divmod</code></a> <a class="permalink" href="#rational-divmod" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">divmod</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">(</span><a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a><span class="tok-punct">)</span></span></code></pre>
+</div>
+<p>Returns <code>div</code> and <code>modulo</code> together, so +q * other + r == this+ always holds.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the divisor</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the floored quotient and the remainder</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">7</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">divmod</span><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; (5, 1/6)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-atdigits">
+<div class="fn-head">
+<h4><a class="self" href="#rational-atdigits"><code>atDigits</code></a> <a class="permalink" href="#rational-atdigits" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">atDigits</span><span class="tok-punct">(</span>digits<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> rounding<span class="tok-op">:</span> <span class="tok-punct">(</span><a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>This fraction as a multiple of <code>10 ^ -digits</code>, the multiplier chosen by <code>rounding</code> from the fraction measured in those units.</p>
+
+</div>
+<div class="fn" id="rational-op-plus">
+<div class="fn-head">
+<h4><a class="self" href="#rational-op-plus"><code>+</code></a> <a class="permalink" href="#rational-op-plus" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-op">+</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>Adds two fractions.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the fraction to add</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the exact sum</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span> <span class="tok-op">+</span> <span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;5/6&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-op-minus">
+<div class="fn-head">
+<h4><a class="self" href="#rational-op-minus"><code>-</code></a> <a class="permalink" href="#rational-op-minus" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-op">-</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>Subtracts <code>other</code> from this fraction.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the fraction to subtract</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the exact difference</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span> <span class="tok-op">-</span> <span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;1/6&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-op-times">
+<div class="fn-head">
+<h4><a class="self" href="#rational-op-times"><code>*</code></a> <a class="permalink" href="#rational-op-times" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-op">*</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>Multiplies two fractions.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the factor</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the exact product</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span> <span class="tok-op">*</span> <span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;1/2&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-op-div">
+<div class="fn-head">
+<h4><a class="self" href="#rational-op-div"><code>/</code></a> <a class="permalink" href="#rational-op-div" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-op">/</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>Divides by <code>other</code>. Dividing by zero raises a division-by-zero error.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the divisor</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the exact quotient</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">)</span> <span class="tok-op">/</span> <span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;2/3&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-op-xor">
+<div class="fn-head">
+<h4><a class="self" href="#rational-op-xor"><code>^</code></a> <a class="permalink" href="#rational-op-xor" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line">^<span class="tok-punct">(</span>exponent<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>Raises the fraction to an integer power, exactly. A negative power is the power of the reciprocal, so zero to a negative power raises a division-by-zero error.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>exponent</code></dt><dd>the power</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the exact result</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span> ^ <span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>    <span class="tok-comment"># =&gt; &quot;4/9&quot;</span>
+<span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">)</span> ^ <span class="tok-op">-</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;9/4&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="rational-wholepower">
+<div class="fn-head">
+<h4><a class="self" href="#rational-wholepower"><code>wholePower</code></a> <a class="permalink" href="#rational-wholepower" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">wholePower</span><span class="tok-punct">(</span>base<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> exponent<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p><code>base</code> to an <code>exponent</code> of at least zero. <code>^</code> is typed <code>Integer | Float</code> for an exponent known only when run; one of at least zero is always an Integer.</p>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="module-rational-rational">
+<h2><span class="kind kind-module">module</span> <code>Rational.Rational</code> <a class="permalink" href="#module-rational-rational" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>The type's own functions, <code>Rational.from</code> and the rest. <a class="xref" href="#record-rational-rational"><code>Rational</code></a> is in the prelude, as the type <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#integer-pow"><code>Integer.pow</code></a> answers for a negative exponent.</p>
+<div class="functions">
+<div class="fn" id="constant-rational-rational-zero">
+<div class="fn-head">
+<h3><a class="self" href="#constant-rational-rational-zero"><code>ZERO</code></a> <span class="tag-kind">constant</span> <a class="permalink" href="#constant-rational-rational-zero" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">ZERO</span></span></code></pre>
+</div>
+<p>Zero, <code>0/1</code>.</p>
+
+</div>
+<div class="fn" id="constant-rational-rational-one">
+<div class="fn-head">
+<h3><a class="self" href="#constant-rational-rational-one"><code>ONE</code></a> <span class="tag-kind">constant</span> <a class="permalink" href="#constant-rational-rational-one" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">ONE</span></span></code></pre>
+</div>
+<p>One, <code>1/1</code>.</p>
+
+</div>
+<div class="fn" id="function-rational-rational-from">
+<div class="fn-head">
+<h3><a class="self" href="#function-rational-rational-from"><code>from</code></a> <a class="permalink" href="#function-rational-rational-from" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">from</span><span class="tok-punct">(</span>numerator<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">,</span> denominator<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><span class="tok-type">Integer</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a></span></code></pre>
+</div>
+<p>Builds the rational number equal to an integer.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>n</code></dt><dd>the integer</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>n/1</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">5</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;5&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="function-rational-rational-parse">
+<div class="fn-head">
+<h3><a class="self" href="#function-rational-rational-parse"><code>parse</code></a> <a class="permalink" href="#function-rational-rational-parse" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">parse</span><span class="tok-punct">(</span>text<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.5-dev/string/#make-string"><span class="tok-type">String</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Rational?</span></span></code></pre>
+</div>
+<p>Reads a fraction written as <code>n/d</code> or as an integer <code>n</code>, each part an optionally signed integer. Answers <code>None</code> for any other text and for a zero denominator.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>text</code></dt><dd>the text to read, such as <code>&quot;-3/4&quot;</code> or <code>&quot;5&quot;</code></dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the fraction in lowest terms, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">6/8</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-op">==</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; true</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">5</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-op">==</span> <span class="tok-bool">Just</span><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-number">5</span><span class="tok-punct">)</span><span class="tok-punct">)</span>        <span class="tok-comment"># =&gt; true</span>
+<span class="tok-type">Rational</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">1/0</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>                                <span class="tok-comment"># =&gt; None</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+
+<section class="entity" id="make-integer">
+<h2><span class="kind kind-make">extends</span> <code>Integer</code> <a class="permalink" href="#make-integer" title="Copy link" aria-label="Copy link">#</a></h2>
+<p class="home-note">More functions for <a class="xref" href="/prelude/0.4.0-rc.5-dev/integer/#make-integer"><code>Integer</code></a>, added by this module.</p>
+
+<div class="functions">
+<div class="fn" id="integer-to">
+<div class="fn-head">
+<h3><a class="self" href="#integer-to"><code>to</code></a> <a class="permalink" href="#integer-to" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">to</span><span class="tok-punct">(</span><a class="xref" href="#record-rational-rational"><span class="tok-type">Rational</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Rational?</span></span></code></pre>
+</div>
+<p>Converts the integer to the fraction <code>n/1</code>.</p>
+<p class="returns"><strong>Returns</strong> the fraction, always <code>Just</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-number">5</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">Rational</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Just(Rational.from(5))</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>

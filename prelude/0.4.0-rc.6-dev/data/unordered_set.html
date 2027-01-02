@@ -1,0 +1,516 @@
+<section class="entity" id="module-data-unorderedset">
+<h2><span class="kind kind-module">module</span> <code>Data.UnorderedSet</code> <a class="permalink" href="#module-data-unorderedset" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>An immutable, hash-based set of distinct elements.</p>
+<p>Nothing here is in scope until <code>using Data.UnorderedSet</code>:</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">using</span> <span class="tok-type">Data</span><span class="tok-op">.</span><span class="tok-type">UnorderedSet</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p>Membership is a map lookup, so the elements need only support equality, not <a class="xref" href="/prelude/0.4.0-rc.6-dev/comparable/#trait-comparable"><code>Comparable</code></a>. Iteration order is unspecified, so don't write a test that depends on it. Use a sorted <a class="xref" href="/prelude/0.4.0-rc.6-dev/data/set/#module-data-set"><code>Data.Set</code></a> when you will read the elements back out in order.</p>
+<p>Membership uses the same structural equality as <code>==</code> and map keys, so records and tuples are compared by value. Updates return a new set. The <code>!</code> forms (<code>add!</code>, <code>delete!</code>) rebind the variable they are called on to the new set.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> seen <span class="tok-op">=</span> <span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">kex</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">beam</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">kex</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-punct">)</span>
+seen<span class="tok-op">.</span><span class="tok-method">count</span>                 <span class="tok-comment"># =&gt; 2</span>
+seen<span class="tok-op">.</span><span class="tok-method">contains?</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">beam</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>     <span class="tok-comment"># =&gt; true</span>
+seen<span class="tok-op">.</span><span class="tok-method">add</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">erlang</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">count</span>   <span class="tok-comment"># =&gt; 3</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p>Two sets are equal when they have the same elements. <code>items</code> returns the elements as a list, in no particular order.</p>
+</section>
+<section class="entity" id="record-data-unorderedset-unorderedset">
+<h2><span class="kind kind-record">record</span> <code>UnorderedSet&lt;A&gt;</code> <a class="permalink" href="#record-data-unorderedset-unorderedset" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>A set stored as a map from each element to <code>true</code>.</p>
+<p>Build one with <code>UnorderedSet.from</code>. Iteration follows the map's internal order, so use <code>items.sort</code> when you need a stable order.</p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">contains?</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<h3>Fields</h3>
+<dl class="fields">
+<div class="field"><dt><code>slots</code></dt><dd><code>{A: <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool">Bool</a>}</code> <span class="opt">optional</span></dd></div>
+</dl>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#trait-enumerable"><code>Enumerable&lt;A&gt;</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-monoid"><code>Monoid</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#trait-showable"><code>Showable</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/blankable/#trait-blankable"><code>Blankable</code></a>.</p>
+<section class="summary">
+<h3><a href="#make-unorderedset">Functions</a></h3>
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#unorderedset-reduce"><code>reduce</code></a></dt><dd>Folds over the elements in unspecified order.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-identity"><code>identity</code></a></dt><dd>Returns the empty unordered set, the <code>Monoid</code> identity for union.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-combine"><code>combine</code></a></dt><dd>Returns the union of the two sets.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-contains?"><code>contains?</code></a></dt><dd>Returns <code>true</code> when <code>value</code> is a member.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-count"><code>count</code></a></dt><dd>Returns the number of distinct elements.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-empty?"><code>empty?</code></a></dt><dd>Returns <code>true</code> when the set has no elements.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-items"><code>items</code></a></dt><dd>Returns the elements as a list, in unspecified order.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-add"><code>add</code></a></dt><dd>Returns a new set with <code>value</code> added.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-delete"><code>delete</code></a></dt><dd>Returns a new set without <code>value</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-union"><code>union</code></a></dt><dd>Returns every element of either set.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-intersect"><code>intersect</code></a></dt><dd>Returns the elements both sets have.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-difference"><code>difference</code></a></dt><dd>Returns the elements of this set that <code>other</code> does not have.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-symmetricdifference"><code>symmetricDifference</code></a></dt><dd>Returns the elements in exactly one of the two sets.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-subset?"><code>subset?</code></a></dt><dd>Returns <code>true</code> when every element of this set is also in <code>other</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-superset?"><code>superset?</code></a></dt><dd>Returns <code>true</code> when this set has every element of <code>other</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-disjoint?"><code>disjoint?</code></a></dt><dd>Returns <code>true</code> when the two sets share no element.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-op-plus"><code>+</code></a></dt><dd>Returns the union with another unordered set or with a list.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-op-minus"><code>-</code></a></dt><dd>Returns this set without the elements of another unordered set or of a list.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-map"><code>map</code></a></dt><dd>Applies <code>f</code> to every element and returns an unordered set of the results.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-filter"><code>filter</code></a></dt><dd>Returns a new unordered set with only the elements <code>pred</code> accepts.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-reject"><code>reject</code></a></dt><dd>Returns a new unordered set without the elements <code>pred</code> accepts.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-showvalue"><code>showValue</code></a></dt><dd>Renders the set as <code>UnorderedSet(...)</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-blank?"><code>blank?</code></a></dt><dd>Returns <code>true</code> when the set has no elements, as <code>empty?</code> does.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-sort"><code>sort</code></a></dt><dd>Returns the elements in ascending order, as a list.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-min"><code>min</code></a></dt><dd>Returns the smallest element, or <code>None</code> for an empty set.</dd></div>
+<div class="param"><dt><a class="xref" href="#unorderedset-max"><code>max</code></a></dt><dd>Returns the largest element, or <code>None</code> for an empty set.</dd></div>
+</dl>
+<h3><a href="#make-unorderedset-number">On <code>UnorderedSet&lt;Number&gt;</code></a></h3>
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#unorderedset-number-sum"><code>sum</code></a></dt><dd>Returns the sum of the elements, <code>0</code> for an empty set.</dd></div>
+</dl>
+<h3>From <a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#trait-enumerable"><code>Enumerable</code></a></h3>
+<dl class="params inherited">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-each"><code>each</code></a></dt><dd>Calls <code>f</code> with each item, for its side effects.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-eachindexed"><code>eachIndexed</code></a></dt><dd>Calls <code>f</code> with each item and its 0-based position, for its side effects.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-all?"><code>all?</code></a></dt><dd>Returns <code>true</code> when every item satisfies <code>pred</code>, and <code>true</code> for an empty collection.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-any?"><code>any?</code></a></dt><dd>Returns <code>true</code> when at least one item satisfies <code>pred</code>, and <code>false</code> for an empty collection.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-none?"><code>none?</code></a></dt><dd>Returns <code>true</code> when no item satisfies <code>pred</code>, the opposite of <code>any?</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-one?"><code>one?</code></a></dt><dd>Returns <code>true</code> when exactly one item satisfies <code>pred</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-find"><code>find</code></a></dt><dd>Returns the first item satisfying <code>pred</code>, or <code>None</code> when nothing does.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-mapindexed"><code>mapIndexed</code></a></dt><dd>Applies <code>f</code> to each item and its 0-based position, and returns the results as a list.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-into"><code>into</code></a></dt><dd>Applies <code>f</code>, which returns a list, to each item and concatenates the results.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-filtermap"><code>filterMap</code></a></dt><dd>Applies <code>f</code>, which returns an <code>Optional</code>, to each item and returns the present values, unwrapped.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-partition"><code>partition</code></a></dt><dd>Splits the items into those <code>pred</code> accepts and those it rejects, each in order.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-sortby"><code>sortBy</code></a></dt><dd>Returns the items sorted by the key <code>f</code> gives each one, smallest key first.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-minby"><code>minBy</code></a></dt><dd>Returns the item with the smallest <code>f</code> key, or <code>None</code> when there are none.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-maxby"><code>maxBy</code></a></dt><dd>Returns the item with the largest <code>f</code> key, or <code>None</code> when there are none.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-groupby"><code>groupBy</code></a></dt><dd>Groups the items by the key <code>f</code> gives each one.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-take"><code>take</code></a></dt><dd>Returns the first <code>n</code> items.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-drop"><code>drop</code></a></dt><dd>Returns the items after the first <code>n</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-takewhile"><code>takeWhile</code></a></dt><dd>Returns the longest leading run of items satisfying <code>pred</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-zip"><code>zip</code></a></dt><dd>Pairs each item with the corresponding element of <code>other</code>, stopping at the end of the shorter of the two.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-join"><code>join</code></a></dt><dd>Renders the items and concatenates them with <code>separator</code> between neighbours.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-slices"><code>slices</code></a></dt><dd>Splits the items into consecutive pieces of <code>n</code>; the last piece holds whatever is left over.</dd></div>
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-windows"><code>windows</code></a></dt><dd>Returns every run of <code>n</code> consecutive items, each overlapping the next by all but one item.</dd></div>
+</dl>
+<h3>From <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-monoid"><code>Monoid</code></a></h3>
+<dl class="params inherited">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#monoid-repeat"><code>repeat</code></a></dt><dd>Combines this value with itself <code>n</code> times.</dd></div>
+</dl>
+<h3>From <a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#trait-showable"><code>Showable</code></a></h3>
+<dl class="params inherited">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#showable-to"><code>to</code></a></dt><dd></dd></div>
+</dl>
+</section>
+<section class="members" id="make-unorderedset">
+<h3>Functions</h3>
+<p>Ordering an <a class="xref" href="#record-data-unorderedset-unorderedset"><code>UnorderedSet</code></a> by its elements' own order, for elements of a <a class="xref" href="/prelude/0.4.0-rc.6-dev/comparable/#trait-comparable"><code>Comparable</code></a> type.</p>
+
+<div class="functions">
+<div class="fn" id="unorderedset-reduce">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-reduce"><code>reduce</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-reduce" title="Implements Enumerable.reduce">Enumerable</a> <a class="permalink" href="#unorderedset-reduce" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">reduce</span><span class="tok-punct">(</span>acc<span class="tok-op">:</span> <span class="tok-type">B</span><span class="tok-punct">,</span> f<span class="tok-op">:</span> <span class="tok-punct">(</span><span class="tok-type">B</span> <span class="tok-op">-&gt;</span> <span class="tok-type">A</span> <span class="tok-op">-&gt;</span> <span class="tok-type">B</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">B</span></span></code></pre>
+</div>
+<p>Folds over the elements in unspecified order.</p>
+<p>Use a <a class="xref" href="/prelude/0.4.0-rc.6-dev/data/set/#record-data-set-set"><code>Set</code></a> when the order of the fold matters.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>acc</code></dt><dd>the initial accumulator</dd></div>
+<div class="param"><dt><code>f</code></dt><dd>combines the accumulator with each element</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the final accumulator</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">reduce</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>sum<span class="tok-punct">,</span> x<span class="tok-op">|</span> sum <span class="tok-op">+</span> x <span class="tok-punct">}</span>   <span class="tok-comment"># =&gt; 6</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-identity">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-identity"><code>identity</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/algebra/#monoid-identity" title="Implements Monoid.identity">Monoid</a> <a class="permalink" href="#unorderedset-identity" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">identity</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns the empty unordered set, the <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-monoid"><code>Monoid</code></a> identity for union.</p>
+<p class="returns"><strong>Returns</strong> the empty set</p>
+
+</div>
+<div class="fn" id="unorderedset-combine">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-combine"><code>combine</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/algebra/#monoid-combine" title="Implements Monoid.combine">Monoid</a> <a class="permalink" href="#unorderedset-combine" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">combine</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns the union of the two sets. This is the <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-monoid"><code>Monoid</code></a> operation.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the set to combine with</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> every element of either set</p>
+
+</div>
+<div class="fn" id="unorderedset-contains?">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-contains?"><code>contains?</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-contains?" title="Implements Enumerable.contains?">Enumerable</a> <a class="permalink" href="#unorderedset-contains?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">contains?</span><span class="tok-punct">(</span>value<span class="tok-op">:</span> <span class="tok-type">A</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when <code>value</code> is a member.</p>
+<p>This is a map lookup.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>value</code></dt><dd>the element to look for</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>true</code> when it is present</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">contains?</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; true</span>
+<span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">contains?</span><span class="tok-punct">(</span><span class="tok-number">9</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; false</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-count">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-count"><code>count</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-count" title="Implements Enumerable.count">Enumerable</a> <a class="permalink" href="#unorderedset-count" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">count</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/integer/#make-integer"><span class="tok-type">Integer</span></a></span></code></pre>
+</div>
+<p>Returns the number of distinct elements.</p>
+<p class="returns"><strong>Returns</strong> the number of elements</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">count</span>   <span class="tok-comment"># =&gt; 2</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-empty?">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-empty?"><code>empty?</code></a> <a class="permalink" href="#unorderedset-empty?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">empty?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the set has no elements.</p>
+<p class="returns"><strong>Returns</strong> <code>true</code> for the empty set</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-method">empty</span><span class="tok-op">.</span><span class="tok-method">empty?</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-items">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-items"><code>items</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-items" title="Implements Enumerable.items">Enumerable</a> <a class="permalink" href="#unorderedset-items" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">items</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">[</span><span class="tok-type">A</span><span class="tok-punct">]</span></span></code></pre>
+</div>
+<p>Returns the elements as a list, in unspecified order.</p>
+<p>Sort the result when you need a stable order, as in a test.</p>
+<p class="returns"><strong>Returns</strong> the elements</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">items</span><span class="tok-op">.</span><span class="tok-method">sort</span>   <span class="tok-comment"># =&gt; [1, 2, 3]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-add">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-add"><code>add</code></a> <a class="permalink" href="#unorderedset-add" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">add</span><span class="tok-punct">(</span>value<span class="tok-op">:</span> <span class="tok-type">A</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns a new set with <code>value</code> added. Adding an existing member changes nothing.</p>
+<p>Use <code>add!</code> to rebind the receiver variable.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>value</code></dt><dd>the element to add</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> a set including <code>value</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">add</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">count</span>   <span class="tok-comment"># =&gt; 2</span>
+<span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">add</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">count</span>   <span class="tok-comment"># =&gt; 1</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-delete">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-delete"><code>delete</code></a> <a class="permalink" href="#unorderedset-delete" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">delete</span><span class="tok-punct">(</span>value<span class="tok-op">:</span> <span class="tok-type">A</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns a new set without <code>value</code>. Removing a non-member changes nothing.</p>
+<p>Use <code>delete!</code> to rebind the receiver variable.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>value</code></dt><dd>the element to remove</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> a set without <code>value</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">delete</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">count</span>   <span class="tok-comment"># =&gt; 1</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-union">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-union"><code>union</code></a> <a class="permalink" href="#unorderedset-union" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">union</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns every element of either set.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the other set</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the union</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">union</span><span class="tok-punct">(</span><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">count</span>   <span class="tok-comment"># =&gt; 3</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-intersect">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-intersect"><code>intersect</code></a> <a class="permalink" href="#unorderedset-intersect" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">intersect</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns the elements both sets have.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the other set</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the intersection</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">intersect</span><span class="tok-punct">(</span><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">4</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">items</span><span class="tok-op">.</span><span class="tok-method">sort</span>
+<span class="tok-comment"># =&gt; [2, 3]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-difference">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-difference"><code>difference</code></a> <a class="permalink" href="#unorderedset-difference" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">difference</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns the elements of this set that <code>other</code> does not have.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the set to subtract</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the elements only this set has</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">difference</span><span class="tok-punct">(</span><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">items</span><span class="tok-op">.</span><span class="tok-method">sort</span>
+<span class="tok-comment"># =&gt; [1, 3]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-symmetricdifference">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-symmetricdifference"><code>symmetricDifference</code></a> <a class="permalink" href="#unorderedset-symmetricdifference" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">symmetricDifference</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns the elements in exactly one of the two sets.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the other set</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the symmetric difference</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">symmetricDifference</span><span class="tok-punct">(</span><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">items</span><span class="tok-op">.</span><span class="tok-method">sort</span>
+<span class="tok-comment"># =&gt; [1, 3]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-subset?">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-subset?"><code>subset?</code></a> <a class="permalink" href="#unorderedset-subset?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">subset?</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when every element of this set is also in <code>other</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the candidate superset</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>true</code> when this set is contained in <code>other</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">subset?</span><span class="tok-punct">(</span><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-superset?">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-superset?"><code>superset?</code></a> <a class="permalink" href="#unorderedset-superset?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">superset?</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when this set has every element of <code>other</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the candidate subset</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>true</code> when this set contains all of <code>other</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">superset?</span><span class="tok-punct">(</span><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-disjoint?">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-disjoint?"><code>disjoint?</code></a> <a class="permalink" href="#unorderedset-disjoint?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">disjoint?</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the two sets share no element.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the other set</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>true</code> when the intersection is empty</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">disjoint?</span><span class="tok-punct">(</span><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-op-plus">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-op-plus"><code>+</code></a> <a class="permalink" href="#unorderedset-op-plus" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-op">+</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span><span class="sig-line"><span class="tok-op">+</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-type">A</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns the union with another unordered set or with a list.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the elements to add</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the union</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-punct">(</span><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">+</span> <span class="tok-punct">[</span><span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">count</span>   <span class="tok-comment"># =&gt; 3</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-op-minus">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-op-minus"><code>-</code></a> <a class="permalink" href="#unorderedset-op-minus" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-op">-</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span><span class="sig-line"><span class="tok-op">-</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-type">A</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns this set without the elements of another unordered set or of a list.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the elements to remove</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the difference</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-punct">(</span><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">-</span> <span class="tok-punct">[</span><span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">count</span>   <span class="tok-comment"># =&gt; 2</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-map">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-map"><code>map</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-map" title="Implements Enumerable.map">Enumerable</a> <a class="permalink" href="#unorderedset-map" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">map</span><span class="tok-punct">(</span>f<span class="tok-op">:</span> <span class="tok-punct">(</span><span class="tok-type">A</span> <span class="tok-op">-&gt;</span> <span class="tok-type">B</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">B</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Applies <code>f</code> to every element and returns an unordered set of the results. Elements that map to the same value collapse into one.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>f</code></dt><dd>applied to each element</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the distinct results</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>x<span class="tok-op">|</span> x <span class="tok-op">*</span> <span class="tok-number">2</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">items</span><span class="tok-op">.</span><span class="tok-method">sort</span>   <span class="tok-comment"># =&gt; [2, 4, 6]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-filter">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-filter"><code>filter</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-filter" title="Implements Enumerable.filter">Enumerable</a> <a class="permalink" href="#unorderedset-filter" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">filter</span><span class="tok-punct">(</span>pred<span class="tok-op">:</span> <span class="tok-punct">(</span><span class="tok-type">A</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns a new unordered set with only the elements <code>pred</code> accepts.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>pred</code></dt><dd>the test applied to each element</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the matching elements</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">filter</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>x<span class="tok-op">|</span> x <span class="tok-op">&gt;</span> <span class="tok-number">1</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">items</span><span class="tok-op">.</span><span class="tok-method">sort</span>   <span class="tok-comment"># =&gt; [2, 3]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-reject">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-reject"><code>reject</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/enumerable/#enumerable-reject" title="Implements Enumerable.reject">Enumerable</a> <a class="permalink" href="#unorderedset-reject" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">reject</span><span class="tok-punct">(</span>pred<span class="tok-op">:</span> <span class="tok-punct">(</span><span class="tok-type">A</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns a new unordered set without the elements <code>pred</code> accepts.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>pred</code></dt><dd>the test applied to each element</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the elements that failed the predicate</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">reject</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>x<span class="tok-op">|</span> x <span class="tok-op">&gt;</span> <span class="tok-number">1</span> <span class="tok-punct">}</span><span class="tok-op">.</span><span class="tok-method">items</span>   <span class="tok-comment"># =&gt; [1]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-showvalue">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-showvalue"><code>showValue</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/showable/#showable-showvalue" title="Implements Showable.showValue">Showable</a> <a class="permalink" href="#unorderedset-showvalue" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">showValue</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/string/#make-string"><span class="tok-type">String</span></a></span></code></pre>
+</div>
+<p>Renders the set as <code>UnorderedSet(...)</code>.</p>
+<p>The elements are printed sorted, so the same set always prints the same.</p>
+<p class="returns"><strong>Returns</strong> the rendered set</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>    <span class="tok-comment"># =&gt; &quot;UnorderedSet(1, 2)&quot;</span>
+<span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">10</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">showValue</span>   <span class="tok-comment"># =&gt; &quot;UnorderedSet(2, 10)&quot;</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-blank?">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-blank?"><code>blank?</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/blankable/#blankable-blank?" title="Implements Blankable.blank?">Blankable</a> <a class="permalink" href="#unorderedset-blank?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">blank?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the set has no elements, as <code>empty?</code> does.</p>
+<p class="returns"><strong>Returns</strong> <code>true</code> for the empty set</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-method">empty</span><span class="tok-op">.</span><span class="tok-method">blank?</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-sort">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-sort"><code>sort</code></a> <a class="permalink" href="#unorderedset-sort" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">sort</span> <span class="tok-op">-&gt;</span> <span class="tok-punct">[</span><span class="tok-type">A</span><span class="tok-punct">]</span></span></code></pre>
+</div>
+<p>Returns the elements in ascending order, as a list.</p>
+<p class="returns"><strong>Returns</strong> the elements, sorted</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">sort</span>   <span class="tok-comment"># =&gt; [1, 2, 3]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-min">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-min"><code>min</code></a> <a class="permalink" href="#unorderedset-min" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">min</span> <span class="tok-op">-&gt;</span> <span class="tok-type">A?</span></span></code></pre>
+</div>
+<p>Returns the smallest element, or <code>None</code> for an empty set.</p>
+<p class="returns"><strong>Returns</strong> the smallest element, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">min</span>   <span class="tok-comment"># =&gt; Just(1)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="unorderedset-max">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-max"><code>max</code></a> <a class="permalink" href="#unorderedset-max" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">max</span> <span class="tok-op">-&gt;</span> <span class="tok-type">A?</span></span></code></pre>
+</div>
+<p>Returns the largest element, or <code>None</code> for an empty set.</p>
+<p class="returns"><strong>Returns</strong> the largest element, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">max</span>   <span class="tok-comment"># =&gt; Just(3)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+<section class="members" id="make-unorderedset-number">
+<h3>On <code>UnorderedSet&lt;Number&gt;</code></h3>
+<p>Arithmetic over an unordered set of numbers.</p>
+
+<div class="functions">
+<div class="fn" id="unorderedset-number-sum">
+<div class="fn-head">
+<h4><a class="self" href="#unorderedset-number-sum"><code>sum</code></a> <a class="permalink" href="#unorderedset-number-sum" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">sum</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/number/#make-number"><span class="tok-type">Number</span></a></span></code></pre>
+</div>
+<p>Returns the sum of the elements, <code>0</code> for an empty set.</p>
+<p class="returns"><strong>Returns</strong> the sum</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">sum</span>   <span class="tok-comment"># =&gt; 6</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+</section>
+<section class="entity" id="module-data-unorderedset-unorderedset">
+<h2><span class="kind kind-module">module</span> <code>Data.UnorderedSet.UnorderedSet</code> <a class="permalink" href="#module-data-unorderedset-unorderedset" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>Constructors for the hash-backed <a class="xref" href="#record-data-unorderedset-unorderedset"><code>UnorderedSet</code></a>.</p>
+<div class="functions">
+<div class="fn" id="function-data-unorderedset-unorderedset-from">
+<div class="fn-head">
+<h3><a class="self" href="#function-data-unorderedset-unorderedset-from"><code>from</code></a> <a class="permalink" href="#function-data-unorderedset-unorderedset-from" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">from</span><span class="tok-punct">(</span>items<span class="tok-op">:</span> <span class="tok-punct">[</span><span class="tok-type">A</span><span class="tok-punct">]</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Builds an unordered set from a list, discarding duplicates.</p>
+<p>Unlike <code>Set.from</code>, this does not need the elements to be <a class="xref" href="/prelude/0.4.0-rc.6-dev/comparable/#trait-comparable"><code>Comparable</code></a>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>items</code></dt><dd>the elements, in any order and with any duplicates</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the distinct elements</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-number">3</span><span class="tok-punct">,</span> <span class="tok-number">1</span><span class="tok-punct">,</span> <span class="tok-number">2</span><span class="tok-punct">,</span> <span class="tok-number">3</span><span class="tok-punct">]</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">count</span>   <span class="tok-comment"># =&gt; 3</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>A fast membership test over a large list</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-keyword">let</span> stopWords <span class="tok-op">=</span> <span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-keyword">from</span><span class="tok-punct">(</span><span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">the</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">a</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">of</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span><span class="tok-punct">)</span>
+words<span class="tok-op">.</span><span class="tok-method">reject</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>w<span class="tok-op">|</span> stopWords<span class="tok-op">.</span><span class="tok-method">contains?</span><span class="tok-punct">(</span>w<span class="tok-punct">)</span> <span class="tok-punct">}</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="constant-data-unorderedset-unorderedset-empty">
+<div class="fn-head">
+<h3><a class="self" href="#constant-data-unorderedset-unorderedset-empty"><code>empty</code></a> <span class="tag-kind">constant</span> <a class="permalink" href="#constant-data-unorderedset-unorderedset-empty" title="Copy link" aria-label="Copy link">#</a></h3>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">empty</span> <span class="tok-op">:</span> <a class="xref" href="#record-data-unorderedset-unorderedset"><span class="tok-type">UnorderedSet</span></a><span class="tok-op">&lt;</span><span class="tok-type">A</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns the empty unordered set, the <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-monoid"><code>Monoid</code></a> identity.</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">UnorderedSet</span><span class="tok-op">.</span><span class="tok-method">empty</span><span class="tok-op">.</span><span class="tok-method">empty?</span>   <span class="tok-comment"># =&gt; true</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+

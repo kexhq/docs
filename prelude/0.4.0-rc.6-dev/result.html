@@ -1,0 +1,248 @@
+<section class="entity" id="type-result">
+<h2><span class="kind kind-type">type</span> <code>Result&lt;X, E&gt;</code> <a class="permalink" href="#type-result" title="Copy link" aria-label="Copy link">#</a></h2>
+<p>The outcome of an operation that can fail: <code>Ok(x)</code> on success, <code>Error(e)</code> on failure with a reason.</p>
+<p>Use <a class="xref" href="#type-result"><code>Result</code></a> when the caller needs to know why something failed, and <a class="xref" href="/prelude/0.4.0-rc.6-dev/optional/#type-optional"><code>Optional</code></a> when it only needs to know whether it did. <code>&quot;12x&quot;.to(Integer)</code> returns <code>None</code>, while <code>Integer.parse(&quot;12x&quot;)</code> returns <code>Error(NumberParseError.Trailing(12, &quot;x&quot;))</code>, which says where parsing stopped and on what.</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">42</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span>     <span class="tok-comment"># =&gt; 42</span>
+<span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">4x</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span>     <span class="tok-comment"># =&gt; 0</span>
+
+<span class="tok-keyword">match</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>input<span class="tok-punct">)</span> <span class="tok-keyword">do</span>
+  <span class="tok-bool">Ok</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span>    <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printLine</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">got </span><span class="tok-string">${</span>n<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+  <span class="tok-bool">Error</span><span class="tok-punct">(</span>e<span class="tok-punct">)</span> <span class="tok-op">=&gt;</span> <span class="tok-type">IO</span><span class="tok-op">.</span><span class="tok-method">printError</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">bad number: </span><span class="tok-string">${</span>e<span class="tok-op">.</span><span class="tok-method">message</span><span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span>
+<span class="tok-keyword">end</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<h3>Variants</h3>
+<ul class="variants">
+<li><code>Ok(X)</code></li>
+<li><code>Error(E)</code></li>
+</ul>
+<p class="implements">Implements <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-functor"><code>Functor</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-bindable"><code>Bindable</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-monad"><code>Monad</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-applicable"><code>Applicable</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#trait-showable"><code>Showable</code></a>.</p>
+<section class="summary">
+<h3><a href="#make-result">Functions</a></h3>
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#result-ok?"><code>ok?</code></a></dt><dd>Returns <code>true</code> when the result is <code>Ok</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#result-error?"><code>error?</code></a></dt><dd>Returns <code>true</code> when the result is <code>Error</code>; the opposite of <code>ok?</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#result-or"><code>or</code></a></dt><dd>Returns the <code>Ok</code> value, or what <code>compute</code> answers from the error.</dd></div>
+<div class="param"><dt><a class="xref" href="#result-map"><code>map</code></a></dt><dd>Applies <code>f</code> to the <code>Ok</code> value.</dd></div>
+<div class="param"><dt><a class="xref" href="#result-into"><code>into</code></a></dt><dd>Applies <code>f</code>, which itself returns a <code>Result</code>, and returns its result.</dd></div>
+<div class="param"><dt><a class="xref" href="#result-mapwith"><code>mapWith</code></a></dt><dd>Applies <code>f</code> to this success and <code>other</code>'s, or returns the first error.</dd></div>
+<div class="param"><dt><a class="xref" href="#result-to"><code>to</code></a></dt><dd>Converts the result to an <code>Optional</code>, dropping the error.</dd></div>
+<div class="param"><dt><a class="xref" href="#result-maperror"><code>mapError</code></a></dt><dd>Applies <code>f</code> to the error and leaves a success alone; <code>map</code> for the error side.</dd></div>
+<div class="param"><dt><a class="xref" href="#result-error"><code>error</code></a></dt><dd>Returns the error wrapped in <code>Just</code>, or <code>None</code> for a success; the counterpart of <code>to(Optional)</code>.</dd></div>
+<div class="param"><dt><a class="xref" href="#result-filter"><code>filter</code></a></dt><dd>Keeps a success only when <code>pred</code> accepts its value, and turns it into <code>Error(error)</code> otherwise.</dd></div>
+<div class="param"><dt><a class="xref" href="#result-recover"><code>recover</code></a></dt><dd>Tries <code>f</code> on an error, which may succeed or fail in turn; a success is left alone.</dd></div>
+</dl>
+<h3><a href="#make-result-_">On <code>Result&lt;_, E&gt;</code></a></h3>
+<dl class="params index">
+<div class="param"><dt><a class="xref" href="#result-_-wrap"><code>wrap</code></a></dt><dd>Returns <code>Ok(value)</code>.</dd></div>
+</dl>
+<h3>Defined in other modules</h3>
+<dl class="params elsewhere">
+<div class="param"><dt><a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#make-result">Showable</a></dt><dd><a class="xref" href="/prelude/0.4.0-rc.6-dev/showable/#result-showvalue"><code>showValue</code></a></dd></div>
+</dl>
+</section>
+<section class="members" id="make-result">
+<h3>Functions</h3>
+
+<div class="functions">
+<div class="fn" id="result-ok?">
+<div class="fn-head">
+<h4><a class="self" href="#result-ok?"><code>ok?</code></a> <a class="permalink" href="#result-ok?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">ok?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the result is <code>Ok</code>.</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">42</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">ok?</span>         <span class="tok-comment"># =&gt; true</span>
+<span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">!</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">ok?</span>     <span class="tok-comment"># =&gt; false</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Counting successes</em></p>
+<div class="code-block"><pre class="code"><code>inputs<span class="tok-op">.</span><span class="tok-method">map</span><span class="tok-punct">(</span><span class="tok-op">~</span><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">count</span><span class="tok-punct">(</span><span class="tok-op">~</span>ok?<span class="tok-punct">)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="result-error?">
+<div class="fn-head">
+<h4><a class="self" href="#result-error?"><code>error?</code></a> <a class="permalink" href="#result-error?" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">error?</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a></span></code></pre>
+</div>
+<p>Returns <code>true</code> when the result is <code>Error</code>; the opposite of <code>ok?</code>.</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">oops</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">error?</span>   <span class="tok-comment"># =&gt; true</span>
+<span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">42</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">error?</span>          <span class="tok-comment"># =&gt; false</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="result-or">
+<div class="fn-head">
+<h4><a class="self" href="#result-or"><code>or</code></a> <a class="permalink" href="#result-or" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">or</span><span class="tok-punct">(</span>_compute<span class="tok-op">:</span> <span class="tok-punct">(</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><span class="tok-type">E</span></a> <span class="tok-op">-&gt;</span> <span class="tok-type">X</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">X</span></span><span class="sig-line"><span class="tok-fn">or</span><span class="tok-punct">(</span>_compute<span class="tok-op">:</span> <span class="tok-type">X</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">X</span></span></code></pre>
+</div>
+<p>Returns the <code>Ok</code> value, or what <code>compute</code> answers from the error. <code>compute</code> runs only on an <code>Error</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>compute</code></dt><dd>computes a value from the error</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the <code>Ok</code> value, or <code>compute(e)</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">or</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>e<span class="tok-op">|</span> <span class="tok-number">0</span> <span class="tok-punct">}</span>                  <span class="tok-comment"># =&gt; 1</span>
+<span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">bad</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">or</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>e<span class="tok-op">|</span> e<span class="tok-op">.</span><span class="tok-method">count</span> <span class="tok-punct">}</span>     <span class="tok-comment"># =&gt; 3</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="result-map">
+<div class="fn-head">
+<h4><a class="self" href="#result-map"><code>map</code></a> <a class="permalink" href="#result-map" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">map</span><span class="tok-punct">(</span>f<span class="tok-op">:</span> <span class="tok-punct">(</span><span class="tok-type">X</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Y</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Y</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><span class="tok-type">E</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Applies <code>f</code> to the <code>Ok</code> value. An <code>Error</code> is returned as it is, and <code>f</code> is not called.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>f</code></dt><dd>applied to the value on success</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>Ok(f(x))</code>, or the original <code>Error</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>x<span class="tok-op">|</span> x <span class="tok-op">*</span> <span class="tok-number">3</span> <span class="tok-punct">}</span>        <span class="tok-comment"># =&gt; Ok(6)</span>
+<span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">oops</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>x<span class="tok-op">|</span> x <span class="tok-punct">}</span>    <span class="tok-comment"># =&gt; Error(&quot;oops&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Converting a parsed value</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">21</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>n<span class="tok-op">|</span> n <span class="tok-op">*</span> <span class="tok-number">2</span> <span class="tok-punct">}</span>   <span class="tok-comment"># =&gt; Ok(42)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="result-into">
+<div class="fn-head">
+<h4><a class="self" href="#result-into"><code>into</code></a> <a class="permalink" href="#result-into" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">into</span><span class="tok-punct">(</span>f<span class="tok-op">:</span> <span class="tok-punct">(</span><span class="tok-type">X</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Y</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><span class="tok-type">E</span></a><span class="tok-op">&gt;</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Y</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><span class="tok-type">E</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Applies <code>f</code>, which itself returns a <a class="xref" href="#type-result"><code>Result</code></a>, and returns its result.</p>
+<p>Use it to chain steps that can each fail. The first <code>Error</code> ends the chain and is what the chain returns.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>f</code></dt><dd>the next fallible step</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the result of <code>f</code>, or the original <code>Error</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">into</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>x<span class="tok-op">|</span> x <span class="tok-op">&gt;</span> <span class="tok-number">0</span> <span class="tok-keyword">then</span> <span class="tok-bool">Ok</span><span class="tok-punct">(</span>x <span class="tok-op">*</span> <span class="tok-number">2</span><span class="tok-punct">)</span> <span class="tok-keyword">else</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">neg</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>    <span class="tok-comment"># =&gt; Ok(8)</span>
+<span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-op">-</span><span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-keyword">into</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>x<span class="tok-op">|</span> x <span class="tok-op">&gt;</span> <span class="tok-number">0</span> <span class="tok-keyword">then</span> <span class="tok-bool">Ok</span><span class="tok-punct">(</span>x <span class="tok-op">*</span> <span class="tok-number">2</span><span class="tok-punct">)</span> <span class="tok-keyword">else</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">neg</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>   <span class="tok-comment"># =&gt; Error(&quot;neg&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>A pipeline where each stage may fail</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>raw<span class="tok-punct">)</span>
+  <span class="tok-op">.</span><span class="tok-keyword">into</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>n<span class="tok-op">|</span> n <span class="tok-op">&gt;</span> <span class="tok-number">0</span> <span class="tok-keyword">then</span> <span class="tok-bool">Ok</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span> <span class="tok-keyword">else</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">must be positive</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>
+  <span class="tok-op">.</span><span class="tok-keyword">into</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>n<span class="tok-op">|</span> n <span class="tok-op">&lt;</span> <span class="tok-number">65536</span> <span class="tok-keyword">then</span> <span class="tok-bool">Ok</span><span class="tok-punct">(</span>n<span class="tok-punct">)</span> <span class="tok-keyword">else</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">out of range</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-punct">}</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="result-mapwith">
+<div class="fn-head">
+<h4><a class="self" href="#result-mapwith"><code>mapWith</code></a> <a class="permalink" href="#result-mapwith" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">mapWith</span><span class="tok-punct">(</span>other<span class="tok-op">:</span> <a class="xref" href="#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Y</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><span class="tok-type">E</span></a><span class="tok-op">&gt;</span><span class="tok-punct">,</span> f<span class="tok-op">:</span> <span class="tok-punct">(</span><span class="tok-type">X</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Y</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Z</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Z</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><span class="tok-type">E</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Applies <code>f</code> to this success and <code>other</code>'s, or returns the first error. This is <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-applicable"><code>Applicable</code></a>'s <code>mapWith</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>other</code></dt><dd>the second result</dd></div>
+<div class="param"><dt><code>f</code></dt><dd>combines the two values</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>Ok</code> the combined value, or the first <code>Error</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapWith</span><span class="tok-punct">(</span><span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">2</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>a<span class="tok-punct">,</span> b<span class="tok-op">|</span> a <span class="tok-op">+</span> b <span class="tok-punct">}</span>           <span class="tok-comment"># =&gt; Ok(3)</span>
+<span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapWith</span><span class="tok-punct">(</span><span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">no</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>a<span class="tok-punct">,</span> b<span class="tok-op">|</span> a <span class="tok-op">+</span> b <span class="tok-punct">}</span>     <span class="tok-comment"># =&gt; Error(&quot;no&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="result-to">
+<div class="fn-head">
+<h4><a class="self" href="#result-to"><code>to</code></a> <a class="permalink" href="#result-to" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">to</span><span class="tok-punct">(</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/optional/#type-optional"><span class="tok-type">Optional</span></a><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">X?</span></span></code></pre>
+</div>
+<p>Converts the result to an <a class="xref" href="/prelude/0.4.0-rc.6-dev/optional/#type-optional"><code>Optional</code></a>, dropping the error.</p>
+<p>Use it when the caller only cares whether there is a value, or the code that follows works with optionals.</p>
+<p class="returns"><strong>Returns</strong> <code>Just</code> of the <code>Ok</code> value, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">42</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">Optional</span><span class="tok-punct">)</span>          <span class="tok-comment"># =&gt; Just(42)</span>
+<span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">oops</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">Optional</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; None</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+<p class="caption"><em>Keeping only the values that parsed</em></p>
+<div class="code-block"><pre class="code"><code><span class="tok-punct">[</span><span class="tok-string">&quot;</span><span class="tok-string">1</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">x</span><span class="tok-string">&quot;</span><span class="tok-punct">,</span> <span class="tok-string">&quot;</span><span class="tok-string">3</span><span class="tok-string">&quot;</span><span class="tok-punct">]</span>
+  <span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>s<span class="tok-op">|</span> <span class="tok-type">Integer</span><span class="tok-op">.</span><span class="tok-method">parse</span><span class="tok-punct">(</span>s<span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">to</span><span class="tok-punct">(</span><span class="tok-type">Optional</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>
+  <span class="tok-op">.</span><span class="tok-method">filter</span><span class="tok-punct">(</span><span class="tok-op">~</span>set?<span class="tok-punct">)</span>
+  <span class="tok-op">.</span><span class="tok-method">map</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>o<span class="tok-op">|</span> o<span class="tok-op">.</span><span class="tok-keyword">or</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>    <span class="tok-comment"># =&gt; [1, 3]</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="result-maperror">
+<div class="fn-head">
+<h4><a class="self" href="#result-maperror"><code>mapError</code></a> <a class="permalink" href="#result-maperror" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">mapError</span><span class="tok-punct">(</span>f<span class="tok-op">:</span> <span class="tok-punct">(</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><span class="tok-type">E</span></a> <span class="tok-op">-&gt;</span> <span class="tok-type">F</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-punct">,</span> <span class="tok-type">F</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Applies <code>f</code> to the error and leaves a success alone; <code>map</code> for the error side.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>f</code></dt><dd>applied to the error</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the same <code>Ok</code>, or <code>Error(f(e))</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-number">404</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>code<span class="tok-op">|</span> <span class="tok-string">&quot;</span><span class="tok-string">HTTP </span><span class="tok-string">${</span>code<span class="tok-string">}</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>   <span class="tok-comment"># =&gt; Error(&quot;HTTP 404&quot;)</span>
+<span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">mapError</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>code<span class="tok-op">|</span> <span class="tok-string">&quot;</span><span class="tok-string">HTTP </span><span class="tok-string">${</span>code<span class="tok-string">}</span><span class="tok-string">&quot;</span> <span class="tok-punct">}</span>        <span class="tok-comment"># =&gt; Ok(1)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="result-error">
+<div class="fn-head">
+<h4><a class="self" href="#result-error"><code>error</code></a> <a class="permalink" href="#result-error" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">error</span> <span class="tok-op">-&gt;</span> <span class="tok-type">E?</span></span></code></pre>
+</div>
+<p>Returns the error wrapped in <code>Just</code>, or <code>None</code> for a success; the counterpart of <code>to(Optional)</code>.</p>
+<p class="returns"><strong>Returns</strong> the error, or <code>None</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">bad</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">error</span>   <span class="tok-comment"># =&gt; Just(&quot;bad&quot;)</span>
+<span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">error</span>          <span class="tok-comment"># =&gt; None</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="result-filter">
+<div class="fn-head">
+<h4><a class="self" href="#result-filter"><code>filter</code></a> <a class="permalink" href="#result-filter" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">filter</span><span class="tok-punct">(</span>error<span class="tok-op">:</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><span class="tok-type">E</span></a><span class="tok-punct">,</span> pred<span class="tok-op">:</span> <span class="tok-punct">(</span><span class="tok-type">X</span> <span class="tok-op">-&gt;</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/bool/#make-bool"><span class="tok-type">Bool</span></a><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><span class="tok-type">E</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Keeps a success only when <code>pred</code> accepts its value, and turns it into <code>Error(error)</code> otherwise. An <code>Error</code> stays as it is.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>pred</code></dt><dd>the test the value must pass</dd></div>
+<div class="param"><dt><code>error</code></dt><dd>the error for a value that fails it</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the same result, or <code>Error(error)</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">4</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">filter</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">not even</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>n<span class="tok-op">|</span> n<span class="tok-op">.</span><span class="tok-method">even?</span> <span class="tok-punct">}</span>          <span class="tok-comment"># =&gt; Ok(4)</span>
+<span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">3</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">filter</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">not even</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>n<span class="tok-op">|</span> n<span class="tok-op">.</span><span class="tok-method">even?</span> <span class="tok-punct">}</span>          <span class="tok-comment"># =&gt; Error(&quot;not even&quot;)</span>
+<span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">bad</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">filter</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">not even</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>n<span class="tok-op">|</span> n<span class="tok-op">.</span><span class="tok-method">even?</span> <span class="tok-punct">}</span>   <span class="tok-comment"># =&gt; Error(&quot;bad&quot;)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+<div class="fn" id="result-recover">
+<div class="fn-head">
+<h4><a class="self" href="#result-recover"><code>recover</code></a> <a class="permalink" href="#result-recover" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">recover</span><span class="tok-punct">(</span>f<span class="tok-op">:</span> <span class="tok-punct">(</span><a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><span class="tok-type">E</span></a> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-punct">,</span> <span class="tok-type">F</span><span class="tok-op">&gt;</span><span class="tok-punct">)</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">X</span><span class="tok-punct">,</span> <span class="tok-type">F</span><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Tries <code>f</code> on an error, which may succeed or fail in turn; a success is left alone. The error-side counterpart of <code>into</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>f</code></dt><dd>the recovery step</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> the same success, or what <code>f</code> returns</p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">missing</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">recover</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>e<span class="tok-op">|</span> <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>    <span class="tok-comment"># =&gt; Ok(0)</span>
+<span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">missing</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">recover</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>e<span class="tok-op">|</span> <span class="tok-bool">Error</span><span class="tok-punct">(</span><span class="tok-string">&quot;</span><span class="tok-string">still </span><span class="tok-string">${</span>e<span class="tok-string">}</span><span class="tok-string">&quot;</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>   <span class="tok-comment"># =&gt; Error(&quot;still missing&quot;)</span>
+<span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span><span class="tok-op">.</span><span class="tok-method">recover</span> <span class="tok-punct">{</span> <span class="tok-op">|</span>e<span class="tok-op">|</span> <span class="tok-bool">Ok</span><span class="tok-punct">(</span><span class="tok-number">0</span><span class="tok-punct">)</span> <span class="tok-punct">}</span>               <span class="tok-comment"># =&gt; Ok(1)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+<section class="members" id="make-result-_">
+<h3>On <code>Result&lt;_, E&gt;</code></h3>
+<p>Makes <a class="xref" href="#type-result"><code>Result</code></a> a <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-functor"><code>Functor</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-bindable"><code>Bindable</code></a>, <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-monad"><code>Monad</code></a> and <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-applicable"><code>Applicable</code></a> over its success value, with the error type <a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><code>E</code></a> fixed. The <code>map</code> and <code>into</code> above are the ones these traits use.</p>
+
+<div class="functions">
+<div class="fn" id="result-_-wrap">
+<div class="fn-head">
+<h4><a class="self" href="#result-_-wrap"><code>wrap</code></a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/algebra/#monad-wrap" title="Implements Monad.wrap">Monad</a> <a class="tag-trait" href="/prelude/0.4.0-rc.6-dev/algebra/#applicable-wrap" title="Implements Applicable.wrap">Applicable</a> <a class="permalink" href="#result-_-wrap" title="Copy link" aria-label="Copy link">#</a></h4>
+<pre class="code sig"><code><span class="sig-line"><span class="tok-fn">wrap</span><span class="tok-punct">(</span>value<span class="tok-op">:</span> <span class="tok-type">Y</span><span class="tok-punct">)</span> <span class="tok-op">-&gt;</span> <a class="xref" href="#type-result"><span class="tok-type">Result</span></a><span class="tok-op">&lt;</span><span class="tok-type">Y</span><span class="tok-punct">,</span> <a class="xref" href="/prelude/0.4.0-rc.6-dev/math/#constant-math-e"><span class="tok-type">E</span></a><span class="tok-op">&gt;</span></span></code></pre>
+</div>
+<p>Returns <code>Ok(value)</code>. This is <a class="xref" href="/prelude/0.4.0-rc.6-dev/algebra/#trait-monad"><code>Monad</code></a>'s <code>wrap</code>.</p>
+<h5>Parameters</h5>
+<dl class="params">
+<div class="param"><dt><code>value</code></dt><dd>the success value</dd></div>
+</dl>
+<p class="returns"><strong>Returns</strong> <code>Ok(value)</code></p>
+<h5>Examples</h5>
+<div class="code-block"><pre class="code"><code><span class="tok-type">Result</span><span class="tok-op">.</span><span class="tok-method">wrap</span><span class="tok-punct">(</span><span class="tok-number">1</span><span class="tok-punct">)</span>   <span class="tok-comment"># =&gt; Ok(1)</span></code></pre><button class="copy-code" type="button" title="Copy code" hidden>Copy</button></div>
+
+</div>
+</div>
+</section>
+</section>
